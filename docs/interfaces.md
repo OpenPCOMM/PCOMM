@@ -13,8 +13,8 @@ can also use OpenPCOMM, only on Windows.
 
 ## Prepare OpenPCOMM
 
-1. Put the DLLs in the folder of `openpcomm.exe`. The downloads do not have the
-   DLLs yet, thus [build them](building.md#build-the-windows-program).
+1. Get the [Windows package](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build).
+   Keep its DLLs in the folder of `openpcomm.exe`.
 2. Start OpenPCOMM one time. Then the other programs can find it.
 3. If your program needs a DLL in its own folder, copy the DLL to that folder.
 
@@ -32,6 +32,12 @@ Set space = CreateObject("PCOMM.autECLPS")
 space.SetConnectionByName "A"
 space.SendKeys "TIME[enter]"
 ```
+
+## Write your own program
+
+The directory `programming` of the package has the header files, the import
+libraries and examples. Your program can have
+[a license of your choice](../INTERFACE-EXCEPTION.md).
 
 ## Protect a session
 

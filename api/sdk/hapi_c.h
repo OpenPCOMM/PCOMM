@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * The enhanced interface of EHLLAPI: PCSHLL32.DLL. The numbers have 32 bits,
  * and all threads of a program use one connection. Link with pcscal32.lib.

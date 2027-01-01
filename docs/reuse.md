@@ -86,5 +86,7 @@ program must be permitted under both licenses.
 For the code that you cannot copy, run the program and compare the
 results. Write new code from the public manuals.
 
-Programs from other companies load the DLLs of step 11. Before you
-release these DLLs, decide if they need an exception to the AGPL.
+Programs from other companies load the DLLs of step 11. An
+[additional permission](../INTERFACE-EXCEPTION.md) lets these programs keep
+their own licenses. Do not link code into these DLLs that does not permit
+this.

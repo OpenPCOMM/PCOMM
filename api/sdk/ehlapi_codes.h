@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * The numbers of the functions and of the return codes of EHLLAPI. The
  * headers for the interfaces include this file.
