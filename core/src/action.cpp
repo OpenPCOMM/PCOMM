@@ -140,6 +140,7 @@ constexpr std::pair<std::string_view, std::string_view> kAliases[] = {
     {"fastup", "fast up"}, {"fastdown", "fast down"}, {"fastleft", "fast left"}, {"fastright", "fast right"},
     {"pause", "macro pause"}, {"test", "test request"}, {"print", "host print"}, {"pageup", "roll down"}, {"pagedn", "roll up"},
     {"jump", "jump next"}, {"change screen", "jump next"}, {"response time", "rtm"},
+    {"instog", "insert"}, {"printhost", "host print"}, {"printps", "local copy"}, {"printpc", "local copy"},
 };
 
 /// Return a name in lower case. A hyphen between two words becomes a space.
@@ -235,6 +236,18 @@ std::optional<std::variant<Key, Command>> function_from_name(std::string_view na
     }
   }
   return std::nullopt;
+}
+
+std::string short_key_name(Key key) {
+  const NamedAction* const named = find_named(key);
+  std::string_view name = named == nullptr ? "none" : named->name;
+  for (const auto& [alias, target] : kAliases) {
+    if (name.find(' ') != std::string_view::npos && target == name && alias.find(' ') == std::string_view::npos) {
+      name = alias;
+      break;
+    }
+  }
+  return "[" + std::string(name) + "]";
 }
 
 Action parse_action(std::string_view text, bool controls) {

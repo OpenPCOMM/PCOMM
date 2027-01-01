@@ -259,7 +259,9 @@ Macro Macro::from_keys(std::string_view text) {
       continue;
     }
     const std::string_view name = text.substr(1, end - 1);
-    if (const auto function = function_from_name(name)) {
+    if (ascii::same(name, "space")) {
+      typed += ' ';
+    } else if (const auto function = function_from_name(name)) {
       end_text();
       add(std::visit([](auto value) { return Action(value); }, *function));
     } else {

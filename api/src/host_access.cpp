@@ -383,7 +383,7 @@ void HostWatch::pass(const Event& event) { client_.press(letter_, {event.key}); 
 
 std::string host_key_name(std::uint32_t code) {
   if ((code & kApiKey) != 0) {
-    return action_text(Action(static_cast<Key>(code & 0xff)), false);
+    return short_key_name(static_cast<Key>(code & 0xff));
   }
   std::string out;
   append_utf8(out, static_cast<char32_t>(code));

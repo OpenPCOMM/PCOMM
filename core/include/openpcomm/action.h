@@ -67,6 +67,10 @@ std::span<const NamedAction> named_actions();
 /// @return No value if there is no function with this name.
 std::optional<std::variant<Key, Command>> function_from_name(std::string_view name);
 
+/// Return the short name of a key for a program, for example [tab]. The
+/// function above knows it.
+std::string short_key_name(Key key);
+
 /// Read an action of a keyboard file.
 /// @param text      For example [enter], "text", 'x', ansi 5b or macro NAME.
 /// @param controls  True for a VT keyboard. Then # and a letter in a text are
