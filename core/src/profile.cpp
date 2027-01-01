@@ -184,9 +184,14 @@ std::string Profile::problem(const IniFile& file, const ProgramFeatures& feature
   if (session != names.session) {
     return "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"" + session + "\".";
   }
-  const bool has_sna = SnaSettings::read(file, kOwn, link).active() && type_of(file) != SessionType::DisplayVt;
+  const SnaSettings sna = SnaSettings::read(file, kOwn, link);
+  const bool has_sna = sna.active() && type_of(file) != SessionType::DisplayVt;
   if (has_sna && !features.sna) {
     return "The profile uses an SNA connection. This program does not have SNA. The Windows program has it.";
+  }
+  if (has_sna && sna.uses_peer() &&
+      !(SnaSettings::is_complete_name(sna.name) && SnaSettings::is_complete_name(sna.host_name))) {
+    return "The connection uses LU 6.2, and the SNA names of the two nodes are not complete.";
   }
   if (link != names.link && !has_sna) {
     return "This version does not have the type of link \"" + link + "\" for a " + session + " session.";

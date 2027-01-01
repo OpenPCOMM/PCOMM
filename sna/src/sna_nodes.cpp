@@ -3,17 +3,21 @@
 
 #include <algorithm>
 
+#include "openpcomm/sna_anynet.h"
+#include "openpcomm/sna_dlur.h"
+#include "openpcomm/sna_hpr.h"
 #include "openpcomm/sna_pcap.h"
 #include "openpcomm/sna_sdlc.h"
+#include "openpcomm/sna_workstation.h"
 #include "openpcomm/tcp_link.h"
 
 namespace openpcomm::sna {
 
 namespace {
 
-// The usual block numbers: a program on a personal computer, and a
-// controller for 5250 devices.
-constexpr std::uint16_t kComputerBlock = 0x05d, kControllerBlock = 0x045;
+// The usual block numbers: a program on a personal computer, a controller
+// for 5250 devices, and an IBM 5494.
+constexpr std::uint16_t kComputerBlock = 0x05d, kControllerBlock = 0x045, kWorkstationBlock = 0x073;
 // A 5250 controller does not accept a longer part of a message.
 constexpr std::size_t kControllerMaximum = 261;
 
@@ -25,6 +29,15 @@ NodeIdentity identity_of(NodeType type, const SnaSettings& settings) {
               : type == NodeType::Type1 ? kControllerBlock
                                             : kComputerBlock;
   out.number = static_cast<std::uint32_t>(settings.number);
+  if (settings.uses_peer()) {
+    out.control_point = settings.name;
+    out.end_node = type == NodeType::Type2;
+    out.balanced = settings.link != SnaLinkType::Sdlc;
+    if (type == NodeType::Type1 && settings.block == 0) {
+      out.block = kWorkstationBlock;
+    }
+    return out;
+  }
   // The number of a 5250 controller is its address on the line.
   if (type == NodeType::Type1 && out.number == 0 && settings.link == SnaLinkType::Sdlc) {
     out.number = static_cast<std::uint32_t>(settings.station);
@@ -36,7 +49,7 @@ NodeIdentity identity_of(NodeType type, const SnaSettings& settings) {
 /// @param usual  The length for this type of connection.
 std::size_t maximum_of(NodeType type, const SnaSettings& settings, std::size_t usual) {
   const std::size_t out = settings.maximum == 0 ? usual : static_cast<std::size_t>(settings.maximum);
-  return type == NodeType::Type1 ? std::min(out, kControllerMaximum) : out;
+  return type == NodeType::Type1 && !settings.uses_peer() ? std::min(out, kControllerMaximum) : out;
 }
 
 }  // namespace
@@ -45,14 +58,16 @@ NodeTable::Key NodeTable::key_of(const Profile& profile) {
   const bool is5250 = profile.type == SessionType::Display5250 || profile.type == SessionType::Printer5250;
   Key out{is5250 ? NodeType::Type1 : NodeType::Type2, profile.sna, {}, 0};
   out.settings.unit = 0;
-  if (profile.sna.link == SnaLinkType::Sdlc) {
+  if (profile.sna.link != SnaLinkType::Ethernet) {
     out.host = profile.host;
+  }
+  if (profile.sna.link == SnaLinkType::Sdlc) {
     out.port = profile.port;
   }
   return out;
 }
 
-std::unique_ptr<DataLink> NodeTable::make_data_link(const Key& key) {
+std::unique_ptr<DataLink> NodeTable::make_frame_link(const Key& key) {
   const SnaSettings& settings = key.settings;
   if (settings.link == SnaLinkType::Sdlc) {
     SdlcLink::Options options;
@@ -69,6 +84,39 @@ std::unique_ptr<DataLink> NodeTable::make_data_link(const Key& key) {
   options.maximum = maximum_of(key.type, settings, options.maximum);
   return std::make_unique<LlcLink>(std::make_unique<PcapPort>(settings.adapter, read_mac_address(settings.own_address)),
                                    options);
+}
+
+std::unique_ptr<Carrier> NodeTable::make_carrier(const Key& key) {
+  switch (key.settings.link) {
+    case SnaLinkType::Enterprise: {
+      LdlcLink::Options options;
+      options.identity = identity_of(key.type, key.settings);
+      return std::make_unique<HprCarrier>(std::make_unique<UdpPort>(key.host, LdlcLink::ports()), options);
+    }
+    case SnaLinkType::AnyNet:
+      return std::make_unique<AnyNetCarrier>(std::make_unique<TcpPort>(key.host, mptn::kPort),
+                                             std::make_unique<UdpPort>(key.host, std::vector{mptn::kPort}),
+                                             AnyNetCarrier::Options{});
+    default: return std::make_unique<FrameCarrier>(make_frame_link(key));
+  }
+}
+
+std::unique_ptr<DataLink> NodeTable::make_data_link(const Key& key) {
+  const SnaSettings& settings = key.settings;
+  if (!settings.uses_peer()) {
+    return make_frame_link(key);
+  }
+  if (key.type == NodeType::Type1) {
+    WorkstationLink::Options options{settings.name, settings.host_name};
+    if (!settings.mode.empty()) {
+      options.mode = settings.mode;
+    }
+    return std::make_unique<WorkstationLink>(make_carrier(key), options);
+  }
+  // AnyNet has no sessions between the control points.
+  return std::make_unique<DlurLink>(
+      make_carrier(key), DlurLink::Options{settings.name, settings.host_name, identity_of(key.type, settings),
+                                           settings.link != SnaLinkType::AnyNet});
 }
 
 std::unique_ptr<Link> NodeTable::make_link(const Profile& profile) {

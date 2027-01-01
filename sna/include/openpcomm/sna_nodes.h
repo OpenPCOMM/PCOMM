@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "openpcomm/profile.h"
+#include "openpcomm/sna_carrier.h"
 #include "openpcomm/sna_gateway.h"
 
 namespace openpcomm::sna {
@@ -42,7 +43,12 @@ class NodeTable {
     std::weak_ptr<Node> node;
   };
   static Key key_of(const Profile& profile);
+  /// Make the link of a node, with LU 6.2 if the settings have it.
   static std::unique_ptr<DataLink> make_data_link(const Key& key);
+  /// Make the link for Ethernet or SDLC.
+  static std::unique_ptr<DataLink> make_frame_link(const Key& key);
+  /// Make the path for the LU 6.2 sessions.
+  static std::unique_ptr<Carrier> make_carrier(const Key& key);
 
   std::vector<Item> items_;
 };

@@ -38,3 +38,24 @@ TEST(sna_sessions_with_the_same_settings_share_a_node) {
   CHECK_EQ(table.nodes().size(), std::size_t{1});
   CHECK_EQ(table.nodes()[0].host, "localhost");
 }
+
+TEST(sna_nodes_exist_for_each_link_type) {
+  NodeTable table;
+  std::vector<std::unique_ptr<Link>> links;
+  for (const SnaLinkType type :
+       {SnaLinkType::Ethernet, SnaLinkType::Sdlc, SnaLinkType::Enterprise, SnaLinkType::AnyNet}) {
+    for (const SessionType session : {SessionType::Display3270, SessionType::Display5250}) {
+      Profile profile = profile_of(session, 2);
+      profile.sna.link = type;
+      profile.sna.peer = 1;
+      profile.sna.name = "NET.PC";
+      profile.sna.host_name = "NET.HOST";
+      links.push_back(table.make_link(profile));
+      const NodeTable::Entry entry = table.nodes().back();
+      // The host of the 5250 devices does not activate the node.
+      CHECK_EQ(entry.node->link().activates_node(), session == SessionType::Display3270);
+      CHECK_EQ(entry.host, type == SnaLinkType::Ethernet ? "" : "localhost");
+    }
+  }
+  CHECK_EQ(table.nodes().size(), std::size_t{8});
+}
