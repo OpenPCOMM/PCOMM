@@ -6,6 +6,7 @@
 #include <afxwin.h>
 
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -86,6 +87,7 @@ class TerminalView : public CWnd {
   void make_font(int height);
   void place_cells();
   CRect cell_rect(int row, int column, int length = 1) const;
+  CFont& font_for(const DisplayCell& cell);
   int oia_top() const;
   COLORREF color(Color value) const;
 
@@ -96,7 +98,8 @@ class TerminalView : public CWnd {
   void invert_overlay(CDC& dc);
   void show_overlay(CDC& dc);
   void hide_overlay(CDC& dc);
-  bool handle_key(UINT key);
+  void type(char32_t character);
+  bool handle_key(UINT key, UINT flags);
   KeyboardType keyboard() const;
   void send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point);
 
@@ -105,7 +108,12 @@ class TerminalView : public CWnd {
   std::function<void()> on_input_;
   ScreenImage image_;
   OperatorInfo info_;
+  void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text);
+
   CFont font_;
+  /// The fonts for bold, italic and large characters. The view makes each
+  /// one when it is necessary for the first time.
+  std::map<int, CFont> other_fonts_;
   CSize cell_{8, 16};
   int ascent_ = 12;
   CPoint origin_;

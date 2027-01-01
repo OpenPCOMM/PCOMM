@@ -9,13 +9,31 @@
 namespace openpcomm {
 
 /// The colors of a cell. The first 16 are the 3270 colors X'F0' to X'FF'.
-/// The next 4 are for a field that has no color from the host.
-enum class Color : std::uint8_t {
+/// The next 4 are for a field that has no color from the host. A VT host can
+/// also select a color with rgb_color().
+enum class Color : std::uint32_t {
   Neutral, Blue, Red, Pink, Green, Turquoise, Yellow, White,
   Black, DeepBlue, Orange, Purple, PaleGreen, PaleTurquoise, Grey, BrightWhite,
   InputNormal, InputIntense, ProtectedNormal, ProtectedIntense,
 };
 inline constexpr int kColorCount = 20;
+
+/// Return a color that is not in the list of names.
+/// @param rgb  Red, green and blue as 0xRRGGBB.
+constexpr Color rgb_color(std::uint32_t rgb) { return static_cast<Color>(0x1000000 | (rgb & 0xffffff)); }
+
+/// Return a color as 0xRRGGBB.
+/// @param color    The color.
+/// @param palette  The values of the colors with names. It has kColorCount items.
+constexpr std::uint32_t to_rgb(Color color, std::span<const std::uint32_t, kColorCount> palette) {
+  const auto value = static_cast<std::uint32_t>(color);
+  return value < kColorCount ? palette[value] : value & 0xffffff;
+}
+
+/// The size of the characters in a row. Two rows together show characters
+/// with a double height. Each character with a double width uses two places,
+/// thus only the first half of the cells in such a row shows.
+enum class LineSize : std::uint8_t { Normal, DoubleWidth, DoubleTop, DoubleBottom };
 
 /// A size in rows and columns.
 struct ScreenSize {
@@ -34,6 +52,9 @@ struct DisplayCell {
   bool blink = false;
   bool intense = false;
   bool separator = false;  ///< True for a vertical line between the columns.
+  bool bold = false;
+  bool italic = false;
+  LineSize line = LineSize::Normal;  ///< The same value in all cells of a row.
   bool attribute = false;  ///< True for the position of a field attribute.
 
   bool operator==(const DisplayCell&) const = default;
