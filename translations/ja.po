@@ -202,7 +202,7 @@ msgid "&Security of the Connection..."
 msgstr "接続のセキュリティ(&S)..."
 
 msgid "S&NA Node Status..."
-msgstr ""
+msgstr "SNA ノードの状態(&N)..."
 
 msgid "As&sist"
 msgstr "アシスト(&S)"
@@ -490,46 +490,64 @@ msgid "seconds"
 msgstr "秒"
 
 msgid "SNA Parameters"
-msgstr ""
+msgstr "SNA パラメーター"
 
 msgid "&Logical unit (LOCADDR):"
-msgstr ""
+msgstr "論理装置 (LOCADDR)(&L):"
 
 msgid "&Block number (IDBLK):"
-msgstr ""
+msgstr "ブロック番号 (IDBLK)(&B):"
 
 msgid "&Node number (IDNUM):"
-msgstr ""
+msgstr "ノード番号 (IDNUM)(&N):"
+
+msgid "&MAXDATA:"
+msgstr "MAXDATA(&M):"
 
 msgid "Ethernet"
-msgstr ""
+msgstr "Ethernet"
 
 msgid "&Adapter:"
-msgstr ""
+msgstr "アダプター(&A):"
 
 msgid "Address of the h&ost (MAC):"
-msgstr ""
+msgstr "ホストのアドレス (MAC)(&O):"
 
 msgid "&Your address (MAC):"
-msgstr ""
+msgstr "自分のアドレス (MAC)(&Y):"
 
 msgid "Service access point (SA&P):"
-msgstr ""
+msgstr "アクセス点 (SAP)(&P):"
 
-msgid "SDLC line of an emulated IBM 3705"
-msgstr ""
+msgid "Host on an IP network"
+msgstr "IP ネットワーク上のホスト"
 
 msgid "Port:"
-msgstr ""
+msgstr "ポート:"
 
-msgid "&Station address:"
-msgstr ""
+msgid "&Station address (SDLC):"
+msgstr "ステーション (SDLC)(&S):"
+
+msgid "LU 6.2"
+msgstr "LU 6.2"
+
+msgid "&Use LU 6.2 sessions"
+msgstr "LU 6.2 セッションを使用(&U)"
+
+msgid "Your name (N&ET.NAME):"
+msgstr "自分の名前 (NET.NAME)(&E):"
+
+msgid "Name o&f the host (NET.NAME):"
+msgstr "ホストの名前 (NET.NAME)(&F):"
+
+msgid "Mo&de for 5250 sessions:"
+msgstr "5250 セッションのモード(&D):"
 
 msgid "Connect a&gain after an error"
-msgstr ""
+msgstr "エラーの後に再接続する(&G)"
 
 msgid "SNA Node Status"
-msgstr ""
+msgstr "SNA ノードの状態"
 
 msgid "Session Parameters - 3270 Display"
 msgstr "セッション パラメーター - 3270 ディスプレイ"
@@ -1630,7 +1648,7 @@ msgid "Show the certificate of the host\nSecurity"
 msgstr "ホストの証明書を表示します\nセキュリティ"
 
 msgid "Show the SNA nodes and their logical units\nSNA Node Status"
-msgstr ""
+msgstr "SNA ノードとその論理装置を表示します\nSNA ノードの状態"
 
 msgid "A different program made the file %1."
 msgstr "ファイル %1 は別のプログラムが作成しました。"
@@ -1843,16 +1861,22 @@ msgid "Telnet (TN3270 and TN3270E) over TCP/IP"
 msgstr "Telnet (TN3270 と TN3270E)、TCP/IP"
 
 msgid "SNA on Ethernet (IEEE 802.2)"
-msgstr ""
+msgstr "Ethernet 上の SNA (IEEE 802.2)"
 
 msgid "SNA on the SDLC line of an emulated IBM 3705"
-msgstr ""
+msgstr "エミュレートされた IBM 3705 の SDLC 回線上の SNA"
+
+msgid "SNA on an IP network (Enterprise Extender)"
+msgstr "IP ネットワーク上の SNA (Enterprise Extender)"
+
+msgid "SNA on TCP/IP (AnyNet)"
+msgstr "TCP/IP 上の SNA (AnyNet)"
 
 msgid "There is no host name."
 msgstr "ホスト名がありません。"
 
 msgid "%1, logical unit %2"
-msgstr ""
+msgstr "%1、論理装置 %2"
 
 msgid "%1, port %2, %3"
 msgstr "%1、ポート %2、%3"
@@ -2347,13 +2371,13 @@ msgid "Connecting to %1, port %2..."
 msgstr "%1、ポート %2 に接続しています..."
 
 msgid "Connecting to %1..."
-msgstr ""
+msgstr "%1 に接続しています..."
 
 msgid "Connected to %1, port %2."
 msgstr "%1、ポート %2 に接続しました。"
 
 msgid "Connected to %1."
-msgstr ""
+msgstr "%1 に接続しました。"
 
 msgid "The program tries again."
 msgstr "プログラムは再試行します。"
@@ -2395,7 +2419,7 @@ msgid "The private key in this file has a password:\n%1"
 msgstr "このファイルの秘密鍵にはパスワードがあります:\n%1"
 
 msgid "SNA connections have no security. Other computers on the network can read the data and the passwords."
-msgstr ""
+msgstr "SNA 接続は保護されません。ネットワーク上の他のコンピューターがデータとパスワードを読み取ることができます。"
 
 msgid "The settings of this session have no security. Other computers on the network can read the data and the passwords. You can select TLS in the link parameters."
 msgstr "このセッションの設定にはセキュリティがありません。ネットワークの他のコンピューターがデータとパスワードを読み取れます。リンク パラメーターで TLS を選択できます。"
@@ -2440,76 +2464,88 @@ msgid "(Separator)"
 msgstr "(区切り)"
 
 msgid "3270 printer, LU 1"
-msgstr ""
+msgstr "3270 プリンター、LU 1"
 
 msgid "3270 display, LU 2"
-msgstr ""
+msgstr "3270 ディスプレイ、LU 2"
 
 msgid "3270 printer, LU 3"
-msgstr ""
+msgstr "3270 プリンター、LU 3"
 
 msgid "5250 printer, LU 4"
-msgstr ""
+msgstr "5250 プリンター、LU 4"
 
 msgid "5250 display, LU 7"
-msgstr ""
+msgstr "5250 ディスプレイ、LU 7"
 
 msgid "the host did not activate it"
-msgstr ""
+msgstr "ホストが活動化していません"
 
 msgid "active, without an application"
-msgstr ""
+msgstr "活動中、アプリケーションなし"
 
 msgid "active, without a session of this program"
-msgstr ""
-
-msgid "The program waits for the host."
-msgstr ""
-
-msgid "The host activated the node."
-msgstr ""
-
-msgid "The host did not activate the node."
-msgstr ""
-
-msgid "SNA on Ethernet needs the program Npcap or WinPcap."
-msgstr ""
-
-msgid "SNA on Ethernet needs the library libpcap."
-msgstr ""
-
-msgid "Enter an address from %1 to %2 for the logical unit."
-msgstr ""
-
-msgid "Enter three hexadecimal digits for the block number, or nothing for the usual one."
-msgstr ""
-
-msgid "Enter five hexadecimal digits for the number of the node."
-msgstr ""
-
-msgid "Enter the address of the host adapter with 12 hexadecimal digits."
-msgstr ""
-
-msgid "Enter your address with 12 hexadecimal digits, or nothing for the address of the adapter."
-msgstr ""
-
-msgid "Enter a service access point from 04 to EC that is a multiple of 4."
-msgstr ""
-
-msgid "Enter a station address from 01 to FE."
-msgstr ""
+msgstr "活動中、このプログラムのセッションなし"
 
 msgid "Host %1 on Ethernet"
-msgstr ""
+msgstr "Ethernet 上のホスト %1"
+
+msgid "Host %1 on Enterprise Extender"
+msgstr "Enterprise Extender 上のホスト %1"
+
+msgid "Host %1 on AnyNet"
+msgstr "AnyNet 上のホスト %1"
 
 msgid "Host %1 on an SDLC line"
-msgstr ""
+msgstr "SDLC 回線上のホスト %1"
+
+msgid "The program waits for the host."
+msgstr "プログラムはホストを待っています。"
+
+msgid "The host activated the node."
+msgstr "ホストがノードを活動化しました。"
+
+msgid "The host did not activate the node."
+msgstr "ホストはノードを活動化しませんでした。"
+
+msgid "SNA on Ethernet needs the program Npcap or WinPcap."
+msgstr "Ethernet 上の SNA には Npcap または WinPcap が必要です。"
+
+msgid "SNA on Ethernet needs the library libpcap."
+msgstr "Ethernet 上の SNA にはライブラリー libpcap が必要です。"
+
+msgid "Enter a network name and a node name with a period between them, for example NET.NAME."
+msgstr "ネットワーク名とノード名をピリオドで区切って入力してください。例: NET.NAME"
+
+msgid "Enter an address from %1 to %2 for the logical unit."
+msgstr "論理装置のアドレスを %1 から %2 の範囲で入力してください。"
+
+msgid "Enter three hexadecimal digits for the block number, or nothing for the usual one."
+msgstr "ブロック番号を 16 進数 3 桁で入力してください。通常の番号を使用する場合は空にしてください。"
+
+msgid "Enter five hexadecimal digits for the number of the node."
+msgstr "ノードの番号を 16 進数 5 桁で入力してください。"
+
+msgid "Enter a length from 265 to 4105 for MAXDATA, or nothing for the usual one."
+msgstr "MAXDATA の長さを 265 から 4105 の範囲で入力してください。通常の長さを使用する場合は空にしてください。"
+
+msgid "Enter the address of the host adapter with 12 hexadecimal digits."
+msgstr "ホストのアダプターのアドレスを 16 進数 12 桁で入力してください。"
+
+msgid "Enter your address with 12 hexadecimal digits, or nothing for the address of the adapter."
+msgstr "自分のアドレスを 16 進数 12 桁で入力してください。アダプターのアドレスを使用する場合は空にしてください。"
+
+msgid "Enter a service access point from 04 to EC that is a multiple of 4."
+msgstr "04 から EC の範囲で 4 の倍数のサービス・アクセス点を入力してください。"
+
+msgid "Enter a station address from 01 to FE."
+msgstr "01 から FE の範囲でステーション・アドレスを入力してください。"
 
 msgid "Logical unit %1: %2"
-msgstr ""
+msgstr "論理装置 %1: %2"
 
 msgid "No session uses SNA."
-msgstr ""
+msgstr "SNA を使用しているセッションはありません。"
 
 msgid "Select a function for the button."
 msgstr "ボタンの機能を選択してください。"
@@ -3102,8 +3138,11 @@ msgstr "\"%1\" の値が正しくありません。"
 msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
 msgstr "このバージョンには 3270、5250、VT のセッションだけがあります。プロファイルのセッションの種類は \"%1\" です。"
 
+msgid "The connection uses LU 6.2, and the SNA names of the two nodes are not complete."
+msgstr "この接続は LU 6.2 を使用しますが、2 つのノードの SNA 名が完全ではありません。"
+
 msgid "This version does not have the type of link \"%1\" for a %2 session."
-msgstr ""
+msgstr "このバージョンには、%2 セッション用のリンク・タイプ \"%1\" がありません。"
 
 msgid "The connection ended."
 msgstr "接続が終了しました。"
@@ -3309,6 +3348,12 @@ msgstr "セッションは転送の準備ができていません。"
 msgid "The host asked for a secure connection. Select one in the link parameters."
 msgstr "ホストが安全な接続を要求しました。リンク パラメーターで選択してください。"
 
+msgid "This computer has no TCP/IP network."
+msgstr "このコンピューターに TCP/IP ネットワークがありません。"
+
+msgid "The host name %1 has no address."
+msgstr "ホスト名 %1 にアドレスがありません。"
+
 msgid "The host refused the connection."
 msgstr "ホストは接続を拒否しました。"
 
@@ -3318,17 +3363,14 @@ msgstr "ホストは応答しませんでした。"
 msgid "There is no route to the host."
 msgstr "ホストへの経路がありません。"
 
+msgid "A different program uses the port."
+msgstr "別のプログラムがこのポートを使用しています。"
+
 msgid "The connection was lost."
 msgstr "接続が失われました。"
 
 msgid "Network error %1."
 msgstr "ネットワーク エラー %1。"
-
-msgid "This computer has no TCP/IP network."
-msgstr "このコンピューターに TCP/IP ネットワークがありません。"
-
-msgid "The host name %1 has no address."
-msgstr "ホスト名 %1 にアドレスがありません。"
 
 msgid "The host closed the connection."
 msgstr "ホストが接続を閉じました。"
@@ -3584,6 +3626,60 @@ msgstr "スクリプトが停止しました。"
 
 msgid "The macro needs a text for this field."
 msgstr "マクロはこのフィールドのテキストを必要としています。"
+
+msgid "The session with the control point of the host ended."
+msgstr "ホストの制御点とのセッションが終了しました。"
+
+msgid "The host refused the DLUR session."
+msgstr "ホストは DLUR セッションを拒否しました。"
+
+msgid "The host ended the DLUR session."
+msgstr "ホストが DLUR セッションを終了しました。"
+
+msgid "The host refused the activation of the node. Check the block and node numbers."
+msgstr "ホストはノードの活動化を拒否しました。ブロック番号とノード番号を確認してください。"
+
+msgid "A different session uses this logical unit (LU)."
+msgstr "別のセッションがこの論理装置 (LU) を使用しています。"
+
+msgid "The SNA connection ended."
+msgstr "SNA 接続が終了しました。"
+
+msgid "The host ended the connection."
+msgstr "ホストが接続を終了しました。"
+
+msgid "The host refused the identification of this node (sense %1)."
+msgstr "ホストはこのノードの識別情報を拒否しました (センス %1)。"
+
+msgid "The host refused the identification of this node."
+msgstr "ホストはこのノードの識別情報を拒否しました。"
+
+msgid "The host does not use High-Performance Routing for this connection."
+msgstr "ホストはこの接続で High-Performance Routing を使用していません。"
+
+msgid "The host sent an incorrect frame number."
+msgstr "ホストが誤ったフレーム番号を送信しました。"
+
+msgid "The host is not on the local network."
+msgstr "ホストはローカル・ネットワーク上にありません。"
+
+msgid "The address of the network adapter is not known. Type an address."
+msgstr "ネットワーク・アダプターのアドレスが不明です。アドレスを入力してください。"
+
+msgid "The network adapter does not have the form of Ethernet."
+msgstr "ネットワーク・アダプターは Ethernet の形式ではありません。"
+
+msgid "The host does not poll this station."
+msgstr "ホストはこのステーションをポーリングしていません。"
+
+msgid "The host did not accept the LU 6.2 sessions."
+msgstr "ホストは LU 6.2 セッションを受け入れませんでした。"
+
+msgid "The host refused the LU 6.2 session."
+msgstr "ホストは LU 6.2 セッションを拒否しました。"
+
+msgid "The host ended the LU 6.2 session."
+msgstr "ホストが LU 6.2 セッションを終了しました。"
 
 msgid "Left click"
 msgstr "左クリック"

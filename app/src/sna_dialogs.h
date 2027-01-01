@@ -15,8 +15,11 @@ class SnaDialog : public ProfileDialog {
  protected:
   BOOL OnInitDialog() override;
   void OnOK() override;
+  afx_msg void OnPeer();
+  DECLARE_MESSAGE_MAP()
 
  private:
+  bool read_names(SnaSettings& sna);
   void show_hex(int id, int value, const TCHAR* format);
   std::optional<int> read_hex(int id, int lowest, int highest);
   void refuse(int id, const CString& message);

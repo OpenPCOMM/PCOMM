@@ -15,7 +15,7 @@ constexpr std::size_t kRecordLength = 4, kPrefix = 4;
 
 // The bits of the flags.
 constexpr std::uint8_t kResponse = 0x80, kNegative = 0x40, kRejected = 0x20, kGatewayMustKnow = 0x08,
-                       kNodeMustKnow = 0x02, kNotKnown = 0x01;
+                       kNodeMustKnow = 0x02;
 
 // MPTN_Connect.
 constexpr std::uint8_t kTimeToLive = 16, kEndsBothDirections = 0x20;

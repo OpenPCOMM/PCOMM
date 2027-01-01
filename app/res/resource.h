@@ -406,6 +406,10 @@
 #define IDC_SNA_NOTE 1373
 #define IDC_SNA_STATUS 1374
 #define IDC_SNA_MAXIMUM 1375
+#define IDC_SNA_PEER 1376
+#define IDC_SNA_NAME 1377
+#define IDC_SNA_HOST_NAME 1378
+#define IDC_SNA_MODE 1379
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

@@ -200,7 +200,7 @@ msgid "&Security of the Connection..."
 msgstr "&Segurança da conexão..."
 
 msgid "S&NA Node Status..."
-msgstr ""
+msgstr "Estado dos &nós SNA..."
 
 msgid "As&sist"
 msgstr "A&ssistência"
@@ -488,46 +488,64 @@ msgid "seconds"
 msgstr "segundos"
 
 msgid "SNA Parameters"
-msgstr ""
+msgstr "Parâmetros SNA"
 
 msgid "&Logical unit (LOCADDR):"
-msgstr ""
+msgstr "Unidade &lógica (LOCADDR):"
 
 msgid "&Block number (IDBLK):"
-msgstr ""
+msgstr "Número do &bloco (IDBLK):"
 
 msgid "&Node number (IDNUM):"
-msgstr ""
+msgstr "&Número do nó (IDNUM):"
+
+msgid "&MAXDATA:"
+msgstr "MA&XDATA:"
 
 msgid "Ethernet"
-msgstr ""
+msgstr "Ethernet"
 
 msgid "&Adapter:"
-msgstr ""
+msgstr "&Adaptador:"
 
 msgid "Address of the h&ost (MAC):"
-msgstr ""
+msgstr "Endereço &do host (MAC):"
 
 msgid "&Your address (MAC):"
-msgstr ""
+msgstr "Seu endereço (&MAC):"
 
 msgid "Service access point (SA&P):"
-msgstr ""
+msgstr "Pon&to de acesso (SAP):"
 
-msgid "SDLC line of an emulated IBM 3705"
-msgstr ""
+msgid "Host on an IP network"
+msgstr "Host em uma rede IP"
 
 msgid "Port:"
-msgstr ""
+msgstr "Porta:"
 
-msgid "&Station address:"
-msgstr ""
+msgid "&Station address (SDLC):"
+msgstr "&Estação (SDLC):"
+
+msgid "LU 6.2"
+msgstr "LU 6.2"
+
+msgid "&Use LU 6.2 sessions"
+msgstr "&Usar sessões LU 6.2"
+
+msgid "Your name (N&ET.NAME):"
+msgstr "&Seu nome (REDE.NOME):"
+
+msgid "Name o&f the host (NET.NAME):"
+msgstr "Nome do host (&REDE.NOME):"
+
+msgid "Mo&de for 5250 sessions:"
+msgstr "Modo &para sessões 5250:"
 
 msgid "Connect a&gain after an error"
-msgstr ""
+msgstr "C&onectar novamente após um erro"
 
 msgid "SNA Node Status"
-msgstr ""
+msgstr "Estado dos nós SNA"
 
 msgid "Session Parameters - 3270 Display"
 msgstr "Parâmetros da sessão - Tela 3270"
@@ -1628,7 +1646,7 @@ msgid "Show the certificate of the host\nSecurity"
 msgstr "Mostrar o certificado do host\nSegurança"
 
 msgid "Show the SNA nodes and their logical units\nSNA Node Status"
-msgstr ""
+msgstr "Mostra os nós SNA e suas unidades lógicas\nEstado dos nós SNA"
 
 msgid "A different program made the file %1."
 msgstr "Outro programa criou o arquivo %1."
@@ -1841,16 +1859,22 @@ msgid "Telnet (TN3270 and TN3270E) over TCP/IP"
 msgstr "Telnet (TN3270 e TN3270E) sobre TCP/IP"
 
 msgid "SNA on Ethernet (IEEE 802.2)"
-msgstr ""
+msgstr "SNA em Ethernet (IEEE 802.2)"
 
 msgid "SNA on the SDLC line of an emulated IBM 3705"
-msgstr ""
+msgstr "SNA na linha SDLC de um IBM 3705 emulado"
+
+msgid "SNA on an IP network (Enterprise Extender)"
+msgstr "SNA em uma rede IP (Enterprise Extender)"
+
+msgid "SNA on TCP/IP (AnyNet)"
+msgstr "SNA em TCP/IP (AnyNet)"
 
 msgid "There is no host name."
 msgstr "Não há nome de host."
 
 msgid "%1, logical unit %2"
-msgstr ""
+msgstr "%1, unidade lógica %2"
 
 msgid "%1, port %2, %3"
 msgstr "%1, porta %2, %3"
@@ -2345,13 +2369,13 @@ msgid "Connecting to %1, port %2..."
 msgstr "Conectando a %1, porta %2..."
 
 msgid "Connecting to %1..."
-msgstr ""
+msgstr "Conectando a %1..."
 
 msgid "Connected to %1, port %2."
 msgstr "Conectado a %1, porta %2."
 
 msgid "Connected to %1."
-msgstr ""
+msgstr "Conectado a %1."
 
 msgid "The program tries again."
 msgstr "O programa tenta de novo."
@@ -2393,7 +2417,7 @@ msgid "The private key in this file has a password:\n%1"
 msgstr "A chave privada neste arquivo tem uma senha:\n%1"
 
 msgid "SNA connections have no security. Other computers on the network can read the data and the passwords."
-msgstr ""
+msgstr "As conexões SNA não têm segurança. Outros computadores da rede podem ler os dados e as senhas."
 
 msgid "The settings of this session have no security. Other computers on the network can read the data and the passwords. You can select TLS in the link parameters."
 msgstr "As configurações desta sessão não têm segurança. Outros computadores da rede podem ler os dados e as senhas. Você pode selecionar TLS nos parâmetros do link."
@@ -2438,76 +2462,88 @@ msgid "(Separator)"
 msgstr "(Separador)"
 
 msgid "3270 printer, LU 1"
-msgstr ""
+msgstr "Impressora 3270, LU 1"
 
 msgid "3270 display, LU 2"
-msgstr ""
+msgstr "Tela 3270, LU 2"
 
 msgid "3270 printer, LU 3"
-msgstr ""
+msgstr "Impressora 3270, LU 3"
 
 msgid "5250 printer, LU 4"
-msgstr ""
+msgstr "Impressora 5250, LU 4"
 
 msgid "5250 display, LU 7"
-msgstr ""
+msgstr "Tela 5250, LU 7"
 
 msgid "the host did not activate it"
-msgstr ""
+msgstr "o host não a ativou"
 
 msgid "active, without an application"
-msgstr ""
+msgstr "ativa, sem aplicativo"
 
 msgid "active, without a session of this program"
-msgstr ""
-
-msgid "The program waits for the host."
-msgstr ""
-
-msgid "The host activated the node."
-msgstr ""
-
-msgid "The host did not activate the node."
-msgstr ""
-
-msgid "SNA on Ethernet needs the program Npcap or WinPcap."
-msgstr ""
-
-msgid "SNA on Ethernet needs the library libpcap."
-msgstr ""
-
-msgid "Enter an address from %1 to %2 for the logical unit."
-msgstr ""
-
-msgid "Enter three hexadecimal digits for the block number, or nothing for the usual one."
-msgstr ""
-
-msgid "Enter five hexadecimal digits for the number of the node."
-msgstr ""
-
-msgid "Enter the address of the host adapter with 12 hexadecimal digits."
-msgstr ""
-
-msgid "Enter your address with 12 hexadecimal digits, or nothing for the address of the adapter."
-msgstr ""
-
-msgid "Enter a service access point from 04 to EC that is a multiple of 4."
-msgstr ""
-
-msgid "Enter a station address from 01 to FE."
-msgstr ""
+msgstr "ativa, sem sessão deste programa"
 
 msgid "Host %1 on Ethernet"
-msgstr ""
+msgstr "Host %1 em Ethernet"
+
+msgid "Host %1 on Enterprise Extender"
+msgstr "Host %1 em Enterprise Extender"
+
+msgid "Host %1 on AnyNet"
+msgstr "Host %1 em AnyNet"
 
 msgid "Host %1 on an SDLC line"
-msgstr ""
+msgstr "Host %1 em uma linha SDLC"
+
+msgid "The program waits for the host."
+msgstr "O programa aguarda o host."
+
+msgid "The host activated the node."
+msgstr "O host ativou o nó."
+
+msgid "The host did not activate the node."
+msgstr "O host não ativou o nó."
+
+msgid "SNA on Ethernet needs the program Npcap or WinPcap."
+msgstr "SNA em Ethernet precisa do programa Npcap ou WinPcap."
+
+msgid "SNA on Ethernet needs the library libpcap."
+msgstr "SNA em Ethernet precisa da biblioteca libpcap."
+
+msgid "Enter a network name and a node name with a period between them, for example NET.NAME."
+msgstr "Digite um nome de rede e um nome de nó com um ponto entre eles, por exemplo REDE.NOME."
+
+msgid "Enter an address from %1 to %2 for the logical unit."
+msgstr "Digite um endereço de %1 a %2 para a unidade lógica."
+
+msgid "Enter three hexadecimal digits for the block number, or nothing for the usual one."
+msgstr "Digite três dígitos hexadecimais para o número do bloco, ou nada para o número usual."
+
+msgid "Enter five hexadecimal digits for the number of the node."
+msgstr "Digite cinco dígitos hexadecimais para o número do nó."
+
+msgid "Enter a length from 265 to 4105 for MAXDATA, or nothing for the usual one."
+msgstr "Digite um comprimento de 265 a 4105 para MAXDATA, ou nada para o comprimento usual."
+
+msgid "Enter the address of the host adapter with 12 hexadecimal digits."
+msgstr "Digite o endereço do adaptador do host com 12 dígitos hexadecimais."
+
+msgid "Enter your address with 12 hexadecimal digits, or nothing for the address of the adapter."
+msgstr "Digite seu endereço com 12 dígitos hexadecimais, ou nada para o endereço do adaptador."
+
+msgid "Enter a service access point from 04 to EC that is a multiple of 4."
+msgstr "Digite um ponto de acesso ao serviço de 04 a EC que seja múltiplo de 4."
+
+msgid "Enter a station address from 01 to FE."
+msgstr "Digite um endereço de estação de 01 a FE."
 
 msgid "Logical unit %1: %2"
-msgstr ""
+msgstr "Unidade lógica %1: %2"
 
 msgid "No session uses SNA."
-msgstr ""
+msgstr "Nenhuma sessão usa SNA."
 
 msgid "Select a function for the button."
 msgstr "Selecione uma função para o botão."
@@ -3100,8 +3136,11 @@ msgstr "O valor de \"%1\" não está correto."
 msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
 msgstr "Esta versão tem somente sessões 3270, 5250 e VT. O perfil tem uma sessão do tipo \"%1\"."
 
+msgid "The connection uses LU 6.2, and the SNA names of the two nodes are not complete."
+msgstr "A conexão usa LU 6.2, e os nomes SNA dos dois nós não estão completos."
+
 msgid "This version does not have the type of link \"%1\" for a %2 session."
-msgstr ""
+msgstr "Esta versão não tem o tipo de ligação \"%1\" para uma sessão %2."
 
 msgid "The connection ended."
 msgstr "A conexão foi encerrada."
@@ -3307,6 +3346,12 @@ msgstr "A sessão não está pronta para uma transferência."
 msgid "The host asked for a secure connection. Select one in the link parameters."
 msgstr "O host pediu uma conexão segura. Selecione uma nos parâmetros do link."
 
+msgid "This computer has no TCP/IP network."
+msgstr "Este computador não tem uma rede TCP/IP."
+
+msgid "The host name %1 has no address."
+msgstr "O nome de host %1 não tem um endereço."
+
 msgid "The host refused the connection."
 msgstr "O host recusou a conexão."
 
@@ -3316,17 +3361,14 @@ msgstr "O host não respondeu."
 msgid "There is no route to the host."
 msgstr "Não há uma rota para o host."
 
+msgid "A different program uses the port."
+msgstr "Outro programa usa a porta."
+
 msgid "The connection was lost."
 msgstr "A conexão foi perdida."
 
 msgid "Network error %1."
 msgstr "Erro de rede %1."
-
-msgid "This computer has no TCP/IP network."
-msgstr "Este computador não tem uma rede TCP/IP."
-
-msgid "The host name %1 has no address."
-msgstr "O nome de host %1 não tem um endereço."
 
 msgid "The host closed the connection."
 msgstr "O host fechou a conexão."
@@ -3582,6 +3624,60 @@ msgstr "O script parou."
 
 msgid "The macro needs a text for this field."
 msgstr "A macro precisa de um texto para este campo."
+
+msgid "The session with the control point of the host ended."
+msgstr "A sessão com o ponto de controle do host terminou."
+
+msgid "The host refused the DLUR session."
+msgstr "O host recusou a sessão DLUR."
+
+msgid "The host ended the DLUR session."
+msgstr "O host encerrou a sessão DLUR."
+
+msgid "The host refused the activation of the node. Check the block and node numbers."
+msgstr "O host recusou a ativação do nó. Verifique os números do bloco e do nó."
+
+msgid "A different session uses this logical unit (LU)."
+msgstr "Outra sessão usa esta unidade lógica (LU)."
+
+msgid "The SNA connection ended."
+msgstr "A conexão SNA terminou."
+
+msgid "The host ended the connection."
+msgstr "O host encerrou a conexão."
+
+msgid "The host refused the identification of this node (sense %1)."
+msgstr "O host recusou a identificação deste nó (código %1)."
+
+msgid "The host refused the identification of this node."
+msgstr "O host recusou a identificação deste nó."
+
+msgid "The host does not use High-Performance Routing for this connection."
+msgstr "O host não usa High-Performance Routing para esta conexão."
+
+msgid "The host sent an incorrect frame number."
+msgstr "O host enviou um número de quadro incorreto."
+
+msgid "The host is not on the local network."
+msgstr "O host não está na rede local."
+
+msgid "The address of the network adapter is not known. Type an address."
+msgstr "O endereço do adaptador de rede não é conhecido. Digite um endereço."
+
+msgid "The network adapter does not have the form of Ethernet."
+msgstr "O adaptador de rede não tem o formato de Ethernet."
+
+msgid "The host does not poll this station."
+msgstr "O host não consulta esta estação."
+
+msgid "The host did not accept the LU 6.2 sessions."
+msgstr "O host não aceitou as sessões LU 6.2."
+
+msgid "The host refused the LU 6.2 session."
+msgstr "O host recusou a sessão LU 6.2."
+
+msgid "The host ended the LU 6.2 session."
+msgstr "O host encerrou a sessão LU 6.2."
 
 msgid "Left click"
 msgstr "Clique esquerdo"

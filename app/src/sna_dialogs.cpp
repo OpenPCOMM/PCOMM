@@ -54,6 +54,17 @@ CString unit_text(const sna::LuStatus& unit) {
   return unit.in_use ? tr("active, without an application") : tr("active, without a session of this program");
 }
 
+/// Return the host of a node and the type of its connection.
+CString host_text(const sna::NodeTable::Entry& entry) {
+  const CString host = to_window(entry.host);
+  switch (entry.settings.link) {
+    case SnaLinkType::Ethernet: return tr("Host %1 on Ethernet", host);
+    case SnaLinkType::Enterprise: return tr("Host %1 on Enterprise Extender", host);
+    case SnaLinkType::AnyNet: return tr("Host %1 on AnyNet", host);
+    default: return tr("Host %1 on an SDLC line", host);
+  }
+}
+
 /// Return the state of a node.
 CString node_text(const sna::Node::Status& status) {
   switch (status.link) {
@@ -68,6 +79,10 @@ CString node_text(const sna::Node::Status& status) {
 
 // ---------------------------------------------------------------------------
 // SnaDialog
+
+BEGIN_MESSAGE_MAP(SnaDialog, CDialog)
+  ON_BN_CLICKED(IDC_SNA_PEER, OnPeer)
+END_MESSAGE_MAP()
 
 SnaDialog::SnaDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_SNA, profile, parent) {}
 
@@ -116,9 +131,16 @@ BOOL SnaDialog::OnInitDialog() {
   for (const int id : {IDC_SNA_ADAPTER, IDC_SNA_HOST_ADDRESS, IDC_SNA_OWN_ADDRESS, IDC_SNA_HOST_SAP}) {
     GetDlgItem(id)->EnableWindow(ethernet);
   }
-  for (const int id : {IDC_HOST, IDC_PORT, IDC_SNA_STATION}) {
-    GetDlgItem(id)->EnableWindow(!ethernet);
+  GetDlgItem(IDC_HOST)->EnableWindow(!ethernet);
+  for (const int id : {IDC_PORT, IDC_SNA_STATION}) {
+    GetDlgItem(id)->EnableWindow(sna.link == SnaLinkType::Sdlc);
   }
+  CheckDlgButton(IDC_SNA_PEER, sna.uses_peer());
+  GetDlgItem(IDC_SNA_PEER)->EnableWindow(!sna.needs_peer());
+  SetDlgItemText(IDC_SNA_NAME, to_window(sna.name));
+  SetDlgItemText(IDC_SNA_HOST_NAME, to_window(sna.host_name));
+  SetDlgItemText(IDC_SNA_MODE, to_window(sna.mode));
+  OnPeer();
   if (ethernet && !sna::PcapPort::available()) {
 #ifdef _WIN32
     SetDlgItemText(IDC_SNA_NOTE, tr("SNA on Ethernet needs the program Npcap or WinPcap."));
@@ -127,6 +149,39 @@ BOOL SnaDialog::OnInitDialog() {
 #endif
   }
   return TRUE;
+}
+
+/// Permit the names only for LU 6.2.
+void SnaDialog::OnPeer() {
+  const bool peer = IsDlgButtonChecked(IDC_SNA_PEER) != 0;
+  GetDlgItem(IDC_SNA_NAME)->EnableWindow(peer);
+  GetDlgItem(IDC_SNA_HOST_NAME)->EnableWindow(peer);
+  GetDlgItem(IDC_SNA_MODE)->EnableWindow(peer && is_5250(profile_.type));
+}
+
+/// Read the values for LU 6.2.
+/// @param sna  Gets the values.
+/// @return False if the user must correct a name.
+bool SnaDialog::read_names(SnaSettings& sna) {
+  sna.peer = !sna.needs_peer() && IsDlgButtonChecked(IDC_SNA_PEER) != 0 ? 1 : 0;
+  // Old versions of Windows do not change the text to capital letters.
+  const auto read = [this](int id) { return from_window(trimmed_text(id).MakeUpper()); };
+  sna.name = read(IDC_SNA_NAME);
+  sna.host_name = read(IDC_SNA_HOST_NAME);
+  sna.mode = read(IDC_SNA_MODE);
+  if (!sna.uses_peer()) {
+    return true;
+  }
+  const CString message = tr("Enter a network name and a node name with a period between them, for example NET.NAME.");
+  if (!SnaSettings::is_complete_name(sna.name)) {
+    refuse(IDC_SNA_NAME, message);
+    return false;
+  }
+  if (!SnaSettings::is_complete_name(sna.host_name)) {
+    refuse(IDC_SNA_HOST_NAME, message);
+    return false;
+  }
+  return true;
 }
 
 /// Read a number with hexadecimal digits.
@@ -195,13 +250,15 @@ void SnaDialog::OnOK() {
       sna.adapter = adapters_[static_cast<std::size_t>(selected_data(IDC_SNA_ADAPTER))];
     }
   } else {
-    const auto station = read_hex(IDC_SNA_STATION, 1, 0xfe);
     host = from_window(trimmed_text(IDC_HOST));
     port = static_cast<int>(GetDlgItemInt(IDC_PORT, nullptr, FALSE));
     if (host.empty()) {
       refuse(IDC_HOST, tr("Enter the name or the address of the host."));
       return;
     }
+  }
+  if (sna.link == SnaLinkType::Sdlc) {
+    const auto station = read_hex(IDC_SNA_STATION, 1, 0xfe);
     if (port < 1 || port > 65535) {
       refuse(IDC_PORT, tr("Enter a port from 1 to 65535."));
       return;
@@ -211,6 +268,9 @@ void SnaDialog::OnOK() {
       return;
     }
     sna.station = *station;
+  }
+  if (!read_names(sna)) {
+    return;
   }
   profile_.sna = sna;
   profile_.host = host;
@@ -244,13 +304,10 @@ void SnaStatusDialog::show() {
   CString text;
   for (const sna::NodeTable::Entry& entry : nodes_.nodes()) {
     const sna::Node::Status status = entry.node->status();
-    const bool ethernet = entry.settings.link == SnaLinkType::Ethernet;
     if (!text.IsEmpty()) {
       text += _T("\r\n");
     }
-    text += (ethernet ? tr("Host %1 on Ethernet", to_window(entry.host))
-                      : tr("Host %1 on an SDLC line", to_window(entry.host))) +
-            _T("\r\n  ") + node_text(status) + _T("\r\n");
+    text += host_text(entry) + _T("\r\n  ") + node_text(status) + _T("\r\n");
     for (const sna::LuStatus& unit : status.units) {
       text += _T("  ") + tr("Logical unit %1: %2", sna::host_address(entry.node->type(), unit.address), unit_text(unit)) +
               _T("\r\n");

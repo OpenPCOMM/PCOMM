@@ -611,7 +611,7 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
 
 void SessionFrame::update_status() {
   const CString host = to_window(profile_.host_name());
-  const bool has_port = profile_.sna.link != SnaLinkType::Ethernet;
+  const bool has_port = profile_.sna.link == SnaLinkType::None || profile_.sna.link == SnaLinkType::Sdlc;
   CString text;
   switch (connection_->state()) {
     case LinkState::Closed: text = tr("There is no connection."); break;

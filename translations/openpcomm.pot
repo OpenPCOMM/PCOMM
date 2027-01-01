@@ -495,6 +495,9 @@ msgstr ""
 msgid "&Node number (IDNUM):"
 msgstr ""
 
+msgid "&MAXDATA:"
+msgstr ""
+
 msgid "Ethernet"
 msgstr ""
 
@@ -510,13 +513,28 @@ msgstr ""
 msgid "Service access point (SA&P):"
 msgstr ""
 
-msgid "SDLC line of an emulated IBM 3705"
+msgid "Host on an IP network"
 msgstr ""
 
 msgid "Port:"
 msgstr ""
 
-msgid "&Station address:"
+msgid "&Station address (SDLC):"
+msgstr ""
+
+msgid "LU 6.2"
+msgstr ""
+
+msgid "&Use LU 6.2 sessions"
+msgstr ""
+
+msgid "Your name (N&ET.NAME):"
+msgstr ""
+
+msgid "Name o&f the host (NET.NAME):"
+msgstr ""
+
+msgid "Mo&de for 5250 sessions:"
 msgstr ""
 
 msgid "Connect a&gain after an error"
@@ -1842,6 +1860,12 @@ msgstr ""
 msgid "SNA on the SDLC line of an emulated IBM 3705"
 msgstr ""
 
+msgid "SNA on an IP network (Enterprise Extender)"
+msgstr ""
+
+msgid "SNA on TCP/IP (AnyNet)"
+msgstr ""
+
 msgid "There is no host name."
 msgstr ""
 
@@ -2457,6 +2481,18 @@ msgstr ""
 msgid "active, without a session of this program"
 msgstr ""
 
+msgid "Host %1 on Ethernet"
+msgstr ""
+
+msgid "Host %1 on Enterprise Extender"
+msgstr ""
+
+msgid "Host %1 on AnyNet"
+msgstr ""
+
+msgid "Host %1 on an SDLC line"
+msgstr ""
+
 msgid "The program waits for the host."
 msgstr ""
 
@@ -2472,6 +2508,9 @@ msgstr ""
 msgid "SNA on Ethernet needs the library libpcap."
 msgstr ""
 
+msgid "Enter a network name and a node name with a period between them, for example NET.NAME."
+msgstr ""
+
 msgid "Enter an address from %1 to %2 for the logical unit."
 msgstr ""
 
@@ -2479,6 +2518,9 @@ msgid "Enter three hexadecimal digits for the block number, or nothing for the u
 msgstr ""
 
 msgid "Enter five hexadecimal digits for the number of the node."
+msgstr ""
+
+msgid "Enter a length from 265 to 4105 for MAXDATA, or nothing for the usual one."
 msgstr ""
 
 msgid "Enter the address of the host adapter with 12 hexadecimal digits."
@@ -2491,12 +2533,6 @@ msgid "Enter a service access point from 04 to EC that is a multiple of 4."
 msgstr ""
 
 msgid "Enter a station address from 01 to FE."
-msgstr ""
-
-msgid "Host %1 on Ethernet"
-msgstr ""
-
-msgid "Host %1 on an SDLC line"
 msgstr ""
 
 msgid "Logical unit %1: %2"
@@ -3096,6 +3132,9 @@ msgstr ""
 msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
 msgstr ""
 
+msgid "The connection uses LU 6.2, and the SNA names of the two nodes are not complete."
+msgstr ""
+
 msgid "This version does not have the type of link \"%1\" for a %2 session."
 msgstr ""
 
@@ -3303,6 +3342,12 @@ msgstr ""
 msgid "The host asked for a secure connection. Select one in the link parameters."
 msgstr ""
 
+msgid "This computer has no TCP/IP network."
+msgstr ""
+
+msgid "The host name %1 has no address."
+msgstr ""
+
 msgid "The host refused the connection."
 msgstr ""
 
@@ -3312,16 +3357,13 @@ msgstr ""
 msgid "There is no route to the host."
 msgstr ""
 
+msgid "A different program uses the port."
+msgstr ""
+
 msgid "The connection was lost."
 msgstr ""
 
 msgid "Network error %1."
-msgstr ""
-
-msgid "This computer has no TCP/IP network."
-msgstr ""
-
-msgid "The host name %1 has no address."
 msgstr ""
 
 msgid "The host closed the connection."
@@ -3577,6 +3619,60 @@ msgid "The script stopped."
 msgstr ""
 
 msgid "The macro needs a text for this field."
+msgstr ""
+
+msgid "The session with the control point of the host ended."
+msgstr ""
+
+msgid "The host refused the DLUR session."
+msgstr ""
+
+msgid "The host ended the DLUR session."
+msgstr ""
+
+msgid "The host refused the activation of the node. Check the block and node numbers."
+msgstr ""
+
+msgid "A different session uses this logical unit (LU)."
+msgstr ""
+
+msgid "The SNA connection ended."
+msgstr ""
+
+msgid "The host ended the connection."
+msgstr ""
+
+msgid "The host refused the identification of this node (sense %1)."
+msgstr ""
+
+msgid "The host refused the identification of this node."
+msgstr ""
+
+msgid "The host does not use High-Performance Routing for this connection."
+msgstr ""
+
+msgid "The host sent an incorrect frame number."
+msgstr ""
+
+msgid "The host is not on the local network."
+msgstr ""
+
+msgid "The address of the network adapter is not known. Type an address."
+msgstr ""
+
+msgid "The network adapter does not have the form of Ethernet."
+msgstr ""
+
+msgid "The host does not poll this station."
+msgstr ""
+
+msgid "The host did not accept the LU 6.2 sessions."
+msgstr ""
+
+msgid "The host refused the LU 6.2 session."
+msgstr ""
+
+msgid "The host ended the LU 6.2 session."
 msgstr ""
 
 msgid "Left click"

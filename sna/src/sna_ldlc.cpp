@@ -236,8 +236,11 @@ bool LdlcLink::learn_partner(ByteView data) {
   constexpr std::size_t kSenseAt = 3;
   const ByteView vectors = vectors_of(data);
   if (const auto error = find_vector(vectors, VectorForm::KeyFirst, kError)) {
-    fail("The host refused the identification of this node" +
-         (error->size() >= kSenseAt + 4 ? " (sense " + hex(read32(*error, kSenseAt)) + ")." : "."));
+    if (error->size() >= kSenseAt + 4) {
+      fail("The host refused the identification of this node (sense " + hex(read32(*error, kSenseAt)) + ").");
+    } else {
+      fail("The host refused the identification of this node.");
+    }
     return false;
   }
   if (const auto name = find_vector(vectors, VectorForm::KeyFirst, vector::kNetworkName);

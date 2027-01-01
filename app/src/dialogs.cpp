@@ -244,6 +244,9 @@ void SessionDialog::OnHostType() {
   } else {
     add_item(IDC_LINK_TYPE, tr("SNA on Ethernet (IEEE 802.2)"), static_cast<int>(SnaLinkType::Ethernet));
     add_item(IDC_LINK_TYPE, tr("SNA on the SDLC line of an emulated IBM 3705"), static_cast<int>(SnaLinkType::Sdlc));
+    add_item(IDC_LINK_TYPE, tr("SNA on an IP network (Enterprise Extender)"),
+             static_cast<int>(SnaLinkType::Enterprise));
+    add_item(IDC_LINK_TYPE, tr("SNA on TCP/IP (AnyNet)"), static_cast<int>(SnaLinkType::AnyNet));
   }
   select_data(IDC_LINK_TYPE, static_cast<int>(profile_.sna.link));
   const ScreenSize size = profile_.screen_size;
