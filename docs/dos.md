@@ -34,16 +34,21 @@ directory:
 Press Alt to open the menus. You can also press Alt and the first letter of
 a menu, or click on the last row.
 
-The keys are the same as in the
-[Windows program](session-window.md#keys), with these differences:
+The program uses the keyboard layout of the session, or its keyboard file.
+[The keyboard](keyboard.md) tells the keys. These keys are different:
 
 | Key | Function |
 | --- | --- |
-| Ctrl+Home, Ctrl+Pause | Clear |
+| Ctrl+Home | Clear |
+| Ctrl+Pause | Clear in a 3270 session |
 | Ctrl+Tab | Next session |
 
 DOS gives no signal for the Pause key, thus Clear uses different keys. To see
-all keys, select `Keyboard` in the `Help` menu.
+the keys of the session, select `Keyboard` in the `Help` menu.
+
+To change a key, make a keyboard file with the Windows program. Put the
+`.KMP` file in the directory of the sessions. Keys for copy and paste, for
+macros and for the look of the cursor have no function in DOS.
 
 ## Saved sessions
 

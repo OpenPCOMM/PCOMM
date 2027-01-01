@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "openpcomm/keyboard_map.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/session.h"
 
@@ -29,6 +30,11 @@ class TerminalView : public CWnd {
   void set_session(Session* session);
   /// Set the font, the colors and the cursor.
   void set_appearance(const Appearance& appearance);
+  /// Set the functions of the keys.
+  void set_keyboard(KeyboardMap map) { keyboard_map_ = std::move(map); }
+  /// Set the function to call for a command or a macro. The view itself does
+  /// the other actions.
+  void set_action_handler(std::function<void(const Action&)> handler) { on_action_ = std::move(handler); }
   /// Set the function to call after the user pressed a key.
   void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
 
@@ -36,6 +42,8 @@ class TerminalView : public CWnd {
   void refresh();
   /// Do a key function, as the keyboard does.
   void press(Key key);
+  /// Do the action of a key, of a button or of the mouse.
+  void perform(const Action& action);
   /// Return the size that the window needs for the font.
   CSize ideal_size() const;
   /// Paint the full screen many times.
@@ -103,6 +111,7 @@ class TerminalView : public CWnd {
   void scroll(int rows);
   void show_scroll_bar();
   void type(char32_t character);
+  void key_down(UINT key, UINT flags);
   bool handle_key(UINT key, UINT flags);
   KeyboardType keyboard() const;
   int position_at(CPoint point) const;
@@ -111,6 +120,8 @@ class TerminalView : public CWnd {
   Session* session_ = nullptr;
   Appearance appearance_;
   std::function<void()> on_input_;
+  std::function<void(const Action&)> on_action_;
+  KeyboardMap keyboard_map_;
   ScreenImage image_;
   OperatorInfo info_;
   void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text);
@@ -131,8 +142,8 @@ class TerminalView : public CWnd {
   bool overlay_has_cursor_ = true;  ///< The host did not hide the cursor.
   std::pair<int, int> scroll_bar_{-1, -1};  ///< The values that it shows: old rows and place.
   CPoint overlay_;             ///< The cell of the cursor: column and row.
-  /// The function of a Ctrl key that is down while no other key came.
-  std::optional<Key> control_key_;
+  /// A Ctrl key that is down while no other key came.
+  std::optional<KeyChord> control_key_;
   bool skip_character_ = false;  ///< The last key had a function, thus its character has none.
 };
 

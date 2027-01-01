@@ -578,6 +578,16 @@ void Terminal5250::key(Key key) {
   }
 
   const int index = screen_.find_field(screen_.cursor());
+  if (const auto steps = screen_.steps_of(key)) {
+    if (steps->position && *steps->position != screen_.cursor() && (index < 0 || can_leave(index))) {
+      screen_.set_cursor(*steps->position);
+      forget_position();
+    }
+    for (int i = 0; i < steps->count; ++i) {
+      this->key(steps->key);
+    }
+    return;
+  }
   const auto control = index >= 0 ? screen_.fields()[index].control : nullptr;
   if (!control || !use_event(index, control->key(key, screen_.cursor()))) {
     if (const std::uint8_t aid = aid_of(key); aid != 0) {

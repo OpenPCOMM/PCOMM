@@ -19,13 +19,14 @@ const press = (code, others = {}) => ({ code, key: code, ...others });
 test("keys have the functions of the session type", () => {
   assert.equal(findKey(press("F3"), false), "Pf3");
   assert.equal(findKey(press("F3", { shiftKey: true }), false), "Pf15");
-  assert.equal(findKey(press("F3", { ctrlKey: true }), false), "CursorSelect");
-  assert.equal(findKey(press("PageUp"), false), "Pa1");
+  assert.equal(findKey(press("F9", { ctrlKey: true }), false), "CursorSelect");
+  assert.equal(findKey(press("PageUp"), false), "Pf7");
   assert.equal(findKey(press("PageUp"), true), "RollDown");
-  assert.equal(findKey(press("ControlRight"), false), "Enter");
+  assert.equal(findKey(press("ControlRight"), false), "NewLine");
   assert.equal(findKey(press("ControlRight"), true), "FieldExit");
   assert.equal(findKey(press("NumpadAdd", { key: "+" }), false), undefined);
   assert.equal(findKey(press("NumpadAdd", { key: "+" }), true), "FieldPlus");
+  assert.equal(findKey(press("NumpadEnter", { key: "Enter" }), true), "FieldExit");
 });
 
 test("keys on the number pad without Num Lock have a function", () => {

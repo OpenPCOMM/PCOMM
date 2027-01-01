@@ -18,6 +18,9 @@ enum class Key : std::uint8_t {
   Up, Down, Left, Right, Home, Tab, BackTab, NewLine,
   Backspace, Delete, Insert, EraseEndOfField, EraseInput,
   Duplicate, FieldMark, CursorSelect,
+  // These keys move the cursor or erase text more than one position at a
+  // time. The host does not know them.
+  FastUp, FastDown, FastLeft, FastRight, NextWord, PreviousWord, EndOfField, EraseField, DeleteWord,
   // These keys are only on a 5250 keyboard.
   FieldExit, FieldPlus, FieldMinus, Help, Print, RollUp, RollDown, TestRequest,
   // These keys are only on a VT keyboard. On it, F15 is Help and F16 is Do.

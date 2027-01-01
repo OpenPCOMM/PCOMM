@@ -43,6 +43,24 @@ TEST(profile_keeps_unknown_settings) {
   CHECK_EQ(file.text(), expected);
 }
 
+TEST(profile_keyboard) {
+  // The names are the ones of files that users have.
+  const auto read = [](const std::string& text) { return Profile::read(IniFile(text)).keyboard; };
+  CHECK((read("[Keyboard]\nCuaKeyboard=2\nIBMDefaultKeyboard=N\nDefaultKeyboard=C:\\a b.KMP\n") ==
+         KeyboardSettings{KeyboardLayout::Standard, "C:\\a b.KMP"}));
+  CHECK((read("[Keyboard]\nIBMDefaultKeyboard=Y\nDefaultKeyboard=a.kmp\n") ==
+         KeyboardSettings{KeyboardLayout::Classic, ""}));
+  IniFile file;
+  Profile profile;
+  for (const KeyboardSettings& settings :
+       {KeyboardSettings{KeyboardLayout::Classic, ""}, KeyboardSettings{KeyboardLayout::Standard, "x.kmp"},
+        KeyboardSettings{KeyboardLayout::Combined, ""}, KeyboardSettings{}}) {
+    profile.keyboard = settings;
+    profile.write(file);
+    CHECK((Profile::read(file).keyboard == settings));
+  }
+}
+
 TEST(profile_writes_all_settings) {
   Profile profile;
   profile.host = "::1";

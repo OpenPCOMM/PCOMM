@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Changes browser keys and text into terminal keys and characters.
 
-// docs/web.md has the same table for the user. The program for Windows has
-// the same keys. A name is the modifiers and the key of the browser event.
+// These are the keys of the standard layout in the program for Windows.
+// docs/keyboard.md has the table for the user. A name is the modifiers and
+// the key of the browser event.
 const KEYS_3270 = {
   Enter: "Enter", "Shift+Enter": "NewLine",
   Escape: "Attention", "Shift+Escape": "SysReq",
@@ -11,11 +12,14 @@ const KEYS_3270 = {
   Backspace: "Backspace", "Shift+Backspace": "Backspace",
   Insert: "Insert", "Shift+Insert": "Duplicate", "Alt+Insert": "Pa1",
   Home: "Home", "Shift+Home": "FieldMark", "Alt+Home": "Pa2",
-  PageUp: "Pa1", "Alt+PageUp": "Pa3", PageDown: "Pa2",
-  Delete: "Delete", End: "EraseEndOfField", "Alt+End": "EraseInput",
+  PageUp: "Pf7", "Shift+PageUp": "Pa3", PageDown: "Pf8",
+  Delete: "Delete", "Ctrl+Delete": "DeleteWord",
+  End: "EraseEndOfField", "Shift+End": "EraseField", "Alt+End": "EraseInput",
   ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
-  "Ctrl+F3": "CursorSelect",
-  ControlLeft: "Reset", ControlRight: "Enter",
+  "Alt+ArrowUp": "FastUp", "Alt+ArrowDown": "FastDown",
+  "Alt+ArrowLeft": "PreviousWord", "Alt+ArrowRight": "NextWord",
+  "Ctrl+F9": "CursorSelect",
+  ControlLeft: "Reset", ControlRight: "NewLine",
 };
 for (let number = 1; number <= 12; number += 1) {
   KEYS_3270[`F${number}`] = `Pf${number}`;
@@ -25,6 +29,7 @@ for (let number = 1; number <= 12; number += 1) {
 const KEYS_5250 = {
   ...KEYS_3270,
   PageUp: "RollDown", PageDown: "RollUp",
+  NumpadEnter: "FieldExit", "Ctrl+Enter": "NewLine",
   NumpadAdd: "FieldPlus", NumpadSubtract: "FieldMinus",
   "Alt+F1": "Help", "Ctrl+p": "Print",
   ControlRight: "FieldExit",

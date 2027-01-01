@@ -22,6 +22,7 @@ struct KeyPress {
   std::uint8_t scan = 0;       ///< The scan code of the BIOS.
   std::uint8_t character = 0;  ///< The character, or 0 if the key has none.
   Modifiers modifiers;
+  bool extended = false;       ///< A cursor key that is not on the numeric keypad.
 
   /// Return true if the key types a character.
   bool is_text() const { return character >= 0x20 && character != 0x7f; }
@@ -32,12 +33,13 @@ struct KeyPress {
   static KeyPress from_bios(std::uint16_t code, Modifiers modifiers) {
     const auto scan = static_cast<std::uint8_t>(code >> 8);
     auto character = static_cast<std::uint8_t>(code);
+    const bool extended = character == 0xe0 && scan != 0;
     // E0h and F0h mark the keys of the enhanced keyboard. With the scan
     // code 0 they are characters, which the user typed with the Alt key.
     if ((character == 0xe0 || character == 0xf0) && scan != 0) {
       character = 0;
     }
-    return {scan, character, modifiers};
+    return {scan, character, modifiers, extended};
   }
 };
 

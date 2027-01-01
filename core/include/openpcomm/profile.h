@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "openpcomm/ini_file.h"
+#include "openpcomm/keyboard_map.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
 #include "openpcomm/session3270.h"
@@ -44,6 +45,15 @@ struct Appearance {
 
   /// Return the colors of a new session.
   static Colors default_colors();
+};
+
+/// Where the functions of the keys come from.
+struct KeyboardSettings {
+  KeyboardLayout layout = KeyboardLayout::Standard;
+  /// The path of a keyboard file, or an empty text. With a file, the layout
+  /// has no function.
+  std::string file;
+  bool operator==(const KeyboardSettings&) const = default;
 };
 
 /// The types of sessions.
@@ -83,6 +93,7 @@ struct Profile {
   /// The settings of a VT display. Its size here has no function.
   SessionVt::Options vt;
   Appearance appearance;
+  KeyboardSettings keyboard;
 
   bool operator==(const Profile& other) const;
 

@@ -37,6 +37,11 @@ std::wstring to_wide(std::string_view text);
 /// Change UTF-16 to UTF-8.
 std::string to_utf8(std::wstring_view text);
 
+/// Change UTF-8 to text for Windows, also in the ANSI program.
+CString utf8_to_window(std::string_view text);
+/// Change text from Windows to UTF-8, also in the ANSI program.
+std::string window_to_utf8(const CString& text);
+
 /// Change UTF-16 to the code page of Windows.
 std::string to_ansi(const std::wstring& text);
 /// Change text in the code page of Windows to UTF-16.

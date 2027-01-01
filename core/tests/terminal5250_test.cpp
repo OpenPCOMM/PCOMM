@@ -1102,3 +1102,26 @@ TEST(damaged_records_5250) {
     }
   }
 }
+
+TEST(word_and_field_keys_5250) {
+  Tester5250 t;
+  // An input field with 12 positions at 2,2, and a text below it.
+  t.host(kNewScreen + "11 02 01 1D 40 00 20 00 0C \"ab cde\" 11 04 01 \"Two words\"");
+  t.terminal.screen().set_cursor(81);
+  t.press(Key::NextWord);
+  CHECK_EQ(t.cursor(), "2,5");
+  t.press(Key::EndOfField);
+  CHECK_EQ(t.cursor(), "2,8");
+  t.press(Key::NextWord);
+  CHECK_EQ(t.cursor(), "4,1");
+  t.press(Key::PreviousWord);
+  CHECK_EQ(t.cursor(), "2,5");
+  t.press(Key::FastUp);
+  CHECK_EQ(t.cursor(), "23,5");
+  t.press(Key::FastDown);
+  t.press(Key::DeleteWord);
+  CHECK_EQ(t.text(2, 2, 6), "ab    ");
+  t.press(Key::EraseField);
+  CHECK_EQ(t.text(2, 2, 6), "      ");
+  CHECK_EQ(t.cursor(), "2,2");
+}

@@ -2,11 +2,11 @@
 // The functions of the PC keys in DOS.
 #pragma once
 
-#include <optional>
 #include <span>
 #include <string>
 
 #include "event.h"
+#include "openpcomm/keyboard_map.h"
 
 namespace openpcomm::dos {
 
@@ -16,17 +16,18 @@ struct KeyName {
   const char* label;
 };
 
-/// Return the function of a key.
-/// @param press     The key.
-/// @param keyboard  The type of keyboard that the session needs.
-/// @return No value if the key has no function.
-std::optional<Key> find_key(const KeyPress& press, KeyboardType keyboard);
-/// Return the function of a Ctrl key that the user presses alone.
+/// Return the number of a key of the BIOS, for the keyboard map.
+/// @return The position 0 if the map cannot have the key.
+KeyChord chord_of(const KeyPress& press);
+/// Return the number of a Ctrl key that the user presses alone.
 /// @param right  True for the right Ctrl key.
-Key control_key(bool right, KeyboardType keyboard);
+KeyChord chord_of(bool right);
+/// Give Clear to keys that DOS has. The BIOS has no code for the Pause key.
+/// @param map  The layout or the file of the user.
+void add_dos_keys(KeyboardMap& map);
 /// Return the functions for the Keys menu.
 std::span<const KeyName> key_names(KeyboardType keyboard);
 /// Return the name of the PC key for a function, or an empty text.
-std::string shortcut(Key key, KeyboardType keyboard);
+std::string shortcut(Key key, const KeyboardMap& map);
 
 }  // namespace openpcomm::dos

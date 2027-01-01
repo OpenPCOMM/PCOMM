@@ -21,7 +21,7 @@ BEGIN
   BUTTON ID_VIEW_CURSOR
   BUTTON ID_VIEW_COLORS
   SEPARATOR
-  BUTTON ID_LATER_MAP
+  BUTTON ID_KEYBOARD_SETUP
   SEPARATOR
   BUTTON ID_LATER_RECORD
   BUTTON ID_LATER_STOP
@@ -134,7 +134,7 @@ BEGIN
     MENUITEM SEPARATOR
     MENUITEM "&Display Popup Keypad", ID_LATER_KEYPAD
     MENUITEM SEPARATOR
-    MENUITEM "&Keyboard Setup...", ID_LATER_MAP
+    MENUITEM "&Keyboard Setup...", ID_KEYBOARD_SETUP
     MENUITEM "&Popup Keypad Setup...", ID_LATER_KEYPAD_SETUP
     MENUITEM "&Hotspots Setup...", ID_LATER_HOTSPOTS
     MENUITEM "&Mouse Setup...", ID_LATER_MOUSE
@@ -175,26 +175,27 @@ BEGIN
   END
 END
 
-// The keys of a 3270 display, for the menu Assist > Host Keys.
+// The keys of a 3270 display, for the menu Assist > Host Keys. The window
+// adds the names of the PC keys.
 IDR_KEYS_3270 MENU
 BEGIN
   POPUP "&Keys"
   BEGIN
-    MENUITEM "&Enter\tEnter", ID_KEY_ENTER
-    MENUITEM "&Clear\tPause", ID_KEY_CLEAR
-    MENUITEM "&Reset\tLeft Ctrl", ID_KEY_RESET
-    MENUITEM "&Attention\tEsc", ID_KEY_ATTENTION
-    MENUITEM "&System Request\tShift+Esc", ID_KEY_SYSREQ
+    MENUITEM "&Enter", ID_KEY_ENTER
+    MENUITEM "&Clear", ID_KEY_CLEAR
+    MENUITEM "&Reset", ID_KEY_RESET
+    MENUITEM "&Attention", ID_KEY_ATTENTION
+    MENUITEM "&System Request", ID_KEY_SYSREQ
     MENUITEM SEPARATOR
-    MENUITEM "PA&1\tPage Up", ID_KEY_PA1
-    MENUITEM "PA&2\tPage Down", ID_KEY_PA2
-    MENUITEM "PA&3\tAlt+Page Up", ID_KEY_PA3
+    MENUITEM "PA&1", ID_KEY_PA1
+    MENUITEM "PA&2", ID_KEY_PA2
+    MENUITEM "PA&3", ID_KEY_PA3
     MENUITEM SEPARATOR
-    MENUITEM "Erase to End of &Field\tEnd", ID_KEY_ERASE_EOF
-    MENUITEM "Erase &Input\tAlt+End", ID_KEY_ERASE_INPUT
-    MENUITEM "&Duplicate\tShift+Insert", ID_KEY_DUP
-    MENUITEM "Field &Mark\tShift+Home", ID_KEY_FIELD_MARK
-    MENUITEM "Cursor Se&lect\tCtrl+F3", ID_KEY_CURSOR_SELECT
+    MENUITEM "Erase to End of &Field", ID_KEY_ERASE_EOF
+    MENUITEM "Erase &Input", ID_KEY_ERASE_INPUT
+    MENUITEM "&Duplicate", ID_KEY_DUP
+    MENUITEM "Field &Mark", ID_KEY_FIELD_MARK
+    MENUITEM "Cursor Se&lect", ID_KEY_CURSOR_SELECT
   END
 END
 
@@ -203,29 +204,29 @@ IDR_KEYS_5250 MENU
 BEGIN
   POPUP "&Keys"
   BEGIN
-    MENUITEM "&Enter\tEnter", ID_KEY_ENTER
-    MENUITEM "&Clear\tPause", ID_KEY_CLEAR
-    MENUITEM "&Reset\tLeft Ctrl", ID_KEY_RESET
-    MENUITEM "&Attention\tEsc", ID_KEY_ATTENTION
-    MENUITEM "&System Request\tShift+Esc", ID_KEY_SYSREQ
+    MENUITEM "&Enter", ID_KEY_ENTER
+    MENUITEM "&Clear", ID_KEY_CLEAR
+    MENUITEM "&Reset", ID_KEY_RESET
+    MENUITEM "&Attention", ID_KEY_ATTENTION
+    MENUITEM "&System Request", ID_KEY_SYSREQ
     MENUITEM "&Test Request", ID_KEY_TEST_REQUEST
-    MENUITEM "&Help\tAlt+F1", ID_KEY_HELP
-    MENUITEM "&Print\tCtrl+P", ID_KEY_PRINT
+    MENUITEM "&Help", ID_KEY_HELP
+    MENUITEM "&Print", ID_KEY_PRINT
     MENUITEM SEPARATOR
-    MENUITEM "Roll &Up\tPage Down", ID_KEY_ROLL_UP
-    MENUITEM "Roll Do&wn\tPage Up", ID_KEY_ROLL_DOWN
-    MENUITEM "PA&1\tAlt+Insert", ID_KEY_PA1
-    MENUITEM "PA&2\tAlt+Home", ID_KEY_PA2
-    MENUITEM "PA&3\tAlt+Page Up", ID_KEY_PA3
+    MENUITEM "Roll &Up", ID_KEY_ROLL_UP
+    MENUITEM "Roll Do&wn", ID_KEY_ROLL_DOWN
+    MENUITEM "PA&1", ID_KEY_PA1
+    MENUITEM "PA&2", ID_KEY_PA2
+    MENUITEM "PA&3", ID_KEY_PA3
     MENUITEM SEPARATOR
-    MENUITEM "&Field Exit\tRight Ctrl", ID_KEY_FIELD_EXIT
-    MENUITEM "Field P&lus\tKeypad +", ID_KEY_FIELD_PLUS
-    MENUITEM "Field &Minus\tKeypad -", ID_KEY_FIELD_MINUS
-    MENUITEM "&Duplicate\tShift+Insert", ID_KEY_DUP
-    MENUITEM "Field Mar&k\tShift+Home", ID_KEY_FIELD_MARK
-    MENUITEM "Erase to End of Fiel&d\tEnd", ID_KEY_ERASE_EOF
-    MENUITEM "Erase &Input\tAlt+End", ID_KEY_ERASE_INPUT
-    MENUITEM "Cursor Selec&t\tCtrl+F3", ID_KEY_CURSOR_SELECT
+    MENUITEM "&Field Exit", ID_KEY_FIELD_EXIT
+    MENUITEM "Field P&lus", ID_KEY_FIELD_PLUS
+    MENUITEM "Field &Minus", ID_KEY_FIELD_MINUS
+    MENUITEM "&Duplicate", ID_KEY_DUP
+    MENUITEM "Field Mar&k", ID_KEY_FIELD_MARK
+    MENUITEM "Erase to End of Fiel&d", ID_KEY_ERASE_EOF
+    MENUITEM "Erase &Input", ID_KEY_ERASE_INPUT
+    MENUITEM "Cursor Selec&t", ID_KEY_CURSOR_SELECT
   END
 END
 
@@ -234,29 +235,29 @@ IDR_KEYS_VT MENU
 BEGIN
   POPUP "&Keys"
   BEGIN
-    MENUITEM "&Escape\tEsc", ID_KEY_ESCAPE
-    MENUITEM "&Hold Screen\tPause", ID_KEY_HOLD
-    MENUITEM "&Break\tCtrl+Break", ID_KEY_BREAK
-    MENUITEM "&Compose\tAlt+F1", ID_KEY_COMPOSE
-    MENUITEM "&Answerback\tAlt+F2", ID_KEY_ANSWERBACK
+    MENUITEM "&Escape", ID_KEY_ESCAPE
+    MENUITEM "&Hold Screen", ID_KEY_HOLD
+    MENUITEM "&Break", ID_KEY_BREAK
+    MENUITEM "&Compose", ID_KEY_COMPOSE
+    MENUITEM "&Answerback", ID_KEY_ANSWERBACK
     MENUITEM SEPARATOR
-    MENUITEM "&Find\tHome", ID_KEY_FIND
-    MENUITEM "&Insert Here\tInsert", ID_KEY_INSERT
-    MENUITEM "&Remove\tDelete", ID_KEY_REMOVE
-    MENUITEM "&Select\tEnd", ID_KEY_SELECT
-    MENUITEM "&Previous Screen\tPage Up", ID_KEY_PREVIOUS
-    MENUITEM "&Next Screen\tPage Down", ID_KEY_NEXT
+    MENUITEM "&Find", ID_KEY_FIND
+    MENUITEM "&Insert Here", ID_KEY_INSERT
+    MENUITEM "&Remove", ID_KEY_REMOVE
+    MENUITEM "&Select", ID_KEY_SELECT
+    MENUITEM "&Previous Screen", ID_KEY_PREVIOUS
+    MENUITEM "&Next Screen", ID_KEY_NEXT
     MENUITEM SEPARATOR
-    MENUITEM "PF&1\tF1", ID_KEY_PF1
-    MENUITEM "PF&2\tF2", ID_KEY_PF2
-    MENUITEM "PF&3\tF3", ID_KEY_PF3
-    MENUITEM "PF&4\tF4", ID_KEY_PF4
-    MENUITEM "He&lp\tCtrl+F5", ID_KEY_VT_HELP
-    MENUITEM "&Do\tCtrl+F6", ID_KEY_VT_DO
+    MENUITEM "PF&1", ID_KEY_PF1
+    MENUITEM "PF&2", ID_KEY_PF2
+    MENUITEM "PF&3", ID_KEY_PF3
+    MENUITEM "PF&4", ID_KEY_PF4
+    MENUITEM "He&lp", ID_KEY_VT_HELP
+    MENUITEM "&Do", ID_KEY_VT_DO
     MENUITEM SEPARATOR
-    MENUITEM "Edit &Mode\tShift+End", ID_KEY_EDIT_MODE
-    MENUITEM "Clear Pa&ge\tShift+Delete", ID_KEY_CLEAR_PAGE
-    MENUITEM "&Transmit\tKeypad Enter", ID_KEY_TRANSMIT
+    MENUITEM "Edit &Mode", ID_KEY_EDIT_MODE
+    MENUITEM "Clear Pa&ge", ID_KEY_CLEAR_PAGE
+    MENUITEM "&Transmit", ID_KEY_TRANSMIT
   END
 END
 
@@ -499,6 +500,45 @@ BEGIN
   DEFPUSHBUTTON "Close", IDCANCEL, 323, 209, 50, 14
 END
 
+IDD_KEYBOARD DIALOG 0, 0, 250, 128
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Keyboard Setup"
+FONT 8, "MS Sans Serif"
+BEGIN
+  GROUPBOX "Functions of the keys", -1, 7, 5, 236, 94
+  CONTROL "&Standard: Enter sends, and Ctrl+C copies", IDC_LAYOUT_STANDARD, "Button", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 14, 18, 222, 10
+  CONTROL "&Classic: as on a terminal. The right Ctrl key sends", IDC_LAYOUT_CLASSIC, "Button", BS_AUTORADIOBUTTON, 14, 32, 222, 10
+  CONTROL "C&ombined: one layout for 3270 and 5250 sessions", IDC_LAYOUT_COMBINED, "Button", BS_AUTORADIOBUTTON, 14, 46, 222, 10
+  CONTROL "From a &file:", IDC_LAYOUT_FILE, "Button", BS_AUTORADIOBUTTON, 14, 60, 222, 10
+  EDITTEXT IDC_KEYBOARD_FILE, 26, 74, 152, 13, ES_AUTOHSCROLL | WS_GROUP
+  PUSHBUTTON "&Browse...", IDC_KEYBOARD_BROWSE, 182, 74, 54, 13
+  PUSHBUTTON "C&ustomize...", IDC_CUSTOMIZE, 7, 107, 70, 14
+  DEFPUSHBUTTON "OK", IDOK, 139, 107, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 107, 50, 14
+END
+
+IDD_CUSTOMIZE_KEYBOARD DIALOG 0, 0, 380, 246
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Customize Keyboard"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "Select a key with the mouse. A key that is different from the layout has a blue name.", -1, 7, 7, 300, 8
+  AUTOCHECKBOX "&Num Lock", IDC_NUM_LOCK, 318, 6, 55, 10
+  CONTROL "", IDC_KEYBOARD_PICTURE, "Static", SS_BLACKFRAME, 7, 20, 366, 92
+  LTEXT "", IDC_KEY_TEXT, 7, 118, 170, 8, SS_NOPREFIX
+  LISTBOX IDC_CHORDS, 7, 129, 176, 74, LBS_USETABSTOPS | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  PUSHBUTTON "&Default for This Key", IDC_RESET_KEY, 7, 207, 86, 14
+  PUSHBUTTON "Default for All &Keys", IDC_RESET_ALL, 97, 207, 86, 14
+  LTEXT "New &function:", -1, 193, 118, 60, 8
+  COMBOBOX IDC_ACTION_KIND, 193, 129, 180, 70, CBS_DROPDOWNLIST | WS_TABSTOP
+  LISTBOX IDC_ACTION_LIST, 193, 146, 180, 57, LBS_SORT | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  EDITTEXT IDC_ACTION_TEXT, 193, 146, 180, 13, ES_AUTOHSCROLL
+  LTEXT "", IDC_ACTION_HELP, 193, 163, 180, 32, SS_NOPREFIX
+  PUSHBUTTON "&Assign", IDC_ASSIGN, 193, 207, 60, 14
+  DEFPUSHBUTTON "OK", IDOK, 269, 227, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 323, 227, 50, 14
+END
+
 IDD_ABOUT DIALOG 0, 0, 230, 110
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About OpenPCOMM"
@@ -529,7 +569,7 @@ BEGIN
   ID_HELP_KEYS "Open the list of the keys in the web browser\nKeyboard help"
   ID_LATER_SEND "Send a file to the host. This version does not have the function.\nSend a file (not available yet)"
   ID_LATER_RECEIVE "Receive a file from the host. This version does not have the function.\nReceive a file (not available yet)"
-  ID_LATER_MAP "Change the functions of the keys. This version does not have the function.\nKeyboard setup (not available yet)"
+  ID_KEYBOARD_SETUP "Change the functions of the keys\nKeyboard setup"
   ID_LATER_RECORD "Record the keys that you press as a macro. This version does not have the function.\nRecord a macro (not available yet)"
   ID_LATER_STOP "End the record and save the macro. This version does not have the function.\nStop the record (not available yet)"
   ID_LATER_PLAY "Play a macro. This version does not have the function.\nPlay a macro (not available yet)"

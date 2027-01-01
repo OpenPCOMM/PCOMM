@@ -82,6 +82,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnJump(UINT id);
   afx_msg void OnHelpIndex();
   afx_msg void OnHelpKeys();
+  afx_msg void OnKeyboardSetup();
   afx_msg void OnSecurity();
   afx_msg void OnMenuKey(UINT id);
   afx_msg void OnAbout();
@@ -92,6 +93,9 @@ class SessionFrame : public CFrameWnd {
   void OnConnect();
   void OnDisconnect();
   void show_keys_menu();
+  void use_keyboard();
+  CString folder() const;
+  void perform(const Action& action);
   void open_document(const CString& name);
   void run();
   void print_host_text(bool end);
@@ -114,6 +118,7 @@ class SessionFrame : public CFrameWnd {
   TlsLink* tls_ = nullptr;  ///< The secure link, which connection_ owns, or nullptr.
   PrintJob print_job_;
   TerminalView view_;
+  KeyboardMap keyboard_;  ///< The functions of the keys now.
   SessionToolbar toolbar_;
   CStatusBar status_bar_;
   CString title_;

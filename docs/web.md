@@ -27,11 +27,13 @@ of the gateway have different lists. To move a session, save it as a
 
 ## Keys
 
-The keys are those of [the session window](session-window.md#keys), with
-these differences:
+The keys are those of the standard layout of [the keyboard](keyboard.md),
+with these differences:
 
 - The browser or the operating system keeps some keys, for example F11 on
   macOS and Ctrl+W. Use the buttons below the screen for these functions.
+- There is no keyboard setup. The page does not use the keyboard file of a
+  session.
 - The right mouse button opens the menu of the browser.
 - To copy text, select it with the mouse, then press Ctrl+C. Ctrl+V types
   text. Each new line of the text goes to the next input row.

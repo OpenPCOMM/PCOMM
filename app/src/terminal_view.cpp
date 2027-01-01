@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <utility>
 
-#include "key_map.h"
 #include "openpcomm/oia.h"
+#include "openpcomm/utf8.h"
 #include "openpcomm/vt_keyboard.h"
 #include "symbols.h"
 #include "text.h"
@@ -39,6 +39,25 @@ void paint_picture(CDC& dc, LineSize line, const CRect& cell, Paint paint) {
   dc.IntersectClipRect(&cell);
   paint(whole);
   dc.RestoreDC(saved);
+}
+
+/// Return the number of a key and the state of Shift, Ctrl and Alt.
+/// @param key    The code of Windows.
+/// @param flags  The flags of the message of Windows.
+KeyChord chord_now(UINT key, UINT flags) {
+  const auto down = [](int code) { return (GetKeyState(code) & 0x8000) != 0; };
+  KeyChord out{0, down(VK_SHIFT), down(VK_CONTROL), down(VK_MENU)};
+  // A program that makes key messages can forget the scan code.
+  const UINT scan = (flags & 0xff) != 0 ? flags & 0xff : MapVirtualKey(key, 0);
+  out.position = key_position(static_cast<std::uint8_t>(scan), (flags & kExtended) != 0);
+  if (out.control && key >= 'A' && key <= 'Z') {
+    // Ctrl+C is always the key with the letter C. On a French keyboard, for
+    // example, some letters are at different places.
+    out.position = letter_position(static_cast<char>(key));
+  } else if ((key >= VK_NUMPAD0 && key <= VK_NUMPAD9) || key == VK_DECIMAL) {
+    out.position |= position::kNumLock;
+  }
+  return out;
 }
 
 }  // namespace
@@ -531,45 +550,70 @@ void TerminalView::type(char32_t character) {
   refresh();
 }
 
-/// Do the function of a PC key.
+void TerminalView::perform(const Action& action) {
+  if (session_ == nullptr) {
+    return;
+  }
+  // One row of the last page stays on the screen.
+  const int page = session_->screen().rows() - 1;
+  if (const auto* key = std::get_if<Key>(&action)) {
+    press(*key);
+  } else if (const auto* typed = std::get_if<TypeText>(&action)) {
+    for (std::string_view text = typed->text; !text.empty();) {
+      type(take_utf8(text));
+    }
+  } else if (action == Action(Command::ScrollUp) || action == Action(Command::ScrollDown)) {
+    scroll(action == Action(Command::ScrollUp) ? page : -page);
+  } else if (on_action_) {
+    on_action_(action);
+  }
+}
+
+/// Do the action of a PC key.
 /// @param key    The code of Windows.
 /// @param flags  The flags of the message of Windows.
-/// @return False if the key has no function.
+/// @return False if the key has no action.
 bool TerminalView::handle_key(UINT key, UINT flags) {
-  const Modifiers modifiers = Modifiers::now();
-  if (keyboard() == KeyboardType::KeyboardVt && modifiers == Modifiers{.control = true} &&
-      (key == VK_SPACE || (key >= '2' && key <= '8'))) {
+  KeyChord chord = chord_now(key, flags);
+  if (keyboard() == KeyboardType::KeyboardVt && chord.control && !chord.shift && !chord.alt &&
+      (key == VK_SPACE || (key >= '2' && key <= '8')) && keyboard_map_.find(chord) == nullptr) {
     // Windows makes no control characters for these keys.
     type(*vt_control(key));
     return true;
   }
-  if (keyboard() == KeyboardType::KeyboardVt && modifiers == Modifiers{.shift = true} &&
-      (key == VK_PRIOR || key == VK_NEXT)) {
-    // One row of the last page stays on the screen.
-    const int page = session_->screen().rows() - 1;
-    scroll(key == VK_PRIOR ? page : -page);
-    return true;
+  const Action* action = keyboard_map_.find(chord);
+  if (action == nullptr && (chord.control || chord.alt)) {
+    // These keys have no digit together with Ctrl or Alt.
+    chord.position &= static_cast<std::uint8_t>(~position::kNumLock);
+    action = keyboard_map_.find(chord);
   }
-  const bool keypad = key == VK_RETURN && (flags & kExtended) != 0;
-  const auto found = find_key(keypad ? kKeypadReturn : key, modifiers, keyboard());
-  if (found) {
-    press(*found);
+  if (action == nullptr) {
+    return false;
   }
-  return found.has_value();
+  // The action can change the map.
+  perform(Action(*action));
+  return true;
 }
 
-void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
+/// Learn that a key went down.
+void TerminalView::key_down(UINT key, UINT flags) {
   constexpr UINT kWasDown = 0x4000;
   if (key == VK_CONTROL) {
-    // A Ctrl key has its own function if the user presses no other key at
-    // the same time.
+    // A Ctrl key has its own action if the user presses no other key at the
+    // same time.
     if ((flags & kWasDown) == 0) {
-      control_key_ = control_key((flags & kExtended) != 0, keyboard());
+      control_key_ = chord_now(key, flags);
+      control_key_->control = false;
     }
+    skip_character_ = true;
     return;
   }
   control_key_.reset();
   skip_character_ = handle_key(key, flags);
+}
+
+void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
+  key_down(key, flags);
   if (!skip_character_) {
     CWnd::OnKeyDown(key, repeat, flags);
   }
@@ -577,7 +621,9 @@ void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
 
 void TerminalView::OnKeyUp(UINT key, UINT repeat, UINT flags) {
   if (key == VK_CONTROL && control_key_) {
-    press(*std::exchange(control_key_, std::nullopt));
+    if (const Action* action = keyboard_map_.find(*std::exchange(control_key_, std::nullopt))) {
+      perform(Action(*action));
+    }
     return;
   }
   CWnd::OnKeyUp(key, repeat, flags);
@@ -585,8 +631,7 @@ void TerminalView::OnKeyUp(UINT key, UINT repeat, UINT flags) {
 
 void TerminalView::OnSysKeyDown(UINT key, UINT repeat, UINT flags) {
   // Windows sends F10 and the Alt keys here.
-  control_key_.reset();
-  skip_character_ = handle_key(key, flags);
+  key_down(key, flags);
   if (!skip_character_) {
     CWnd::OnSysKeyDown(key, repeat, flags);
   }

@@ -47,7 +47,11 @@ namespace {
 /// Return the function of a BIOS code.
 std::optional<Key> key_of(std::uint16_t code, Modifiers modifiers = {},
                           KeyboardType keyboard = KeyboardType::Keyboard3270) {
-  return find_key(KeyPress::from_bios(code, modifiers), keyboard);
+  KeyboardMap map(keyboard, KeyboardLayout::Standard);
+  add_dos_keys(map);
+  const Action* action = map.find(chord_of(KeyPress::from_bios(code, modifiers)));
+  const Key* key = action == nullptr ? nullptr : std::get_if<Key>(action);
+  return key == nullptr ? std::nullopt : std::optional(*key);
 }
 
 }  // namespace
@@ -66,7 +70,13 @@ TEST(keys_of_the_bios) {
   CHECK(key_of(0x4700) == Key::Home);
   CHECK(key_of(0x77e0, kControl) == Key::Clear);
   CHECK(key_of(0x0000, kControl) == Key::Clear);
-  CHECK(key_of(0x9900, kAlt) == Key::Pa3);
+  CHECK(key_of(0x49e0) == Key::Pf7);
+  CHECK(key_of(0x49e0, kShift) == Key::Pa3);
+  CHECK(key_of(0xa200, kAlt) == Key::Pa1);
+  CHECK(key_of(0x6600, kControl) == Key::CursorSelect);
+  CHECK(key_of(0x9d00, kAlt) == Key::NextWord);
+  // The key next to the left Shift key has the code of Shift+F3.
+  CHECK(!key_of(0x565c));
   // The numeric keypad types digits with the same scan codes.
   CHECK(!key_of(0x4737));
   CHECK(!key_of(0x4e2b));
@@ -75,13 +85,15 @@ TEST(keys_of_the_bios) {
 TEST(keys_of_a_5250_keyboard) {
   constexpr auto k5250 = KeyboardType::Keyboard5250;
   CHECK(key_of(0x49e0, {}, k5250) == Key::RollDown);
-  CHECK(key_of(0x49e0) == Key::Pa1);
   CHECK(key_of(0x4e2b, {}, k5250) == Key::FieldPlus);
   CHECK(!key_of(0x0d2b, {}, k5250));
-  CHECK(control_key(true, k5250) == Key::FieldExit);
-  CHECK_EQ(shortcut(Key::RollUp, k5250), "Page Down");
-  CHECK_EQ(shortcut(Key::Pa1, k5250), "Alt+Insert");
-  CHECK_EQ(shortcut(Key::Reset, KeyboardType::Keyboard3270), "Left Ctrl");
+  CHECK(key_of(0xe00d, {}, k5250) == Key::FieldExit);
+  KeyboardMap map(k5250, KeyboardLayout::Standard);
+  add_dos_keys(map);
+  CHECK(*map.find(chord_of(true)) == Action(Key::FieldExit));
+  CHECK_EQ(shortcut(Key::RollUp, map), "Page Down");
+  CHECK_EQ(shortcut(Key::Reset, map), "Left Ctrl");
+  CHECK_EQ(shortcut(Key::Clear, map), "Ctrl+Home");
 }
 
 TEST(modifier_alone) {

@@ -96,12 +96,18 @@ A VT session uses these PC keys:
 | Home, End | Find, Select |
 | Insert, Delete | Insert Here, Remove |
 | Page Up, Page Down | Previous Screen, Next Screen |
-| Keypad 0 to 9, `.`, `-`, Enter | The same keys of the VT keypad |
+| Keypad 0 to 9 and `.` with Num Lock | The same keys of the VT keypad |
+| Keypad `-`, Enter | The same keys of the VT keypad |
 | Keypad + | The comma of the VT keypad |
 | Pause | Hold Screen |
 | Ctrl+Break | Break |
 | Alt+F1 | Compose |
 | Alt+F2 | Answerback |
+| Shift+Page Up, Shift+Page Down | Show old rows, newer rows |
+| Ctrl+Insert, Shift+Insert | Copy, paste |
+| Shift+End, Shift+Delete | Start or stop local editing, erase the page |
+
+You can change these keys. Refer to [The keyboard](keyboard.md).
 
 F15 is the Help key and F16 is the Do key. F1 to F5 of a VT220 are
 functions of the terminal and send nothing.

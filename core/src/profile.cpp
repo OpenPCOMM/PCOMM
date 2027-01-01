@@ -14,6 +14,7 @@ namespace {
 
 constexpr const char* kCommunication = "Communication";
 constexpr const char* kOwn = "OpenPCOMM";
+constexpr const char* kKeyboard = "Keyboard";
 
 /// The names in the file that are different for each type of session.
 struct TypeNames {
@@ -151,7 +152,7 @@ bool Profile::operator==(const Profile& other) const {
          keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
-         vt == other.vt && appearance == other.appearance;
+         vt == other.vt && appearance == other.appearance && keyboard == other.keyboard;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -232,6 +233,13 @@ Profile Profile::read(const IniFile& file) {
   }
   if (const auto place = number_list(own("Window")); place.size() == look.window.size()) {
     std::ranges::copy(place, look.window.begin());
+  }
+
+  if (flag(file.get(kKeyboard, "IBMDefaultKeyboard", ""), false)) {
+    out.keyboard.layout = KeyboardLayout::Classic;
+  } else {
+    out.keyboard.layout = flag(own("CombinedKeyboard"), false) ? KeyboardLayout::Combined : KeyboardLayout::Standard;
+    out.keyboard.file = file.get(kKeyboard, "DefaultKeyboard", "");
   }
   return out;
 }
@@ -317,6 +325,14 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "Window", place != before.window,
       std::to_string(place[0]) + "," + std::to_string(place[1]) + "," + std::to_string(place[2]) + "," +
           std::to_string(place[3]));
+
+  const bool classic = keyboard.layout == KeyboardLayout::Classic && keyboard.file.empty();
+  const bool was_classic = old.keyboard.layout == KeyboardLayout::Classic;
+  const bool combined = keyboard.layout == KeyboardLayout::Combined;
+  set(kKeyboard, "IBMDefaultKeyboard", classic != was_classic, flag_text(classic));
+  set(kKeyboard, "DefaultKeyboard", keyboard.file != file.get(kKeyboard, "DefaultKeyboard", "") && !classic,
+      keyboard.file);
+  set(kOwn, "CombinedKeyboard", combined != flag(file.get(kOwn, "CombinedKeyboard", ""), false), flag_text(combined));
 }
 
 std::vector<ScreenSize> Profile::sizes5250() { return {{24, 80}, {27, 132}}; }

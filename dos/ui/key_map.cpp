@@ -1,74 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "key_map.h"
 
-#include <iterator>
+#include <algorithm>
 
 namespace openpcomm::dos {
 
 namespace {
 
-constexpr Modifiers kPlain{}, kShift{.shift = true}, kControl{.control = true}, kAlt{.alt = true};
-
-/// One line of a table.
-struct Binding {
+/// Scan codes of the BIOS that follow each other. With Shift, Ctrl or Alt,
+/// the BIOS gives some keys a code of its own.
+struct ScanRange {
   std::uint8_t scan;
-  Modifiers modifiers;
-  Key key;
-  const char* name;  ///< The name of the PC key for the user.
-  /// The character, for a key that has the same scan code as a digit.
-  std::uint8_t character = 0;
+  std::uint8_t count;
+  std::uint8_t position;  ///< The number of the first key.
 };
-
-// The BIOS has no code for the Pause key, thus Clear uses a different key
-// than in the Windows program. Ctrl+Pause has the code 0.
-constexpr Binding kBindings[] = {
-    {0x1c, kPlain, Key::Enter, "Enter", '\r'},
-    {0xe0, kPlain, Key::Enter, "Keypad Enter", '\r'},
-    {0x1c, kShift, Key::NewLine, "Shift+Enter", '\r'},
-    {scan::kEscape, kPlain, Key::Attention, "Esc"},
-    {scan::kEscape, kShift, Key::SysReq, "Shift+Esc"},
-    {0x77, kControl, Key::Clear, "Ctrl+Home"},
-    {0x00, kControl, Key::Clear, "Ctrl+Pause"},
-    {scan::kTab, kPlain, Key::Tab, "Tab"},
-    {scan::kTab, kShift, Key::BackTab, "Shift+Tab"},
-    {scan::kBackspace, kPlain, Key::Backspace, "Backspace"},
-    {0x52, kPlain, Key::Insert, "Insert"},
-    {0x52, kShift, Key::Duplicate, "Shift+Insert"},
-    {0xa2, kAlt, Key::Pa1, "Alt+Insert"},
-    {scan::kHome, kPlain, Key::Home, "Home"},
-    {scan::kHome, kShift, Key::FieldMark, "Shift+Home"},
-    {0x97, kAlt, Key::Pa2, "Alt+Home"},
-    {scan::kPageUp, kPlain, Key::Pa1, "Page Up"},
-    {0x99, kAlt, Key::Pa3, "Alt+Page Up"},
-    {scan::kPageDown, kPlain, Key::Pa2, "Page Down"},
-    {scan::kDelete, kPlain, Key::Delete, "Delete"},
-    {scan::kEnd, kPlain, Key::EraseEndOfField, "End"},
-    {0x9f, kAlt, Key::EraseInput, "Alt+End"},
-    {scan::kUp, kPlain, Key::Up, "Up"},
-    {scan::kDown, kPlain, Key::Down, "Down"},
-    {scan::kLeft, kPlain, Key::Left, "Left"},
-    {scan::kRight, kPlain, Key::Right, "Right"},
-    {0x60, kControl, Key::CursorSelect, "Ctrl+F3"},
+constexpr ScanRange kSpecialScans[] = {
+    // F1 to F10 with Shift, Ctrl and Alt, then F11 and F12 in pairs.
+    {0x54, 10, 112}, {0x5e, 10, 112}, {0x68, 10, 112}, {0x85, 2, 122}, {0x87, 2, 122}, {0x89, 2, 122}, {0x8b, 2, 122},
+    // Ctrl with the keys for the cursor.
+    {0x73, 1, 79}, {0x74, 1, 89}, {0x75, 1, 81}, {0x76, 1, 86}, {0x77, 1, 80}, {0x84, 1, 85}, {0x8d, 1, 83},
+    {0x91, 1, 84}, {0x92, 1, 75}, {0x93, 1, 76},
+    // Alt with the same keys.
+    {0x97, 1, 80}, {0x98, 1, 83}, {0x99, 1, 85}, {0x9b, 1, 79}, {0x9d, 1, 89}, {0x9f, 1, 81}, {0xa0, 1, 84},
+    {0xa1, 1, 86}, {0xa2, 1, 75}, {0xa3, 1, 76},
 };
-
-// These keys have a different function for a 5250 display.
-constexpr Binding kBindings5250[] = {
-    {scan::kPageUp, kPlain, Key::RollDown, "Page Up"},
-    {scan::kPageDown, kPlain, Key::RollUp, "Page Down"},
-    {0x4e, kPlain, Key::FieldPlus, "Keypad +", '+'},
-    {0x4a, kPlain, Key::FieldMinus, "Keypad -", '-'},
-    {0x68, kAlt, Key::Help, "Alt+F1"},
-    {0x19, kControl, Key::Print, "Ctrl+P"},
-};
-
-/// Scan codes that follow each other, for PF keys that follow each other.
-struct FunctionKeys {
-  std::uint8_t scan;
-  int count;
-  Key first;
-};
-constexpr FunctionKeys kFunctionKeys[] = {
-    {0x3b, 10, Key::Pf1}, {0x85, 2, Key::Pf11}, {0x54, 10, Key::Pf13}, {0x87, 2, Key::Pf23}};
 
 constexpr KeyName kNames3270[] = {
     {Key::Enter, "&Enter"}, {Key::Clear, "&Clear"}, {Key::Reset, "&Reset"}, {Key::Attention, "&Attn"},
@@ -83,42 +38,43 @@ constexpr KeyName kNames5250[] = {
     {Key::EraseEndOfField, "Erase to end of &field"}, {Key::EraseInput, "Erase &input"}, {Key::Duplicate, "&Dup"},
     {Key::TestRequest, "Test re&quest"}};
 
-/// Return true if a line of a table is for a key. A key that types a
-/// character does not have its other function: the numeric keypad gives the
-/// digit 7 with the scan code of Home.
-bool matches(const Binding& binding, const KeyPress& press) {
-  return binding.scan == press.scan && binding.modifiers == press.modifiers &&
-         (binding.character != 0 ? binding.character == press.character : press.character < 0x20 || press.character == 0x7f);
-}
-
-/// Return the table that has the keys for one type of keyboard only.
-std::span<const Binding> special_keys(KeyboardType keyboard) {
-  return keyboard == KeyboardType::Keyboard5250 ? std::span<const Binding>(kBindings5250) : std::span<const Binding>();
-}
-
 }  // namespace
 
-std::optional<Key> find_key(const KeyPress& press, KeyboardType keyboard) {
-  for (const FunctionKeys& keys : kFunctionKeys) {
-    if (press.character == 0 && press.scan >= keys.scan && press.scan < keys.scan + keys.count) {
-      return static_cast<Key>(static_cast<int>(keys.first) + press.scan - keys.scan);
+KeyChord chord_of(const KeyPress& press) {
+  KeyChord out{0, press.modifiers.shift, press.modifiers.control, press.modifiers.alt};
+  constexpr std::uint8_t kKeypadScan = 0xe0;
+  if (press.scan == 0) {
+    // This is Ctrl+Pause, or a character that the user typed with Alt and
+    // its number.
+    out.position = press.character == 0 ? position::kPause : 0;
+  } else if (press.scan == kKeypadScan) {
+    // The Enter key and the / key of the numeric keypad.
+    out.position = key_position(press.character == '/' ? 0x35 : 0x1c, true);
+  } else if (const auto special = std::ranges::find_if(kSpecialScans, [&](const ScanRange& range) {
+               return press.character == 0 && press.scan >= range.scan && press.scan < range.scan + range.count;
+             }); special != std::end(kSpecialScans)) {
+    out.position = static_cast<std::uint8_t>(special->position + press.scan - special->scan);
+  } else {
+    out.position = key_position(press.scan, press.extended);
+    const bool digit = (press.character >= '0' && press.character <= '9') || press.character == '.';
+    if (press.scan >= scan::kHome && digit) {
+      out.position |= position::kNumLock;
     }
   }
-  for (const auto table : {special_keys(keyboard), std::span<const Binding>(kBindings)}) {
-    for (const Binding& binding : table) {
-      if (matches(binding, press)) {
-        return binding.key;
-      }
-    }
-  }
-  return std::nullopt;
+  return out;
 }
 
-Key control_key(bool right, KeyboardType keyboard) {
-  if (!right) {
-    return Key::Reset;
+KeyChord chord_of(bool right) { return {right ? position::kRightControl : position::kLeftControl}; }
+
+void add_dos_keys(KeyboardMap& map) {
+  constexpr KeyChord kControlHome{80, false, true}, kControlPause{position::kPause, false, true};
+  if (!map.is_changed(kControlHome)) {
+    map.set(kControlHome, Key::Clear);
   }
-  return keyboard == KeyboardType::Keyboard5250 ? Key::FieldExit : Key::Enter;
+  if (map.find(kControlPause) == nullptr) {
+    map.set(kControlPause, Key::Clear);
+  }
+  map.set({position::kPause}, {});
 }
 
 std::span<const KeyName> key_names(KeyboardType keyboard) {
@@ -126,20 +82,6 @@ std::span<const KeyName> key_names(KeyboardType keyboard) {
                                                 : std::span<const KeyName>(kNames3270);
 }
 
-std::string shortcut(Key key, KeyboardType keyboard) {
-  if (key == control_key(false, keyboard)) {
-    return "Left Ctrl";
-  }
-  for (const auto table : {special_keys(keyboard), std::span<const Binding>(kBindings)}) {
-    for (const Binding& binding : table) {
-      // A key of the special table hides the usual function of the key.
-      const KeyPress press{binding.scan, binding.character, binding.modifiers};
-      if (binding.key == key && find_key(press, keyboard) == key) {
-        return binding.name;
-      }
-    }
-  }
-  return key == control_key(true, keyboard) ? "Right Ctrl" : "";
-}
+std::string shortcut(Key key, const KeyboardMap& map) { return chord_name(map.find_chord(key)); }
 
 }  // namespace openpcomm::dos

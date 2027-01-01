@@ -3,24 +3,12 @@
 
 #include <algorithm>
 
+#include "ascii.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
 
 namespace {
-
-/// Remove the spaces at the two ends of a text.
-std::string trim(const std::string& text) {
-  constexpr const char* kSpaces = " \t\r";
-  const std::size_t first = text.find_first_not_of(kSpaces);
-  return first == std::string::npos ? "" : text.substr(first, text.find_last_not_of(kSpaces) - first + 1);
-}
-
-/// Compare two names. The case of ASCII letters has no effect.
-bool same_name(const std::string& a, const std::string& b) {
-  const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
-  return std::ranges::equal(a, b, {}, lower, lower);
-}
 
 /// Change UTF-16 text with a byte order mark to UTF-8. Remove the byte
 /// order mark of UTF-8 text.
@@ -62,13 +50,13 @@ IniFile::IniFile(const std::string& bytes) {
       line.text.pop_back();
     }
     start = end + 1;
-    const std::string content = trim(line.text);
+    const std::string_view content = ascii::trim(line.text);
     if (content.starts_with('[') && content.ends_with(']')) {
-      section = trim(content.substr(1, content.size() - 2));
+      section = ascii::trim(content.substr(1, content.size() - 2));
     } else if (const std::size_t equals = content.find('=');
                equals != std::string::npos && !content.starts_with(';')) {
-      line.key = trim(content.substr(0, equals));
-      line.value = trim(content.substr(equals + 1));
+      line.key = ascii::trim(content.substr(0, equals));
+      line.value = ascii::trim(content.substr(equals + 1));
     }
     line.section = section;
     lines_.push_back(std::move(line));
@@ -77,7 +65,7 @@ IniFile::IniFile(const std::string& bytes) {
 
 const IniFile::Line* IniFile::find(const std::string& section, const std::string& key) const {
   const auto found = std::ranges::find_if(lines_, [&](const Line& line) {
-    return !line.key.empty() && same_name(line.section, section) && same_name(line.key, key);
+    return !line.key.empty() && ascii::same(line.section, section) && ascii::same(line.key, key);
   });
   return found == lines_.end() ? nullptr : &*found;
 }
@@ -101,7 +89,7 @@ void IniFile::set(const std::string& section, const std::string& key, const std:
   }
   // Put the key after the last line of the section that is not empty.
   const auto last = std::find_if(lines_.rbegin(), lines_.rend(), [&](const Line& item) {
-    return same_name(item.section, section) && !trim(item.text).empty();
+    return ascii::same(item.section, section) && !ascii::trim(item.text).empty();
   });
   if (last != lines_.rend()) {
     lines_.insert(last.base(), std::move(line));
@@ -109,6 +97,22 @@ void IniFile::set(const std::string& section, const std::string& key, const std:
   }
   lines_.push_back({"[" + section + "]", section, {}, {}});
   lines_.push_back(std::move(line));
+}
+
+std::vector<std::pair<std::string, std::string>> IniFile::entries(const std::string& section) const {
+  std::vector<std::pair<std::string, std::string>> out;
+  for (const Line& line : lines_) {
+    if (!line.key.empty() && ascii::same(line.section, section)) {
+      out.emplace_back(line.key, line.value);
+    }
+  }
+  return out;
+}
+
+void IniFile::remove(const std::string& section, const std::string& key) {
+  std::erase_if(lines_, [&](const Line& line) {
+    return !line.key.empty() && ascii::same(line.section, section) && ascii::same(line.key, key);
+  });
 }
 
 std::string IniFile::text() const {
