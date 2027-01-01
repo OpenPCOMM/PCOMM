@@ -277,7 +277,7 @@ std::size_t SessionVt::type_text(std::string_view text) {
   return used;
 }
 
-void SessionVt::mouse(const MouseEvent& event) {
+void SessionVt::do_mouse(const MouseEvent& event) {
   constexpr int kWheelRows = 3;
   if (const Bytes data = screen_.mouse(event); connected_ && !data.empty()) {
     telnet_.send(data);

@@ -83,6 +83,10 @@ void Session3270::point(int position) {
   }
 }
 
+const FieldScreen* Session3270::fields() const {
+  return text_shown() || text_mode() ? nullptr : &terminal_.active_screen();
+}
+
 FieldScreen* Session3270::editable_screen() {
   // The positions of a partition are not the ones of the display.
   const bool ready = is_connected() && !text_shown() && !text_mode() && !terminal_.has_partitions() &&

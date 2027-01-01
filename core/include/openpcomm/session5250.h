@@ -24,8 +24,8 @@ class Session5250 : public TextSession, private Tn5250Receiver {
   /// @param options  The settings.
   explicit Session5250(Options options);
 
-  void point(int position) override { mouse({.position = position}); }
-  void mouse(const MouseEvent& event) override;
+  void point(int position) override { do_mouse({.position = position}); }
+  const FieldScreen* fields() const override;
   KeyboardType keyboard() const override { return KeyboardType::Keyboard5250; }
   void set_password(const std::string& password) override { telnet_.set_password(password); }
   OperatorInfo info() const override;
@@ -44,6 +44,7 @@ class Session5250 : public TextSession, private Tn5250Receiver {
   void on_connected() override;
   void do_key(Key key) override;
   void do_type(char32_t character) override;
+  void do_mouse(const MouseEvent& event) override;
   bool must_wait() const override { return !text_mode() && terminal_.is_busy(); }
   FieldScreen* editable_screen() override;
   void move_to(int position) override { terminal_.move_to(position); }

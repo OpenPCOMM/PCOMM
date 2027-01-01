@@ -21,12 +21,6 @@ constexpr const TCHAR* kFileFilter = _T("Keyboard files (*.kmp)|*.kmp|All files 
 /// The other keys for each line of the list, as bits: Shift, Ctrl and Alt.
 constexpr int kModifierBits[] = {0, 1, 2, 4, 3, 5, 6, 7};
 
-/// Put the full path before a file name that has none.
-CString with_folder(const CString& file, const CString& folder) {
-  const bool has_path = file.Find(_T(':')) >= 0 || file.Left(1) == _T("\\") || file.Left(1) == _T("/");
-  return has_path ? file : folder + _T("\\") + file;
-}
-
 }  // namespace
 
 KeyboardType keyboard_of(SessionType type) {
@@ -70,7 +64,7 @@ BOOL ActionDialog::OnInitDialog() {
       list.SetItemData(list.AddString(to_window(std::string(all[i].label))), static_cast<DWORD_PTR>(i));
     }
   }
-  show_action(nullptr);
+  show_action(&first_);
   return TRUE;
 }
 

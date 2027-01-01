@@ -75,15 +75,37 @@ void Session::key(Key key) {
   if (!urgent && must_wait()) {
     keep(key);
   } else {
-    do_key(key);
+    use_key(key);
   }
 }
 
 void Session::type(char32_t character) {
   if (!must_wait()) {
-    do_type(character);
+    use_character(character);
   } else {
     keep(character);
+  }
+}
+
+/// Do a key and tell the listener.
+void Session::use_key(Key key) {
+  if (listener_ != nullptr) {
+    listener_->before_key(*this, key);
+  }
+  do_key(key);
+  if (listener_ != nullptr) {
+    listener_->after_input(*this);
+  }
+}
+
+/// Type a character and tell the listener.
+void Session::use_character(char32_t character) {
+  if (listener_ != nullptr) {
+    listener_->before_type(*this, character);
+  }
+  do_type(character);
+  if (listener_ != nullptr) {
+    listener_->after_input(*this);
   }
 }
 
@@ -138,7 +160,10 @@ std::size_t Session::paste(std::string_view text, const PasteRules& rules, const
                   : paste_rows(*screen, text, rules, {row, 0, screen->rows() - row, screen->columns()}, column);
     }
   } else {
+    // The listener learns about the paste from the program.
+    SessionListener* const listener = std::exchange(listener_, nullptr);
     used = type_text(text);
+    listener_ = listener;
   }
   return used == text.size() ? size : used;
 }
@@ -278,6 +303,15 @@ void Session::undo() {
 }
 
 void Session::mouse(const MouseEvent& event) {
+  const int cursor = screen().cursor();
+  do_mouse(event);
+  if (listener_ != nullptr) {
+    listener_->after_mouse(*this, cursor);
+    listener_->after_input(*this);
+  }
+}
+
+void Session::do_mouse(const MouseEvent& event) {
   if (event.button == MouseEvent::Button::Left && event.action != MouseEvent::Action::Release) {
     point(event.position);
   }
@@ -289,9 +323,9 @@ void Session::do_waiting_keys() {
     const auto item = waiting_.front();
     waiting_.pop_front();
     if (const Key* key = std::get_if<Key>(&item)) {
-      do_key(*key);
+      use_key(*key);
     } else {
-      do_type(std::get<char32_t>(item));
+      use_character(std::get<char32_t>(item));
     }
   }
 }

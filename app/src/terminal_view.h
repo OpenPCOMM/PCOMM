@@ -46,6 +46,9 @@ class TerminalView : public CWnd {
   void press(Key key);
   /// Do the action of a key, of a button or of the mouse.
   void perform(const Action& action);
+  /// Set the function that learns about each function of the program and each
+  /// macro before the view does it.
+  void set_command_listener(std::function<void(const Action&)> listener) { on_command_ = std::move(listener); }
   /// Return the marked block, or no value.
   const std::optional<Block>& mark() const { return mark_; }
   /// Mark a block, or remove the mark.
@@ -132,6 +135,7 @@ class TerminalView : public CWnd {
   Appearance appearance_;
   std::function<void()> on_input_;
   std::function<void(const Action&)> on_action_;
+  std::function<void(const Action&)> on_command_;
   std::function<void()> on_mark_;
   KeyboardMap keyboard_map_;
   ScreenImage image_;

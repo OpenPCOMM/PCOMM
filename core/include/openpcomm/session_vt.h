@@ -30,7 +30,6 @@ class SessionVt : public Session {
   void point(int) override {}
   /// Send the mouse event, if the host asked for it. Else the wheel moves
   /// the view to older or newer rows.
-  void mouse(const MouseEvent& event) override;
   bool wants_mouse() const override { return connected_ && screen_.wants_mouse(); }
   KeyboardType keyboard() const override { return KeyboardType::KeyboardVt; }
   const Screen& screen() const override { return screen_; }
@@ -50,6 +49,7 @@ class SessionVt : public Session {
   void on_disconnected() override;
   void do_key(Key key) override;
   void do_type(char32_t character) override;
+  void do_mouse(const MouseEvent& event) override;
   bool must_wait() const override { return false; }
   Key next_line_key() const override { return Key::Enter; }
   /// Type text from the clipboard. If the host asked for it, control

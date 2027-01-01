@@ -657,6 +657,9 @@ void TerminalView::perform(const Action& action) {
   if (session_ == nullptr) {
     return;
   }
+  if (on_command_ && (std::holds_alternative<Command>(action) || std::holds_alternative<RunMacro>(action))) {
+    on_command_(action);
+  }
   // One row of the last page stays on the screen.
   const int page = session_->screen().rows() - 1;
   if (const auto* key = std::get_if<Key>(&action)) {

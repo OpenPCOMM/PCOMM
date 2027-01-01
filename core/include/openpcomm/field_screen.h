@@ -54,6 +54,9 @@ class FieldScreen : public Screen {
   /// for example passwords. The codes are the ones for the host.
   std::vector<Bytes> hidden_text() const;
 
+  /// Return true if the field of the cursor does not show the characters that
+  /// the user types.
+  bool hides_input() const;
   /// Return true if the user can type at a position.
   bool accepts(int position) const;
   /// Find the input field after the one that has a position.

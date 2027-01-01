@@ -51,11 +51,15 @@ void Session5250::send_records() {
   }
 }
 
-void Session5250::mouse(const MouseEvent& event) {
+void Session5250::do_mouse(const MouseEvent& event) {
   if (is_connected() && !text_shown()) {
     terminal_.mouse(event);
     send_records();
   }
+}
+
+const FieldScreen* Session5250::fields() const {
+  return text_shown() || text_mode() ? nullptr : &terminal_.screen();
 }
 
 FieldScreen* Session5250::editable_screen() {

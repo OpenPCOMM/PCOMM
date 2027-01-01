@@ -43,6 +43,24 @@ struct PasteRules {
   bool operator==(const PasteRules&) const = default;
 };
 
+class Session;
+
+/// Learns about the input of the user. Input that waits for the host comes
+/// when the session uses it. Pasted text does not come.
+class SessionListener {
+ public:
+  virtual ~SessionListener() = default;
+  /// Learn about a key before the session does it.
+  virtual void before_key(const Session& session, Key key) = 0;
+  /// Learn about a character before the session types it.
+  virtual void before_type(const Session& session, char32_t character) = 0;
+  /// Learn that the session did a key, a character or a mouse event.
+  virtual void after_input(const Session& session) = 0;
+  /// Learn that the session did a mouse event.
+  /// @param old_cursor  The position of the cursor before the event.
+  virtual void after_mouse(const Session& session, int old_cursor) = 0;
+};
+
 /// A terminal session without the connection and without the window. The
 /// owner gives it the bytes from the host, sends the output, and paints the
 /// screen. No function waits.
@@ -96,12 +114,19 @@ class Session {
   virtual void point(int position) = 0;
   /// Do the function of a mouse button. In most sessions, only the left
   /// button has a function: it moves the cursor.
-  virtual void mouse(const MouseEvent& event);
+  void mouse(const MouseEvent& event);
   /// Return true if the host gets the mouse events. Then the window does not
   /// use them to mark a block.
   virtual bool wants_mouse() const { return false; }
   /// Return the type of keyboard that the session needs.
   virtual KeyboardType keyboard() const { return KeyboardType::Keyboard3270; }
+  /// Return the screen with fields that shows now, or nullptr.
+  virtual const FieldScreen* fields() const { return nullptr; }
+  /// Set the object that learns about the input, or nullptr. The session
+  /// does not own it.
+  void set_listener(SessionListener* listener) { listener_ = listener; }
+  /// Use express logon for a host application. Only a 3270 session has it.
+  virtual void set_express_application(const std::string& application) { static_cast<void>(application); }
   /// Use a password when the next connection starts. Only some sessions
   /// have an automatic sign-on.
   virtual void set_password(const std::string& password) { static_cast<void>(password); }
@@ -144,6 +169,8 @@ class Session {
   virtual void do_key(Key key) = 0;
   /// Type a character now.
   virtual void do_type(char32_t character) = 0;
+  /// Do a mouse event now.
+  virtual void do_mouse(const MouseEvent& event);
   /// Return true if the host works and keys must wait.
   virtual bool must_wait() const = 0;
   /// Return true to keep the keys that the user presses while the host works.
@@ -167,6 +194,8 @@ class Session {
     int cursor = 0;
   };
 
+  void use_key(Key key);
+  void use_character(char32_t character);
   void do_waiting_keys();
   bool type_at(int position, char32_t character);
   std::size_t paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules, const Block& area,
@@ -181,6 +210,7 @@ class Session {
   Clock::time_point last_probe_{};
   Trace trace_;
   std::optional<Undo> undo_;
+  SessionListener* listener_ = nullptr;
 };
 
 }  // namespace openpcomm

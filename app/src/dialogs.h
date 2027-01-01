@@ -123,6 +123,10 @@ class PasswordDialog : public CDialog {
 
   /// Return the password in ISO 8859-1.
   const std::string& password() const { return password_; }
+  /// Return the text that the user typed.
+  const CString& text() const { return typed_; }
+  /// Show the characters, for a text that is not a password.
+  void set_visible(bool visible) { visible_ = visible; }
 
  protected:
   BOOL OnInitDialog() override;
@@ -132,7 +136,9 @@ class PasswordDialog : public CDialog {
   CString title_;
   CString text_;
   CString cancel_;
+  CString typed_;
   std::string password_;
+  bool visible_ = false;
 };
 
 /// The font.
