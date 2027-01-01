@@ -189,6 +189,27 @@ TEST(tls_data_after_session_tickets) {
   }
 }
 
+TEST(tls_continues_a_session) {
+  Identity identity({.name = kHostName, .issuer = &authority()});
+  for (const Engine& engine : engines()) {
+    for (const bool tls13 : {false, true}) {
+      Pair first(engine, {.identity = &identity, .tls13 = tls13, .tickets = true});
+      first.link.open();
+      first.run();
+      CHECK(first.link.session() != nullptr);
+
+      // The host does not know its own tickets. Then a new session starts.
+      Pair second(engine, {.identity = &identity, .tls13 = tls13, .tickets = true});
+      second.link.resume(first.link.session());
+      second.link.open();
+      second.link.send(bytes_of("data"));
+      second.run();
+      CHECK(second.link.state() == LinkState::Open);
+      CHECK_EQ(second.below->host().received(), "data");
+    }
+  }
+}
+
 TEST(tls_sends_certificate_of_user) {
   Identity identity({.name = kHostName, .issuer = &authority()});
   Identity user({.name = "User One", .issuer = &authority()});

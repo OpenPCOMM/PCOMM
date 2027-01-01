@@ -56,6 +56,16 @@ int parse_certificates(mbedtls_x509_crt& list, const std::string& path) {
   });
 }
 
+/// A session of mbedTLS.
+struct MbedTlsSession final : TlsSession {
+  MbedTlsSession() { mbedtls_ssl_session_init(&data); }
+  ~MbedTlsSession() override { mbedtls_ssl_session_free(&data); }
+  MbedTlsSession(const MbedTlsSession&) = delete;
+  MbedTlsSession& operator=(const MbedTlsSession&) = delete;
+
+  mbedtls_ssl_session data;
+};
+
 class MbedTlsEngine final : public TlsEngine {
  public:
   /// Refer to the base class.
@@ -78,6 +88,7 @@ class MbedTlsEngine final : public TlsEngine {
   void start() override;
   void send(ByteView data) override;
   void close() override { mbedtls_ssl_close_notify(&ssl_); }
+  std::shared_ptr<TlsSession> session() const override { return session_; }
 
  protected:
   void step() override;
@@ -88,12 +99,14 @@ class MbedTlsEngine final : public TlsEngine {
   bool check(int result, const char* text, TlsProblem problem = TlsProblem::Settings);
   int verify(mbedtls_x509_crt& certificate, int depth, std::uint32_t& flags);
   void handshake();
+  void keep_session();
 
   mbedtls_ssl_context ssl_;
   mbedtls_ssl_config config_;
   mbedtls_x509_crt issuers_;
   mbedtls_x509_crt certificate_;
   mbedtls_pk_context key_;
+  std::shared_ptr<MbedTlsSession> session_;
   std::uint32_t chain_flags_ = 0;  ///< The problems of the certificates above the one of the host.
   std::size_t used_ = 0;           ///< The number of used bytes in input_.
 };
@@ -173,6 +186,10 @@ void MbedTlsEngine::start() {
       !check(mbedtls_ssl_set_hostname(&ssl_, host_.c_str()), "TLS cannot use this host name.")) {
     return;
   }
+  if (const auto* const resumed = dynamic_cast<const MbedTlsSession*>(resumed_.get()); resumed != nullptr) {
+    // An error is not important: a new session starts.
+    mbedtls_ssl_set_session(&ssl_, &resumed->data);
+  }
   mbedtls_ssl_set_bio(
       &ssl_, this,
       [](void* self, const unsigned char* data, std::size_t size) {
@@ -218,6 +235,14 @@ int MbedTlsEngine::verify(mbedtls_x509_crt& certificate, int depth, std::uint32_
   return 0;
 }
 
+/// Keep the data to continue this session in a different connection.
+void MbedTlsEngine::keep_session() {
+  auto session = std::make_shared<MbedTlsSession>();
+  if (mbedtls_ssl_get_session(&ssl_, &session->data) == 0) {
+    session_ = std::move(session);
+  }
+}
+
 /// Continue the start of TLS.
 void MbedTlsEngine::handshake() {
   const int result = mbedtls_ssl_handshake(&ssl_);
@@ -231,6 +256,10 @@ void MbedTlsEngine::handshake() {
   info_.protocol = mbedtls_ssl_get_version(&ssl_);
   info_.cipher = mbedtls_ssl_get_ciphersuite(&ssl_);
   state_ = State::Open;
+  // With TLS 1.3, the data is in the tickets that come later.
+  if (mbedtls_ssl_get_version_number(&ssl_) == MBEDTLS_SSL_VERSION_TLS1_2) {
+    keep_session();
+  }
 }
 
 void MbedTlsEngine::step() {
@@ -245,14 +274,16 @@ void MbedTlsEngine::step() {
     if (result > 0) {
       append(data_, {buffer, static_cast<std::size_t>(result)});
     } else if (result == MBEDTLS_ERR_SSL_WANT_READ || result == MBEDTLS_ERR_SSL_WANT_WRITE) {
-      // After a session ticket of TLS 1.3, mbedTLS has this result although
-      // more records can be in the input.
+      // mbedTLS has this result also before it reads a session ticket of
+      // TLS 1.3, although all of its bytes are in the input.
       if (used_ == before) {
         break;
       }
     } else if (result == 0 || result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
       state_ = State::Closed;
-    } else if (result != MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
+    } else if (result == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
+      keep_session();
+    } else {
       check(result, "The secure connection ended with an error.", TlsProblem::Protocol);
     }
   }

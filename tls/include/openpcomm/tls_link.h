@@ -49,6 +49,14 @@ class TlsLink : public Link {
   /// @param fingerprint  The fingerprint of the certificate.
   void trust(std::string fingerprint) { settings_.trusted_certificate = std::move(fingerprint); }
 
+  /// Return the data to continue this session in a new connection, or nullptr.
+  /// A host with FTP uses this to know that two connections have the same
+  /// user.
+  std::shared_ptr<TlsSession> session() const;
+  /// Continue a session of a link with the same host name and the same
+  /// settings. The host can refuse it, and then a new session starts.
+  void resume(std::shared_ptr<TlsSession> session) { resumed_ = std::move(session); }
+
   /// Return the cause if the connection failed because of TLS.
   TlsProblem problem() const { return problem_; }
   /// Return the properties of the connection. They are also there after a
@@ -69,6 +77,7 @@ class TlsLink : public Link {
   std::string host_;
   EngineFactory factory_;
   std::string key_password_;
+  std::shared_ptr<TlsSession> resumed_;
   std::unique_ptr<StartTls> start_;
   std::unique_ptr<TlsEngine> engine_;
   Bytes queue_;  ///< The data to send after the start of TLS.
