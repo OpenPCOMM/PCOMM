@@ -20,6 +20,15 @@ enum class Key : std::uint8_t {
   Duplicate, FieldMark, CursorSelect,
   // These keys are only on a 5250 keyboard.
   FieldExit, FieldPlus, FieldMinus, Help, Print, RollUp, RollDown, TestRequest,
+  // These keys are only on a VT keyboard. On it, F15 is Help and F16 is Do.
+  F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20,
+  // The same keys with Shift. They send the text that the host defined.
+  UserF1, UserF2, UserF3, UserF4, UserF5, UserF6, UserF7, UserF8, UserF9, UserF10,
+  UserF11, UserF12, UserF13, UserF14, UserF15, UserF16, UserF17, UserF18, UserF19, UserF20,
+  KeypadPf1, KeypadPf2, KeypadPf3, KeypadPf4,
+  Keypad0, Keypad1, Keypad2, Keypad3, Keypad4, Keypad5, Keypad6, Keypad7, Keypad8, Keypad9,
+  KeypadMinus, KeypadComma, KeypadPeriod, KeypadEnter,
+  Find, Select, PreviousScreen, NextScreen, Escape, Compose, Answerback, Break, HoldScreen,
 };
 
 /// Find a key from its name.
@@ -28,7 +37,7 @@ enum class Key : std::uint8_t {
 std::optional<Key> key_from_name(std::string_view name);
 
 /// The types of keyboards. Some keys have different functions on them.
-enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250 };
+enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250, KeyboardVt };
 
 /// An event of a mouse button on the screen.
 struct MouseEvent {
