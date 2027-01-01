@@ -236,7 +236,8 @@ void SdlcLink::on_unnumbered(std::uint8_t command, bool poll, ByteView data) {
       reset_counts();
       set_state(LinkState::Connecting);
       break;
-    case kExchangeId: 
+    case kExchangeId:
+      group_ = std::max(group_, NodeIdentity::group_of(data));
       send_frame(kExchangeId | final, options_.identity.exchange_id(options_.maximum, data));
       break;
     case kTest: send_frame(kTest | final, data); break;

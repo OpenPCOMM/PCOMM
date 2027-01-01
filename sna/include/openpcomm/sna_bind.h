@@ -90,7 +90,19 @@ struct PeerBind {
   /// Return the name of the secondary unit in a BIND of each type, or an
   /// empty text.
   static std::string secondary_name(ByteView unit);
+  /// Return the identifier in a BIND of each type, or no value.
+  static std::optional<ProcedureId> procedure_of(ByteView unit);
 };
+
+/// Return the request unit that ends a session, or refuses an extended BIND.
+/// @param procedure  The identifier from the BIND.
+/// @param cause      The sense data of an error, or kNoSense.
+Bytes make_unbind(const ProcedureId& procedure, std::uint32_t cause);
+
+/// Return the data of the vector X'2B' for a route with one connection.
+/// @param group    The number of the connection.
+/// @param partner  The complete name of the node at its other end.
+Bytes make_route(int group, const std::string& partner);
 
 /// Return the notation "mantissa and exponent" for a length. The result is
 /// the largest one that is not longer than the length.

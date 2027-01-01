@@ -173,7 +173,7 @@ void DependentLu::on_control_session(const Unit& unit) {
       active_ = true;
       control_number_ = 0;
       Unit response = unit.make_response();
-      const std::uint8_t type = unit.data.size() > 1 ? unit.data[1] : 1;
+      const auto type = static_cast<std::uint8_t>(unit.data.size() > 1 ? unit.data[1] & 0x03 : 1);
       const std::uint8_t profiles = unit.data.size() > 2 ? unit.data[2] : 1;
       response.data = {code::kActivateLu, type, profiles};
       append(response.data, capabilities());

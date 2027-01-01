@@ -19,46 +19,10 @@ const std::string kDeviceBind =
 const std::string kAttach = "0E 05 02 FF 00 03 D0 00 00 04 30 F0 F6 F6 ";
 
 /// An IBM i host of the tests with one display that has the address 1.
-struct ControllerTest {
+struct ControllerTest : test::SessionTest {
   ControllerTest() {
-    auto memory = std::make_unique<test::MemoryLink>();
-    link = memory.get();
-    link->longest = 1033;
-    node = std::make_shared<Node>(std::make_unique<WorkstationLink>(std::make_unique<FrameCarrier>(std::move(memory)),
-                                                                    WorkstationLink::Options{"NET.PC", "NET.HOST"}),
-                                  NodeType::Type1);
-    connection = std::make_unique<Connection>(
-        std::make_unique<SnaLink>(node, static_cast<std::uint8_t>(PathControl3::kFirstUnit + 1)),
-        std::make_unique<Session5250>(Session5250::Options{}), false);
-    connection->connect();
-    run();
-  }
-  void run() {
-    for (int i = 0; i < 6; ++i) {
-      connection->run(Connection::Clock::now());
-    }
-  }
-  void receive(const std::string& text) {
-    link->input.push_back(bytes(text));
-    run();
-  }
-  /// Return the next message, without the transmission header.
-  Bytes next() {
-    if (link->output.empty()) {
-      return {};
-    }
-    Bytes out = std::move(link->output.front());
-    link->output.pop_front();
-    return Bytes(out.begin() + 6, out.end());
-  }
-  void expect(const std::string& text) { CHECK_EQ(words(next()), words(bytes(text))); }
-  /// Accept the BIND of the node, and discard it.
-  /// @param address  The address of the session.
-  void accept(const std::string& address) {
-    const Bytes request = next();
-    Unit unit;
-    unit.decode(request);
-    receive("2F 00 " + address + " 00 01 EB 80 00 " + words(PeerBind::decode(unit.data)->encode_response(unit.data)));
+    connect(std::make_unique<WorkstationLink>(make_carrier(), WorkstationLink::Options{"NET.PC", "NET.HOST"}),
+            NodeType::Type1, PathControl3::kFirstUnit + 1, std::make_unique<Session5250>(Session5250::Options{}));
   }
   /// Agree on the number of sessions, and accept the session of the controller.
   void start() {
@@ -68,10 +32,6 @@ struct ControllerTest {
     receive("2E 00 01 01 00 01 03 90 01  00 18 12 10 0A 00 00 00 00 00 39 00 01 00 38 00 07 D8 D9 D4 E3 E6 E2 C3");
     accept("02 01");
   }
-
-  test::MemoryLink* link;
-  std::shared_ptr<Node> node;
-  std::unique_ptr<Connection> connection;
 };
 
 // The description of a display with the address 1.

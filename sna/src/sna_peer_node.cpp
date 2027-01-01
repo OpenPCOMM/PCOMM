@@ -17,7 +17,7 @@ constexpr int kLimitsRecord = 0x1210;
 constexpr std::size_t kService = 0, kAction = 2, kLimit = 5, kModeLength = 12;
 constexpr std::uint8_t kAsk = 0x02, kAccepted = 0x0a;
 
-constexpr std::uint8_t kSessionFailure = 0xfe, kCleanup = 0x0f;
+constexpr std::uint8_t kSessionFailure = 0xfe;
 // The cause when the link stops.
 constexpr std::uint32_t kLinkFailure = 0x80020000;
 
@@ -82,7 +82,10 @@ void PeerNode::send(const std::string& mode, PeerSession::Message message) {
   // The sessions of the nodes have the highest priority, and a special
   // class of service.
   bind.network_priority = is_service_mode(mode);
-  bind.class_of_service = bind.network_priority ? mode : "#CONNECT";
+  bind.class_of_service = !bind.network_priority ? "#CONNECT" : mode == kControlMode ? kControlMode : kServiceMode;
+  if (options_.network) {
+    bind.route = make_route(carrier_->group(), options_.partner);
+  }
   bind.procedure = ProcedureId::make(options_.name);
   bind.adaptive = options_.adaptive;
   bind.send_size = bind.receive_size = longest();
@@ -108,18 +111,6 @@ void PeerNode::set_limits(const std::string& mode, int count, int winners) {
   send(kServiceMode, {kLimitsProgram, make_record(kLimitsRecord, data), PeerSession::After::GiveTurn, this});
 }
 
-/// End a session, or refuse a BIND.
-/// @param cause  The sense data of an error, or kNoSense.
-void PeerNode::send_unbind(SessionAddress address, const PeerBind& bind, std::uint32_t cause) {
-  Bytes data{code::kUnbind, cause == kNoSense ? kCleanup : kSessionFailure};
-  append32(data, cause);
-  Bytes sense;
-  append32(sense, cause);
-  append_vector(data, VectorForm::KeyFirst, vector::kSenseData, sense);
-  append_vector(data, VectorForm::KeyFirst, vector::kProcedure, bind.procedure.encode());
-  carrier_->send(make_request(address, Category::Session, std::move(data)));
-}
-
 // ---------------------------------------------------------------------------
 // From the partner
 
@@ -142,7 +133,7 @@ void PeerNode::receive(const Unit& unit) {
 void PeerNode::on_bind(const Unit& unit) {
   PeerBind bind = *PeerBind::decode(unit.data);
   if (bind.secondary != options_.name) {
-    send_unbind(unit.address, bind, kUnknownLu);
+    carrier_->send(make_request(unit.address, Category::Session, make_unbind(bind.procedure, kUnknownLu)));
     return;
   }
   bind.adaptive = bind.adaptive && options_.adaptive;
@@ -166,7 +157,7 @@ void PeerNode::on_bind_response(const Unit& unit) {
   if (!result) {
     const std::uint32_t cause = unit.sense.value_or(kInvalidSessionParameters);
     if (!unit.exception) {
-      send_unbind(unit.address, started.bind, cause);
+      carrier_->send(make_request(unit.address, Category::Session, make_unbind(started.bind.procedure, cause)));
     }
     carrier_->release(unit.address);
     user_.on_session_end(nullptr, started.bind.mode, cause);

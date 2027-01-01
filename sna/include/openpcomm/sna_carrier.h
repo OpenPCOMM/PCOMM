@@ -28,6 +28,8 @@ class Carrier : public LinkStatus {
   virtual SessionAddress new_address() = 0;
   /// Return the longest request unit that needs no segments.
   virtual std::size_t maximum() const = 0;
+  /// Return the number of the connection (transmission group), or zero.
+  virtual int group() const { return 0; }
   /// Forget a session that ended.
   virtual void release(SessionAddress address) { static_cast<void>(address); }
 };
@@ -55,6 +57,7 @@ class FrameCarrier : public Carrier {
   void send(const Unit& unit) override;
   SessionAddress new_address() override { return addresses_.next(); }
   std::size_t maximum() const override;
+  int group() const override { return link_->group(); }
   void set_window(void* window, unsigned message) override { link_->set_window(window, message); }
 
  private:

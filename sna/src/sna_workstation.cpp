@@ -80,7 +80,7 @@ Bytes controller_part(const Unit& unit) { return PathControl3().split(unit, kLon
 
 WorkstationLink::WorkstationLink(std::unique_ptr<Carrier> carrier, Options options)
     : options_(std::move(options)),
-      node_(std::move(carrier), {options_.name, options_.partner, false, kLongest}, *this) {}
+      node_(std::move(carrier), {options_.name, options_.partner, false, kLongest, false}, *this) {}
 
 void WorkstationLink::open() {
   asked_ = false;

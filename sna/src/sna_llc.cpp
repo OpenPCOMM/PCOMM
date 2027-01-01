@@ -228,6 +228,7 @@ void LlcLink::on_unnumbered(const Frame& frame) {
       }
       break;
     case kExchangeId:
+      group_ = std::max(group_, NodeIdentity::group_of(frame.data));
       if (!frame.response) {
         answer(kExchangeId, options_.identity.exchange_id(options_.maximum, frame.data));
       } else if (step_ == Step::Identify && options_.identity.is_peer() && !frame.data.empty() &&

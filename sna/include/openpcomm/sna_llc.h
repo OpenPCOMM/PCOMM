@@ -73,6 +73,7 @@ class LlcLink : public DataLink {
   std::vector<Bytes> poll() override;
   void send(Bytes part) override;
   std::size_t maximum() const override { return options_.maximum; }
+  int group() const override { return group_; }
   void set_window(void* window, unsigned message) override { port_->set_window(window, message); }
 
  private:
@@ -115,6 +116,7 @@ class LlcLink : public DataLink {
   bool rejected_ = false;     ///< This side asked for the missing frames.
   bool owes_answer_ = false;  ///< The host does not know that its frames arrived.
   Clock::time_point deadline_{};
+  int group_ = 0;
 };
 
 }  // namespace openpcomm::sna

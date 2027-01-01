@@ -52,6 +52,15 @@ std::size_t names_at(ByteView unit) {
   return unit.size() <= kCryptography ? unit.size() : kCryptography + 1 + (unit[kCryptography] & 0x0f);
 }
 
+/// Return a reader that is at the name of the secondary unit in a BIND.
+Reader after_primary_fields(ByteView unit) {
+  Reader out(unit, names_at(unit));
+  for (int i = 0; i < 3; ++i) {
+    out.field();
+  }
+  return out;
+}
+
 /// Add a field that has its length in the first byte.
 void append_field(Bytes& out, ByteView data) {
   out.push_back(static_cast<std::uint8_t>(data.size()));
@@ -278,11 +287,41 @@ std::optional<PeerBind> PeerBind::decode(ByteView unit) {
 }
 
 std::string PeerBind::secondary_name(ByteView unit) {
-  Reader reader(unit, names_at(unit));
-  reader.field();
-  reader.field();
-  reader.field();
+  Reader reader = after_primary_fields(unit);
   return from_ebcdic(reader.field());
+}
+
+std::optional<ProcedureId> PeerBind::procedure_of(ByteView unit) {
+  if (unit.size() <= kCommon2 || (unit[kCommon2] & kHasVectors) == 0) {
+    return std::nullopt;
+  }
+  Reader reader = after_primary_fields(unit);
+  reader.field();
+  const auto data = find_vector(reader.rest(), VectorForm::KeyFirst, vector::kProcedure);
+  return data ? ProcedureId::decode(*data) : std::nullopt;
+}
+
+Bytes make_unbind(const ProcedureId& procedure, std::uint32_t cause) {
+  constexpr std::uint8_t kSessionFailure = 0xfe, kCleanup = 0x0f;
+  Bytes out{code::kUnbind, cause == kNoSense ? kCleanup : kSessionFailure};
+  append32(out, cause);
+  Bytes sense;
+  append32(sense, cause);
+  append_vector(out, VectorForm::KeyFirst, vector::kSenseData, sense);
+  append_vector(out, VectorForm::KeyFirst, vector::kProcedure, procedure.encode());
+  return out;
+}
+
+Bytes make_route(int group, const std::string& partner) {
+  Bytes identifier{static_cast<std::uint8_t>(group)};
+  append_field(identifier, to_ebcdic(partner));
+  identifier.push_back(0x00);  // Not a shared network.
+  Bytes descriptor;
+  append_vector(descriptor, VectorForm::LengthFirst, 0x80, identifier);
+  // One connection, and this node already used it.
+  Bytes out{0x01, 0x01};
+  append_vector(out, VectorForm::LengthFirst, vector::kGroupDescriptor, descriptor);
+  return out;
 }
 
 }  // namespace openpcomm::sna

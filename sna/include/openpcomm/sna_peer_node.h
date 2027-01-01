@@ -36,7 +36,7 @@ class PeerNodeUser {
 };
 
 /// The names of the session properties with a fixed function.
-inline constexpr const char* kServiceMode = "SNASVCMG";
+inline constexpr const char *kServiceMode = "SNASVCMG", *kControlMode = "CPSVCMG", *kServerMode = "CPSVRMGR";
 
 /// The sessions between this node and the next one.
 class PeerNode : private PeerSessionUser, private Program {
@@ -46,6 +46,7 @@ class PeerNode : private PeerSessionUser, private Program {
     std::string partner;   ///< The complete name of the unit of the host.
     bool adaptive = true;  ///< Use pacing with a variable window.
     std::size_t longest = 1024;  ///< The longest request unit.
+    bool network = false;  ///< The node is in an APPN network. A BIND then has the route.
   };
 
   /// @param carrier  The path to the next node.
@@ -89,7 +90,6 @@ class PeerNode : private PeerSessionUser, private Program {
   void on_bind(const Unit& unit);
   void on_bind_response(const Unit& unit);
   void on_unbind(const Unit& unit);
-  void send_unbind(SessionAddress address, const PeerBind& bind, std::uint32_t cause);
   void drop_sessions(std::uint32_t cause);
   std::size_t longest() const;
 

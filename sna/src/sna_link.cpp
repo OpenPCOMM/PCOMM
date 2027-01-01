@@ -26,6 +26,10 @@ Bytes product_identifier() {
   return out;
 }
 
+int NodeIdentity::group_of(ByteView received) {
+  return received.size() > kGroup && (received[0] & 0x0f) == (kPeerFormat & 0x0f) ? received[kGroup] : 0;
+}
+
 Bytes NodeIdentity::exchange_id(std::size_t maximum, ByteView received) const {
   if (is_peer()) {
     return exchange_peer_id(maximum, received);
@@ -46,7 +50,7 @@ Bytes NodeIdentity::exchange_id(std::size_t maximum, ByteView received) const {
 /// Return the format 3 of a node of type 2.1. This node is always the
 /// secondary station, as an IBM 5494.
 Bytes NodeIdentity::exchange_peer_id(std::size_t maximum, ByteView received) const {
-  const bool has_step = received.size() > kGroup && (received[0] & 0x0f) == (kPeerFormat & 0x0f);
+  const bool has_step = received.size() > kGroup;
   const auto before = static_cast<Exchange>(has_step ? received[kState] >> 2 & 3 : 0);
   const Exchange step = !has_step                         ? Exchange::Starts
                         : before == Exchange::WhileActive ? Exchange::WhileActive
@@ -58,7 +62,7 @@ Bytes NodeIdentity::exchange_peer_id(std::size_t maximum, ByteView received) con
   append(out, Bytes{0x00, 0x00, 0xb0, static_cast<std::uint8_t>(0x80 | services | static_cast<int>(step) << 2)});
   out.resize(kGroup);
   // The host selects the number of the connection.
-  out.push_back(has_step ? received[kGroup] : 0);
+  out.push_back(static_cast<std::uint8_t>(group_of(received)));
   // A link that is not a channel, its role and its longest part.
   append(out, Bytes{0x01, 0x0b, static_cast<std::uint8_t>(balanced ? 0x41 : 0x00), 0x00});
   append16(out, static_cast<int>(maximum));

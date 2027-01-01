@@ -82,6 +82,7 @@ class SdlcLink : public DataLink {
   std::vector<Bytes> poll() override;
   void send(Bytes part) override { window_.push(std::move(part)); }
   std::size_t maximum() const override { return options_.maximum; }
+  int group() const override { return group_; }
   void set_window(void* window, unsigned message) override { line_->set_window(window, message); }
 
  private:
@@ -97,6 +98,7 @@ class SdlcLink : public DataLink {
   Options options_;
   FrameWindow window_{8};
   bool host_busy_ = false;
+  int group_ = 0;
   Clock::time_point last_frame_{};
 };
 

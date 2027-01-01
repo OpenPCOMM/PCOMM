@@ -49,7 +49,7 @@ struct PeerTest {
     link = memory.get();
     link->longest = 1033;
     node = std::make_unique<sna::PeerNode>(std::make_unique<sna::FrameCarrier>(std::move(memory)),
-                                           sna::PeerNode::Options{"NET.PC", "NET.HOST", adaptive, 1024}, log);
+                                           sna::PeerNode::Options{"NET.PC", "NET.HOST", adaptive, 1024, false}, log);
     node->open();
     node->run();
   }
@@ -88,6 +88,62 @@ struct PeerTest {
   PeerLog log;
   MemoryLink* link;
   std::unique_ptr<sna::PeerNode> node;
+};
+
+/// A session of the program on a node that uses LU 6.2.
+struct SessionTest {
+  /// Return the path to the host of the test.
+  std::unique_ptr<sna::Carrier> make_carrier() {
+    auto memory = std::make_unique<MemoryLink>();
+    link = memory.get();
+    link->longest = 1033;
+    return std::make_unique<sna::FrameCarrier>(std::move(memory));
+  }
+  /// Start the session.
+  /// @param path     The link of the node.
+  /// @param type     The type of the node.
+  /// @param unit     The address of the unit in the node.
+  /// @param session  The session.
+  void connect(std::unique_ptr<sna::DataLink> path, sna::NodeType type, int unit, std::unique_ptr<Session> session) {
+    node = std::make_shared<sna::Node>(std::move(path), type);
+    connection = std::make_unique<Connection>(std::make_unique<sna::SnaLink>(node, static_cast<std::uint8_t>(unit)),
+                                              std::move(session), false);
+    connection->connect();
+    run();
+  }
+  void run() {
+    for (int i = 0; i < 6; ++i) {
+      connection->run(Connection::Clock::now());
+    }
+  }
+  void receive(const std::string& text) {
+    link->input.push_back(bytes(text));
+    run();
+  }
+  /// Return the next message, without the transmission header.
+  Bytes next() {
+    if (link->output.empty()) {
+      return {};
+    }
+    Bytes out = std::move(link->output.front());
+    link->output.pop_front();
+    return Bytes(out.begin() + 6, out.end());
+  }
+  void expect(const std::string& text) { CHECK_EQ(words(next()), words(bytes(text))); }
+  /// Accept the BIND of the node.
+  /// @param address  The address of the session.
+  /// @return The BIND.
+  sna::PeerBind accept(const std::string& address) {
+    sna::Unit unit;
+    unit.decode(next());
+    sna::PeerBind out = *sna::PeerBind::decode(unit.data);
+    receive("2F 00 " + address + " 00 01 EB 80 00 " + words(out.encode_response(unit.data)));
+    return out;
+  }
+
+  MemoryLink* link = nullptr;
+  std::shared_ptr<sna::Node> node;
+  std::unique_ptr<Connection> connection;
 };
 
 }  // namespace test

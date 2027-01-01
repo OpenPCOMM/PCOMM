@@ -42,6 +42,9 @@ struct NodeIdentity {
   /// @param received  The identification of the host, or nothing. A node of
   ///                  type 2.1 does one more step for each one.
   Bytes exchange_id(std::size_t maximum, ByteView received = {}) const;
+  /// Return the number of the connection from the identification of the host,
+  /// or zero.
+  static int group_of(ByteView received);
 
  private:
   Bytes exchange_peer_id(std::size_t maximum, ByteView received) const;
@@ -65,6 +68,9 @@ class DataLink : public LinkStatus {
   virtual void send(Bytes part) = 0;
   /// Return the longest part that the link can send.
   virtual std::size_t maximum() const = 0;
+  /// Return the number of the connection (transmission group) that the host
+  /// selected, or zero.
+  virtual int group() const { return 0; }
   /// Return true if the host activates the node with a message. If not, the
   /// node is active when the link is open.
   virtual bool activates_node() const { return true; }
