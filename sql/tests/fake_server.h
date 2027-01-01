@@ -45,6 +45,7 @@ struct ServerState {
   Bytes first;                   ///< The first data from the program.
   bool has_package = true;
   int security_code = 0;
+  bool cancels = false;          ///< True to end the unit of work after an error.
   Bytes mechanisms = hex("0003");
   int bad_row = 0;               ///< The number of the row that the table does not accept.
   std::size_t part = 100000;     ///< The server gives its data in parts of this size.
@@ -168,6 +169,9 @@ class FakeServer final : public openpcomm::Link {
         const auto data = values.get(Ddm::DataValues);
         server_->rows.emplace_back(data.begin(), data.end());
         const bool bad = static_cast<int>(server_->rows.size()) == server_->bad_row;
+        if (bad && server_->cancels) {
+          reply_.command(Ddm::AbnormalEndOfWork).number(Ddm::SeverityCode, 8, 2);
+        }
         object(Ddm::SqlState, bad ? result(-803, "23505", "", 0) : result(0, "00000", "", 1));
         break;
       }

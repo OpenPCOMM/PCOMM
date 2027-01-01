@@ -30,7 +30,7 @@ programming interfaces. Write that code in this project.
 | 6. VT display | D-Modem/gui `core/src/vt*.c` | Put `ScreenVt` around it |
 | 7. Security | mbedTLS, and the TLS code of x3270 | Use mbedTLS as a library. Compare the design of x3270 |
 | 9. Printing | x3270 `pr3287` and tn5250 `lp5250d` | The code is new and comes from public manuals. Compare the results with these programs |
-| 10. File transfer | x3270 `ft_cut.c` and `ft_dft.c` for IND$FILE. D-Modem/gui `core/src/xfer*.c` for XMODEM, YMODEM, ZMODEM and Kermit | Put `ModemTransfer` around it |
+| 10. File transfer | x3270 `ft_cut.c` and `ft_dft.c` for IND$FILE. D-Modem/gui `core/src/xfer*.c` for XMODEM, YMODEM, ZMODEM and Kermit | Put `ModemTransfer` around it. The data transfer with IBM i is new code from the public specification of DRDA |
 | 12. Graphics and languages | D-Modem/gui `vt_gfx.c` and `vt_regis.c` for sixel and ReGIS. The double-byte code of x3270 | Put the base classes around it |
 
 ## VT code from D-Modem/gui

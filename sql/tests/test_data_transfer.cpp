@@ -180,6 +180,14 @@ TEST(data_send_errors) {
   key.server->bad_row = 2;
   key.transfer(true);
   CHECK(key.error.starts_with("Row 2 of the data: The table already has a row with this key"));
+
+  // The reply about the end of the work must not hide the cause.
+  Scene canceled;
+  canceled.file = key.file;
+  canceled.server->bad_row = 2;
+  canceled.server->cancels = true;
+  canceled.transfer(true);
+  CHECK(canceled.error.starts_with("Row 2 of the data: The table already has a row with this key"));
 }
 
 TEST(data_request_names) {

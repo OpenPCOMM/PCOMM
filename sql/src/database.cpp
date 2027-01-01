@@ -407,6 +407,10 @@ void Database::on_reply(const DdmMessage& message) {
     case Ddm::EndOfQuery:
       query_open_ = false;
       break;
+    case Ddm::AbnormalEndOfWork:  // An object with the cause follows.
+      query_open_ = false;
+      canceled_ = true;
+      break;
     case Ddm::EndOfWork:
     case Ddm::DatabaseUpdate:
     case Ddm::SqlError:           // An object with the cause follows.
@@ -523,6 +527,10 @@ void Database::on_end_of_chain() {
 
 /// End the work on a statement.
 void Database::finish() {
+  if (canceled_ && !result_.failed()) {
+    result_.cause = "The server canceled the changes.";
+  }
+  canceled_ = false;
   query_open_ = false;
   state_ = State::Ready;
 }

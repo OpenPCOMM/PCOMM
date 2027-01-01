@@ -136,6 +136,7 @@ class Database {
   DrdaEnvironment environment_;
   int binary_ccsid_ = CcsidDecoder::kBinary;
   Clock::time_point last_data_{};
+  bool canceled_ = false;  ///< True after the server removed the changes that are not complete.
   bool sent_ = false;  ///< True after data went to the server, until run() sets the time.
 
   // The statement that operates.

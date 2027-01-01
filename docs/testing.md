@@ -10,6 +10,7 @@ Refer to [Build and test](building.md) to build the programs.
 | `tls/tls_bench` | Measures the start of TLS and the speed of the data |
 | `script/script_tests` | Tests of the script objects with Lua. Refer to [Script details](scripts-details.md#tests) |
 | `modem/modem_tests` | Tests of XMODEM, YMODEM, ZMODEM and Kermit: two transfers that operate together, through Telnet |
+| `sql/sql_tests` | Tests of the data transfer with IBM i. Refer to [Data transfer details](transfer-data-details.md#tests) |
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/vectors5250` | Compares this project with a recorded IBM controller. Refer to [Compare with Solstice](#compare-with-solstice) |

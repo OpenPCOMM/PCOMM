@@ -49,6 +49,7 @@ enum class Ddm : std::uint16_t {
   OpenQueryReply = 0x2205,
   EndOfQuery = 0x220b,
   EndOfWork = 0x220c,
+  AbnormalEndOfWork = 0x220d,
   DatabaseUpdate = 0x2218,
   SqlError = 0x2213,
   OpenQueryFailure = 0x2212,
