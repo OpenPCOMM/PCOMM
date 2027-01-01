@@ -2,9 +2,9 @@
 #include "openpcomm/sna_anynet.h"
 
 #include <algorithm>
-#include <random>
 #include <utility>
 
+#include "openpcomm/random.h"
 #include "openpcomm/sna_bind.h"
 #include "request_codes.h"
 
@@ -68,7 +68,7 @@ AnyNetCarrier::AnyNetCarrier(std::unique_ptr<StreamPort> streams, std::unique_pt
                              Options options)
     : streams_(std::move(streams)), datagrams_(std::move(datagrams)), options_(std::move(options)) {
   if (options_.instance == 0) {
-    options_.instance = std::random_device{}();
+    options_.instance = random_number();
   }
 }
 

@@ -15,7 +15,10 @@
 #if (defined(__APPLE__) || defined(__FreeBSD__)) && __has_include(<ifaddrs.h>)
 #define OPENPCOMM_BSD_ADAPTERS
 #include <ifaddrs.h>
+// clang-format off
+#include <sys/types.h>  // The next file needs it on Mac OS X 10.4.
 #include <net/if_dl.h>
+// clang-format on
 #include <sys/socket.h>
 #endif
 

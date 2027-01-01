@@ -2,9 +2,9 @@
 #include "openpcomm/sna_bind.h"
 
 #include <algorithm>
-#include <random>
 
 #include "openpcomm/codepage.h"
+#include "openpcomm/random.h"
 #include "openpcomm/sna_session.h"
 #include "request_codes.h"
 
@@ -125,12 +125,10 @@ std::optional<ByteView> find_vector(ByteView vectors, VectorForm form, std::uint
 
 ProcedureId ProcedureId::make(const std::string& control_point) {
   // The number must not occur again after a new start of the program.
-  static std::mt19937_64 generator{std::random_device{}()};
   ProcedureId out;
   out.control_point = control_point;
-  const std::uint64_t number = generator();
-  for (std::size_t i = 0; i < out.number.size(); ++i) {
-    out.number[i] = static_cast<std::uint8_t>(number >> (8 * i));
+  for (std::uint8_t& byte : out.number) {
+    byte = static_cast<std::uint8_t>(random_number());
   }
   return out;
 }

@@ -82,6 +82,13 @@ CONFIG
 tiger_mfc() {
   [ -x "$dir/cctools/bin/powerpc-apple-darwin8-ld" ] || install_cctools
   tiger_config "$@"
+  # Some versions of the sysroot have the headers of C++ in the SDK. MFC and
+  # the configuration find them next to the libraries.
+  headers=$dir/sysroots/macosx10.4/include/c++
+  if [ ! -d "$headers" ]; then
+    mkdir -p "${headers%/*}"
+    ln -sfn ../MacOSX10.4.sdk/usr/include/c++ "$headers"
+  fi
   cp -r "$temp/mfc/port/compat/macosx" "$out/include/macosx"
   portable_mfc "$1" TARGET="$2-apple-macosx10.4" \
     SDK="$dir/sysroots/macosx10.4/MacOSX10.4.sdk" LIBCXX="$dir/sysroots/macosx10.4"

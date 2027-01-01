@@ -2,9 +2,9 @@
 #include "openpcomm/sna_hpr.h"
 
 #include <algorithm>
-#include <random>
 #include <utility>
 
+#include "openpcomm/random.h"
 #include "openpcomm/sna_peer_node.h"
 #include "request_codes.h"
 
@@ -186,7 +186,7 @@ namespace {
 /// Give the settings a new number for this start of the program.
 LdlcLink::Options with_instance(LdlcLink::Options options) {
   if (options.instance == 0) {
-    options.instance = std::random_device{}();
+    options.instance = random_number();
   }
   return options;
 }
