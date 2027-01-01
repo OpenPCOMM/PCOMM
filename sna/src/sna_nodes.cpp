@@ -32,6 +32,13 @@ NodeIdentity identity_of(NodeType type, const SnaSettings& settings) {
   return out;
 }
 
+/// Return the longest part of a message that the node sends.
+/// @param usual  The length for this type of connection.
+std::size_t maximum_of(NodeType type, const SnaSettings& settings, std::size_t usual) {
+  const std::size_t out = settings.maximum == 0 ? usual : static_cast<std::size_t>(settings.maximum);
+  return type == NodeType::Type1 ? std::min(out, kControllerMaximum) : out;
+}
+
 }  // namespace
 
 NodeTable::Key NodeTable::key_of(const Profile& profile) {
@@ -51,9 +58,7 @@ std::unique_ptr<DataLink> NodeTable::make_data_link(const Key& key) {
     SdlcLink::Options options;
     options.address = static_cast<std::uint8_t>(settings.station);
     options.identity = identity_of(key.type, settings);
-    if (key.type == NodeType::Type1) {
-      options.maximum = kControllerMaximum;
-    }
+    options.maximum = maximum_of(key.type, settings, options.maximum);
     return std::make_unique<SdlcLink>(std::make_unique<TcpLink>(key.host, key.port), std::make_unique<EmulatedLineCode>(),
                                       options);
   }
@@ -61,9 +66,7 @@ std::unique_ptr<DataLink> NodeTable::make_data_link(const Key& key) {
   options.host = read_mac_address(settings.host_address).value_or(MacAddress{});
   options.host_service = static_cast<std::uint8_t>(settings.host_service);
   options.identity = identity_of(key.type, settings);
-  if (key.type == NodeType::Type1) {
-    options.maximum = kControllerMaximum;
-  }
+  options.maximum = maximum_of(key.type, settings, options.maximum);
   return std::make_unique<LlcLink>(std::make_unique<PcapPort>(settings.adapter, read_mac_address(settings.own_address)),
                                    options);
 }

@@ -83,8 +83,10 @@ class Gateway3270 : public Gateway {
   void on_chain(const Chain& chain) override;
   bool on_bid() override;
   void on_refused(std::uint32_t) override { may_send_ = false; }
+  void on_active(bool active) override;
 
   void on_response(ByteView record);
+  void offer_control_point();
   void send_typed(std::uint8_t type, std::uint8_t request, std::uint8_t response, int sequence, ByteView data);
 
   Functions functions_;
@@ -136,6 +138,8 @@ class SnaLink : public Link {
   void set_window(void* window, unsigned message) override { node_->link().set_window(window, message); }
 
  private:
+  void release();
+
   std::shared_ptr<Node> node_;
   DependentLu& unit_;
   std::unique_ptr<Gateway> gateway_;

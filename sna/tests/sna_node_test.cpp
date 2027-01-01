@@ -111,6 +111,23 @@ TEST(sna_display_talks_to_the_control_point) {
   t.expect("2C 00 00 02 00 01 03 80 00 \"L\"");
 }
 
+TEST(sna_display_can_log_on_without_a_message_of_the_host) {
+  DisplayTest t;
+  t.terminal.connection.session().type(U'L');
+  t.terminal.connection.session().key(Key::Enter);
+  t.terminal.run();
+  t.expect("2C 00 00 02 00 01 03 80 00 \"L\"");
+  // The same after an application.
+  t.terminal.bind();
+  t.terminal.receive("2D 00 02 01 00 03  6B 80 00  32 01");
+  t.host.link->output.clear();
+  t.terminal.connection.session().key(Key::Clear);
+  t.terminal.connection.session().type(U'M');
+  t.terminal.connection.session().key(Key::Enter);
+  t.terminal.run();
+  t.expect("2C 00 00 02 00 02 03 80 00 \"M\"");
+}
+
 TEST(sna_display_shows_an_application_and_answers) {
   DisplayTest t;
   t.terminal.receive("2D 00 02 01 00 01  6B 80 00 " + kBind);
@@ -294,6 +311,15 @@ TEST(sna_loss_of_the_link_ends_the_sessions) {
   CHECK(t.terminal.connection.state() == LinkState::Failed);
   CHECK_EQ(t.terminal.connection.error(), "The test stopped the link.");
   CHECK(!t.host.node->active());
+}
+
+TEST(sna_node_closes_its_link_when_the_host_ends_the_activation) {
+  DisplayTest t;
+  // The link stays, but the host must connect again.
+  t.host.link->wait = true;
+  t.terminal.run();
+  CHECK(t.terminal.connection.state() == LinkState::Failed);
+  CHECK(t.host.link->state() == LinkState::Closed);
 }
 
 TEST(sna_unit_has_one_user) {

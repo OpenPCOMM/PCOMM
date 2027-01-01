@@ -23,6 +23,7 @@ struct NumberKey {
 constexpr NumberKey kNumbers[] = {{"SNAUnit", &SnaSettings::unit, 10, 254},
                                   {"SNABlock", &SnaSettings::block, 16, 0xfff},
                                   {"SNANumber", &SnaSettings::number, 16, 0xfffff},
+                                  {"SNAMaxData", &SnaSettings::maximum, 10, 4105},
                                   {"SNAHostSAP", &SnaSettings::host_service, 16, 0xfe},
                                   {"SNAStation", &SnaSettings::station, 16, 0xfe}};
 

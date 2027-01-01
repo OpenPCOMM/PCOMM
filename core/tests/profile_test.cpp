@@ -114,10 +114,12 @@ TEST(profile_keeps_the_settings_of_an_sna_connection) {
   CHECK_EQ(profile.host_name(), "400000000001");
   profile.sna.link = SnaLinkType::Sdlc;
   profile.sna.station = 0xc2;
+  profile.sna.maximum = 1024;
   IniFile file(text);
   profile.write(file);
   CHECK_EQ(file.get("Communication", "Link", ""), "sna-sdlc");
   CHECK_EQ(file.get("OpenPCOMM", "SNAStation", ""), "C2");
+  CHECK_EQ(file.get("OpenPCOMM", "SNAMaxData", ""), "1024");
   CHECK(Profile::read(file) == profile);
   // Telnet again. A VT display never has SNA.
   profile.sna.link = SnaLinkType::None;

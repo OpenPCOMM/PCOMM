@@ -15,6 +15,9 @@ inline constexpr std::uint8_t kUnitStatus = 0x04, kActivateLu = 0x0d, kDeactivat
 inline constexpr std::uint32_t kAvailable = 0x00010000, kPrinterCannotSend = 0x00020000, kNoOperation = 0x00060000,
                                kUnavailable = 0x08310000;
 
+/// The types of an UNBIND.
+inline constexpr std::uint8_t kBindFollows = 0x02, kLinkLost = 0x08, kControlPointGone = 0x0a;
+
 /// The headers of the network services. Each one has three bytes.
 inline constexpr std::uint32_t kProcedureError = 0x010604, kTerminateSelf = 0x010683, kRequestTest = 0x010380, kNotify = 0x810620;
 

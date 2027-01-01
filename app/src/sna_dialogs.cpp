@@ -87,6 +87,9 @@ BOOL SnaDialog::OnInitDialog() {
     show_hex(IDC_SNA_BLOCK, sna.block, _T("%03X"));
   }
   show_hex(IDC_SNA_NUMBER, sna.number, _T("%05X"));
+  if (sna.maximum != 0) {
+    SetDlgItemInt(IDC_SNA_MAXIMUM, static_cast<UINT>(sna.maximum), FALSE);
+  }
 
   // The list has the names for the user. An adapter that is not there now
   // stays in the settings.
@@ -158,6 +161,13 @@ void SnaDialog::OnOK() {
     refuse(IDC_SNA_NUMBER, tr("Enter five hexadecimal digits for the number of the node."));
     return;
   }
+  const bool usual = trimmed_text(IDC_SNA_MAXIMUM).IsEmpty();
+  const int maximum = usual ? 0 : static_cast<int>(GetDlgItemInt(IDC_SNA_MAXIMUM, nullptr, FALSE));
+  if (!usual && (maximum < 265 || maximum > 4105)) {
+    refuse(IDC_SNA_MAXIMUM, tr("Enter a length from 265 to 4105 for MAXDATA, or nothing for the usual one."));
+    return;
+  }
+  sna.maximum = maximum;
   sna.block = *block;
   sna.number = *number;
 

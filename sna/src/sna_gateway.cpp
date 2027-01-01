@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "openpcomm/tn3270e_codes.h"
+#include "request_codes.h"
 
 namespace openpcomm::sna {
 
@@ -170,6 +171,21 @@ void Gateway3270::send_typed(std::uint8_t type, std::uint8_t request, std::uint8
 
 bool Gateway3270::accepts(LuType type) const { return printer_ ? type != LuType::Display : type == LuType::Display; }
 
+void Gateway3270::on_active(bool active) {
+  if (active) {
+    offer_control_point();
+  }
+}
+
+/// Let the user type text for the control point, for example a logon command.
+/// Some hosts do not send a message when they activate a unit, and a session
+/// can send text only after it gets text. Thus the gateway sends an empty one.
+void Gateway3270::offer_control_point() {
+  if (!printer_) {
+    on_control_text({});
+  }
+}
+
 void Gateway3270::on_control_text(ByteView text) { send_typed(kDataSscp, 0, 0, 0, text); }
 
 void Gateway3270::on_bind(ByteView request) {
@@ -181,6 +197,10 @@ void Gateway3270::on_bind(ByteView request) {
 void Gateway3270::on_unbind(std::uint8_t type) {
   open_.clear();
   send_typed(kUnbind, 0, 0, 0, Bytes{type});
+  // After the type 2, the host starts a different session immediately.
+  if (type != code::kBindFollows && unit_.status().active) {
+    offer_control_point();
+  }
 }
 
 void Gateway3270::on_chain(const Chain& chain) {
@@ -233,16 +253,20 @@ void SnaLink::open() {
 }
 
 void SnaLink::close() {
-  if (!gateway_) {
-    return;
+  if (gateway_) {
+    release();
+    set_state(LinkState::Closed);
   }
+}
+
+/// Stop the use of the unit. The last session also closes the node.
+void SnaLink::release() {
   gateway_.reset();
   // The host learns that the unit is off.
   node_->run();
-  if (!node_->in_use()) {
+  if (!node_->in_use() && node_->link().state() != LinkState::Failed) {
     node_->close();
   }
-  set_state(LinkState::Closed);
 }
 
 Bytes SnaLink::poll() {
@@ -259,7 +283,7 @@ Bytes SnaLink::poll() {
     gateway_->update();
   } else if (network == LinkState::Failed || state() == LinkState::Open) {
     const std::string error = node_->link().error();
-    gateway_.reset();
+    release();
     set_state(LinkState::Failed, error.empty() ? "The SNA connection ended." : error);
     return {};
   }

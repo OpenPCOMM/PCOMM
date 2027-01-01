@@ -30,8 +30,7 @@ Bytes application_name(ByteView request) {
   return {name.begin(), name.end()};
 }
 
-// The types of an UNBIND.
-constexpr std::uint8_t kLinkLost = 0x08, kControlPointGone = 0x0a;
+using code::kControlPointGone, code::kLinkLost;
 
 }  // namespace
 
@@ -243,8 +242,9 @@ void DependentLu::end_session(std::uint8_t type) {
 }
 
 void DependentLu::reset() {
+  const bool was_active = std::exchange(active_, false);
   end_session(kLinkLost);
-  if (std::exchange(active_, false) && has_user()) {
+  if (was_active && has_user()) {
     user_->on_active(false);
   }
 }

@@ -26,6 +26,9 @@ class MemoryLink : public sna::DataLink {
     if (fail) {
       set_state(LinkState::Failed, "The test stopped the link.");
     }
+    if (std::exchange(wait, false)) {
+      set_state(LinkState::Connecting);
+    }
     return std::exchange(input, {});
   }
   void send(Bytes part) override { output.push_back(std::move(part)); }
@@ -35,6 +38,7 @@ class MemoryLink : public sna::DataLink {
   std::deque<Bytes> output;
   std::size_t longest = 265;
   bool fail = false;
+  bool wait = false;  ///< True to wait for the host again.
 };
 
 /// A node with a host of the tests.

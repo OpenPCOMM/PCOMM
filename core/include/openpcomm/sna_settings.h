@@ -26,6 +26,9 @@ struct SnaSettings {
   /// usual block number for the type of host.
   int block = 0;
   int number = 0;
+  /// The longest part of a message on the connection (MAXDATA). Zero is the
+  /// usual length for the type of connection.
+  int maximum = 0;
   // Ethernet.
   std::string adapter;       ///< The name of the network adapter.
   std::string host_address;  ///< The address of the host adapter (MAC).
