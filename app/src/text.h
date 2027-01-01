@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace openpcomm {
 
@@ -58,6 +59,9 @@ bool write_file(const CString& path, const std::string& content);
 /// @param file    The name or the path of a file.
 /// @param folder  The folder for a name without a path.
 CString with_folder(const CString& file, const CString& folder);
+/// Return the names of the files in a folder.
+/// @param pattern  The pattern for the names, for example *.ws.
+std::vector<CString> files_in(const CString& folder, const CString& pattern);
 /// Return the name of a file without its directory and its extension.
 CString file_title(const CString& path);
 

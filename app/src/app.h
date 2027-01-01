@@ -4,6 +4,8 @@
 
 #include <afxwin.h>
 
+#include <algorithm>
+#include <string>
 #include <vector>
 
 #include "manager_dialog.h"
@@ -30,6 +32,15 @@ class App : public CWinApp {
   /// @param parent  The owner of the message boxes.
   /// @return The last session that started, or nullptr.
   SessionFrame* start(const CString& path, CWnd* parent);
+  /// Start the printer session of a display session, or use the one that is
+  /// active already.
+  /// @param path        The profile of the printer session.
+  /// @param display_lu  The name of the display, or an empty text.
+  /// @param parent      The owner of the message boxes.
+  /// @return The printer session, or nullptr if there is an error.
+  SessionFrame* start_printer(const CString& path, const std::string& display_lu, CWnd* parent);
+  /// Return true if a session is active.
+  bool is_active(const SessionFrame* session) const { return std::ranges::count(sessions_, session) > 0; }
   /// Ask for the parameters of a new session and start it.
   void new_session(CWnd* parent);
   /// Start a session with the settings of a different one.
@@ -57,7 +68,7 @@ class App : public CWinApp {
   void set_folder(const CString& folder);
 
  private:
-  SessionFrame* add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent);
+  SessionFrame* add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active = true);
   bool send_to_running_program(const std::vector<CString>& paths);
   int measure_paint(const CString& path, const CString& result);
 

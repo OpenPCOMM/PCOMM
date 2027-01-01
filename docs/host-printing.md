@@ -42,6 +42,24 @@ paper drawers and the barcodes of the printer.
 Do not use this function if your printer knows only the language of its Windows
 driver.
 
+## Start the printer with a display session
+
+A display session can start its printer session for you.
+
+1. Make the printer session and save it. For a mainframe, you can leave its
+   name empty. Then the host selects the printer that belongs to the display.
+2. Open the display session and select `Configure` in the menu
+   `Communication`.
+3. Select the printer session in `Session Parameters`, and save the display
+   session.
+
+The printer session starts when the display connects. It closes with the
+display session. To keep it open, remove the mark from `Close the printer
+session with this session`.
+
+The host program selects the printer. A report does not always go to the
+printer of your display.
+
 ## If the result is not correct
 
 | Problem | Change in `Session Parameters` |

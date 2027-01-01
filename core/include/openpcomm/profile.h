@@ -13,6 +13,7 @@
 #include "openpcomm/keyboard_map.h"
 #include "openpcomm/print_settings.h"
 #include "openpcomm/printer_device.h"
+#include "openpcomm/printer_link.h"
 #include "openpcomm/printer_session.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
@@ -136,6 +137,11 @@ struct Profile {
   HostPrintOptions host_print;
   /// The device of a 5250 printer session.
   PrinterDevice printer_device = default_printer_device();
+  /// The printer session of a display session.
+  PrinterLink printer_link;
+  /// The display that a 3270 printer session belongs to, or an empty text.
+  /// The file does not have it.
+  std::string display_lu;
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
 
@@ -152,6 +158,10 @@ struct Profile {
 
   /// Return true if the session needs a password before it connects.
   bool wants_password() const { return type == SessionType::Display5250 && sign_on.needs_password(); }
+  /// Use the device name of a printer session as the printer of a 5250
+  /// display, if the display has no own name for it.
+  /// @param printer  The profile of the printer session.
+  void use_printer(const Profile& printer);
   /// Return the sizes that a 5250 display can have.
   static std::vector<ScreenSize> sizes5250();
   /// Return the largest number of positions on a screen.

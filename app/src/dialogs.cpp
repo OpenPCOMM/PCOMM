@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "../res/resource.h"
+#include "app.h"
 #include "clipboard.h"
 #include "openpcomm/version.h"
 #include "security_dialogs.h"
@@ -362,6 +363,21 @@ void LinkDialog::OnOK() {
   }
 }
 
+void ProfileDialog::show_printer_session() {
+  const CString folder = app().folder();
+  for (const CString& name : files_in(folder, _T("*.ws"))) {
+    if (const auto content = read_file(with_folder(name, folder)); content && is_printer(Profile::read(IniFile(*content)).type)) {
+      add_item(IDC_PRINTER_SESSION, name);
+    }
+  }
+  SetDlgItemText(IDC_PRINTER_SESSION, to_window(profile_.printer_link.file));
+  CheckDlgButton(IDC_PRINTER_CLOSES, profile_.printer_link.close);
+}
+
+void ProfileDialog::read_printer_session() {
+  profile_.printer_link = {from_window(trimmed_text(IDC_PRINTER_SESSION)), IsDlgButtonChecked(IDC_PRINTER_CLOSES) != 0};
+}
+
 // ---------------------------------------------------------------------------
 // ParametersDialog
 
@@ -375,6 +391,7 @@ BOOL ParametersDialog::OnInitDialog() {
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
   SetDlgItemText(IDC_EXPRESS, to_window(profile_.express_application));
+  show_printer_session();
   return TRUE;
 }
 
@@ -386,6 +403,7 @@ void ParametersDialog::OnOK() {
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
   profile_.express_application = from_window(trimmed_text(IDC_EXPRESS));
+  read_printer_session();
   CDialog::OnOK();
 }
 
@@ -405,6 +423,7 @@ BOOL Parameters5250Dialog::OnInitDialog() {
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   SetDlgItemText(IDC_PRINTER, to_window(profile_.associated_printer));
   CheckDlgButton(IDC_ENHANCED, profile_.enhanced);
+  show_printer_session();
   SetDlgItemText(IDC_USER, to_window(profile_.sign_on.user));
   add_item(IDC_METHOD, _T("SHA-1 (password level 2 or 3)"), static_cast<int>(SignOn::Method::Sha1));
   add_item(IDC_METHOD, _T("DES (password level 0 or 1)"), static_cast<int>(SignOn::Method::Des));
@@ -428,6 +447,7 @@ void Parameters5250Dialog::OnOK() {
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.associated_printer = from_window(trimmed_text(IDC_PRINTER));
   profile_.enhanced = IsDlgButtonChecked(IDC_ENHANCED) != 0;
+  read_printer_session();
   profile_.sign_on.user = from_window(trimmed_text(IDC_USER));
   profile_.sign_on.method = static_cast<SignOn::Method>(selected_data(IDC_METHOD));
   CDialog::OnOK();

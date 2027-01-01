@@ -24,6 +24,7 @@ namespace {
 constexpr UINT kNetworkMessage = WM_APP + 1;
 constexpr UINT kCertificateMessage = WM_APP + 2;
 constexpr UINT kMacroMessage = WM_APP + 3;
+constexpr UINT kPrinterMessage = WM_APP + 4;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
@@ -67,6 +68,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_MESSAGE(kMacroMessage, OnMacroQuestion)
+  ON_MESSAGE(kPrinterMessage, OnStartPrinter)
   ON_MESSAGE(MacroController::kCallMessage, OnScriptCall)
   ON_MESSAGE(MacroController::kEndedMessage, OnScriptEnded)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
@@ -128,7 +130,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
       pointer_(*this, view_, profile_), printing_(*this, view_, profile_), toolbar_(*this, profile_) {}
 
-bool SessionFrame::open() {
+bool SessionFrame::open(bool active) {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
     return false;
   }
@@ -145,7 +147,7 @@ bool SessionFrame::open() {
   } else {
     fit_window();
   }
-  ShowWindow(SW_SHOWNORMAL);
+  ShowWindow(active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
   UpdateWindow();
   if (profile_.auto_connect && !profile_.host.empty()) {
     OnConnect();
@@ -213,6 +215,10 @@ void SessionFrame::make_connection() {
   link->set_window(m_hWnd, kNetworkMessage);
   Profile profile = profile_;
   profile.sign_on.ticket = [this] { return kerberos_ticket_of_host(); };
+  if (const auto printer = read_file(with_folder(to_window(profile_.printer_link.file), folder()));
+      printer && !profile_.printer_link.file.empty()) {
+    profile.use_printer(Profile::read(IniFile(*printer)));
+  }
   auto session = profile.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
@@ -348,6 +354,10 @@ void SessionFrame::run() {
   }
   measure_response();
   editor_.update_links();
+  if (const auto name = printer_start_.update(connection_->session().info()); name && !profile_.printer_link.file.empty()) {
+    display_name_ = *name;
+    PostMessage(kPrinterMessage);
+  }
   if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
       is_certificate_problem(tls_->problem()) && !tls_->info().certificate.fingerprint.empty()) {
     // The dialog has its own message loop, so it must not start here.
@@ -363,6 +373,37 @@ std::string SessionFrame::kerberos_ticket_of_host() {
   const KerberosTicket ticket = kerberos_ticket("krbsrv400", profile_.host);
   sign_on_error_ = to_window(ticket.error);
   return ticket.data;
+}
+
+/// Start the printer session of this display, or tell it the new name of the
+/// display.
+LRESULT SessionFrame::OnStartPrinter(WPARAM, LPARAM) {
+  if (profile_.printer_link.file.empty() || is_printer(profile_.type)) {
+    return 0;
+  }
+  if (!app().is_active(printer_)) {
+    printer_ = app().start_printer(with_folder(to_window(profile_.printer_link.file), folder()), display_name_, this);
+  }
+  if (printer_ != nullptr) {
+    printer_->print_for(display_name_);
+  }
+  return 0;
+}
+
+bool SessionFrame::can_print_for(const std::string& display_lu) const {
+  // A printer with its own name is the same one for each display.
+  return is_printer(profile_.type) && (profile_.type == SessionType::Printer5250 || !profile_.lu_names.empty() ||
+                                       profile_.display_lu == display_lu);
+}
+
+void SessionFrame::print_for(const std::string& display_lu) {
+  if (!can_print_for(display_lu)) {
+    profile_.display_lu = display_lu;
+    make_connection();
+  }
+  if (!connection_->wanted()) {
+    OnConnect();
+  }
 }
 
 /// Ask the user if the program can use a certificate that has a problem.
@@ -616,6 +657,9 @@ void SessionFrame::OnDestroy() {
   tls_ = nullptr;
   connection_.reset();
   app().remove_session(this);
+  if (profile_.printer_link.close && printer_ != nullptr && app().is_active(printer_)) {
+    printer_->PostMessage(WM_CLOSE);
+  }
   CFrameWnd::OnDestroy();
 }
 

@@ -171,7 +171,8 @@ bool Profile::operator==(const Profile& other) const {
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
          pointer == other.pointer && print == other.print &&
-         host_print == other.host_print && printer_device == other.printer_device && start_macro == other.start_macro;
+         host_print == other.host_print && printer_device == other.printer_device &&
+         printer_link == other.printer_link && start_macro == other.start_macro;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -219,6 +220,7 @@ Profile Profile::read(const IniFile& file) {
   out.express_application = own("ExpressLogon");
   out.start_macro = own("StartMacro");
   out.associated_printer = own("AssociatedPrinter");
+  out.printer_link = {own("PrinterSession"), flag(own("PrinterSessionCloses"), true)};
   if (flag(file.get(names.telnet, "Security", ""), false)) {
     out.tls.start = own("TLSStart") == "Telnet" ? TlsStart::Telnet : TlsStart::Immediate;
   }
@@ -338,6 +340,8 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "TLSCertificate", tls.client_certificate != old.tls.client_certificate, tls.client_certificate);
   set(kOwn, "TLSOldVersions", tls.old_versions != old.tls.old_versions, flag_text(tls.old_versions));
   set(kOwn, "AssociatedPrinter", associated_printer != old.associated_printer, associated_printer);
+  set(kOwn, "PrinterSession", printer_link.file != old.printer_link.file, printer_link.file);
+  set(kOwn, "PrinterSessionCloses", printer_link.close != old.printer_link.close, flag_text(printer_link.close));
   set(kOwn, "Enhanced5250", enhanced != old.enhanced, flag_text(enhanced));
   set(kOwn, "SignOnUser", sign_on.user != old.sign_on.user, sign_on.user);
   set(kOwn, "SignOnMethod", sign_on.method != old.sign_on.method,
@@ -472,7 +476,19 @@ PrinterSession3270::Options Profile::options_printer3270() const {
   }
   out.connection.tn3270e = tn3270e;
   out.connection.lu_names = split_names(lu_names);
+  if (out.connection.lu_names.empty()) {
+    out.connection.display_lu = display_lu;
+  }
   return out;
+}
+
+void Profile::use_printer(const Profile& printer) {
+  const auto names = split_names(printer.lu_names);
+  // The character = is a place for a number. The full name is not known.
+  if (type == SessionType::Display5250 && printer.type == SessionType::Printer5250 && associated_printer.empty() &&
+      !names.empty() && names[0].find('=') == std::string::npos) {
+    associated_printer = names[0];
+  }
 }
 
 PrinterSession5250::Options Profile::options_printer5250() const {
