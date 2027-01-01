@@ -1,0 +1,47 @@
+# A printer session with TN3270E: SCS data, a 3270 print, and the ends of
+# the jobs (RFC 2355).
+printer
+lu PRT1
+host IAC DO TN3270E
+reply IAC WILL TN3270E
+host IAC SB TN3270E 08 02 IAC SE
+reply IAC SB TN3270E 02 07 'IBM-3287-1' 01 'PRT1' IAC SE
+host IAC SB TN3270E 02 04 'IBM-3287-1' 01 'PRT1' IAC SE
+reply IAC SB TN3270E 03 07 00 01 02 03 04 IAC SE
+host IAC SB TN3270E 03 07 00 02 03 IAC SE
+reply IAC SB TN3270E 03 04 00 02 03 IAC SE
+lu-name PRT1
+host 03 00 00 00 00 31 01 03 03 91 90 30 80 00 87 f8 87 00 02 80 00 00 00 00 00 00 00 00 IAC EOR
+screen 3 15 PRT1
+screen 4 15 Ready. The host uses the printer
+# SCS data that wants an answer only after an error.
+host 01 00 01 00 01 "HELLO" 15 "WORLD" IAC EOR
+reply
+job
+screen 4 15 The host sends a print job
+# A query of the host in SCS data. The answer is SCS data.
+host 01 00 01 00 02 06 01 00 0b 60 00 00 05 01 ff ff 02 IAC EOR
+reply 01 00 00 00 00 06 01 00 8b 60 00 00 0b 81 80 80 81 85 86 87 9f a0 00 17 81 81 1f 00 00 84 00 42 00 00 01 00 78 00 01 00 48 0c 0c 00 00 00 1b 81 85 82 00 0c 0c 00 00 00 00 07 00 10 00 02 b9 00 25 01 00 f1 03 c3 01 36 00 16 81 86 00 08 00 f7 f1 f1 f2 f2 f3 f3 f4 f4 f5 f5 f6 f6 f7 f7 00 0f 81 87 05 00 f0 f1 f0 f2 f2 f4 f4 f8 f8 00 05 81 9f 00 00 28 81 a0 00 0d ff ff 01 80 0a 84 0c 9e 0f c6 11 e1 00 0d ff ff 02 80 24 42 12 42 0c 42 09 42 00 05 ff ff 03 00 00 05 ff ff 04 00 IAC EOR
+# An unknown structured field gives a Command Reject.
+host 01 00 01 00 03 06 01 00 0b 60 00 00 03 99 IAC EOR
+reply 02 00 01 00 03 00 IAC EOR
+job
+# The end of the job. The host wants an answer each time.
+host 08 00 02 00 04 IAC EOR
+reply 02 00 00 00 04 00 IAC EOR
+job HELLO/WORLD
+job
+screen 4 15 Ready. The host uses the printer
+screen 5 15 1
+screen 6 15 1
+# A 3270 print with the format of 80 characters.
+host 00 00 02 00 05 f5 7b 11 40 40 "LINE 1" 11 c1 50 "LINE 2" IAC EOR
+reply 02 00 00 00 05 00 IAC EOR
+host 08 00 00 00 06 IAC EOR
+job LINE 1/LINE 2
+# The end of the session ends a job without an end.
+host 01 00 00 00 07 "LAST" IAC EOR
+job
+host 04 00 00 00 08 01 IAC EOR
+job LAST
+screen 4 15 The host does not use the printer

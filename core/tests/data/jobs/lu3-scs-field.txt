@@ -1,0 +1,7 @@
+# A structured field with SCS data, in an LU 1 session and in an LU 3 session.
+scs 06 01 00 0b 60 00 00 07 41 00 "AB" 15
+lu3 f3 00 06 41 00 "CD"
+job
+page 19008 15840
+run 0 0 144 240 |AB
+run 0 240 144 240 |CD

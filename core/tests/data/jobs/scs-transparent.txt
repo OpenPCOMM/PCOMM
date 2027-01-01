@@ -1,0 +1,7 @@
+# Transparent data with text around it goes to the printer without a change.
+scs "A" 35 03 1b 45 0d "B"
+job
+page 19008 15840
+run 0 0 144 240 |A
+run 144 0 144 240 | 1b 45 0d
+run 576 0 144 240 |B

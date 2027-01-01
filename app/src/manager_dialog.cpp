@@ -45,12 +45,8 @@ void ManagerDialog::refresh() {
   CListBox& profiles = list(IDC_PROFILES);
   profiles.ResetContent();
   for (const TCHAR* pattern : {_T("*.ws"), _T("*.opg")}) {
-    CFileFind find;
-    for (BOOL more = find.FindFile(folder + kPathSeparator + pattern); more;) {
-      more = find.FindNextFile();
-      if (!find.IsDirectory()) {
-        profiles.AddString(find.GetFileName());
-      }
+    for (const CString& name : files_in(folder, pattern)) {
+      profiles.AddString(name);
     }
   }
   CListBox& sessions = list(IDC_SESSIONS);

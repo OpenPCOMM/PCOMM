@@ -1,0 +1,10 @@
+# Indent Tab moves each new line. Required New Line ends the indent.
+scs 2b c1 06 50 01 00 06 0b
+scs 39 "A" 15 "B" 39 "C" 15 "D" 06 "E"
+job
+page 11520 15840
+run 720 0 144 240 |A
+run 720 240 144 240 |B
+run 1440 240 144 240 |C
+run 1440 480 144 240 |D
+run 0 720 144 240 |E

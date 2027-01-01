@@ -39,6 +39,7 @@ template <typename Owner>
 struct FlagKey {
   const char* key;
   bool Owner::*value;
+  bool inverse = false;  ///< Y is the value false.
 };
 
 constexpr NumberKey<PageSetup> kPageNumbers[] = {{"PrintMargin", &PageSetup::margin, 0, 3000},
@@ -54,6 +55,21 @@ constexpr NumberKey<PrintSettings> kNumbers[] = {{"PrintPictureDivisor", &PrintS
 constexpr FlagKey<PrintSettings> kFlags[] = {{"PrintAppend", &PrintSettings::append},
                                              {"PrintAsk", &PrintSettings::ask},
                                              {"PrintPictureOnWhite", &PrintSettings::on_white}};
+
+// The section and the keys are the ones of the files that users already have.
+const std::string kHostSection = "printers";
+constexpr NumberKey<HostPrintOptions> kHostNumbers[] = {{"MPP", &HostPrintOptions::columns, 1, 255},
+                                                        {"MPL", &HostPrintOptions::lines, 1, 255},
+                                                        {"TerminateTime", &HostPrintOptions::end_seconds, 0, 32767},
+                                                        {"ConcatenateTime", &HostPrintOptions::join_seconds, 0, 32767}};
+constexpr FlagKey<HostPrintOptions> kHostFlags[] = {{"PRTOPT1", &HostPrintOptions::skip_null_lines},
+                                                    {"PRTOPT2", &HostPrintOptions::nulls_as_spaces},
+                                                    {"PRTOPT4", &HostPrintOptions::new_line_at_end, true},
+                                                    {"PRTOPT5", &HostPrintOptions::ignore_first_form_feed},
+                                                    {"PRTOPT6", &HostPrintOptions::form_feed_uses_position},
+                                                    {"FFAnyPos", &HostPrintOptions::form_feed_anywhere},
+                                                    {"ATRN", &HostPrintOptions::ascii_transparent},
+                                                    {"AutoOrient", &HostPrintOptions::auto_orient}};
 
 /// Reads the keys of one section.
 struct Reader {
@@ -79,7 +95,7 @@ struct Reader {
   void read(std::span<const FlagKey<Owner>> keys, Owner& out) const {
     for (const auto& item : keys) {
       if (const std::string value = text(item.key, ""); !value.empty()) {
-        out.*item.value = value[0] == 'Y' || value[0] == 'y' || value[0] == '1';
+        out.*item.value = (value[0] == 'Y' || value[0] == 'y' || value[0] == '1') != item.inverse;
       }
     }
   }
@@ -104,7 +120,7 @@ struct Writer {
   template <typename Owner>
   void write(std::span<const FlagKey<Owner>> keys, const Owner& now, const Owner& old) const {
     for (const auto& item : keys) {
-      text(item.key, now.*item.value ? "Y" : "N", old.*item.value ? "Y" : "N");
+      text(item.key, now.*item.value != item.inverse ? "Y" : "N", old.*item.value != item.inverse ? "Y" : "N");
     }
   }
 };
@@ -153,6 +169,21 @@ void PrintSettings::write(IniFile& file, const std::string& section) const {
   out.write<PageSetup>(kPageFlags, page, old.page);
   out.write<PrintSettings>(kNumbers, *this, old);
   out.write<PrintSettings>(kFlags, *this, old);
+}
+
+HostPrintOptions read_host_print(const IniFile& file) {
+  const Reader in{file, kHostSection};
+  HostPrintOptions out;
+  in.read<HostPrintOptions>(kHostNumbers, out);
+  in.read<HostPrintOptions>(kHostFlags, out);
+  return out;
+}
+
+void write_host_print(const HostPrintOptions& options, IniFile& file) {
+  const HostPrintOptions old = read_host_print(file);
+  const Writer out{file, kHostSection};
+  out.write<HostPrintOptions>(kHostNumbers, options, old);
+  out.write<HostPrintOptions>(kHostFlags, options, old);
 }
 
 }  // namespace openpcomm

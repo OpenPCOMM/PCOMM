@@ -1,0 +1,9 @@
+# The host sends NL, CR and EM. Attributes print as spaces.
+lu3 f5 4b "ONE" 15 1d f8 "TWO" 15 "THREE" 0d "____" 15 00 00 "X" 19 "LOST"
+job
+page 19008 15840
+run 0 0 144 240 bold |ONE
+run 144 240 144 240 bold |TWO
+run 0 480 144 240 bold underline |THRE
+run 576 480 144 240 bold |E
+run 288 720 144 240 bold |X

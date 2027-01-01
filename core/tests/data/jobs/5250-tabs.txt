@@ -1,0 +1,11 @@
+# Set Horizontal Tab Stops, Set Indent Level, Unit Backspace and the drawer.
+scs5250 2b d2 0a 48 00 00 02 00 00 00 01 01 2b d2 05 01 01 06 0b "A" 05 "B" 05 "C"
+scs5250 2b d2 03 07 01 15 "D" 06 "E" 1a "F"
+job
+page 19008 15840 drawer 2
+run 0 0 144 240 |A
+run 720 0 144 240 |B
+run 1440 0 144 240 |C
+run 720 240 144 240 |D
+run 0 480 144 240 |E
+run 120 480 144 240 |F

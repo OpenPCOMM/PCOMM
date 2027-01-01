@@ -12,6 +12,9 @@
 #include "openpcomm/ini_file.h"
 #include "openpcomm/keyboard_map.h"
 #include "openpcomm/print_settings.h"
+#include "openpcomm/printer_device.h"
+#include "openpcomm/printer_link.h"
+#include "openpcomm/printer_session.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
 #include "openpcomm/session3270.h"
@@ -64,10 +67,14 @@ struct KeyboardSettings {
 };
 
 /// The types of sessions.
-enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt };
+enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt, Printer3270, Printer5250 };
+
+/// Return true if the session is a printer of the host.
+constexpr bool is_printer(SessionType type) { return type == SessionType::Printer3270 || type == SessionType::Printer5250; }
 
 /// The parts that a program has for its sessions.
 struct ProgramFeatures {
+  bool printer = true;  ///< The program can print the jobs of a host.
   bool vt = true;   ///< The program has a window for a VT display.
   bool tls = true;  ///< The program can make a secure connection.
 };
@@ -126,6 +133,15 @@ struct Profile {
   EditSettings edit;
   PointerSettings pointer;
   PrintSettings print;
+  /// How a printer session makes pages from the jobs of the host.
+  HostPrintOptions host_print;
+  /// The device of a 5250 printer session.
+  PrinterDevice printer_device = default_printer_device();
+  /// The printer session of a display session.
+  PrinterLink printer_link;
+  /// The display that a 3270 printer session belongs to, or an empty text.
+  /// The file does not have it.
+  std::string display_lu;
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
 
@@ -142,6 +158,10 @@ struct Profile {
 
   /// Return true if the session needs a password before it connects.
   bool wants_password() const { return type == SessionType::Display5250 && sign_on.needs_password(); }
+  /// Use the device name of a printer session as the printer of a 5250
+  /// display, if the display has no own name for it.
+  /// @param printer  The profile of the printer session.
+  void use_printer(const Profile& printer);
   /// Return the sizes that a 5250 display can have.
   static std::vector<ScreenSize> sizes5250();
   /// Return the largest number of positions on a screen.
@@ -153,8 +173,15 @@ struct Profile {
   Session3270::Options options3270() const;
   /// Return the options for a 5250 session.
   Session5250::Options options5250() const;
+  /// Return the options for a 3270 printer session.
+  PrinterSession3270::Options options_printer3270() const;
   /// Return the options for a VT session.
   SessionVt::Options options_vt() const;
+  /// Return the options for a 5250 printer session.
+  PrinterSession5250::Options options_printer5250() const;
+  /// Return the settings for the jobs of a host. The form of the page setup
+  /// has priority.
+  HostPrintOptions host_print_options() const;
   /// Make a session of the correct type.
   std::unique_ptr<Session> make_session() const;
 };

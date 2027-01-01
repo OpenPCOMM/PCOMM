@@ -36,4 +36,9 @@ selects if the black background prints as white paper.
 
 Save the session to keep these settings.
 
+## Print the jobs of a host
+
+A host can send reports to a printer session. Refer to
+[Print jobs of a host](host-printing.md).
+
 [Print details](printing-details.md) has the technical information.

@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "openpcomm/structured_fields.h"
+
+#include <algorithm>
+
+#include "ds3270.h"
+
+namespace openpcomm {
+
+using namespace ds3270;
+
+CommandResult StructuredFields::structured_fields(ByteView data) {
+  CommandResult result = CommandResult::Done;
+  while (!data.empty()) {
+    if (data.size() < 3) {
+      return CommandResult::BadCommand;
+    }
+    // The length 0 is for a last field that has all of the remaining data.
+    const std::size_t length = read16(data, 0) == 0 ? data.size() : read16(data, 0);
+    if (length < 3 || length > data.size()) {
+      return CommandResult::BadCommand;
+    }
+    const CommandResult one = structured_field(data[2], data.subspan(3, length - 3));
+    if (one == CommandResult::BadCommand || one == CommandResult::BadAddress) {
+      return one;
+    }
+    if (one == CommandResult::Replied) {
+      result = one;
+    }
+    data = data.subspan(length);
+  }
+  return result;
+}
+
+std::optional<CommandResult> StructuredFields::answer_query(ByteView data) {
+  constexpr std::uint8_t kQuery = 0x02, kQueryList = 0x03, kList = 0x00, kEquivalent = 0x40, kAll = 0x80;
+  constexpr std::uint8_t kAllPartitions = 0xff, kQueryReply = 0x81;
+  if (data.size() < 2 || (data[1] != kQuery && data[1] != kQueryList)) {
+    return std::nullopt;
+  }
+  if (data[0] != kAllPartitions || (data[1] == kQueryList && data.size() < 3)) {
+    return CommandResult::BadCommand;
+  }
+  const std::uint8_t request = data[1] == kQuery ? kAll : data[2];
+  if (request != kList && request != kEquivalent && request != kAll) {
+    return CommandResult::BadCommand;
+  }
+  const ByteView wanted = request == kList ? data.subspan(3) : ByteView();
+  const Bytes supported = query_codes();
+  Bytes fields;
+  const auto add = [&](std::uint8_t code) {
+    Bytes reply{kQueryReply, code};
+    if (code == kSummary) {
+      append(reply, supported);
+    } else if (code != kNullReply) {
+      append_query_reply(reply, code);
+    }
+    append16(fields, static_cast<int>(reply.size()) + 2);
+    append(fields, reply);
+  };
+  for (const std::uint8_t code : supported) {
+    if (wanted.empty() || std::ranges::find(wanted, code) != wanted.end()) {
+      add(code);
+    }
+  }
+  if (fields.empty()) {
+    add(kNullReply);
+  }
+  send_query_reply(std::move(fields));
+  return CommandResult::Replied;
+}
+
+void StructuredFields::append_character_sets(Bytes& out, std::uint32_t charset_id) {
+  append(out, Bytes{0, 0, 0, 0, 7, 0x00, 0x10, 0x00});  // 7 bytes for each set.
+  append16(out, static_cast<int>(charset_id >> 16));
+  append16(out, static_cast<int>(charset_id & 0xffff));
+  append(out, Bytes{0x01, 0x00, kAplSet, 0x03, 0xc3, 0x01, 0x36});  // Character set 963, code page 310.
+}
+
+}  // namespace openpcomm

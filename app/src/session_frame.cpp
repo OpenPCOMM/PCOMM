@@ -24,6 +24,7 @@ namespace {
 constexpr UINT kNetworkMessage = WM_APP + 1;
 constexpr UINT kCertificateMessage = WM_APP + 2;
 constexpr UINT kMacroMessage = WM_APP + 3;
+constexpr UINT kPrinterMessage = WM_APP + 4;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
@@ -67,6 +68,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_MESSAGE(kMacroMessage, OnMacroQuestion)
+  ON_MESSAGE(kPrinterMessage, OnStartPrinter)
   ON_MESSAGE(MacroController::kCallMessage, OnScriptCall)
   ON_MESSAGE(MacroController::kEndedMessage, OnScriptEnded)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
@@ -128,7 +130,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
       pointer_(*this, view_, profile_), printing_(*this, view_, profile_), toolbar_(*this, profile_) {}
 
-bool SessionFrame::open() {
+bool SessionFrame::open(bool active) {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
     return false;
   }
@@ -145,7 +147,7 @@ bool SessionFrame::open() {
   } else {
     fit_window();
   }
-  ShowWindow(SW_SHOWNORMAL);
+  ShowWindow(active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
   UpdateWindow();
   if (profile_.auto_connect && !profile_.host.empty()) {
     OnConnect();
@@ -198,7 +200,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 
 /// Make a new connection from the settings. The old one ends.
 void SessionFrame::make_connection() {
-  print_host_text(true);
+  print_host_data(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);
@@ -213,6 +215,10 @@ void SessionFrame::make_connection() {
   link->set_window(m_hWnd, kNetworkMessage);
   Profile profile = profile_;
   profile.sign_on.ticket = [this] { return kerberos_ticket_of_host(); };
+  if (const auto printer = read_file(with_folder(to_window(profile_.printer_link.file), folder()));
+      printer && !profile_.printer_link.file.empty()) {
+    profile.use_printer(Profile::read(IniFile(*printer)));
+  }
   auto session = profile.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
@@ -295,8 +301,9 @@ void SessionFrame::perform(const Action& action) {
 /// Show the keys of the type of session in the menu Assist > Host Keys.
 void SessionFrame::show_keys_menu() {
   constexpr int kAssistMenu = 5;
-  // The menus in the order of the type SessionType.
-  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT};
+  // The menus in the order of the type SessionType. A printer has no keys,
+  // and its menu is not available.
+  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT, IDR_KEYS_3270, IDR_KEYS_5250};
   CMenu source;
   source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
   // The popup must not be in two menus, because each one deletes it.
@@ -318,6 +325,7 @@ void SessionFrame::show_keys_menu() {
   CMenu& assist = *GetMenu()->GetSubMenu(kAssistMenu);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
                     _T("Host K&eys"));
+  assist.EnableMenuItem(assist.GetMenuItemCount() - 1, MF_BYPOSITION | (is_printer(profile_.type) ? MF_GRAYED : MF_ENABLED));
 }
 
 /// Move the data that is ready, and paint the result.
@@ -329,6 +337,7 @@ void SessionFrame::run() {
   running_ = true;
   measure_response();
   bool changed = connection_->run(Connection::Clock::now());
+  changed = print_host_data(false) || changed;
   if (macros_.run()) {
     // Send the input of the macro now.
     connection_->run(Connection::Clock::now());
@@ -345,7 +354,10 @@ void SessionFrame::run() {
   }
   measure_response();
   editor_.update_links();
-  print_host_text(false);
+  if (const auto name = printer_start_.update(connection_->session().info()); name && !profile_.printer_link.file.empty()) {
+    display_name_ = *name;
+    PostMessage(kPrinterMessage);
+  }
   if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
       is_certificate_problem(tls_->problem()) && !tls_->info().certificate.fingerprint.empty()) {
     // The dialog has its own message loop, so it must not start here.
@@ -361,6 +373,37 @@ std::string SessionFrame::kerberos_ticket_of_host() {
   const KerberosTicket ticket = kerberos_ticket("krbsrv400", profile_.host);
   sign_on_error_ = to_window(ticket.error);
   return ticket.data;
+}
+
+/// Start the printer session of this display, or tell it the new name of the
+/// display.
+LRESULT SessionFrame::OnStartPrinter(WPARAM, LPARAM) {
+  if (profile_.printer_link.file.empty() || is_printer(profile_.type)) {
+    return 0;
+  }
+  if (!app().is_active(printer_)) {
+    printer_ = app().start_printer(with_folder(to_window(profile_.printer_link.file), folder()), display_name_, this);
+  }
+  if (printer_ != nullptr) {
+    printer_->print_for(display_name_);
+  }
+  return 0;
+}
+
+bool SessionFrame::can_print_for(const std::string& display_lu) const {
+  // A printer with its own name is the same one for each display.
+  return is_printer(profile_.type) && (profile_.type == SessionType::Printer5250 || !profile_.lu_names.empty() ||
+                                       profile_.display_lu == display_lu);
+}
+
+void SessionFrame::print_for(const std::string& display_lu) {
+  if (!can_print_for(display_lu)) {
+    profile_.display_lu = display_lu;
+    make_connection();
+  }
+  if (!connection_->wanted()) {
+    OnConnect();
+  }
 }
 
 /// Ask the user if the program can use a certificate that has a problem.
@@ -386,22 +429,34 @@ LRESULT SessionFrame::OnCertificate(WPARAM, LPARAM) {
   return 0;
 }
 
-/// Print the text that the host sent for the printer.
-/// @param end  True if no more text comes. Else the function waits for the
-///             end of the job.
-void SessionFrame::print_host_text(bool end) {
+/// Print the jobs that the host sent, and the text of a VT host for its
+/// printer.
+/// @param end  True if the connection ends now. Else the function waits for
+///             the end of a job.
+/// @return True if the function printed a job.
+bool SessionFrame::print_host_data(bool end) {
   if (!connection_) {
-    return;
+    return false;
+  }
+  if (end) {
+    connection_->disconnect();
   }
   const auto now = PrintJob::Clock::now();
-  print_job_.add(connection_->session().take_printed(), now);
+  Session& session = connection_->session();
+  bool printed = false;
+  while (const auto job = session.take_job(now)) {
+    printing_.print_job(*job);
+    printed = true;
+  }
+  print_job_.add(session.take_printed(), now);
   const std::string text = end ? print_job_.take_all() : print_job_.take(now).value_or("");
   if (text.empty()) {
-    return;
+    return printed;
   }
   if (const CString error = printing_.print_text(text); !error.IsEmpty() && !end) {
     SetMessageText(error);
   }
+  return true;
 }
 
 LRESULT SessionFrame::OnNetwork(WPARAM, LPARAM) {
@@ -433,9 +488,13 @@ CString SessionFrame::summary() const {
 void SessionFrame::update_title() {
   CString title;
   const Screen& screen = connection_->session().screen();
-  title.Format(_T("Session %c - %s [%d x %d]"), letter_,
-               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)), screen.rows(),
-               screen.columns());
+  title.Format(_T("Session %c - %s"), letter_,
+               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)));
+  if (!is_printer(profile_.type)) {
+    CString size;
+    size.Format(_T(" [%d x %d]"), screen.rows(), screen.columns());
+    title += size;
+  }
   if (const std::string host = connection_->session().title(); !host.empty()) {
     title += _T(" - ") + to_window(host);
   }
@@ -590,7 +649,7 @@ void SessionFrame::OnClose() {
 
 void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
-  print_host_text(true);
+  print_host_data(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);
@@ -598,6 +657,9 @@ void SessionFrame::OnDestroy() {
   tls_ = nullptr;
   connection_.reset();
   app().remove_session(this);
+  if (profile_.printer_link.close && printer_ != nullptr && app().is_active(printer_)) {
+    printer_->PostMessage(WM_CLOSE);
+  }
   CFrameWnd::OnDestroy();
 }
 

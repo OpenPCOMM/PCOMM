@@ -1,0 +1,11 @@
+# Vertical channel select. The tab stops are the channels 2 and 3.
+scs 2b c2 06 0c 01 0c 05 09
+scs "ONE" 04 82 "FIVE" 04 83 "NINE" 04 81 "TOP" 0d 04 84 "NEXT LINE"
+job
+page 19008 2880
+run 0 0 144 240 |ONE
+run 432 960 144 240 |FIVE
+run 1008 1920 144 240 |NINE
+page 19008 2880
+run 1584 0 144 240 |TOP
+run 0 240 144 240 |NEXT LINE

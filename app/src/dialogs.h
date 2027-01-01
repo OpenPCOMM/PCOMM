@@ -39,6 +39,11 @@ class ProfileDialog : public CDialog {
   /// Fill the combo box IDC_FACE with the fonts that have a fixed width.
   /// @param current  The name of the font to select.
   void show_fonts(const std::string& current);
+  /// Show the printer session of a display and the list of the profiles for
+  /// printers.
+  void show_printer_session();
+  /// Write the printer session to the profile.
+  void read_printer_session();
   /// Fill the combo box of the code pages and select the one of the profile.
   void show_code_pages();
 
@@ -108,6 +113,37 @@ class ParametersVtDialog : public ProfileDialog {
  protected:
   BOOL OnInitDialog() override;
   void OnOK() override;
+};
+
+/// The part that is the same for the parameters of all printer sessions.
+class PrinterDialog : public ProfileDialog {
+ protected:
+  using ProfileDialog::ProfileDialog;
+  BOOL OnInitDialog() override;
+  /// Write the values to the profile and close the dialog, if they are correct.
+  void OnOK() override;
+};
+
+/// The parameters of a 3270 printer session.
+class Printer3270Dialog : public PrinterDialog {
+ public:
+  Printer3270Dialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// The parameters of a 5250 printer session.
+class Printer5250Dialog : public PrinterDialog {
+ public:
+  Printer5250Dialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnTransform();
+  DECLARE_MESSAGE_MAP()
 };
 
 /// Asks for a password. The program does not save it.

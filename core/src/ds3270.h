@@ -65,6 +65,75 @@ enum WriteControl : std::uint8_t {
   kResetModified = 0x01,
 };
 
+/// The commands, with the codes that SNA hosts use.
+enum Command : std::uint8_t {
+  kWrite = 0xf1,
+  kEraseWrite = 0xf5,
+  kEraseWriteAlternate = 0x7e,
+  kReadBuffer = 0xf2,
+  kReadModified = 0xf6,
+  kReadModifiedAll = 0x6e,
+  kEraseAllUnprotected = 0x6f,
+  kWriteStructuredField = 0xf3,
+  kNoOperation = 0x03,
+  kUnknown = 0x00,
+};
+
+/// Change a channel command code to the SNA code of the same command.
+constexpr std::uint8_t normalize(std::uint8_t command) {
+  switch (command) {
+    case 0x01: return kWrite;
+    case 0x05: return kEraseWrite;
+    case 0x0d: return kEraseWriteAlternate;
+    case 0x02: return kReadBuffer;
+    case 0x06: return kReadModified;
+    case 0x0e: return kReadModifiedAll;
+    case 0x0f: return kEraseAllUnprotected;
+    case 0x11: return kWriteStructuredField;
+    case kWrite:
+    case kEraseWrite:
+    case kEraseWriteAlternate:
+    case kReadBuffer:
+    case kReadModified:
+    case kReadModifiedAll:
+    case kEraseAllUnprotected:
+    case kWriteStructuredField:
+    case kNoOperation: return command;
+    default: return kUnknown;
+  }
+}
+
+/// The structured fields from the host.
+enum StructuredFieldId : std::uint8_t {
+  kResetPartition = 0x00,
+  kReadPartitionField = 0x01,
+  kEraseReset = 0x03,
+  kSetReplyMode = 0x09,
+  kSetWindowOrigin = 0x0b,
+  kCreatePartition = 0x0c,
+  kDestroyPartition = 0x0d,
+  kActivatePartition = 0x0e,
+  kOutbound3270 = 0x40,
+  kScsData = 0x41,
+  kLongId = 0x0f,       ///< The ID has two bytes.
+  kBeginEndOfFile = 0x85,  ///< The second byte of the ID.
+};
+
+/// The types of query replies.
+enum QueryCode : std::uint8_t {
+  kSummary = 0x80,
+  kUsableArea = 0x81,
+  kAlphanumericPartitions = 0x84,
+  kCharacterSets = 0x85,
+  kColor = 0x86,
+  kHighlighting = 0x87,
+  kReplyModes = 0x88,
+  kFileLimits = 0x9f,
+  kDeviceCharacteristics = 0xa0,
+  kImplicitPartition = 0xa6,
+  kNullReply = 0xff,
+};
+
 /// Return the byte for a 6-bit value in the data stream.
 /// Each result is a character that all host connections can carry.
 /// @param value  A number from 0 to 63.

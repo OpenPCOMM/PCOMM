@@ -217,3 +217,80 @@ TEST(profile_keeps_the_pointer_settings) {
   changed.write(file);
   CHECK(Profile::read(file) == changed);
 }
+
+TEST(profile_of_a_printer_session) {
+  const std::string text =
+      "[Profile]\nID=WS\nVersion=9\n[Communication]\nLink=telnet3270\nSession=3270\n[Telnet3270]\nHostName=h\nLUName=PRT1\n"
+      "[printers]\nMPP=80\nMPL=60\nPRTOPT1=N\nPRTOPT4=N\nTerminateTime=30\nATRN=N\n[OpenPCOMM]\nSessionType=Printer\n";
+  const IniFile file(text);
+  CHECK_EQ(Profile::problem(file), "");
+  CHECK(!Profile::problem(file, {.printer = false}).empty());
+  Profile profile = Profile::read(file);
+  CHECK(profile.type == SessionType::Printer3270);
+  const HostPrintOptions& print = profile.host_print;
+  CHECK(print.columns == 80 && print.lines == 60 && print.end_seconds == 30);
+  CHECK(!print.skip_null_lines && print.new_line_at_end && !print.ascii_transparent && print.form_feed_anywhere);
+  CHECK_EQ(profile.options_printer3270().connection.lu_names.at(0), "PRT1");
+  CHECK(dynamic_cast<PrinterSession3270*>(profile.make_session().get()) != nullptr);
+  // The page setup has priority.
+  profile.print.page.columns = 100;
+  CHECK_EQ(profile.host_print_options().columns, 100);
+  CHECK_EQ(profile.host_print_options().lines, 60);
+
+  // Only the values that changed go to the file.
+  IniFile same(text);
+  Profile::read(file).write(same);
+  CHECK_EQ(same.text(), file.text());
+  profile.host_print.join_seconds = 7;
+  profile.host_print.new_line_at_end = false;
+  profile.type = SessionType::Display3270;
+  IniFile changed(text);
+  profile.write(changed);
+  CHECK_EQ(changed.get("printers", "ConcatenateTime", ""), "7");
+  CHECK_EQ(changed.get("printers", "PRTOPT4", ""), "Y");
+  CHECK(Profile::read(changed) == profile);
+  // A new file.
+  IniFile empty;
+  profile.type = SessionType::Printer3270;
+  profile.write(empty);
+  CHECK(Profile::read(empty) == profile);
+}
+
+TEST(profile_of_a_5250_printer_session) {
+  const std::string text =
+      "[Profile]\nID=WS\nVersion=9\n[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nHostName=h\n"
+      "[5250]\nWorkStationID=PRT1\nHostPrintTransform=Y\nManufacturerModel=*HPII\nHostFont=Courier10\nPaperSource1=*A4\n"
+      "EnvelopType=*DL\nPaperSource2=unknown\n[printers]\nAutoOrient=N\n[OpenPCOMM]\nSessionType=Printer\n";
+  const IniFile file(text);
+  CHECK_EQ(Profile::problem(file), "");
+  CHECK(!Profile::problem(file, {.printer = false}).empty());
+  Profile profile = Profile::read(file);
+  CHECK(profile.type == SessionType::Printer5250 && !profile.host_print.auto_orient);
+  const PrinterSession5250::Options options = profile.options_printer5250();
+  CHECK_EQ(options.connection.device_names.at(0), "PRT1");
+  const PrinterDevice& device = *options.connection.printer;
+  CHECK(device.transform == true && device.paper_source1 == 4 && device.envelope == 13);
+  CHECK(device.paper_source2 == PrinterDevice::kNone && device.ascii899 == false);
+  // The name of a font is not useful for the host.
+  CHECK_EQ(device.font + device.model + device.message_queue, "11*HPIIQSYSOPR");
+  CHECK(dynamic_cast<PrinterSession5250*>(profile.make_session().get()) != nullptr);
+  // Without Host Print Transform, the model is not necessary.
+  profile.printer_device.transform = false;
+  CHECK_EQ(profile.options_printer5250().connection.printer->model, "");
+  CHECK(!profile.options_printer5250().connection.printer->paper_source1);
+
+  // Only the values that changed go to the file.
+  IniFile same(text);
+  Profile::read(file).write(same);
+  CHECK_EQ(same.text(), file.text());
+  profile.printer_device.envelope = PrinterDevice::kOfModel;
+  profile.printer_device.font = "87";
+  profile.printer_device.custom_object = "MYWSCST";
+  IniFile changed(text), empty;
+  profile.write(changed);
+  CHECK_EQ(changed.get("5250", "EnvelopType", ""), "*MFRTYPMDL");
+  CHECK_EQ(changed.get("5250", "PaperSource2", ""), "unknown");
+  CHECK(Profile::read(changed) == profile);
+  profile.write(empty);
+  CHECK(Profile::read(empty) == profile);
+}

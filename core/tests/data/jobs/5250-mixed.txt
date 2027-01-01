@@ -1,0 +1,8 @@
+# ASCII Transparent between the characters. ATRN has no function here.
+set ATRN=N
+scs5250 "A" 03 02 1b 45 "B"
+job
+page 19008 15840
+run 0 0 144 240 |A
+run 144 0 144 240 | 1b 45
+run 432 0 144 240 |B

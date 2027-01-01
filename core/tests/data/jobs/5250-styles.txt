@@ -1,0 +1,10 @@
+# Emphasis, underscore and overstrike, each with its begin and its end.
+scs5250 2b d1 03 8a 01 "BOLD" 2b d1 03 8e 01 " A " 2b d4 04 0a 01 00 "LINE" 2b d4 02 0e " B "
+scs5250 2b d4 08 72 01 61 00 00 00 00 "OUT" 2b d4 02 76 " C"
+job
+page 19008 15840
+run 0 0 144 240 bold |BOLD
+run 720 0 144 240 |A
+run 1008 0 144 240 underline |LINE
+run 1728 0 144 240 |B OUT C
+run 2016 0 144 240 |///

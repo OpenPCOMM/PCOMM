@@ -1,0 +1,12 @@
+# Each job starts with the initial form.
+scs 2b c6 02 09 "A" 15 "B" 28 41 f4
+end
+scs "C" 15 "D"
+job
+page 19008 11880
+run 0 0 144 180 |A
+run 0 180 144 180 |B
+job
+page 19008 15840
+run 0 0 144 240 |C
+run 0 240 144 240 |D

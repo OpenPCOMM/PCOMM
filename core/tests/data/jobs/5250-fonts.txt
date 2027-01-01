@@ -1,0 +1,13 @@
+# Set Font ID with a width, and without one. Set Character Distance.
+scs5250 2b d1 07 05 00 57 00 78 01 "ELITE" 15 2b d1 07 05 00 2e 00 00 01 "BOLD" 15
+scs5250 2b d1 07 05 00 fc 00 00 01 "SMALL" 15 2b d2 04 29 00 0f "FIFTEEN" 15 2b d2 04 29 00 ff "TEN" 15
+scs5250 2b d2 04 29 00 0b "TWELVE" 15 2b d1 07 05 30 39 00 00 01 "UNKNOWN"
+job
+page 15840 15840
+run 0 0 120 240 |ELITE
+run 0 240 144 240 bold |BOLD
+run 0 480 84 240 |SMALL
+run 0 720 96 240 |FIFTEEN
+run 0 960 144 240 |TEN
+run 0 1200 120 240 |TWELVE
+run 0 1440 144 240 |UNKNOWN

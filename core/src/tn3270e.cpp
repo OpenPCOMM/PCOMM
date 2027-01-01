@@ -8,12 +8,12 @@ namespace openpcomm {
 namespace {
 
 // The codes in the TN3270E subnegotiation (RFC 2355, section 7).
-constexpr std::uint8_t kConnect = 1, kDeviceType = 2, kFunctions = 3, kIs = 4, kReason = 5, kReject = 6,
+constexpr std::uint8_t kAssociate = 0, kConnect = 1, kDeviceType = 2, kFunctions = 3, kIs = 4, kReason = 5, kReject = 6,
                        kRequest = 7, kSend = 8;
 
 // The data types in the header (RFC 2355, section 8.1).
-constexpr std::uint8_t kData3270 = 0, kResponse = 2, kBindImage = 3, kUnbind = 4, kDataNvt = 5, kDataSscp = 7,
-                       kBid = 9;
+constexpr std::uint8_t kData3270 = 0, kDataScs = 1, kResponse = 2, kBindImage = 3, kUnbind = 4, kDataNvt = 5, kDataSscp = 7,
+                       kPrintEndOfJob = 8, kBid = 9;
 
 constexpr std::size_t kHeaderSize = 5;
 constexpr std::uint8_t kAlwaysResponse = 2;
@@ -80,6 +80,12 @@ Tn3270e::Functions Tn3270e::default_functions() {
   return list;
 }
 
+Tn3270e::Functions Tn3270e::printer_functions() {
+  Functions list;
+  list.set(BindImageFunction).set(DataStreamControl).set(Responses).set(ScsControlCodes).set(SysReq);
+  return list;
+}
+
 Tn3270e::Tn3270e(Options options, Tn3270Receiver& receiver) : options_(std::move(options)), receiver_(receiver) {
   reset();
 }
@@ -89,7 +95,7 @@ void Tn3270e::reset() {
   mode_ = Mode::Nvt;
   record_.clear();
   functions_.reset();
-  negotiated_ = refused_ = terminal_type_sent_ = bound_ = false;
+  negotiated_ = refused_ = terminal_type_sent_ = bound_ = host_ends_jobs_ = false;
   lu_index_ = 0;
   sequence_ = 0;
   lu_name_.clear();
@@ -190,9 +196,33 @@ void Tn3270e::on_record_end() {
   if (local_enabled(option::kTn3270e)) {
     on_enhanced_record();
   } else if (mode_ == Mode::Tn3270 && !record_.empty()) {
-    receiver_.on_3270(record_);
+    if (options_.printer) {
+      on_printer_record();
+    } else {
+      receiver_.on_3270(record_);
+    }
   }
   record_.clear();
+}
+
+/// Use a record of a TN3270 printer session, and send the status (RFC 1646).
+void Tn3270e::on_printer_record() {
+  constexpr std::uint8_t kDeviceEnd = 0x02, kUnitCheck = 0x04, kCommandRejected = 0x20, kOperationCheck = 0x01;
+  // X'00' is not a 3270 command. It is before the data of an LU 1 session.
+  const CommandResult result = record_[0] == 0 ? receiver_.on_scs(ByteView(record_).subspan(1)) : receiver_.on_3270(record_);
+  Bytes status{0x01, 0x6c, 0xd9, kDeviceEnd, 0x00};
+  if (result == CommandResult::BadCommand || result == CommandResult::BadAddress) {
+    status[3] = kUnitCheck;
+    status[4] = result == CommandResult::BadCommand ? kCommandRejected : kOperationCheck;
+  }
+  send_record(status);
+}
+
+void Tn3270e::on_command(std::uint8_t command) {
+  if (options_.printer && command == tn::kAbortOutput && !local_enabled(option::kTn3270e)) {
+    host_ends_jobs_ = true;
+    receiver_.on_end_of_job();
+  }
 }
 
 void Tn3270e::on_subnegotiation(std::uint8_t opt, ByteView data) {
@@ -217,7 +247,10 @@ void Tn3270e::request_device() {
   }
   Bytes message{kDeviceType, kRequest};
   message.insert(message.end(), type.begin(), type.end());
-  if (lu_index_ < options_.lu_names.size()) {
+  if (!options_.display_lu.empty()) {
+    message.push_back(kAssociate);
+    message.insert(message.end(), options_.display_lu.begin(), options_.display_lu.end());
+  } else if (lu_index_ < options_.lu_names.size()) {
     const std::string& name = options_.lu_names[lu_index_];
     message.push_back(kConnect);
     message.insert(message.end(), name.begin(), name.end());
@@ -301,12 +334,14 @@ void Tn3270e::on_enhanced_record() {
   const ByteView data = ByteView(record_).subspan(kHeaderSize);
   const bool bind_needed = functions_[BindImageFunction];
   switch (header[0]) {
-    case kData3270: {
+    case kData3270:
+    case kDataScs: {
       if (bind_needed && !bound_) {
         return;
       }
       set_mode(Mode::Bound);
-      respond(header, data.empty() ? CommandResult::Done : receiver_.on_3270(data));
+      const auto use = [&] { return header[0] == kDataScs ? receiver_.on_scs(data) : receiver_.on_3270(data); };
+      respond(header, data.empty() ? CommandResult::Done : use());
       if (functions_[ContentionResolution]) {
         receiver_.on_send_permission((header[1] & kSendData) != 0);
       }
@@ -325,6 +360,10 @@ void Tn3270e::on_enhanced_record() {
         receiver_.on_unbind();
         set_mode(Mode::Unbound);
       }
+      break;
+    case kPrintEndOfJob:
+      receiver_.on_end_of_job();
+      respond(header, CommandResult::Done);
       break;
     case kDataNvt:
       // The next 3270 record sets the mode again.
@@ -375,10 +414,25 @@ void Tn3270e::send(ByteView record) {
   } else if (mode_ == Mode::Sscp) {
     send_enhanced(kDataSscp, 0, 0, record);
   } else if (mode_ == Mode::Bound) {
-    send_enhanced(kData3270, 0, sequence_, record);
-    if (functions_[Responses]) {
-      sequence_ = (sequence_ + 1) & 0x7fff;
-    }
+    send_data_record(kData3270, record);
+  }
+}
+
+void Tn3270e::send_scs(ByteView record) {
+  if (mode_ == Mode::Tn3270) {
+    Bytes data{0};
+    append(data, record);
+    send_record(data);
+  } else if (mode_ == Mode::Bound) {
+    send_data_record(kDataScs, record);
+  }
+}
+
+/// Send data for the application in a TN3270E session.
+void Tn3270e::send_data_record(std::uint8_t type, ByteView record) {
+  send_enhanced(type, 0, sequence_, record);
+  if (functions_[Responses]) {
+    sequence_ = (sequence_ + 1) & 0x7fff;
   }
 }
 

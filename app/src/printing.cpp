@@ -39,45 +39,73 @@ CString PageSender::send(const CString& title, const Layout& layout) const {
   return settings_.target == PrintSettings::Target::Printer ? send_to_printer(title, layout) : send_to_file(title, layout);
 }
 
+/// Return the cause if Windows cannot open the printer of the settings.
+CString PageSender::printer_problem() const {
+  return settings_.printer.empty() ? CString(_T("Windows has no default printer."))
+                                   : _T("Windows does not have the printer ") + to_window(settings_.printer) + _T(".");
+}
+
 CString PageSender::send_to_printer(const CString& title, const Layout& layout) const {
   const auto printer = settings_.ask ? WindowsPrinter::ask(settings_, parent_) : WindowsPrinter::open(settings_);
   if (!printer) {
-    if (settings_.ask) {
-      return {};
-    }
-    return settings_.printer.empty() ? CString(_T("Windows has no default printer."))
-                                     : _T("Windows does not have the printer ") + to_window(settings_.printer) + _T(".");
+    return settings_.ask ? CString() : printer_problem();
   }
   const PrintDocument document{window_to_utf8(title), layout(printer->paper())};
   return printer->print(document, to_window(settings_.page.font)) ? CString()
                                                                   : CString(_T("The printer cannot print the pages."));
 }
 
+/// Return the path of the output file. It asks the user if the settings have
+/// no file.
+/// @param extension  The extension for a new file.
+/// @return An empty text if the user stops.
+CString PageSender::file_path(const CString& extension) const {
+  return settings_.file.empty() ? ask_action_file(false, extension, folder_, CString(), parent_)
+                                : with_folder(to_window(settings_.file), folder_);
+}
+
+/// Write one job to a file.
+/// @param path       The path. An empty path has no function.
+/// @param content    The data.
+/// @param separator  The text between two jobs in one file, or nullptr if
+///                   each job has its own file.
+/// @return The cause of an error, or an empty text.
+CString PageSender::write(const CString& path, std::string content, const char* separator) const {
+  if (path.IsEmpty()) {
+    return {};
+  }
+  // The user already confirmed to replace a file from the dialog.
+  const bool append = separator != nullptr && settings_.append && !settings_.file.empty();
+  const CString target = append || settings_.file.empty() ? path : free_name(path);
+  if (append && exists(target)) {
+    const auto old = read_file(target);
+    if (!old) {
+      return _T("The program cannot read the file ") + target + _T(".");
+    }
+    content = *old + separator + content;
+  }
+  return write_file(target, content) ? CString() : _T("The program cannot write the file ") + target + _T(".");
+}
+
 CString PageSender::send_to_file(const CString& title, const Layout& layout) const {
   const bool pdf = settings_.target == PrintSettings::Target::Pdf;
-  CString path = with_folder(to_window(settings_.file), folder_);
-  const bool append = settings_.append && !pdf && !settings_.file.empty();
-  if (settings_.file.empty()) {
-    path = ask_action_file(false, pdf ? _T("pdf") : _T("txt"), folder_, CString(), parent_);
-    if (path.IsEmpty()) {
-      return {};
-    }
-  } else if (!append) {
-    path = free_name(path);
-  }
+  const CString path = file_path(pdf ? _T("pdf") : _T("txt"));
   const PaperSize paper = settings_.page.paper.landscape(settings_.page.landscape);
   const PrintDocument document{window_to_utf8(title), layout(paper)};
   const auto output = pdf ? std::unique_ptr<PrintOutput>(new PdfOutput(font_file(to_window(settings_.page.font))))
                           : std::unique_ptr<PrintOutput>(new TextOutput);
-  std::string content = output->write(document);
-  if (append && exists(path)) {
-    const auto old = read_file(path);
-    if (!old) {
-      return _T("The program cannot read the file ") + path + _T(".");
-    }
-    content = *old + "\f" + content;
+  return write(path, output->write(document), pdf ? nullptr : "\f");
+}
+
+CString PageSender::send_data(const CString& title, const Bytes& data) const {
+  if (settings_.target == PrintSettings::Target::Printer) {
+    return openpcomm::send_to_printer(settings_, title, data) ? CString() : CString(_T("The program cannot send the data to the printer."));
   }
-  return write_file(path, content) ? CString() : _T("The program cannot write the file ") + path + _T(".");
+  CString path = file_path(_T("prn"));
+  if (const int dot = path.ReverseFind(_T('.')); dot > 0 && !settings_.file.empty()) {
+    path = path.Left(dot) + _T(".prn");
+  }
+  return write(path, std::string(data.begin(), data.end()), nullptr);
 }
 
 /// Return a copy of the marked block, or of the full screen.
@@ -139,6 +167,25 @@ CString PrintController::print_text(const std::string& text) {
   return PageSender(&frame_, profile_.print, folder_()).send(title_(), [&](PaperSize paper) {
     return print_pages(content, profile_.print.page, paper);
   });
+}
+
+void PrintController::print_job(const HostJob& job) {
+  PrintSettings settings = profile_.print;
+  if (profile_.host_print.auto_orient && is_better_in_landscape(job.pages, settings.page)) {
+    settings.page.landscape = true;
+  }
+  const PageSender sender(&frame_, settings, folder_());
+  const auto send = [&] {
+    return job.raw.empty() ? sender.send(title_(), [&](PaperSize paper) { return fit_pages(job.pages, settings.page, paper); })
+                           : sender.send_data(title_(), job.raw);
+  };
+  // The host does not keep the job, thus an error must not lose it.
+  for (CString error = send(); !error.IsEmpty(); error = send()) {
+    error += _T("\n\nCorrect the problem and select Retry. Cancel removes the print job.");
+    if (frame_.MessageBox(error, _T("Print"), MB_ICONEXCLAMATION | MB_RETRYCANCEL) != IDRETRY) {
+      return;
+    }
+  }
 }
 
 void PrintController::printer_setup() { PrinterSetupDialog(profile_, folder_(), &frame_).DoModal(); }

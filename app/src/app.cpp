@@ -49,6 +49,16 @@ CString documents_folder() {
   return without_separator(path);
 }
 
+/// Tell the user why a profile cannot start.
+/// @param path    The path of the profile.
+/// @param cause   The cause.
+/// @param parent  The owner of the message box.
+void refuse(const CString& path, const CString& cause, CWnd* parent) {
+  parent->MessageBox(path + _T("\n\n") + cause, _T("Start Session"), MB_ICONEXCLAMATION);
+}
+
+constexpr TCHAR kCannotRead[] = _T("The program cannot read this file.");
+
 /// Divide the command line at the spaces. Quotes keep a path together.
 std::vector<CString> split_arguments(const TCHAR* line) {
   std::vector<CString> out;
@@ -145,8 +155,9 @@ bool App::send_to_running_program(const std::vector<CString>& paths) {
 /// @param file     The content of the profile.
 /// @param profile  The settings.
 /// @param parent   The owner of the message boxes.
+/// @param active   True if the keyboard input goes to the new window.
 /// @return The session, or nullptr if there is an error.
-SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent) {
+SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active) {
   static constexpr TCHAR kLetters[] = _T("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
   static_assert(std::size(kLetters) == kMaxSessions + 1);
   const auto is_free = [this](TCHAR letter) {
@@ -160,7 +171,7 @@ SessionFrame* App::add_session(const CString& path, const IniFile& file, const P
   }
   auto* session = new SessionFrame(*letter, path, file, profile);
   sessions_.push_back(session);
-  if (!session->open()) {
+  if (!session->open(active)) {
     return nullptr;
   }
   sessions_changed();
@@ -168,13 +179,10 @@ SessionFrame* App::add_session(const CString& path, const IniFile& file, const P
 }
 
 SessionFrame* App::start(const CString& path, CWnd* parent) {
-  const auto refuse = [&](const CString& cause) {
-    parent->MessageBox(path + _T("\n\n") + cause, _T("Start Session"), MB_ICONEXCLAMATION);
-    return nullptr;
-  };
   const auto content = read_file(path);
   if (!content) {
-    return refuse(_T("The program cannot read this file."));
+    refuse(path, kCannotRead, parent);
+    return nullptr;
   }
   const IniFile file(*content);
   if (has_extension(path, _T(".opg"))) {
@@ -185,16 +193,39 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
       // A name without a folder is in the folder of the group.
       name = with_folder(name, folder_of(path));
       if (has_extension(name, _T(".opg"))) {
-        return refuse(_T("A group cannot have a different group in it."));
+        refuse(path, _T("A group cannot have a different group in it."), parent);
+        return nullptr;
       }
       last = start(name, parent);
     }
     return last;
   }
   if (const std::string problem = Profile::problem(file); !problem.empty()) {
-    return refuse(to_window(problem));
+    refuse(path, to_window(problem), parent);
+    return nullptr;
   }
   return add_session(path, file, Profile::read(file), parent);
+}
+
+SessionFrame* App::start_printer(const CString& path, const std::string& display_lu, CWnd* parent) {
+  const auto content = read_file(path);
+  const IniFile file(content.value_or(""));
+  Profile profile = Profile::read(file);
+  const std::string problem = Profile::problem(file);
+  if (!content || !problem.empty() || !is_printer(profile.type)) {
+    refuse(path, !content           ? CString(kCannotRead)
+                 : !problem.empty() ? to_window(problem)
+                                    : CString(_T("This profile is not for a printer session.")), parent);
+    return nullptr;
+  }
+  const auto active = std::ranges::find_if(sessions_, [&](const SessionFrame* item) {
+    return item->path().CompareNoCase(path) == 0 && item->can_print_for(display_lu);
+  });
+  if (active != sessions_.end()) {
+    return *active;
+  }
+  profile.display_lu = display_lu;
+  return add_session(path, file, profile, parent, false);
 }
 
 void App::new_session(CWnd* parent) {
@@ -244,9 +275,11 @@ void App::close_all() {
   // Each session can ask the user. The list changes while the loop operates.
   const std::vector<SessionFrame*> all = sessions_;
   for (SessionFrame* session : all) {
-    const std::size_t before = sessions_.size();
-    session->SendMessage(WM_CLOSE);
-    if (sessions_.size() == before) {
+    // A printer session can close with its display session.
+    if (is_active(session)) {
+      session->SendMessage(WM_CLOSE);
+    }
+    if (is_active(session)) {
       return;
     }
   }

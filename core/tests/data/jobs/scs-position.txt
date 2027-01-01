@@ -1,0 +1,10 @@
+# Presentation Position: to a column, to a line, by columns and by lines.
+scs 34 c0 0a "TEN" 34 c8 05 "RIGHT" 34 c4 04 "DOWN" 34 4c 02 0d "SIX" 34 c4 02 "TWO"
+job
+page 19008 15840
+run 1296 0 144 240 |TEN
+run 2448 0 144 240 |RIGHT
+run 3168 720 144 240 |DOWN
+run 0 1200 144 240 |SIX
+page 19008 15840
+run 432 240 144 240 |TWO

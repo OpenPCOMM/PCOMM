@@ -1,0 +1,7 @@
+# Extended attributes: a color and underline for a field, and SA.
+lu3 f5 7b 29 03 c0 60 42 f2 41 f4 "RED" 1d 60 28 41 f2 "REV" 28 00 00 "N"
+job
+page 19008 15840
+run 144 0 144 240 underline color d00000 |RED
+run 720 0 144 240 reverse |REV
+run 1152 0 144 240 |N

@@ -62,6 +62,9 @@ TEST(printer_device) {
   printer.paper_source1 = 0xff;
   printer.paper_source2 = 1;
   printer.envelope = 2;
+  printer.ascii899 = false;
+  printer.custom_object = "MYWSCST";
+  printer.custom_library = "MYLIB";
   Tn5250e::Options options;
   options.device_names = {"PCPRINTER"};
   options.printer = printer;
@@ -73,7 +76,8 @@ TEST(printer_device) {
   CHECK_EQ(c.host("IAC SB NEW-ENVIRON 01 IAC SE"),
            bytes("IAC SB NEW-ENVIRON 00 03 'DEVNAME' 01 'PCPRINTER' 03 'IBMMSGQNAME' 01 'QSYSOPR' 03 'IBMMSGQLIB' 01 '*LIBL' "
                  "03 'IBMTRANSFORM' 01 '1' 03 'IBMMFRTYPMDL' 01 '*HPII' 03 'IBMFONT' 01 '11' 03 'IBMFORMFEED' 01 'C' "
-                 "03 'IBMPPRSRC1' 01 FF FF 03 'IBMPPRSRC2' 01 02 01 03 'IBMENVELOPE' 01 02 02 "
+                 "03 'IBMPPRSRC1' 01 FF FF 03 'IBMPPRSRC2' 01 02 01 03 'IBMENVELOPE' 01 02 02 03 'IBMASCII899' 01 '0' "
+                 "03 'IBMWSCSTNAME' 01 'MYWSCST' 03 'IBMWSCSTLIB' 01 'MYLIB' "
                  "03 'IBMSENDCONFREC' 01 'YES' IAC SE"));
   // The answer of the host, figure 2 of section 10.
   c.host("00 49 12 A0 90 00 05 60 06 00 20 C0 00 3D 00 00 F8 F9 F0 F2 E3 C1 D9 C7 C5 E3 40 40 D7 C3 D7 D9 C9 D5 E3 C5 D9 40 "
@@ -87,10 +91,14 @@ TEST(printer_device) {
   CHECK_EQ(c.host("00 1C 12 A0 01 01 06 18 00 01 00 00 \"PAGE\" IAC EOR"),
            bytes("00 0A 12 A0 01 02 04 00 00 01 IAC EOR"));
   CHECK_EQ(c.recorder.printed, bytes("\"PAGE\""));
+  CHECK_EQ(c.recorder.groups, 0);
+  // The record after the job has only the byte 0 (RFC 4777, figure 6).
+  CHECK_EQ(c.host("00 11 12 A0 01 01 0A 08 00 01 00 00 00 00 00 00 00 IAC EOR"), bytes("00 0A 12 A0 01 02 04 00 00 01 IAC EOR"));
   CHECK_EQ(c.recorder.groups, 1);
   // The clear request ends the job. It has no data for the printer.
   CHECK_EQ(c.host("00 0A 12 A0 01 01 06 08 00 02 00 00 IAC EOR"), bytes("00 0A 12 A0 01 02 04 00 00 01 IAC EOR"));
-  CHECK_EQ(c.recorder.printed.size(), 4u);
+  CHECK_EQ(c.recorder.printed.size(), 5u);
+  CHECK_EQ(c.recorder.groups, 2);
   c.recorder.accept = false;
   CHECK_EQ(c.host("00 1C 12 A0 01 01 06 10 00 01 00 00 \"MORE\" IAC EOR"), Bytes{});
 }

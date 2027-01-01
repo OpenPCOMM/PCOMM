@@ -5,6 +5,8 @@
 #include <string>
 
 #include "openpcomm/hotspot.h"
+#include "openpcomm/pdf_output.h"
+#include "openpcomm/printer3270.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/screen_vt.h"
@@ -140,9 +142,44 @@ std::string repeat(Make make) {
   return out;
 }
 
+/// Measure a print job of a host with 1000 lines of 120 characters.
+void measure_print_job() {
+  std::puts("Host printer, 1000 lines with 120 characters");
+  const Bytes line = [] {
+    Bytes out{0x28, 0x41, 0xf8, 0xc1, 0xc2, 0x28, 0x41, 0x00};  // Two bold characters.
+    for (int i = 2; i < 120; ++i) {
+      out.push_back(static_cast<std::uint8_t>(i % 9 == 0 ? 0x40 : 0xc1 + i % 9));
+    }
+    out.push_back(0x15);
+    return out;
+  }();
+  Printer3270 printer({});
+  const auto job = [&] {
+    for (int i = 0; i < 1000; ++i) {
+      printer.receive_scs(line);
+    }
+    printer.end_job(true);
+    return *printer.take_job();
+  };
+  measure("  make the pages", [&] { job(); });
+  Printer5250 printer5250({});
+  measure("  the same data for a 5250 printer", [&] {
+    for (int i = 0; i < 1000; ++i) {
+      printer5250.receive(line);
+    }
+    printer5250.end_job();
+    printer5250.take_job();
+  });
+  const HostJob pages = job();
+  measure("  fit the pages on the paper", [&] { fit_pages(pages.pages, {}, {}); });
+  measure("  write the PDF file", [&] { PdfOutput(Bytes()).write({"", pages.pages}); });
+  measure("  write the text file", [&] { TextOutput().write({"", pages.pages}); });
+}
+
 }  // namespace
 
 int main() {
+  measure_print_job();
   measure_screen_vt("lines", repeat([](int i) { return "The line " + std::to_string(i) + " of a log file, with some words in it.\r\n"; }));
   measure_screen_vt("colors and positions", repeat([](int i) {
     return "\x1b[" + std::to_string(i % 24 + 1) + ";" + std::to_string(i % 70 + 1) + "H\x1b[1;3" +

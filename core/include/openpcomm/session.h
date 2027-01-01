@@ -12,6 +12,7 @@
 
 #include "openpcomm/bytes.h"
 #include "openpcomm/field_screen.h"
+#include "openpcomm/host_pages.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/telnet.h"
@@ -148,6 +149,14 @@ class Session {
   virtual std::string title() const { return {}; }
   /// Return the text that the host sent to the printer, and forget it.
   virtual std::string take_printed() { return {}; }
+
+  /// Return the next print job of a printer session.
+  /// @param now  The time. A job can end when no more data comes.
+  /// @return No value if no job is complete.
+  virtual std::optional<HostJob> take_job(Clock::time_point now) {
+    static_cast<void>(now);
+    return std::nullopt;
+  }
 
   /// Return the trace of the connection.
   Trace& trace() { return trace_; }

@@ -1,0 +1,9 @@
+set FFAnyPos=N
+set PRTOPT6=N
+lu3 f5 4b "ONE" 15 0c "TWO" 15 "A" 0c "B" 19
+job
+page 19008 15840
+run 0 0 144 240 |ONE
+page 19008 15840
+run 0 0 144 240 |TWO
+run 0 240 144 240 |A B
