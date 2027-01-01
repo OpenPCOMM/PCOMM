@@ -243,6 +243,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: openpcomm-macos
+      - run: python3 tools/dmg-variants.py OpenPCOMM.dmg
       - run: tools/mac-smoke.sh OpenPCOMM.dmg pictures
       - uses: actions/upload-artifact@v7
         if: always()
