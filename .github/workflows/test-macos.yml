@@ -1,0 +1,27 @@
+# Tests the disk image of the Build workflow on a Mac. This is not a part of the
+# Build workflow, because GitHub does not always have a free Mac. On main, the
+# latest build does not wait for this test. Each pull request has it too.
+name: Test on macOS
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: openpcomm-macos
+      - run: tools/mac-smoke.sh OpenPCOMM.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-macos-pictures
+          path: pictures

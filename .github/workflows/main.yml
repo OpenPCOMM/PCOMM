@@ -15,6 +15,11 @@ jobs:
     with:
       base: all
 
+  macos:
+    needs: build
+    if: needs.build.outputs.app == 'true'
+    uses: ./.github/workflows/test-macos.yml
+
   # A new number in web/VERSION gives a new release. The website and the
   # gateway use the file of the release.
   release-web:
