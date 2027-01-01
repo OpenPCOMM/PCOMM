@@ -38,6 +38,8 @@ TEST(colors_use_the_palette) {
   CHECK_EQ(static_cast<int>(map.attribute(cell)), 0x0c);
   cell.reverse = true;
   CHECK_EQ(static_cast<int>(map.attribute(cell)), 0xc0);
+  // A VT host can use a color that has no name.
+  CHECK_EQ(map.code(rgb_color(0x133557)), map.code(Color::Blue));
 }
 
 namespace {

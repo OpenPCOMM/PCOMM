@@ -9,7 +9,10 @@ profiles that you already have. ASCII hosts (VT) and secure connections
 come next. The
 [roadmap](docs/roadmap.md) shows the order.
 
-There is no program to download yet. You can
+You can also use OpenPCOMM in a browser. Refer to
+[the web page](docs/web.md).
+
+There is no Windows program to download yet. You can
 [build it](docs/building.md). Then read how to use
 [the session window](docs/session-window.md), or [the DOS
 program](docs/dos.md).

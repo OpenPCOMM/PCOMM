@@ -6,6 +6,7 @@
 
 #include "key_map.h"
 #include "openpcomm/oia.h"
+#include "openpcomm/vt_keyboard.h"
 #include "symbols.h"
 #include "text.h"
 
@@ -16,6 +17,27 @@ namespace {
 constexpr UINT_PTR kBlinkTimer = 1;
 constexpr UINT kBlinkTime = 500;  // Milliseconds.
 constexpr int kMinFontHeight = 4;
+constexpr UINT kExtended = 0x0100;  // A flag of the keys at the right side.
+
+/// Paint a symbol in a cell. A row of large characters shows one half of it.
+/// @param line  The size of the row. The other parameters are the same as
+///              the ones of paint_symbol().
+void paint_cell_symbol(CDC& dc, LineSize line, const CRect& cell, char32_t character, COLORREF foreground,
+                       COLORREF background) {
+  CRect whole = cell;
+  if (line == LineSize::DoubleTop) {
+    whole.bottom += cell.Height();
+  } else if (line == LineSize::DoubleBottom) {
+    whole.top -= cell.Height();
+  } else {
+    paint_symbol(dc, cell, character, foreground, background);
+    return;
+  }
+  const int saved = dc.SaveDC();
+  dc.IntersectClipRect(&cell);
+  paint_symbol(dc, whole, character, foreground, background);
+  dc.RestoreDC(saved);
+}
 
 }  // namespace
 
@@ -72,6 +94,7 @@ void TerminalView::set_appearance(const Appearance& appearance) {
 /// @param height  The height of a cell in pixels.
 void TerminalView::make_font(int height) {
   font_.DeleteObject();
+  other_fonts_.clear();
   font_.CreateFont(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                    CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, to_window(appearance_.font));
   CClientDC dc(this);
@@ -81,6 +104,28 @@ void TerminalView::make_font(int height) {
   dc.SelectObject(old);
   cell_ = CSize(std::max<int>(metrics.tmAveCharWidth, 1), std::max<int>(metrics.tmHeight, 1));
   ascent_ = metrics.tmAscent;
+}
+
+/// Return the font for the look of a cell.
+/// @param cell  The cell. Only its style and the size of its line are important.
+CFont& TerminalView::font_for(const DisplayCell& cell) {
+  const bool tall = cell.line == LineSize::DoubleTop || cell.line == LineSize::DoubleBottom;
+  const bool wide = cell.line != LineSize::Normal;
+  const int style = cell.bold | cell.italic << 1 | wide << 2 | tall << 3;
+  if (style == 0) {
+    return font_;
+  }
+  CFont& font = other_fonts_[style];
+  if (font.GetSafeHandle() == nullptr) {
+    LOGFONT description{};
+    font_.GetLogFont(&description);
+    description.lfWeight = cell.bold ? FW_BOLD : FW_NORMAL;
+    description.lfItalic = cell.italic;
+    description.lfHeight = tall ? 2 * cell_.cy : cell_.cy;
+    description.lfWidth = wide ? 2 * cell_.cx : cell_.cx;
+    font.CreateFontIndirect(&description);
+  }
+  return font;
 }
 
 /// Select the font for the size of the window.
@@ -128,8 +173,14 @@ CSize TerminalView::ideal_size() const {
   return rect.Size();
 }
 
-/// Return the rectangle of cells side by side.
+/// Return the rectangle of cells side by side. In a row with a double width,
+/// each cell uses two places, and the cells after the last place are empty.
 CRect TerminalView::cell_rect(int row, int column, int length) const {
+  if (image_.columns() > 0 && image_.at(row, 0).line != LineSize::Normal) {
+    const int end = std::min((column + length) * 2, image_.columns());
+    column = std::min(column * 2, end);
+    length = end - column;
+  }
   const CPoint corner(origin_.x + column * cell_.cx, origin_.y + row * cell_.cy);
   return {corner, CSize(length * cell_.cx, cell_.cy)};
 }
@@ -137,7 +188,7 @@ CRect TerminalView::cell_rect(int row, int column, int length) const {
 int TerminalView::oia_top() const { return origin_.y + image_.rows() * cell_.cy; }
 
 COLORREF TerminalView::color(Color value) const {
-  const std::uint32_t rgb = appearance_.colors[static_cast<int>(value)];
+  const std::uint32_t rgb = to_rgb(value, appearance_.colors);
   return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff);
 }
 
@@ -208,18 +259,37 @@ void TerminalView::paint_all(CDC& dc, const CRect& area) {
   for (int row = 0; row < image_.rows(); ++row) {
     const int top = screen.top + row * cell_.cy;
     if (top < area.bottom && top + cell_.cy > area.top && first < last) {
-      paint_cells(dc, row, first, last - first);
+      const int scale = image_.at(row, 0).line == LineSize::Normal ? 1 : 2;
+      paint_cells(dc, row, first / scale, (last + scale - 1) / scale - first / scale);
     }
   }
   paint_oia(dc);
 }
 
+/// Paint characters with the same look.
+/// @param dc    The device context. Its colors are set.
+/// @param look  The look of the cells.
+/// @param rect  The rectangle of the cells.
+/// @param text  The characters, one for each cell.
+void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text) {
+  // The widths keep each character in its cell, also if the font uses a
+  // different font for a character.
+  const int width = look.line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
+  const std::vector<INT> widths(text.size(), width);
+  // The second row of large characters shows their lower half.
+  const int top = look.line == LineSize::DoubleBottom ? rect.top - cell_.cy : rect.top;
+  dc.SelectObject(&font_for(look));
+  ::ExtTextOutW(dc, rect.left, top, ETO_OPAQUE | ETO_CLIPPED, &rect, text.data(), static_cast<UINT>(text.size()),
+                widths.data());
+}
+
 /// Paint cells side by side. Cells with the same look go in one call.
 void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
+  const LineSize line = image_.at(row, 0).line;
+  const int shown = line == LineSize::Normal ? image_.columns() : (image_.columns() + 1) / 2;
+  const int end = std::min(column + length, shown);
   CFont* old_font = dc.SelectObject(&font_);
-  const int end = column + length;
   std::vector<wchar_t> text;
-  std::vector<INT> widths;
   const auto same_look = [](DisplayCell a, const DisplayCell& b) {
     a.character = b.character;
     return a == b;
@@ -247,18 +317,14 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     dc.SetTextColor(foreground);
     dc.SetBkColor(background);
     const CRect rect = cell_rect(row, start, column - start);
-    // The widths keep each character in its cell, also if the font uses a
-    // different font for a character.
-    widths.assign(text.size(), cell_.cx);
-    ::ExtTextOutW(dc, rect.left, rect.top, ETO_OPAQUE | ETO_CLIPPED, &rect, text.data(),
-                  static_cast<UINT>(text.size()), widths.data());
-    if (look.underline) {
+    paint_text(dc, look, rect, text);
+    if (look.underline && line != LineSize::DoubleTop) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
     }
     for (int at = start; (has_symbols || look.separator) && at < column; ++at) {
       const CRect cell = cell_rect(row, at);
       if (const char32_t character = image_.at(row, at).character; is_symbol(character)) {
-        paint_symbol(dc, cell, character, foreground, background);
+        paint_cell_symbol(dc, line, cell, character, foreground, background);
       }
       if (look.separator) {
         dc.FillSolidRect(cell.left, cell.bottom - cell_.cy / 4, 1, cell_.cy / 4, foreground);
@@ -386,10 +452,29 @@ void TerminalView::press(Key key) {
   }
 }
 
+/// Type a character in the session.
+void TerminalView::type(char32_t character) {
+  session_->type(character);
+  if (on_input_) {
+    on_input_();
+  }
+  refresh();
+}
+
 /// Do the function of a PC key.
+/// @param key    The code of Windows.
+/// @param flags  The flags of the message of Windows.
 /// @return False if the key has no function.
-bool TerminalView::handle_key(UINT key) {
-  const auto found = find_key(key, Modifiers::now(), keyboard());
+bool TerminalView::handle_key(UINT key, UINT flags) {
+  const Modifiers modifiers = Modifiers::now();
+  if (keyboard() == KeyboardType::KeyboardVt && modifiers == Modifiers{.control = true} &&
+      (key == VK_SPACE || (key >= '2' && key <= '8'))) {
+    // Windows makes no control characters for these keys.
+    type(*vt_control(key));
+    return true;
+  }
+  const bool keypad = key == VK_RETURN && (flags & kExtended) != 0;
+  const auto found = find_key(keypad ? kKeypadReturn : key, modifiers, keyboard());
   if (found) {
     press(*found);
   }
@@ -397,7 +482,7 @@ bool TerminalView::handle_key(UINT key) {
 }
 
 void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
-  constexpr UINT kExtended = 0x0100, kWasDown = 0x4000;
+  constexpr UINT kWasDown = 0x4000;
   if (key == VK_CONTROL) {
     // A Ctrl key has its own function if the user presses no other key at
     // the same time.
@@ -407,7 +492,7 @@ void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
     return;
   }
   control_key_.reset();
-  skip_character_ = handle_key(key);
+  skip_character_ = handle_key(key, flags);
   if (!skip_character_) {
     CWnd::OnKeyDown(key, repeat, flags);
   }
@@ -424,7 +509,7 @@ void TerminalView::OnKeyUp(UINT key, UINT repeat, UINT flags) {
 void TerminalView::OnSysKeyDown(UINT key, UINT repeat, UINT flags) {
   // Windows sends F10 and the Alt keys here.
   control_key_.reset();
-  skip_character_ = handle_key(key);
+  skip_character_ = handle_key(key, flags);
   if (!skip_character_) {
     CWnd::OnSysKeyDown(key, repeat, flags);
   }
@@ -433,7 +518,10 @@ void TerminalView::OnSysKeyDown(UINT key, UINT repeat, UINT flags) {
 void TerminalView::OnChar(UINT character, UINT, UINT) {
   // Windows sends a character also for keys with a function, for example for
   // the + key of the numeric keypad.
-  if (std::exchange(skip_character_, false) || character < 0x20 || character == 0x7f || session_ == nullptr) {
+  // Only a VT host gets the control characters, for example for Ctrl+C.
+  const bool control = character < 0x20 || character == 0x7f;
+  if (std::exchange(skip_character_, false) || session_ == nullptr ||
+      (control && keyboard() != KeyboardType::KeyboardVt)) {
     return;
   }
 #ifdef UNICODE
@@ -443,11 +531,7 @@ void TerminalView::OnChar(UINT character, UINT, UINT) {
   wchar_t wide = 0;
   MultiByteToWideChar(CP_ACP, 0, &narrow, 1, &wide, 1);
 #endif
-  session_->type(wide);
-  if (on_input_) {
-    on_input_();
-  }
-  refresh();
+  type(wide);
 }
 
 KeyboardType TerminalView::keyboard() const {
@@ -473,8 +557,9 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
   if (!release) {
     SetCapture();  // Thus the release comes here also from a different window.
   }
-  const int column = std::clamp<int>((point.x - origin_.x) / cell_.cx, 0, image_.columns() - 1);
   const int row = std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1);
+  const int width = image_.at(row, 0).line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
+  const int column = std::clamp<int>((point.x - origin_.x) / width, 0, image_.columns() - 1);
   session_->mouse({button, action, (flags & MK_SHIFT) != 0, row * image_.columns() + column});
   if (on_input_) {
     on_input_();

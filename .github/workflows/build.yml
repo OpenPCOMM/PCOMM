@@ -21,6 +21,7 @@ jobs:
       link: ${{ steps.find.outputs.link }}
       app: ${{ steps.find.outputs.app }}
       dos: ${{ steps.find.outputs.dos }}
+      web: ${{ steps.find.outputs.web }}
       build: ${{ steps.find.outputs.build }}
     steps:
       - uses: actions/checkout@v7
@@ -60,6 +61,37 @@ jobs:
           cmake --build --preset linux-asan --target $TESTS
       - name: Test
         run: ctest --preset linux-asan -R "^(${TESTS// /|})$"
+
+  web:
+    name: Web page
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build
+          name: web
+      - uses: actions/cache@v6
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-${{ hashFiles('web/emsdk-version.txt', 'tools/setup-web.sh') }}
+      - run: tools/setup-web.sh ~/emsdk
+      - name: Build
+        run: |
+          export EMSDK=~/emsdk
+          cmake --preset web -DOPENPCOMM_WERROR=ON
+          cmake --build --preset web
+      - run: node --test web/tests/*.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openpcomm-web
+          path: build/web/page
 
   windows:
     name: Program for ${{ matrix.target }}

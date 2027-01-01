@@ -38,6 +38,20 @@ constexpr std::pair<std::string_view, Key> kNames[] = {
     {"RollUp", Key::RollUp},
     {"RollDown", Key::RollDown},
     {"TestRequest", Key::TestRequest},
+    {"KeypadMinus", Key::KeypadMinus},
+    {"KeypadComma", Key::KeypadComma},
+    {"KeypadPeriod", Key::KeypadPeriod},
+    {"KeypadEnter", Key::KeypadEnter},
+    {"Keypad0", Key::Keypad0},
+    {"Find", Key::Find},
+    {"Select", Key::Select},
+    {"PreviousScreen", Key::PreviousScreen},
+    {"NextScreen", Key::NextScreen},
+    {"Escape", Key::Escape},
+    {"Compose", Key::Compose},
+    {"Answerback", Key::Answerback},
+    {"Break", Key::Break},
+    {"HoldScreen", Key::HoldScreen},
 };
 
 /// Read the number of a function key.
@@ -64,11 +78,19 @@ std::optional<Key> numbered_key(std::string_view name, std::string_view prefix, 
 }  // namespace
 
 std::optional<Key> key_from_name(std::string_view name) {
-  if (const auto key = numbered_key(name, "Pf", Key::Pf1, 24)) {
-    return key;
-  }
-  if (const auto key = numbered_key(name, "Pa", Key::Pa1, 3)) {
-    return key;
+  constexpr struct {
+    std::string_view prefix;
+    Key first;
+    int count;
+  } kNumbered[] = {
+      {"Pf", Key::Pf1, 24},     {"Pa", Key::Pa1, 3},
+      {"F", Key::F1, 20},       {"UserF", Key::UserF1, 20},
+      {"KeypadPf", Key::KeypadPf1, 4}, {"Keypad", Key::Keypad1, 9},
+  };
+  for (const auto& group : kNumbered) {
+    if (const auto key = numbered_key(name, group.prefix, group.first, group.count)) {
+      return key;
+    }
   }
   const auto found = std::ranges::find(kNames, name, &std::pair<std::string_view, Key>::first);
   return found == std::end(kNames) ? std::nullopt : std::optional(found->second);

@@ -36,10 +36,15 @@ ColorMap::ColorMap(const Appearance::Colors& colors) : codes_{}, palette_(kPcCol
     palette_[kHostCodes[i]] = colors[i];
   }
   for (std::size_t i = kHostColors; i < codes_.size(); ++i) {
-    const auto nearest = std::ranges::min_element(
-        palette_, {}, [&](std::uint32_t color) { return distance(color, colors[i]); });
-    codes_[i] = static_cast<std::uint8_t>(nearest - palette_.begin());
+    codes_[i] = nearest(colors[i]);
   }
+}
+
+/// Return the number of the PC color that is the most similar.
+/// @param color  The color as 0xRRGGBB.
+std::uint8_t ColorMap::nearest(std::uint32_t color) const {
+  const auto item = std::ranges::min_element(palette_, {}, [&](std::uint32_t other) { return distance(other, color); });
+  return static_cast<std::uint8_t>(item - palette_.begin());
 }
 
 std::uint8_t ColorMap::attribute(const DisplayCell& cell) const {

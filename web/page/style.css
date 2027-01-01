@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@font-face { font-family: Archivo; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "3270"; src: url("fonts/3270.woff2") format("woff2"); font-display: block; }
+
+/* The colors are those of the website. */
+:root {
+  color-scheme: light dark;
+  --teal: light-dark(#1b6b6b, #124a4b);
+  --gold: #e3b04b;
+  --case: light-dark(#dcd5c6, #26363b);
+  --page: light-dark(#fff, #0d1b20);
+  --panel: light-dark(#e6efee, #15292e);
+  --ink: light-dark(#14202b, #eef3f2);
+  --soft: light-dark(#47555f, #afbfc0);
+  --link: light-dark(#2340b8, #a9b9ff);
+  --edge: light-dark(#7c8b90, #5d7278);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 Archivo, Arial, sans-serif; }
+body.connected { height: 100dvh; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1, h2 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+code { font: 1.05em "3270", monospace; overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.titlebar { display: flex; align-items: center; gap: .625rem; padding: .5rem 1rem; background: var(--teal); color: #f4f1ea; }
+.titlebar img { background: #fff; }
+.titlebar h1 { overflow: hidden; font-size: 1.0625rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+#state { flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.25; text-align: right; }
+#state.error { color: #ffd98a; }
+
+button, input, select { min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid var(--edge); border-radius: 2px; background: var(--page); color: var(--ink); font: inherit; }
+button { background: var(--case); cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button.main { background: var(--gold); color: #14202b; font-weight: 600; }
+
+/* The first page */
+#setup { display: grid; flex: 1; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem; align-items: start; width: min(100% - 2rem, 70rem); margin: 2.5rem auto; }
+#setup:has(#gateway[hidden]) { grid-template-columns: minmax(0, 44rem); justify-content: center; }
+#gateway { padding: 1.5rem; background: var(--panel); }
+#gateway ol { padding-left: 1.25rem; }
+#gateway li { margin-block: .625rem; }
+#command { display: block; margin-top: .375rem; padding: .625rem .75rem; background: #000; color: #24d830; user-select: all; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.fields label, .saved label, dialog label { display: grid; gap: .25rem; align-content: start; font-weight: 600; }
+.fields input:not([type=radio], [type=checkbox]), .fields select, .saved select, dialog input { width: 100%; font-weight: 400; }
+.types { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: .25rem 1.5rem; margin: 0; padding: 0; border: 0; }
+.types legend { padding: 0; font-weight: 600; }
+.types label, .check { display: flex !important; align-items: center; gap: .5rem !important; font-weight: 400 !important; }
+[type=radio], [type=checkbox] { width: 1.25rem; min-height: 1.25rem; accent-color: var(--teal); }
+.long { grid-column: 1 / -1; }
+.saved { display: flex; align-items: end; gap: .5rem; margin-bottom: 1.25rem; }
+.saved label { flex: 1; }
+details { margin-block: 1.25rem; }
+summary { margin-bottom: .75rem; cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; }
+.hint { color: var(--soft); font-size: .9375rem; }
+.notice { padding: .75rem 1rem; border-left: 4px solid var(--gold); background: var(--panel); }
+dialog { width: min(100% - 2rem, 24rem); padding: 1.5rem; border: 1px solid var(--edge); background: var(--page); color: var(--ink); }
+footer { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 1rem; color: var(--soft); font-size: .875rem; }
+.connected footer { display: none; }
+
+/* The terminal. The view sets the font size. Refer to screen_view.js. */
+#terminal { display: flex; flex: 1; flex-direction: column; min-height: 0; background: #000; }
+#glass { position: relative; display: grid; flex: 1; place-items: center; min-height: 0; padding: .5rem; overflow: hidden; cursor: text; }
+#screen { position: relative; font-family: "3270", "DejaVu Sans Mono", Menlo, Consolas, monospace; line-height: 1; white-space: pre; direction: ltr; unicode-bidi: bidi-override; }
+.row { height: 1em; }
+.row span { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; unicode-bidi: bidi-override; }
+.row .underline { box-shadow: inset 0 -.07em currentColor; }
+.row .separator { background-image: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px .54em); background-position: bottom; background-repeat: no-repeat; background-size: 100% 25%; }
+.row .blink { animation: blink 1s steps(1) infinite; }
+.oia { height: 1em; border-top: 1px solid var(--color-1); color: var(--color-5); }
+.cursor { position: absolute; width: .54em; height: 1em; background: #fff; mix-blend-mode: difference; pointer-events: none; }
+.cursor[data-shape=underline] { clip-path: inset(86% 0 0); }
+.cursor[data-shape=half] { clip-path: inset(50% 0 0); }
+#glass:focus-within .cursor:not(.steady) { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* The size of 16 px prevents a zoom on phones. Pointer events go to the screen. */
+#keys { position: absolute; inset: auto 0 0; width: 100%; height: 2rem; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+#keypad { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: var(--case); }
+#keypad button { min-width: 2.75rem; min-height: 2.25rem; padding: .125rem .5rem; background: var(--page); font-size: .875rem; }
+
+@media (max-width: 52rem) {
+  #setup { grid-template-columns: minmax(0, 1fr); margin-block: 1.25rem; }
+  /* One row that the user can move saves space for the screen. */
+  #keypad { flex-wrap: nowrap; overflow-x: auto; }
+  #keypad button { flex: none; min-height: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor, .row .blink { animation: none !important; }
+}

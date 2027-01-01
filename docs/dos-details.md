@@ -31,7 +31,8 @@ with the program. The CI artifact has the licenses of all runtime libraries.
   The sessions continue to get data at the same time.
 - `Field` is the base class of each field in a dialog.
 - `TerminalPainter` changes the cells of a session to text mode. It changes
-  only the cells that are new.
+  only the cells that are new. A color that a VT host defines shows as the most similar
+  one of the 16 colors.
 
 ## Main loop
 
