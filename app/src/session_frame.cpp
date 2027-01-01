@@ -16,6 +16,7 @@
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
 #include "security_dialogs.h"
+#include "sna_dialogs.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -30,6 +31,7 @@ constexpr UINT kTransferMessage = WM_APP + 5;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
+constexpr UINT kShortRunTime = 20;
 
 /// The functions of the Host Keys menu, from ID_KEY_FIRST.
 constexpr Key kMenuKeys[] = {
@@ -137,6 +139,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
   ON_COMMAND(ID_KEYBOARD_SETUP, OnKeyboardSetup)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
+  ON_COMMAND(ID_LINK_SNA_STATUS, OnSnaStatus)
   ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
   ON_COMMAND(ID_APP_ABOUT, OnAbout)
   ON_COMMAND(ID_PERMIT_PROGRAMS, OnPermitPrograms)
@@ -183,7 +186,7 @@ bool SessionFrame::open(bool active) {
   }
   ShowWindow(active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
   UpdateWindow();
-  if (profile_.auto_connect && !profile_.host.empty()) {
+  if (profile_.auto_connect && !profile_.host_name().empty()) {
     OnConnect();
   }
   update_status();
@@ -254,14 +257,22 @@ void SessionFrame::make_connection() {
   pointer_.set_session(nullptr);
   transfers_.set_session(nullptr);
   view_.set_session(nullptr);
-  std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
+  std::unique_ptr<Link> link;
+  if (profile_.sna.active()) {
+    link = app().nodes().make_link(profile_);
+  } else {
+    link = std::make_unique<TcpLink>(profile_.host, profile_.port);
+  }
   tls_ = nullptr;
-  if (profile_.tls.secure()) {
+  if (profile_.tls.secure() && !profile_.sna.active()) {
     auto secure = std::make_unique<TlsLink>(std::move(link), profile_.tls, profile_.host);
     tls_ = secure.get();
     link = std::move(secure);
   }
   link->set_window(m_hWnd, kNetworkMessage);
+  // No message tells that SNA data arrived on Ethernet, or that it is for
+  // this session and not for a different one of the node.
+  SetTimer(kRunTimer, profile_.sna.active() ? kShortRunTime : kRunTime, nullptr);
   Profile profile = profile_;
   profile.sign_on.ticket = [this] { return kerberos_ticket_of_host(); };
   if (const auto printer = read_file(with_folder(to_window(profile_.printer_link.file), folder()));
@@ -555,14 +566,14 @@ CString SessionFrame::summary() const {
   CString out;
   out.Format(_T("%c  %s  %s"), letter_,
              static_cast<LPCTSTR>(path_.IsEmpty() ? CString(tr("(not saved)")) : file_title(path_)),
-             static_cast<LPCTSTR>(to_window(profile_.host)));
+             static_cast<LPCTSTR>(to_window(profile_.host_name())));
   return out;
 }
 
 void SessionFrame::update_title() {
   CString title;
   const Screen& screen = connection_->session().screen();
-  title = tr("Session %1 - %2", letter_, path_.IsEmpty() ? to_window(profile_.host) : file_title(path_));
+  title = tr("Session %1 - %2", letter_, path_.IsEmpty() ? to_window(profile_.host_name()) : file_title(path_));
   if (!is_printer(profile_.type)) {
     CString size;
     size.Format(_T(" [%d x %d]"), screen.rows(), screen.columns());
@@ -599,12 +610,17 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
 }
 
 void SessionFrame::update_status() {
-  const CString host = to_window(profile_.host);
+  const CString host = to_window(profile_.host_name());
+  const bool has_port = profile_.sna.link != SnaLinkType::Ethernet;
   CString text;
   switch (connection_->state()) {
     case LinkState::Closed: text = tr("There is no connection."); break;
-    case LinkState::Connecting: text = tr("Connecting to %1, port %2...", host, profile_.port); break;
-    case LinkState::Open: text = tr("Connected to %1, port %2.", host, profile_.port); break;
+    case LinkState::Connecting: 
+      text = has_port ? tr("Connecting to %1, port %2...", host, profile_.port) : tr("Connecting to %1...", host);
+      break;
+    case LinkState::Open: 
+      text = has_port ? tr("Connected to %1, port %2.", host, profile_.port) : tr("Connected to %1.", host);
+      break;
     case LinkState::Failed: break;
   }
   if (connection_->state() != LinkState::Open && !connection_->error().empty()) {
@@ -969,7 +985,7 @@ void SessionFrame::OnConfigure() {
 }
 
 void SessionFrame::OnConnect() {
-  if (profile_.host.empty()) {
+  if (profile_.host_name().empty()) {
     OnConfigure();
     return;
   }
@@ -997,7 +1013,7 @@ bool SessionFrame::ask_passwords() {
     }
     tls_->set_key_password(dialog.password());
   }
-  if (profile_.wants_password()) {
+  if (profile_.wants_password() && !profile_.sna.active()) {
     // Without a password, the host shows its sign-on screen.
     PasswordDialog dialog(profile_, this);
     connection_->session().set_password(dialog.DoModal() == IDOK ? dialog.password() : "");
@@ -1005,9 +1021,13 @@ bool SessionFrame::ask_passwords() {
   return true;
 }
 
+void SessionFrame::OnSnaStatus() { SnaStatusDialog(app().nodes(), this).DoModal(); }
+
 void SessionFrame::OnSecurity() {
   CString text;
-  if (tls_ == nullptr) {
+  if (profile_.sna.active()) {
+    text = tr("SNA connections have no security. Other computers on the network can read the data and the passwords.");
+  } else if (tls_ == nullptr) {
     text = tr("The settings of this session have no security. Other computers on the network can read the data and "
            "the passwords. You can select TLS in the link parameters.");
   } else if (connection_->state() != LinkState::Open) {

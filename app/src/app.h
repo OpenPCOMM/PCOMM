@@ -10,6 +10,7 @@
 
 #include "api_server.h"
 #include "manager_dialog.h"
+#include "openpcomm/sna_nodes.h"
 
 namespace openpcomm {
 
@@ -64,6 +65,8 @@ class App : public CWinApp {
   /// Return the part that answers other programs.
   ApiServer& programs() { return programs_; }
   ManagerDialog& manager() { return manager_; }
+  /// Return the SNA nodes that the sessions share.
+  sna::NodeTable& nodes() { return nodes_; }
 
   /// Return the active sessions, in the order of their start.
   const std::vector<SessionFrame*>& sessions() const { return sessions_; }
@@ -85,6 +88,7 @@ class App : public CWinApp {
   int measure_paint(const CString& path, const CString& result);
 
   ManagerDialog manager_;
+  sna::NodeTable nodes_;
   ApiServer programs_;
   std::vector<SessionFrame*> sessions_;
   CString folder_;

@@ -5,13 +5,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstring>
 #include <fstream>
 
 #include "openpcomm/library.h"
 #include "openpcomm/sna_pcap.h"
 
-#if defined(__APPLE__) || defined(__FreeBSD__)
+#if (defined(__APPLE__) || defined(__FreeBSD__)) && __has_include(<ifaddrs.h>)
+#define OPENPCOMM_BSD_ADAPTERS
 #include <ifaddrs.h>
 #include <net/if_dl.h>
 #include <sys/socket.h>
@@ -147,7 +149,7 @@ std::optional<MacAddress> address_of(const std::string& name) {
     }
   }
   return std::nullopt;
-#elif defined(__APPLE__) || defined(__FreeBSD__)
+#elif defined(OPENPCOMM_BSD_ADAPTERS)
   std::optional<MacAddress> out;
   ifaddrs* list = nullptr;
   if (getifaddrs(&list) != 0) {

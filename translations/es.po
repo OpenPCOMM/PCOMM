@@ -199,6 +199,9 @@ msgstr "&Traza..."
 msgid "&Security of the Connection..."
 msgstr "&Seguridad de la conexión..."
 
+msgid "S&NA Node Status..."
+msgstr ""
+
 msgid "As&sist"
 msgstr "As&istencia"
 
@@ -483,6 +486,48 @@ msgstr "&Señal de mantenimiento:"
 
 msgid "seconds"
 msgstr "segundos"
+
+msgid "SNA Parameters"
+msgstr ""
+
+msgid "&Logical unit (LOCADDR):"
+msgstr ""
+
+msgid "&Block number (IDBLK):"
+msgstr ""
+
+msgid "&Node number (IDNUM):"
+msgstr ""
+
+msgid "Ethernet"
+msgstr ""
+
+msgid "&Adapter:"
+msgstr ""
+
+msgid "Address of the h&ost (MAC):"
+msgstr ""
+
+msgid "&Your address (MAC):"
+msgstr ""
+
+msgid "Service access point (SA&P):"
+msgstr ""
+
+msgid "SDLC line of an emulated IBM 3705"
+msgstr ""
+
+msgid "Port:"
+msgstr ""
+
+msgid "&Station address:"
+msgstr ""
+
+msgid "Connect a&gain after an error"
+msgstr ""
+
+msgid "SNA Node Status"
+msgstr ""
 
 msgid "Session Parameters - 3270 Display"
 msgstr "Parámetros de la sesión - Pantalla 3270"
@@ -1582,6 +1627,9 @@ msgstr "Mostrar los datos de la conexión\nTraza"
 msgid "Show the certificate of the host\nSecurity"
 msgstr "Mostrar el certificado del host\nSeguridad"
 
+msgid "Show the SNA nodes and their logical units\nSNA Node Status"
+msgstr ""
+
 msgid "A different program made the file %1."
 msgstr "Otro programa creó el archivo %1."
 
@@ -1792,8 +1840,17 @@ msgstr "Telnet sobre TCP/IP"
 msgid "Telnet (TN3270 and TN3270E) over TCP/IP"
 msgstr "Telnet (TN3270 y TN3270E) sobre TCP/IP"
 
+msgid "SNA on Ethernet (IEEE 802.2)"
+msgstr ""
+
+msgid "SNA on the SDLC line of an emulated IBM 3705"
+msgstr ""
+
 msgid "There is no host name."
 msgstr "No hay nombre de host."
+
+msgid "%1, logical unit %2"
+msgstr ""
 
 msgid "%1, port %2, %3"
 msgstr "%1, puerto %2, %3"
@@ -2287,8 +2344,14 @@ msgstr "Esta versión no tiene la función."
 msgid "Connecting to %1, port %2..."
 msgstr "Conectando con %1, puerto %2..."
 
+msgid "Connecting to %1..."
+msgstr ""
+
 msgid "Connected to %1, port %2."
 msgstr "Conectado con %1, puerto %2."
+
+msgid "Connected to %1."
+msgstr ""
 
 msgid "The program tries again."
 msgstr "El programa lo intenta de nuevo."
@@ -2328,6 +2391,9 @@ msgstr "Clave privada"
 
 msgid "The private key in this file has a password:\n%1"
 msgstr "La clave privada de este archivo tiene una contraseña:\n%1"
+
+msgid "SNA connections have no security. Other computers on the network can read the data and the passwords."
+msgstr ""
 
 msgid "The settings of this session have no security. Other computers on the network can read the data and the passwords. You can select TLS in the link parameters."
 msgstr "Los ajustes de esta sesión no tienen seguridad. Otros equipos de la red pueden leer los datos y las contraseñas. Puede seleccionar TLS en los parámetros del enlace."
@@ -2370,6 +2436,78 @@ msgstr "Índice"
 
 msgid "(Separator)"
 msgstr "(Separador)"
+
+msgid "3270 printer, LU 1"
+msgstr ""
+
+msgid "3270 display, LU 2"
+msgstr ""
+
+msgid "3270 printer, LU 3"
+msgstr ""
+
+msgid "5250 printer, LU 4"
+msgstr ""
+
+msgid "5250 display, LU 7"
+msgstr ""
+
+msgid "the host did not activate it"
+msgstr ""
+
+msgid "active, without an application"
+msgstr ""
+
+msgid "active, without a session of this program"
+msgstr ""
+
+msgid "The program waits for the host."
+msgstr ""
+
+msgid "The host activated the node."
+msgstr ""
+
+msgid "The host did not activate the node."
+msgstr ""
+
+msgid "SNA on Ethernet needs the program Npcap or WinPcap."
+msgstr ""
+
+msgid "SNA on Ethernet needs the library libpcap."
+msgstr ""
+
+msgid "Enter an address from %1 to %2 for the logical unit."
+msgstr ""
+
+msgid "Enter three hexadecimal digits for the block number, or nothing for the usual one."
+msgstr ""
+
+msgid "Enter five hexadecimal digits for the number of the node."
+msgstr ""
+
+msgid "Enter the address of the host adapter with 12 hexadecimal digits."
+msgstr ""
+
+msgid "Enter your address with 12 hexadecimal digits, or nothing for the address of the adapter."
+msgstr ""
+
+msgid "Enter a service access point from 04 to EC that is a multiple of 4."
+msgstr ""
+
+msgid "Enter a station address from 01 to FE."
+msgstr ""
+
+msgid "Host %1 on Ethernet"
+msgstr ""
+
+msgid "Host %1 on an SDLC line"
+msgstr ""
+
+msgid "Logical unit %1: %2"
+msgstr ""
+
+msgid "No session uses SNA."
+msgstr ""
 
 msgid "Select a function for the button."
 msgstr "Seleccione una función para el botón."
@@ -2962,8 +3100,8 @@ msgstr "El valor de \"%1\" no es correcto."
 msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
 msgstr "Esta versión solo tiene sesiones 3270, 5250 y VT. El perfil tiene una sesión del tipo \"%1\"."
 
-msgid "This version connects a %1 session only with Telnet. The profile uses the link \"%2\"."
-msgstr "Esta versión conecta una sesión %1 solo con Telnet. El perfil usa el enlace \"%2\"."
+msgid "This version does not have the type of link \"%1\" for a %2 session."
+msgstr ""
 
 msgid "The connection ended."
 msgstr "La conexión terminó."

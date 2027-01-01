@@ -175,6 +175,7 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   afx_msg void OnHelpKeys();
   afx_msg void OnKeyboardSetup();
   afx_msg void OnSecurity();
+  afx_msg void OnSnaStatus();
   afx_msg void OnMenuKey(UINT id);
   afx_msg void OnAbout();
   DECLARE_MESSAGE_MAP()
