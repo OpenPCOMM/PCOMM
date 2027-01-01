@@ -11,6 +11,7 @@
 #include "openpcomm/hotspot.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/keyboard_map.h"
+#include "openpcomm/print_settings.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
 #include "openpcomm/session3270.h"
@@ -124,6 +125,7 @@ struct Profile {
   KeyboardSettings keyboard;
   EditSettings edit;
   PointerSettings pointer;
+  PrintSettings print;
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
 

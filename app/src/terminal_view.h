@@ -66,6 +66,8 @@ class TerminalView : public CWnd {
   void set_mark(std::optional<Block> block);
   /// Return the size that the window needs for the font.
   CSize ideal_size() const;
+  /// Return a picture of the screen, without the cursor and the mark.
+  PrintPicture picture();
   /// Paint the full screen many times.
   /// @return The time for one full screen, in milliseconds.
   double measure_paint();
