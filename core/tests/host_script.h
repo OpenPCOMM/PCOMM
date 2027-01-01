@@ -23,8 +23,7 @@ std::optional<openpcomm::Bytes> parse_bytes(const std::string& text);
 /// and a failure.
 openpcomm::Bytes bytes(const std::string& text);
 
-/// Return the characters on a part of the screen, as ASCII. Each other
-/// character is a question mark.
+/// Return the characters on a part of the screen, as UTF-8.
 /// @param row     The row, from 1.
 /// @param column  The column, from 1.
 /// @param length  The number of positions.

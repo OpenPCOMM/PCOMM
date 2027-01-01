@@ -8,6 +8,7 @@
 #include <map>
 #include <sstream>
 
+#include "openpcomm/utf8.h"
 #include "test.h"
 
 using namespace openpcomm;
@@ -56,8 +57,7 @@ std::string screen_text(const Screen& screen, int row, int column, std::size_t l
   screen.render(cells);
   std::string out;
   for (std::size_t i = 0; i < length; ++i) {
-    const char32_t character = cells.at((row - 1) * screen.columns() + column - 1 + i).character;
-    out += character < 0x80 ? static_cast<char>(character) : '?';
+    append_utf8(out, cells.at((row - 1) * screen.columns() + column - 1 + i).character);
   }
   return out;
 }
@@ -212,7 +212,9 @@ void HostScript::play(bool byte_at_a_time) const {
       in >> row >> column;
       in.get();
       std::getline(in, text);
-      check(screen_text(session.screen(), row, column, text.size()), text);
+      // The first byte of a UTF-8 character is not 10xxxxxx.
+      const auto length = std::ranges::count_if(text, [](char c) { return (c & 0xc0) != 0x80; });
+      check(screen_text(session.screen(), row, column, static_cast<std::size_t>(length)), text);
     } else {
       check(step.command, "a command");
     }

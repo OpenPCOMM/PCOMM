@@ -20,7 +20,7 @@ reply 7d 40 4c 11 40 c6 "sydney" IAC EOR
 inhibit Wait
 # An X'FF' in the data comes two times in Telnet.
 host f1 c2 11 40 c1 IAC IAC "A" IAC EOR
-screen 1 2 ?AER
+screen 1 2 ●AER
 inhibit None
 # This connection has no SYSREQ function. The key goes as Test Request.
 key SysReq

@@ -18,6 +18,8 @@ Without a file name, the program opens the session manager.
 You cannot change the keys in this version. Step 8 of the
 [roadmap](roadmap.md) adds that function.
 
+These are the keys of a 3270 session:
+
 | Key | Function |
 | --- | --- |
 | Enter, or the right Ctrl key alone | Enter |
@@ -39,6 +41,27 @@ You cannot change the keys in this version. Step 8 of the
 | Shift+Home | Field mark |
 | Ctrl+F3 | Cursor select |
 
+A 5250 session has these differences:
+
+| Key | Function |
+| --- | --- |
+| Right Ctrl key alone | Field Exit |
+| Keypad + and keypad - | Field Plus, Field Minus |
+| F1 to F12, Shift+F1 to Shift+F12 | Command keys 1 to 24 |
+| Page Up | Roll Down |
+| Page Down | Roll Up |
+| Alt+Insert, Alt+Home | PA1, PA2 |
+| Alt+F1 | Help |
+| Ctrl+P | Print |
+| Alt+Page Up | PA3 |
+
+If you make an error in a 5250 session, the last row shows its number and
+the reason. Press Reset, then continue. To get help from the host for the
+error, press Help first.
+
+The mouse moves the cursor. In a 5250 session it also selects choices,
+presses buttons and moves scroll bars.
+
 The `Keys` menu also has the keys that a small keyboard does not have.
 
 ## Profiles
@@ -49,8 +72,8 @@ changes only the values that the user changed. It keeps all other lines.
 
 | Section | Key | Value |
 | --- | --- | --- |
-| `Communication` | `Link` | `telnet3270` |
-| `Communication` | `Session` | `3270` |
+| `Communication` | `Link` | `telnet3270` or `telnet5250` |
+| `Communication` | `Session` | `3270` or `5250` |
 | `Communication` | `AutoConnect` | `Y` or `N` |
 | `Telnet3270` | `HostName`, `HostPortNumber` | The host and the port |
 | `Telnet3270` | `LUName` | One or more LU names |
@@ -59,11 +82,20 @@ changes only the values that the user changed. It keeps all other lines.
 | `3270` | `ScreenSize` | Rows and columns, for example `27x132` |
 | `3270` | `HostCodePage` | For example `037` |
 
+A 5250 session has the sections `Telnet5250` and `5250` with the same
+keys. Its device names are in the key `WorkStationID`, and not in
+`LUName`. The screen size is `24x80` or `27x132`.
+
 The section `OpenPCOMM` has the settings that only this program uses:
 
 | Key | Value |
 | --- | --- |
 | `TN3270E` | `N` prevents TN3270E |
+| `AssociatedPrinter` | The printer device for a 5250 display |
+| `Enhanced5250` | `N` prevents windows and controls from the host |
+| `SignOnUser` | The user name for automatic sign-on. The program does not save the password |
+| `SignOnMethod` | `DES` or `SHA`. Refer to [The 5250 display](5250.md) |
+| `SignOnLibrary`, `SignOnMenu`, `SignOnProgram` | The first library, menu and program |
 | `KeepAlive` | 0 is off. The values 1 and 2 are the methods in the `Link Parameters` dialog |
 | `KeepAliveSeconds` | The time between signals |
 | `Font`, `FontHeight`, `AutomaticFont` | The font. `AutomaticFont=Y` fills the window |
@@ -78,7 +110,7 @@ The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
 
 - A different link, for example SNA.
-- A 5250, VT or printer session.
+- A VT or printer session.
 - `Security=Y`. This version does not have TLS, and it must not connect
   without the security that the profile asks for.
 

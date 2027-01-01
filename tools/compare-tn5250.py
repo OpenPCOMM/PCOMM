@@ -25,9 +25,8 @@ from termios import TIOCSWINSZ
 
 import pyte
 
-IAC, EOR = 255, 239
-# The start of a host with records: DO and WILL for each option.
-NEGOTIATION = bytes([IAC, 253, 24, IAC, 253, 25, IAC, 251, 25, IAC, 253, 0, IAC, 251, 0])
+from host5250 import IAC, NEGOTIATION, read_commands, record
+
 # The bytes that tn5250 reads from its terminal for each key.
 KEYS = {"Enter": "\r", "Tab": "\t", "FieldExit": "\x0b", "Reset": "\x12", "RollUp": "\x06", "RollDown": "\x15",
         "Insert": "\x1bI", "NewLine": "\x1b\r", "Down": "\x1b[B", "Up": "\x1b[A", "Left": "\x1b[D", "Right": "\x1b[C",
@@ -39,26 +38,10 @@ def without_opcode(data):
     return re.sub(rb"(\x12\xa0\x00\x00\x04..).", rb"\1", data, flags=re.S)
 
 
-def parse(text):
-    """Read bytes from the notation of the host scripts."""
-    out = bytearray()
-    for part in re.findall(r'"[^"]*"|\S+', text):
-        out += part[1:-1].encode("cp037") if part[0] == '"' else bytes.fromhex(part)
-    return bytes(out)
-
-
-def record(text):
-    """Make a record with its header and with the bytes that Telnet adds."""
-    data = parse(text)
-    body = struct.pack(">HHHBBB", len(data) + 9, 0x12A0, 0, 4, 0, 0) + data
-    return body.replace(b"\xff", b"\xff\xff") + bytes([IAC, EOR])
-
-
 def read_script(path):
     """Return the terminal type and the steps of a host script."""
     terminal, steps = None, []
-    for line in open(path, encoding="utf-8"):
-        command, _, argument = line.rstrip("\n").partition(" ")
+    for command, argument in read_commands(path):
         if command == "type-5250":
             terminal = argument
         elif command == "record":

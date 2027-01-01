@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+#include "openpcomm/utf8.h"
+
 namespace openpcomm {
 
 namespace {
@@ -42,23 +44,7 @@ std::string decode(const std::string& text) {
       at += 2;
       c = 0x10000 + ((c - 0xd800) << 10) + (unit(at) & 0x3ff);
     }
-    const auto put = [&out](char32_t byte) { out.push_back(static_cast<char>(byte)); };
-    if (c < 0x80) {
-      put(c);
-      continue;
-    }
-    if (c < 0x800) {
-      put(0xc0 | c >> 6);
-    } else {
-      if (c < 0x10000) {
-        put(0xe0 | c >> 12);
-      } else {
-        put(0xf0 | c >> 18);
-        put(0x80 | (c >> 12 & 0x3f));
-      }
-      put(0x80 | (c >> 6 & 0x3f));
-    }
-    put(0x80 | (c & 0x3f));
+    append_utf8(out, c);
   }
   return out;
 }

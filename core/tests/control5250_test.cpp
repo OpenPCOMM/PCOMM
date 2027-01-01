@@ -50,22 +50,6 @@ std::string choice(const std::string& text, const std::string& flags = "00 00", 
   return minor("10 " + flags + " 80 " + extra + " \"" + text + "\"");
 }
 
-/// Return the characters of a line as UTF-8.
-std::string line(const Tester5250& t, int row, int column, int length) {
-  const auto cells = t.cells();
-  std::string out;
-  for (int i = 0; i < length; ++i) {
-    const auto character = static_cast<unsigned>(cells[t.terminal.screen().position_of(row, column + i)].character);
-    if (character < 0x80) {
-      out += static_cast<char>(character);
-    } else {
-      out += {static_cast<char>(0xe0 | character >> 12), static_cast<char>(0x80 | (character >> 6 & 0x3f)),
-              static_cast<char>(0x80 | (character & 0x3f))};
-    }
-  }
-  return out;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -75,10 +59,10 @@ TEST(window_5250) {
   Tester5250 t;
   // A window with 2 rows and 5 columns. The border is 6 columns wider.
   CHECK_EQ(t.host(kNewScreen + "02 06 50 \"X\"" + field("02 03", "51 00 00 00 02 05" + minor("10 00 00 00 00 \"Hi\""))), Bytes{});
-  CHECK_EQ(line(t, 2, 1, 14), "XX ┌──Hi───┐ X");
-  CHECK_EQ(line(t, 3, 1, 14), "XX │       │ X");
-  CHECK_EQ(line(t, 4, 1, 14), "XX │       │ X");
-  CHECK_EQ(line(t, 5, 1, 14), "XX └───────┘ X");
+  CHECK_EQ(t.text(2, 1, 14), "XX ┌──Hi───┐ X");
+  CHECK_EQ(t.text(3, 1, 14), "XX │       │ X");
+  CHECK_EQ(t.text(4, 1, 14), "XX │       │ X");
+  CHECK_EQ(t.text(5, 1, 14), "XX └───────┘ X");
   CHECK_EQ(t.text(6, 1, 14), "XXXXXXXXXXXXXX");
   // The host sees normal characters.
   const Bytes screen = t.host("04 62");
@@ -103,8 +87,8 @@ TEST(window_with_own_border_5250) {
 TEST(pull_down_window_5250) {
   Tester5250 t;
   t.host(kNewScreen + "\"Menu bar\"" + field("01 01", "51 40 00 00 01 05"));
-  CHECK_EQ(line(t, 1, 1, 11), "M┌nu bar ┐ ");
-  CHECK_EQ(line(t, 2, 1, 11), " │       │ ");
+  CHECK_EQ(t.text(1, 1, 11), "M┌nu bar ┐ ");
+  CHECK_EQ(t.text(2, 1, 11), " │       │ ");
 }
 
 TEST(window_restricts_cursor_5250) {
@@ -163,7 +147,7 @@ TEST(menu_bar_5250) {
   for (int i = 0; i < 18; ++i) {
     bar += "─";
   }
-  CHECK_EQ(line(t, 2, 1, 21), " " + bar + "  ");
+  CHECK_EQ(t.text(2, 1, 21), " " + bar + "  ");
   CHECK_EQ(t.cursor(), "1,2");
   CHECK(t.cells()[1].underline);
   CHECK(!t.cells()[2].underline);
@@ -204,15 +188,15 @@ TEST(single_choice_field_5250) {
                                                              choice("One") + choice("Two", "40 00") + choice("Three")) +
                              "11 0A 01 1D 40 00 20 00 05" + kReadModified;
   CHECK_EQ(t.host(screen), Bytes{});
-  CHECK_EQ(line(t, 5, 1, 11), "  ○ One    ");
-  CHECK_EQ(line(t, 6, 1, 11), "  ● Two    ");
+  CHECK_EQ(t.text(5, 1, 11), "  ○ One    ");
+  CHECK_EQ(t.text(6, 1, 11), "  ● Two    ");
   CHECK_EQ(t.cursor(), "5,5");
   t.press(Key::Down);
   t.press(Key::Down);
   CHECK_EQ(t.cursor(), "7,5");
   t.type(" ");
-  CHECK_EQ(line(t, 6, 3, 1), "○");
-  CHECK_EQ(line(t, 7, 3, 1), "●");
+  CHECK_EQ(t.text(6, 3, 1), "○");
+  CHECK_EQ(t.text(7, 3, 1), "●");
   // The tab key moves in the field, and then it leaves the field.
   t.press(Key::BackTab);
   CHECK_EQ(t.cursor(), "6,5");
@@ -235,8 +219,8 @@ TEST(multiple_choice_field_5250) {
                                                              choice("One", "08 00", "00") + choice("Two", "08 00", "00") +
                                                              choice("Three", "48 00", "01")) + kReadModified;
   CHECK_EQ(t.host(screen), Bytes{});
-  CHECK_EQ(line(t, 5, 1, 22), "  □ One     □ Two     ");
-  CHECK_EQ(line(t, 6, 1, 22), "  ■ Three             ");
+  CHECK_EQ(t.text(5, 1, 22), "  □ One     □ Two     ");
+  CHECK_EQ(t.text(6, 1, 22), "  ■ Three             ");
   // The arrow keys stay in the field.
   t.press(Key::Left);
   CHECK_EQ(t.cursor(), "5,15");
@@ -255,7 +239,7 @@ TEST(multiple_choice_field_5250) {
   t.host(screen);
   t.type("/");
   t.press(Key::EraseInput);
-  CHECK_EQ(line(t, 6, 3, 1), "□");
+  CHECK_EQ(t.text(6, 3, 1), "□");
 }
 
 TEST(push_buttons_5250) {
@@ -289,8 +273,8 @@ TEST(selection_list_5250) {
                                                            choice("One", "00 40") + choice("Two") + choice("Three") +
                                                            choice("Four") + choice("Five", "00 20")) + kReadModified;
   CHECK_EQ(t.host(list), Bytes{});
-  CHECK_EQ(line(t, 5, 5, 9), "One   ▲  ");
-  CHECK_EQ(line(t, 9, 5, 9), "Five  ▼  ");
+  CHECK_EQ(t.text(5, 5, 9), "One   ▲  ");
+  CHECK_EQ(t.text(9, 5, 9), "Five  ▼  ");
   // The keys at the edges of the list.
   CHECK_EQ(t.press(Key::Up), bytes("05 05 F4"));
   t.host(list + "");
@@ -342,11 +326,11 @@ TEST(vertical_scroll_bar_5250) {
   // The data has 100 rows. The display has 10 rows, and 50 rows are above.
   const std::string bar = kNewScreen + field("02 46", "53 40 00 00 00 00 64 00 00 00 32 0A") + kReadModified;
   CHECK_EQ(t.host(bar), Bytes{});
-  CHECK_EQ(line(t, 2, 70, 3), " ▲ ");
-  CHECK_EQ(line(t, 11, 70, 3), " ▼ ");
+  CHECK_EQ(t.text(2, 70, 3), " ▲ ");
+  CHECK_EQ(t.text(11, 70, 3), " ▼ ");
   std::string shaft;
   for (int row = 3; row <= 10; ++row) {
-    shaft += line(t, row, 71, 1);
+    shaft += t.text(row, 71, 1);
   }
   CHECK_EQ(shaft, "░░░█░░░░");
   struct Case {
@@ -376,7 +360,7 @@ TEST(horizontal_scroll_bar_5250) {
   const std::string bar = kNewScreen + field("05 04", "53 80 00 00 00 00 0E 00 00 00 00 09") + kReadModified;
   CHECK_EQ(t.host(bar), Bytes{});
   // 9 of 14 columns are on the display: 3 of 5 positions.
-  CHECK_EQ(line(t, 5, 4, 9), " ◄███░░► ");
+  CHECK_EQ(t.text(5, 4, 9), " ◄███░░► ");
   CHECK_EQ(t.mouse(5, 11), bytes("01 01 DA 11 05 04 00 00 00 01"));
   t.host(bar);
   CHECK_EQ(t.mouse(5, 5), Bytes{});

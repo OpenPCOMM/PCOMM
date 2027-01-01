@@ -5,6 +5,7 @@
 #include <string>
 
 #include "openpcomm/session3270.h"
+#include "openpcomm/session5250.h"
 
 using namespace openpcomm;
 
@@ -63,6 +64,51 @@ void measure_screen(const char* name, ScreenSize size, int field_length) {
   });
 }
 
+/// Make a Write to Display that clears and fills the screen.
+/// @param size         The size of the screen.
+/// @param field_count  The number of input fields in each row.
+Bytes full_screen_5250(ScreenSize size, int field_count) {
+  // Clear Unit, or Clear Unit Alternate for the large screen.
+  Bytes out = size.columns == 80 ? Bytes{0x04, 0x40} : Bytes{0x04, 0x20, 0x00};
+  out.insert(out.end(), {0x04, 0x11, 0x00, 0x08, 0x01, 0x07, 0, 0, 0, 0, 0, 0, 0});
+  const int width = size.columns / field_count;
+  for (int row = 1; row <= size.rows; ++row) {
+    for (int i = 0; i < field_count; ++i) {
+      // Half of the positions are text. The other half is an input field.
+      const auto column = static_cast<std::uint8_t>(i * width + 1);
+      out.insert(out.end(), {0x11, static_cast<std::uint8_t>(row), column, 0x22});
+      for (int j = 1; j < width / 2; ++j) {
+        out.push_back(static_cast<std::uint8_t>(0xc1 + j % 9));
+      }
+      out.insert(out.end(), {0x1d, 0x48, 0x00, 0x24, 0x00, static_cast<std::uint8_t>(width / 2 - 2)});
+      for (int j = 2; j < width / 2; ++j) {
+        out.push_back(0xf1);
+      }
+    }
+  }
+  out.insert(out.end(), {0x04, 0x52, 0x00, 0x08});
+  return out;
+}
+
+/// Measure the parts of a 5250 screen update for one size.
+void measure_screen_5250(const char* name, const char* model, ScreenSize size, int field_count) {
+  std::printf("5250 %s, a row has %d input fields\n", name, field_count);
+  Terminal5250 terminal({.model = *Model5250::find(model)});
+  terminal.reset();
+  const Record5250 write{Opcode5250::PutGet, 0, full_screen_5250(size, field_count)};
+  measure("  write all cells", [&] { terminal.receive(write); });
+  std::vector<DisplayCell> cells(static_cast<std::size_t>(terminal.screen().size()));
+  measure("  make the picture", [&] { terminal.screen().render(cells); });
+  measure("  make the reply of Enter", [&] { terminal.screen().read_fields(ReadFormat5250::Modified); });
+  measure("  Tab", [&] { terminal.key(Key::Tab); });
+  measure("  Back Tab", [&] { terminal.key(Key::BackTab); });
+  terminal.key(Key::Home);
+  measure("  type one character", [&] {
+    terminal.type(U'1');
+    terminal.key(Key::Left);
+  });
+}
+
 }  // namespace
 
 int main() {
@@ -70,4 +116,7 @@ int main() {
   measure_screen("127x129", {127, 129}, 12);
   measure_screen("127x129", {127, 129}, 2);
   measure_screen("127x129", {127, 129}, 127 * 129);
+  measure_screen_5250("24x80", "3179-2", {24, 80}, 1);
+  measure_screen_5250("27x132", "3477-FC", {27, 132}, 1);
+  measure_screen_5250("27x132", "3477-FC", {27, 132}, 9);
 }

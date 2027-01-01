@@ -9,25 +9,11 @@
 #include <string>
 
 #include "openpcomm/profile.h"
+#include "openpcomm/utf8.h"
 
 using namespace openpcomm;
 
 namespace {
-
-/// Write a character as UTF-8.
-void print_character(char32_t c) {
-  const auto put = [](char32_t byte) { std::cout.put(static_cast<char>(byte)); };
-  if (c < 0x80) {
-    put(c);
-  } else if (c < 0x800) {
-    put(0xc0 | c >> 6);
-    put(0x80 | (c & 0x3f));
-  } else {
-    put(0xe0 | c >> 12);
-    put(0x80 | (c >> 6 & 0x3f));
-    put(0x80 | (c & 0x3f));
-  }
-}
 
 /// Write the screen and the data for the host.
 void print_state(Session& session) {
@@ -40,13 +26,14 @@ void print_state(Session& session) {
   std::fflush(stdout);
   std::vector<DisplayCell> cells(screen.size());
   screen.render(cells);
+  std::string text;
   for (int i = 0; i < screen.size(); ++i) {
     if (i % screen.columns() == 0) {
-      std::cout << '\n';
+      text += '\n';
     }
-    print_character(cells[i].character);
+    append_utf8(text, cells[i].character);
   }
-  std::cout << '\n';
+  std::cout << text << '\n';
   std::cout.flush();
 }
 

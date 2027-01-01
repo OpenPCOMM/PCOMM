@@ -94,6 +94,10 @@ jobs:
           printf '[Telnet3270]\r\nHostName=localhost\r\n[3270]\r\nScreenSize=27x132\r\n' > paint.ws
           timeout 60 xvfb-run -a wine build/${{ matrix.target }}/app/openpcomm.exe /measure-paint paint.ws paint.txt
           cat paint.txt
+      - name: Get the licenses of the runtime libraries
+        run: |
+          cp -r ~/clang-retro/share/licenses licenses
+          cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -103,4 +107,5 @@ jobs:
             window.png
             LICENSE
             THIRD-PARTY.md
-            ~/clang-retro/BRANCHES.txt
+            licenses
+            BRANCHES.txt
