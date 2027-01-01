@@ -27,6 +27,8 @@ else
     .github/* | tools/*) core=true link=true tls=true script=true app=true dos=true web=true ;;
     cmake/*) tls=true script=true app=true dos=true ;;
     app/*) app=true ;;
+    # The tests read these files, and the program for Windows comes with them.
+    printers/*) core=true app=true ;;
     dos/*) dos=true ;;
     # The page has this file.
     web/* | THIRD-PARTY.md) web=true ;;

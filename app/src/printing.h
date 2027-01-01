@@ -25,8 +25,13 @@ class PageSender {
   /// @param parent    The owner of the dialogs.
   /// @param settings  The place and the page setup.
   /// @param folder    The folder for a file without a path.
-  PageSender(CWnd* parent, const PrintSettings& settings, CString folder)
-      : parent_(parent), settings_(settings), folder_(std::move(folder)) {}
+  /// @param code_page The host code page, for a printer definition file.
+  PageSender(CWnd* parent, const PrintSettings& settings, CString folder, int code_page)
+      : parent_(parent), settings_(settings), folder_(std::move(folder)), code_page_(code_page) {}
+
+  /// Return true if the pages go to a printer with the codes of a printer
+  /// definition file.
+  bool uses_definition() const { return settings_.target == PrintSettings::Target::Printer && !settings_.definition.empty(); }
 
   /// Print one job.
   /// @param title   The name of the job.
@@ -46,11 +51,13 @@ class PageSender {
   CString write(const CString& path, std::string content, const char* separator) const;
   CString printer_problem() const;
   CString send_to_printer(const CString& title, const Layout& layout) const;
+  CString send_codes(const CString& title, const Layout& layout) const;
   CString send_to_file(const CString& title, const Layout& layout) const;
 
   CWnd* parent_;
   const PrintSettings& settings_;
   CString folder_;
+  int code_page_;
 };
 
 /// Does the print commands of a session window.
@@ -97,6 +104,7 @@ class PrintController {
 
  private:
   PrintScreen copy(const Screen& screen) const;
+  PageSender sender(const PrintSettings& settings) const;
   bool send(const PageSender::Layout& layout);
 
   CFrameWnd& frame_;

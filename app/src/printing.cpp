@@ -9,6 +9,7 @@
 #include "action_file.h"
 #include "openpcomm/pdf_output.h"
 #include "openpcomm/print_text.h"
+#include "openpcomm/printer_definition.h"
 #include "print_dialogs.h"
 #include "printer.h"
 #include "terminal_view.h"
@@ -36,7 +37,9 @@ CString free_name(const CString& path) {
 }  // namespace
 
 CString PageSender::send(const CString& title, const Layout& layout) const {
-  return settings_.target == PrintSettings::Target::Printer ? send_to_printer(title, layout) : send_to_file(title, layout);
+  return uses_definition()                                       ? send_codes(title, layout)
+         : settings_.target == PrintSettings::Target::Printer ? send_to_printer(title, layout)
+                                                                : send_to_file(title, layout);
 }
 
 /// Return the cause if Windows cannot open the printer of the settings.
@@ -53,6 +56,31 @@ CString PageSender::send_to_printer(const CString& title, const Layout& layout) 
   const PrintDocument document{window_to_utf8(title), layout(printer->paper())};
   return printer->print(document, to_window(settings_.page.font)) ? CString()
                                                                   : CString(_T("The printer cannot print the pages."));
+}
+
+/// Print with the codes of the printer definition file. The printer driver
+/// does not use the data.
+CString PageSender::send_codes(const CString& title, const Layout& layout) const {
+  const CString path = with_folder(to_window(settings_.definition), folder_);
+  const auto text = read_file(path);
+  if (!text) {
+    return _T("The program cannot read the printer definition file ") + path + _T(".");
+  }
+  const CodePage* const host = CodePage::find(code_page_);
+  const PrinterDefinition definition(*text, host != nullptr ? *host : *CodePage::find(37));
+  if (!definition.problem().empty()) {
+    return _T("The printer definition file ") + path + _T(" has an error.\n") + to_window(definition.problem());
+  }
+  const auto printer = WindowsPrinter::open(settings_);
+  if (!printer) {
+    return printer_problem();
+  }
+  // The codes select the orientation, and not the printer driver.
+  PaperSize paper = printer->paper().landscape(settings_.page.landscape);
+  paper.continuous = !definition.has_sheets();
+  const PrintDocument document{window_to_utf8(title), layout(paper)};
+  const std::string data = DefinitionOutput(definition, settings_.page.landscape).write(document);
+  return send_data(title, Bytes(data.begin(), data.end()));
 }
 
 /// Return the path of the output file. It asks the user if the settings have
@@ -114,11 +142,16 @@ PrintScreen PrintController::copy(const Screen& screen) const {
   return {screen, view_.mark().value_or(all), profile_.appearance.colors};
 }
 
+/// Return the object that prints with some settings.
+PageSender PrintController::sender(const PrintSettings& settings) const {
+  return {&frame_, settings, folder_(), profile_.code_page};
+}
+
 /// Print one job that the user started.
 /// @param layout  The function that makes the pages.
 /// @return False if there is an error.
 bool PrintController::send(const PageSender::Layout& layout) {
-  const CString error = PageSender(&frame_, profile_.print, folder_()).send(title_(), layout);
+  const CString error = sender(profile_.print).send(title_(), layout);
   if (!error.IsEmpty()) {
     frame_.MessageBox(error, _T("Print"), MB_ICONEXCLAMATION);
   }
@@ -144,8 +177,9 @@ void PrintController::print_collection() {
 }
 
 void PrintController::print_picture() {
-  if (profile_.print.target == PrintSettings::Target::Text) {
-    frame_.MessageBox(_T("A text file cannot have a picture. Select a printer or a PDF file in Printer Setup."),
+  if (profile_.print.target == PrintSettings::Target::Text || sender(profile_.print).uses_definition()) {
+    frame_.MessageBox(_T("A text file and a printer definition file cannot print a picture. Select a printer without ")
+                      _T("a definition file, or a PDF file, in Printer Setup."),
                       _T("Print Graphics"), MB_ICONEXCLAMATION);
     return;
   }
@@ -164,7 +198,7 @@ void PrintController::print_picture() {
 
 CString PrintController::print_text(const std::string& text) {
   const PrintText content(text);
-  return PageSender(&frame_, profile_.print, folder_()).send(title_(), [&](PaperSize paper) {
+  return sender(profile_.print).send(title_(), [&](PaperSize paper) {
     return print_pages(content, profile_.print.page, paper);
   });
 }
@@ -174,11 +208,9 @@ void PrintController::print_job(const HostJob& job) {
   if (profile_.host_print.auto_orient && is_better_in_landscape(job.pages, settings.page)) {
     settings.page.landscape = true;
   }
-  const PageSender sender(&frame_, settings, folder_());
-  const auto send = [&] {
-    return job.raw.empty() ? sender.send(title_(), [&](PaperSize paper) { return fit_pages(job.pages, settings.page, paper); })
-                           : sender.send_data(title_(), job.raw);
-  };
+  const PageSender output = sender(settings);
+  const auto layout = [&](PaperSize paper) { return fit_pages(job.pages, settings.page, paper); };
+  const auto send = [&] { return job.raw.empty() ? output.send(title_(), layout) : output.send_data(title_(), job.raw); };
   // The host does not keep the job, thus an error must not lose it.
   for (CString error = send(); !error.IsEmpty(); error = send()) {
     error += _T("\n\nCorrect the problem and select Retry. Cancel removes the print job.");

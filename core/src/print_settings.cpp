@@ -148,6 +148,7 @@ PrintSettings PrintSettings::read(const IniFile& file, const std::string& sectio
   }
   out.printer = in.text("Printer", "");
   out.file = in.text("PrintFile", "");
+  out.definition = in.text("PrintDefinition", "");
   out.page.font = in.text("PrintFont", out.page.font);
   out.page.paper = Paper::find(in.text("PrintPaper", ""));
   in.read<PageSetup>(kPageNumbers, out.page);
@@ -163,6 +164,7 @@ void PrintSettings::write(IniFile& file, const std::string& section) const {
   out.text("PrintTo", kTargets[static_cast<int>(target)], kTargets[static_cast<int>(old.target)]);
   out.text("Printer", printer, old.printer);
   out.text("PrintFile", this->file, old.file);
+  out.text("PrintDefinition", definition, old.definition);
   out.text("PrintFont", page.font, old.page.font);
   out.text("PrintPaper", Paper::name_of(page.paper), Paper::name_of(old.page.paper));
   out.write<PageSetup>(kPageNumbers, page, old.page);

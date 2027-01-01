@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: AGPL-3.0-only                                    */
+/* A printer definition file for laser printers with HP PCL 5.               */
+/* You can change a copy of this file for your printer.                      */
+BEGIN_MACROS
+ESC EQU 1B                          /* The start of each code                */
+RES EQU 1B E                        /* Reset the printer                     */
+P85 EQU 1B ( 1 2 U                  /* The characters of code page 850       */
+FIX EQU 1B ( s 0 P                  /* Characters with a fixed width         */
+CUR EQU 1B ( s 4 0 9 9 T            /* The font Courier                      */
+NOW EQU 1B & s 1 C                  /* Do not start a new line automatically */
+TOP EQU 1B & l 0 E 1B & l 0 L       /* Use the full height of the page       */
+END_MACROS
+
+START_JOB=RES P85 FIX CUR NOW
+END_JOB=RES
+
+CARRIAGE_RETURN=0D
+LINE_FEED=0A
+FORM_FEED=0C
+
+/* The orientation must come before the length of the page.                  */
+SET_PORTRAIT_ORIENT=ESC & l 0 O TOP
+SET_LANDSCAPELEFT_ORIENT=ESC & l 1 O TOP
+
+/* The distance between two lines, in 1/48 inch.                             */
+LINE_SPACING_RATIO=048
+SET_VARIABLE_LINE_DENSITY=ESC & l decimal-characters C
+
+SET_10_CHARACTERS_PER_INCH=ESC ( s 1 0 H
+SET_12_CHARACTERS_PER_INCH=ESC ( s 1 2 H
+SET_15_CHARACTERS_PER_INCH=ESC ( s 1 5 H
+SET_17_CHARACTERS_PER_INCH=ESC ( s 1 7 . 1 H
+SET_20_CHARACTERS_PER_INCH=ESC ( s 2 0 H
+
+/* Small steps, in 1/300 inch.                                               */
+HORIZONTAL_PEL=300
+VERTICAL_PEL=300
+FORWARD_HORIZONTAL_SKIP=ESC * p + decimal-characters X
+FORWARD_VERTICAL_STEP_FEED=ESC * p + decimal-characters Y
+
+START_HIGHLIGHT_INTENSE=ESC ( s 3 B
+END_HIGHLIGHT_INTENSE=ESC ( s 0 B
+START_HIGHLIGHT_UNDERLINE=ESC & d 0 D
+END_HIGHLIGHT_UNDERLINE=ESC & d @
+
+SELECT_DRAWER1=ESC & l 1 H
+SELECT_DRAWER2=ESC & l 4 H
+SELECT_DRAWER3=ESC & l 2 H          /* By hand                               */

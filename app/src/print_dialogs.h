@@ -21,6 +21,7 @@ class PrinterSetupDialog : public ProfileDialog {
   void OnOK() override;
   afx_msg void OnTarget();
   afx_msg void OnBrowse();
+  afx_msg void OnBrowseDefinition();
   DECLARE_MESSAGE_MAP()
 
  private:

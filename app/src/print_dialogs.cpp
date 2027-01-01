@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "print_dialogs.h"
 
+#include <afxdlgs.h>
+
 #include "action_file.h"
 #include "printer.h"
 #include "../res/resource.h"
@@ -37,6 +39,8 @@ BEGIN_MESSAGE_MAP(PrinterSetupDialog, CDialog)
   ON_BN_CLICKED(IDC_TO_PDF, OnTarget)
   ON_BN_CLICKED(IDC_TO_TEXT, OnTarget)
   ON_BN_CLICKED(IDC_PRINT_BROWSE, OnBrowse)
+  ON_BN_CLICKED(IDC_DEFINITION_BROWSE, OnBrowseDefinition)
+  ON_EN_CHANGE(IDC_DEFINITION_FILE, OnTarget)
 END_MESSAGE_MAP()
 
 PrinterSetupDialog::PrinterSetupDialog(Profile& profile, CString folder, CWnd* parent)
@@ -66,6 +70,7 @@ BOOL PrinterSetupDialog::OnInitDialog() {
   CheckDlgButton(IDC_PRINT_ASK, print.ask);
   CheckDlgButton(IDC_PRINT_APPEND, print.append);
   SetDlgItemText(IDC_PRINT_FILE, to_window(print.file));
+  SetDlgItemText(IDC_DEFINITION_FILE, to_window(print.definition));
   OnTarget();
   return TRUE;
 }
@@ -73,9 +78,11 @@ BOOL PrinterSetupDialog::OnInitDialog() {
 /// Make the controls grey that have no function with the selected output.
 void PrinterSetupDialog::OnTarget() {
   const bool printer = target() == PrintSettings::Target::Printer;
-  for (const int id : {IDC_PRINTERS, IDC_PRINT_ASK}) {
+  for (const int id : {IDC_PRINTERS, IDC_DEFINITION_FILE, IDC_DEFINITION_BROWSE}) {
     GetDlgItem(id)->EnableWindow(printer);
   }
+  // With a definition file, the dialog of Windows has no function.
+  GetDlgItem(IDC_PRINT_ASK)->EnableWindow(printer && trimmed_text(IDC_DEFINITION_FILE).IsEmpty());
   for (const int id : {IDC_PRINT_FILE, IDC_PRINT_BROWSE}) {
     GetDlgItem(id)->EnableWindow(!printer);
   }
@@ -89,6 +96,15 @@ void PrinterSetupDialog::OnBrowse() {
   }
 }
 
+void PrinterSetupDialog::OnBrowseDefinition() {
+  CFileDialog dialog(TRUE, nullptr, nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
+                     _T("Printer definition files (*.def;*.pdf)|*.def;*.pdf|All files (*.*)|*.*||"), this);
+  dialog.m_ofn.lpstrInitialDir = folder_;
+  if (dialog.DoModal() == IDOK) {
+    SetDlgItemText(IDC_DEFINITION_FILE, dialog.GetPathName());
+  }
+}
+
 void PrinterSetupDialog::OnOK() {
   PrintSettings& print = profile_.print;
   print.target = target();
@@ -99,6 +115,7 @@ void PrinterSetupDialog::OnOK() {
   print.printer = from_window(name);
   print.ask = IsDlgButtonChecked(IDC_PRINT_ASK) != 0;
   print.file = from_window(trimmed_text(IDC_PRINT_FILE));
+  print.definition = from_window(trimmed_text(IDC_DEFINITION_FILE));
   print.append = IsDlgButtonChecked(IDC_PRINT_APPEND) != 0;
   CDialog::OnOK();
 }
