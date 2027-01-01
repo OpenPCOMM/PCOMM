@@ -32,6 +32,8 @@ sysroot_of() {
   dos32) echo i386-msdos ;;
   linux-x64) echo bin ;;
   macos11-arm64 | macos11-x86_64) echo sysroots/macos11 ;;
+  macosx10.4-ppc | macosx10.4-i386) echo sysroots/macosx10.4 ;;
+  macos-classic-ppc | macos-classic-68k) echo sysroots/macos-classic ;;
   *) echo "error: unknown target $1" >&2; exit 2 ;;
   esac
 }
@@ -46,6 +48,69 @@ install_compiler() {
   tar -C "$dir" --strip-components=1 -xJf "$temp/$file"
 }
 
+# install_cctools: build the linker of Apple, which links for PowerPC. It needs
+# the packages automake, autoconf, clang, libtool, libssl-dev and uuid-dev.
+install_cctools() {
+  git clone -q --depth 1 https://github.com/clang-retro/dos-sdk "$temp/dos-sdk"
+  PREFIX=$dir/cctools SRC=$temp/cctools-port \
+    sh "$temp/dos-sdk/scripts/build-cctools-ppc.sh" > "$temp/cctools.log" 2>&1 ||
+    { tail -n 30 "$temp/cctools.log" >&2; exit 1; }
+}
+
+# tiger_config TARGET PROCESSOR RUNTIME: write the configuration of the
+# compiler for Mac OS X 10.4. A "$" at the start of a line is for the linker.
+tiger_config() {
+  cat > "$dir/bin/$1.cfg" <<CONFIG
+# Mac OS X 10.4 and 10.5. tools/setup-toolchain.sh of OpenPCOMM made this file.
+--target=$2-apple-macosx10.4
+-isysroot <CFGDIR>/../sysroots/macosx10.4/MacOSX10.4.sdk
+-nostdinc++
+-isystem <CFGDIR>/../sysroots/macosx10.4/include/c++/v1
+-isystem <CFGDIR>/../mfc/$1/include/macosx
+-DWINPORT_MACOSX_COMPAT
+-fuse-ld=<CFGDIR>/../cctools/bin/powerpc-apple-darwin8-ld
+-nostdlib++
+-L<CFGDIR>/../sysroots/macosx10.4/lib
+\$-lc++
+\$-lc++abi
+\$-lunwind
+\$<CFGDIR>/../sysroots/macosx10.4/lib/darwin/$3
+CONFIG
+}
+
+# tiger_mfc TARGET PROCESSOR RUNTIME: build MFC for Mac OS X 10.4.
+tiger_mfc() {
+  [ -x "$dir/cctools/bin/powerpc-apple-darwin8-ld" ] || install_cctools
+  tiger_config "$@"
+  cp -r "$temp/mfc/port/compat/macosx" "$out/include/macosx"
+  portable_mfc "$1" TARGET="$2-apple-macosx10.4" \
+    SDK="$dir/sysroots/macosx10.4/MacOSX10.4.sdk" LIBCXX="$dir/sysroots/macosx10.4"
+}
+
+# classic_mfc TARGET TRIPLE [FLAG]: build MFC for the classic Mac OS, and write
+# the configuration of the compiler. tools/macapp.py of the sysroot links the
+# program, not the compiler.
+classic_mfc() {
+  cat > "$dir/bin/$1.cfg" <<CONFIG
+# Classic Mac OS. tools/setup-toolchain.sh of OpenPCOMM made this file.
+--target=$2
+-nostdlib
+-nostdinc++
+-isystem <CFGDIR>/../sysroots/macos-classic/lib/include/c++/v1/$2
+-isystem <CFGDIR>/../sysroots/macos-classic/lib/include/c++/v1
+-isystem <CFGDIR>/../mfc/$1/include/macos
+-isystem <CFGDIR>/../sysroots/macos-classic/lib/include
+-isystem <CFGDIR>/../sysroots/macos-classic/include
+-D_GNU_SOURCE
+-femulated-tls
+-ffunction-sections
+-fdata-sections
+${3:-}
+CONFIG
+  cp -r "$temp/mfc/port/compat/macos" "$out/include/macos"
+  portable_mfc "$1" TARGET="$2" MACSDK="$dir/sysroots/macos-classic"
+}
+
 # build_mfc TARGET LIBRARY... [-- ARGUMENT...]: build libraries of MFC in
 # $temp/TARGET and copy them to $out/lib.
 build_mfc() {
@@ -58,7 +123,7 @@ build_mfc() {
   shift
   # The names have no spaces, so the shell can split them.
   # shellcheck disable=SC2086
-  make -s -C "$temp/mfc" -j"$(nproc)" BIN="$dir/bin" OUT="$temp/$target" "$@" $libraries
+  PATH="$dir/cctools/bin:$PATH" make -s -C "$temp/mfc" -j"$(nproc)" BIN="$dir/bin" OUT="$temp/$target" "$@" $libraries
   # shellcheck disable=SC2086
   cp $libraries "$out/lib/"
 }
@@ -72,7 +137,7 @@ portable_mfc() {
   cp "$temp/mfc"/include/*.* "$out/include/libmfc/"
   cp -r "$temp/mfc/port/include" "$out/include/libmfc/winport"
   cp "$temp/mfc/port/tools/res2cpp.py" "$temp/mfc/tools/make-dmg.py" "$out/share/libmfc/"
-  build_mfc "$target" libmfcu.a libwinport.a -- STDLIB= "$@"
+  build_mfc "$target" libmfcu.a libwinport.a -- "$@"
 }
 
 sysroots=
@@ -102,7 +167,7 @@ for target in "$@"; do
     git -C "$temp/mfc" checkout -q FETCH_HEAD
   fi
   rm -rf "$out"
-  mkdir -p "$out/lib"
+  mkdir -p "$out/lib" "$out/include"
   case $target in
   # The 64-bit Windows program uses the Unicode library, the 32-bit one ANSI.
   win*-x64) build_mfc "$target" libmfcu.a -- CFG="$dir/bin/$target.cfg" CXXFLAGS=-Os ;;
@@ -119,16 +184,20 @@ for target in "$@"; do
         [ -f "$sysroot/usr/include/$header" ] ||
           { echo "error: install the package that has $header" >&2; exit 1; }
       done
-      portable_mfc "$target" TARGET=x86_64-linux-gnu SYSROOT="$sysroot"
+      portable_mfc "$target" STDLIB= TARGET=x86_64-linux-gnu SYSROOT="$sysroot"
       ;;
     macos11-*)
-      portable_mfc "$target" TARGET="${target#macos11-}-apple-macos11" \
+      portable_mfc "$target" STDLIB= TARGET="${target#macos11-}-apple-macos11" \
         SYSROOT="$dir/sysroots/macos11/MacOSX.sdk"
       ;;
+    macosx10.4-ppc) tiger_mfc "$target" powerpc libclang_rt.ppc_osx.a ;;
+    macosx10.4-i386) tiger_mfc "$target" i386 libclang_rt.osx.a ;;
+    macos-classic-ppc) classic_mfc "$target" powerpc-apple-macos9 ;;
+    macos-classic-68k) classic_mfc "$target" m68k-apple-macos -mcmodel=large ;;
     esac
     ;;
   esac
-  [ -d "$out/include/libmfc" ] || cp -r "$temp/mfc/include" "$out/include"
+  [ -d "$out/include/libmfc" ] || cp -r "$temp/mfc/include/." "$out/include"
   cp "$temp/mfc/LICENSE" "$out/"
   echo "$commit" > "$out/commit.txt"
 done

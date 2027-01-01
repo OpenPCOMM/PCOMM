@@ -67,6 +67,13 @@ systems. Thus the source of the program is the same.
 | `linux-x64` | 64-bit Linux with X11 or Wayland |
 | `macos11-arm64` | macOS 11 and later, Apple silicon |
 | `macos11-x86_64` | macOS 11 and later, Intel |
+| `macosx10.4-ppc` | Mac OS X 10.4 and 10.5, PowerPC |
+| `macosx10.4-i386` | Mac OS X 10.4 and 10.5, Intel |
+| `macos-classic-ppc` | Classic Mac OS, PowerPC |
+| `macos-classic-68k` | Classic Mac OS, 68020 and later |
+
+For Mac OS X 10.4, the script also builds the linker of Apple. It needs the
+packages `autoconf`, `automake`, `clang`, `libssl-dev`, `libtool` and `uuid-dev`.
 
 A program for Linux needs the C library of the build or a newer one. CI uses
 the libraries of Debian 12. To do the same, run
@@ -86,6 +93,8 @@ These functions are only in the Windows program:
     tools/package-mac.sh OpenPCOMM.dmg 11.0 licenses \
       build/macos11-arm64/app/openpcomm build/macos11-x86_64/app/openpcomm
 
+For Mac OS X 10.4, use `10.4` and the programs of its two presets.
+
 The script operates on Linux. It makes one program for the two processors.
 `tools/mac-smoke.sh` examines the disk image on a Mac.
 
@@ -98,6 +107,27 @@ certificate from Apple.
 | `mac/dmg/background.svg` | The background of the disk image |
 | `mac/dmg/background.tiff`, `mac/openpcomm.icns` | The background and the icon. `tools/make-mac-art.py` makes them |
 | `tools/make-mac-dmg.py` | The position of the icons in the window |
+
+## Make the file for the classic Mac OS
+
+    pip install -r tools/classic-requirements.txt
+    tools/make-mac-classic.py $CLANG_RETRO/sysroots/macos-classic 0.1.0 \
+      build/macos-classic-68k/app/openpcomm build/macos-classic-ppc/app/openpcomm \
+      mac/openpcomm.icns OpenPCOMM.bin
+
+The result is one program for the two processors, in a MacBinary file. The
+file keeps the icon and the other resources of the program.
+
+`tools/classic-smoke.py` runs the program in the simulator of the clang-retro
+project and saves a picture of its window. The simulator is not a Mac.
+
+These limits apply to Mac OS X 10.4 and 10.5 and to the classic Mac OS:
+
+- The system has no list of trusted issuers that the program can use. For a
+  secure connection, select a file with the certificate of the issuer.
+- The classic Mac OS has no source of safe random numbers. The program uses
+  the time and the position of the mouse, which are easier to guess.
+- On the classic Mac OS, the program needs 12 MB of memory.
 
 ## Build the DOS program
 

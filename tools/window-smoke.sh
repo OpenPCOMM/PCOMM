@@ -12,7 +12,8 @@
 #
 # The script fails if the window does not open in 60 seconds, or if the
 # program stops before it closes the window. It needs Xvfb, xdotool,
-# ImageMagick and, for Windows, wine. It starts its own display.
+# ImageMagick and wine for Windows or openbox for Linux. It starts its own
+# display.
 set -eu
 program=$1 title=$2 picture=$3
 shift 3
@@ -21,9 +22,11 @@ screen=$(mktemp)
 Xvfb -displayfd 3 -screen 0 1280x960x24 3>"$screen" 2>/dev/null &
 xvfb=$!
 app=
+manager=
 # finish: stop the program and the display that this script started.
 finish() {
   [ -z "$app" ] || kill "$app" 2>/dev/null || true
+  [ -z "$manager" ] || kill "$manager" 2>/dev/null || true
   kill "$xvfb" 2>/dev/null || true
   rm -f "$screen"
 }
@@ -34,7 +37,14 @@ export DISPLAY
 
 case $program in
 *.exe) wine "$program" "$@" & ;;
-*) "$program" "$@" & ;;
+*)
+  # A window manager changes when a window becomes visible, as on a desktop.
+  : > "$screen"
+  openbox --startup "sh -c 'echo ready > $screen'" >/dev/null 2>&1 &
+  manager=$!
+  while [ ! -s "$screen" ]; do kill -0 "$manager"; sleep 0.1; done
+  "$program" "$@" &
+  ;;
 esac
 app=$!
 tries=0

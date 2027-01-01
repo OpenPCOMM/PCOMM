@@ -72,6 +72,43 @@
       "displayName": "macOS 11 and later, Intel"
     },
     {
+      "name": "macosx10.4",
+      "hidden": true,
+      "inherits": "program-cross",
+      "cacheVariables": {
+        "CMAKE_AR": "$env{CLANG_RETRO}/cctools/bin/powerpc-apple-darwin8-ar",
+        "CMAKE_RANLIB": "$env{CLANG_RETRO}/cctools/bin/powerpc-apple-darwin8-ranlib"
+      }
+    },
+    {
+      "name": "macosx10.4-ppc",
+      "inherits": "macosx10.4",
+      "displayName": "Mac OS X 10.4 and 10.5, PowerPC"
+    },
+    {
+      "name": "macosx10.4-i386",
+      "inherits": "macosx10.4",
+      "displayName": "Mac OS X 10.4 and 10.5, Intel"
+    },
+    {
+      "name": "macos-classic",
+      "hidden": true,
+      "inherits": "program-cross",
+      "cacheVariables": {
+        "CMAKE_USER_MAKE_RULES_OVERRIDE": "${sourceDir}/cmake/macos-classic.cmake"
+      }
+    },
+    {
+      "name": "macos-classic-ppc",
+      "inherits": "macos-classic",
+      "displayName": "Classic Mac OS, PowerPC"
+    },
+    {
+      "name": "macos-classic-68k",
+      "inherits": "macos-classic",
+      "displayName": "Classic Mac OS, 68020 and later"
+    },
+    {
       "name": "dos32",
       "inherits": "base",
       "displayName": "DOS with a 386 or later",
@@ -97,6 +134,10 @@
     { "name": "linux-x64", "configurePreset": "linux-x64" },
     { "name": "macos11-arm64", "configurePreset": "macos11-arm64" },
     { "name": "macos11-x86_64", "configurePreset": "macos11-x86_64" },
+    { "name": "macosx10.4-ppc", "configurePreset": "macosx10.4-ppc" },
+    { "name": "macosx10.4-i386", "configurePreset": "macosx10.4-i386" },
+    { "name": "macos-classic-ppc", "configurePreset": "macos-classic-ppc" },
+    { "name": "macos-classic-68k", "configurePreset": "macos-classic-68k" },
     { "name": "dos32", "configurePreset": "dos32" },
     { "name": "web", "configurePreset": "web" }
   ],
