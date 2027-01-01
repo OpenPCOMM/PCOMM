@@ -33,7 +33,6 @@ constexpr std::uint8_t kUnitName = 0xf3, kNodeName = 0xf4;
 constexpr std::uint32_t kCapacity = 10000;
 // The time between two tests of an idle transport connection, in seconds.
 constexpr std::uint32_t kAliveTime = 1800;
-constexpr std::uint32_t kPathFailure = 0x80020000;
 
 /// Return the topics with a fixed use.
 Bytes fixed_topic(const char* name) {
@@ -418,10 +417,7 @@ void HprCarrier::on_message(Path& path, ByteView message, std::vector<Unit>& uni
     if (!from_partner || request != code::kBind || unit.response) {
       return;
     }
-    constexpr int kNumbers = 254;
-    const int next = partner_addresses_++ % (kNumbers * kNumbers);
-    const SessionAddress local{static_cast<std::uint8_t>(next % kNumbers + 1),
-                               static_cast<std::uint8_t>(next / kNumbers + 1), false};
+    const SessionAddress local = partner_addresses_.next();
     Session session;
     session.own = ++last_number_;
     session.partner = number;

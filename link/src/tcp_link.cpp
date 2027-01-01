@@ -3,7 +3,7 @@
 
 #include <utility>
 
-#include "socket_api.h"
+#include "tcp_socket.h"
 
 #ifndef _WIN32
 #include <sys/select.h>
@@ -24,14 +24,11 @@ constexpr std::size_t kMaxReceive = 256 * 1024;
 
 }  // namespace
 
-/// The socket of a connection.
-class TcpLink::Socket : public sockets::Owner {
- public:
-  /// @param family  AF_INET or AF_INET6.
-  explicit Socket(int family) : Owner(sockets::make_socket(family)) {}
-};
-
 TcpLink::TcpLink(std::string host, int port) : host_(std::move(host)), port_(port) {}
+TcpLink::TcpLink(std::unique_ptr<Socket> socket, std::string host, int port)
+    : host_(std::move(host)), port_(port), socket_(std::move(socket)) {
+  set_state(LinkState::Open);
+}
 TcpLink::~TcpLink() = default;
 
 void TcpLink::open() {
@@ -50,7 +47,7 @@ void TcpLink::open() {
 }
 
 std::unique_ptr<Link> TcpLink::other_port(int port) const {
-  if (state() != LinkState::Open) {
+  if (state() != LinkState::Open || lookup_ == nullptr) {
     return nullptr;
   }
   auto out = std::make_unique<TcpLink>(host_, port);

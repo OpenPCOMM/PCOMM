@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/bytes.h"
+
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -66,6 +68,29 @@ Handle make_socket(int family);
 /// @return kNoSocket if there is an error, for example if a different
 ///         program uses the port. Refer to last_error().
 Handle make_datagram_socket(int family, int port);
+/// Make a TCP socket that accepts connections, and does not wait.
+/// @param family  AF_INET or AF_INET6.
+/// @param port    The port of this computer.
+/// @return kNoSocket if there is an error.
+Handle make_listener(int family, int port);
+/// Accept a connection, if there is one.
+/// @param listener  The socket of make_listener().
+/// @param source    Gets the address of the other computer.
+/// @return A socket that does not wait, or kNoSocket.
+Handle accept_socket(Handle listener, Address& source);
+/// A socket that has a connection.
+struct Accepted {
+  Handle handle;
+};
+
+/// Return true if two addresses are the same computer. The ports can be
+/// different.
+bool is_same_computer(const Address& left, const Address& right);
+/// Return the network address, without the port.
+Bytes address_bytes(const Address& address);
+/// Return the address that this computer uses for a different computer.
+Address own_address(const Address& other);
+
 /// Ask for a window message after each event of a socket.
 /// @param socket   The socket.
 /// @param window   The HWND, or nullptr for no messages.

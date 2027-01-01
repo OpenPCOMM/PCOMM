@@ -37,10 +37,13 @@ class Carrier : public LinkStatus {
 /// Makes the addresses of the sessions between two nodes of type 2.1.
 class AddressSource {
  public:
+  /// @param own  True for the sessions that this node starts.
+  explicit AddressSource(bool own = true) : own_(own) {}
   /// Return an address that no session has used for a long time.
   SessionAddress next();
 
  private:
+  bool own_;
   int last_ = 0;
 };
 

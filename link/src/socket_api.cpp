@@ -84,6 +84,36 @@ void set_error(int error) {
 #endif
 }
 
+/// Close a socket, but keep the code of its error.
+/// @return kNoSocket.
+Handle close_with_error(Handle socket) {
+  const int error = last_error();
+  close_socket(socket);
+  set_error(error);
+  return kNoSocket;
+}
+
+/// Give a port of this computer to a new socket.
+/// @param made    The socket, or kNoSocket.
+/// @param family  AF_INET or AF_INET6.
+/// @param port    The port.
+/// @return The socket, or kNoSocket if there is an error.
+Handle with_own_port(Handle made, int family, int port) {
+  if (made == kNoSocket) {
+    return made;
+  }
+  // The address with only zeros is the one for each adapter.
+  Address own;
+  own.data.ss_family = static_cast<decltype(own.data.ss_family)>(family);
+  own.size = family == AF_INET ? sizeof(sockaddr_in) : sizeof(sockaddr_in6);
+  own = with_port(own, port);
+  if (::bind(made, reinterpret_cast<const sockaddr*>(&own.data), own.size) != 0) {
+    return close_with_error(made);
+  }
+  do_not_wait(made);
+  return made;
+}
+
 #ifdef _WIN32
 /// The first function of each thread.
 /// @param argument  The std::function to run. This function deletes it.
@@ -113,23 +143,61 @@ std::shared_ptr<Lookup> start_lookup(const std::string& host, int port) {
 }
 
 Handle make_datagram_socket(int family, int port) {
-  const Handle made = ::socket(family, SOCK_DGRAM, IPPROTO_UDP);
-  if (made == kNoSocket) {
-    return made;
+  return with_own_port(::socket(family, SOCK_DGRAM, IPPROTO_UDP), family, port);
+}
+
+Handle make_listener(int family, int port) {
+  const Handle socket = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
+#ifndef _WIN32
+  // The port can have old connections. This option has a different meaning
+  // in Windows, and Windows does not need it.
+  const int on = 1;
+  setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
+#endif
+  const Handle made = with_own_port(socket, family, port);
+  constexpr int kWaiting = 5;  // Windows 95 permits no more.
+  if (made != kNoSocket && ::listen(made, kWaiting) != 0) {
+    return close_with_error(made);
   }
-  // The address with only zeros is the one for each adapter.
-  Address own;
-  own.data.ss_family = static_cast<decltype(own.data.ss_family)>(family);
-  own.size = family == AF_INET ? sizeof(sockaddr_in) : sizeof(sockaddr_in6);
-  own = with_port(own, port);
-  if (::bind(made, reinterpret_cast<const sockaddr*>(&own.data), own.size) != 0) {
-    const int error = last_error();
-    close_socket(made);
-    set_error(error);
-    return kNoSocket;
-  }
-  do_not_wait(made);
   return made;
+}
+
+Handle accept_socket(Handle listener, Address& source) {
+  socklen_t size = sizeof source.data;
+  const Handle out = ::accept(listener, reinterpret_cast<sockaddr*>(&source.data), &size);
+  if (out != kNoSocket) {
+    source.size = static_cast<int>(size);
+    do_not_wait(out);
+    set_options(out);
+  }
+  return out;
+}
+
+bool is_same_computer(const Address& left, const Address& right) {
+  return left.data.ss_family == right.data.ss_family && address_bytes(left) == address_bytes(right);
+}
+
+Bytes address_bytes(const Address& address) {
+  const auto copy = [](const auto& field) {
+    const auto* bytes = reinterpret_cast<const std::uint8_t*>(&field);
+    return Bytes(bytes, bytes + sizeof field);
+  };
+  return address.data.ss_family == AF_INET ? copy(reinterpret_cast<const sockaddr_in&>(address.data).sin_addr)
+                                           : copy(reinterpret_cast<const sockaddr_in6&>(address.data).sin6_addr);
+}
+
+Address own_address(const Address& other) {
+  // A connection of a UDP socket sends nothing, but it selects the adapter.
+  const Owner socket(::socket(other.data.ss_family, SOCK_DGRAM, IPPROTO_UDP));
+  Address out;
+  out.data.ss_family = other.data.ss_family;
+  socklen_t size = sizeof out.data;
+  if (socket.get() != kNoSocket &&
+      ::connect(socket.get(), reinterpret_cast<const sockaddr*>(&other.data), other.size) == 0) {
+    ::getsockname(socket.get(), reinterpret_cast<sockaddr*>(&out.data), &size);
+  }
+  out.size = static_cast<int>(size);
+  return out;
 }
 
 #ifdef _WIN32
@@ -200,7 +268,7 @@ Handle make_socket(int family) {
 
 void send_messages(Handle socket, void* window, unsigned message) {
   if (window != nullptr) {
-    WSAAsyncSelect(socket, static_cast<HWND>(window), message, FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE);
+    WSAAsyncSelect(socket, static_cast<HWND>(window), message, FD_CONNECT | FD_ACCEPT | FD_READ | FD_WRITE | FD_CLOSE);
   }
 }
 

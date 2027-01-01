@@ -101,7 +101,7 @@ class HprCarrier : public Carrier {
 
   LdlcLink link_;
   AddressSource addresses_;
-  int partner_addresses_ = 0;
+  AddressSource partner_addresses_{false};
   std::uint64_t last_number_ = 0;
   std::list<Path> paths_;
   std::map<SessionAddress, Session> sessions_;

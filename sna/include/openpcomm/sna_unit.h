@@ -46,6 +46,7 @@ enum Sense : std::uint32_t {
   kDirectionError = 0x20040000,
   kTrafficReset = 0x20050000,
   kNotReset = 0x20070000,
+  kPathFailure = 0x80020000,
   kUnknownDestination = 0x80040000,
   kNoSession = 0x80050000,
   kInvalidFormatId = 0x80060000,

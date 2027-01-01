@@ -36,6 +36,13 @@ class TcpLink : public Link {
   TcpLink(std::string host, int port);
   ~TcpLink() override;
 
+  class Socket;
+  /// Use a connection that the other computer started.
+  /// @param socket  The socket of the connection.
+  /// @param host    The name of the other computer.
+  /// @param port    The TCP port.
+  TcpLink(std::unique_ptr<Socket> socket, std::string host, int port);
+
   void open() override;
   void close() override;
   std::vector<std::uint8_t> poll() override;
@@ -54,7 +61,6 @@ class TcpLink : public Link {
   void set_connect_timeout(std::chrono::milliseconds timeout) { timeout_ = timeout; }
 
  private:
-  class Socket;
   using Clock = std::chrono::steady_clock;
 
   void connect_next(const std::string& error);

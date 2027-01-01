@@ -4,11 +4,11 @@
 namespace openpcomm::sna {
 
 SessionAddress AddressSource::next() {
-  // This node is the secondary station, and sets the indicator of it. The
-  // two bytes of the address are not zero.
+  // This node is the secondary station, and sets the indicator for its own
+  // sessions. The two bytes of the address are not zero.
   constexpr int kNumbers = 254;
   const int number = last_++ % (kNumbers * kNumbers);
-  return {static_cast<std::uint8_t>(number % kNumbers + 1), static_cast<std::uint8_t>(number / kNumbers + 1), true};
+  return {static_cast<std::uint8_t>(number % kNumbers + 1), static_cast<std::uint8_t>(number / kNumbers + 1), own_};
 }
 
 void FrameCarrier::open() {

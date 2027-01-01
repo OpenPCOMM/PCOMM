@@ -2,34 +2,11 @@
 #include "openpcomm/datagram_port.h"
 
 #include <algorithm>
-#include <cstring>
 #include <utility>
 
 #include "socket_api.h"
 
-#ifndef _WIN32
-#include <netinet/in.h>
-#endif
-
 namespace openpcomm {
-
-namespace {
-
-/// Return true if two addresses are the same computer. The ports can be
-/// different.
-bool is_same_computer(const sockaddr_storage& left, const sockaddr_storage& right) {
-  if (left.ss_family != right.ss_family) {
-    return false;
-  }
-  if (left.ss_family == AF_INET) {
-    return std::memcmp(&reinterpret_cast<const sockaddr_in&>(left).sin_addr,
-                       &reinterpret_cast<const sockaddr_in&>(right).sin_addr, sizeof(in_addr)) == 0;
-  }
-  return std::memcmp(&reinterpret_cast<const sockaddr_in6&>(left).sin6_addr,
-                     &reinterpret_cast<const sockaddr_in6&>(right).sin6_addr, sizeof(in6_addr)) == 0;
-}
-
-}  // namespace
 
 /// A socket and its port.
 class UdpPort::Socket : public sockets::Owner {
@@ -98,9 +75,10 @@ std::vector<DatagramPort::Datagram> UdpPort::poll() {
   char buffer[16 * 1024];
   for (const auto& socket : sockets_) {
     while (out.size() < kMaximumCount) {
-      sockaddr_storage source{};
-      socklen_t size = sizeof source;
-      const auto count = ::recvfrom(socket->get(), buffer, sizeof buffer, 0, reinterpret_cast<sockaddr*>(&source), &size);
+      sockets::Address source;
+      socklen_t size = sizeof source.data;
+      const auto count =
+          ::recvfrom(socket->get(), buffer, sizeof buffer, 0, reinterpret_cast<sockaddr*>(&source.data), &size);
       if (count < 0) {
         // Windows tells here that no program received an older datagram.
         // The protocol that uses the port finds that error itself.
@@ -115,7 +93,7 @@ std::vector<DatagramPort::Datagram> UdpPort::poll() {
         continue;
       }
       errors_ = 0;
-      if (is_same_computer(source, lookup_->addresses[0].data)) {
+      if (sockets::is_same_computer(source, lookup_->addresses[0])) {
         out.push_back({socket->port(), Bytes(buffer, buffer + count)});
       }
     }

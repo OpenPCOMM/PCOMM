@@ -19,7 +19,6 @@ constexpr std::uint8_t kAsk = 0x02, kAccepted = 0x0a;
 
 constexpr std::uint8_t kSessionFailure = 0xfe;
 // The cause when the link stops.
-constexpr std::uint32_t kLinkFailure = 0x80020000;
 
 /// Return true if the session has a fixed function and priority.
 bool is_service_mode(const std::string& mode) { return mode == kServiceMode || mode.starts_with("CPSV"); }
@@ -33,7 +32,7 @@ PeerNode::PeerNode(std::unique_ptr<Carrier> carrier, Options options, PeerNodeUs
 std::size_t PeerNode::longest() const { return std::min(options_.longest, carrier_->maximum()); }
 
 void PeerNode::close() {
-  drop_sessions(kLinkFailure);
+  drop_sessions(kPathFailure);
   carrier_->close();
 }
 
@@ -44,7 +43,7 @@ void PeerNode::run() {
     receive(unit);
   }
   if (was_open && carrier_->state() != LinkState::Open) {
-    drop_sessions(kLinkFailure);
+    drop_sessions(kPathFailure);
   }
 }
 
