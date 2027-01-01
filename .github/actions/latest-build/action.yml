@@ -1,0 +1,21 @@
+name: Latest build
+description: >-
+  Puts files into the pre-release "latest-build". The release always has the
+  files of the newest commit on main. The job needs the permission
+  "contents: write".
+inputs:
+  files:
+    description: The directory with the files of the release
+    required: true
+  notes:
+    description: The file with the text of the release, in Markdown
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FILES: ${{ inputs.files }}
+        NOTES: ${{ inputs.notes }}
+      run: '"$GITHUB_ACTION_PATH/publish.sh" "$FILES" "$NOTES"'

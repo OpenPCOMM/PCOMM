@@ -80,11 +80,27 @@ digits on the buttons of the title bar. Windows draws its own buttons.
 | Workflow | When | Work |
 | --- | --- | --- |
 | `pull-request.yml` | Each pull request | The libraries that changed, and the libraries that use them |
-| `main.yml` | Each commit on `main` | The full project, and the release of the web page if `web/VERSION` has a new number |
+| `main.yml` | Each commit on `main` | The full project, the release `latest-build`, and the release of the web page if `web/VERSION` has a new number |
 
 Both use the jobs in `build.yml`. `tools/ci-changes.sh` finds the
 libraries that changed. CI keeps the packages, the compiler, MFC and the
 object files in a cache.
+
+## The latest build
+
+After each green build of `main`, CI replaces the files of the pre-release
+[latest-build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build).
+The names of the files do not change, so links to them stay correct. If the
+build of an older commit ends last, CI keeps the newer files.
+
+| File | Work |
+| --- | --- |
+| `tools/package-latest.sh` | Makes the `.zip` files from the CI artifacts |
+| `.github/latest-build.md` | The text of the release |
+| `.github/actions/latest-build` | Moves the tag and replaces the files. The gateway repository uses it too |
+
+To add a program, upload its CI artifact in `build.yml`. Then add one line
+to `tools/package-latest.sh` and one to `.github/latest-build.md`.
 
 ## Versions of the compiler and MFC
 

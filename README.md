@@ -15,10 +15,12 @@ spreadsheet, and record [macros](docs/macros.md). Connections can be
 You can also use OpenPCOMM in a browser. Refer to
 [the web page](docs/web.md).
 
-There is no Windows program to download yet. You can
-[build it](docs/building.md). Then read how to use
-[the session window](docs/session-window.md), or [the DOS
-program](docs/dos.md).
+Download the
+[latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)
+for Windows or DOS. It is new after each change, so it can have errors.
+Then read how to use [the session window](docs/session-window.md), or
+[the DOS program](docs/dos.md). You can also
+[build it](docs/building.md).
 
 OpenPCOMM is not an IBM product. IBM and Personal Communications are
 trademarks of International Business Machines Corporation.

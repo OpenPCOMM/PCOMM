@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Make the packages of the latest build from the CI artifacts.
+#
+#   tools/package-latest.sh ARTIFACTS OUT
+#
+#   ARTIFACTS   The directory with one directory for each CI artifact.
+#   OUT         The new directory for the .zip files.
+#
+# To add a program, add a line at the end of this script.
+set -eu
+artifacts=$(cd "${1:?usage: tools/package-latest.sh ARTIFACTS OUT}" && pwd)
+mkdir "${2:?usage: tools/package-latest.sh ARTIFACTS OUT}"
+out=$(cd "$2" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# package_program ARTIFACT PROGRAM NAME: make NAME.zip with the program, its
+# licenses and the versions of the compiler. PROGRAM is the path in the artifact.
+package_program() {
+  from=$artifacts/$1
+  mkdir "$work/$3"
+  cp -r "$from/$2" "$from/LICENSE" "$from/THIRD-PARTY.md" "$from/licenses" \
+    "$from/BRANCHES.txt" "$work/$3"
+  (cd "$work" && zip -qr "$out/$3.zip" "$3")
+}
+
+package_program openpcomm-win7-x64 build/win7-x64/app/openpcomm.exe openpcomm-windows-x64
+package_program openpcomm-win32-picolibc build/win32-picolibc/app/openpcomm.exe openpcomm-windows-x86
+package_program openpcomm-dos32 build/dos32/dos/openpcom.exe openpcomm-dos
+# The page has its own licenses. The gateway expects it at the top of the file.
+(cd "$artifacts/openpcomm-web" && zip -qr "$out/openpcomm-web.zip" .)
