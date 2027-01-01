@@ -37,8 +37,9 @@ class WindowsPrinter {
   /// Print all pages.
   /// @param document  The pages.
   /// @param font      The name of a font with a fixed width.
+  /// @param code_page The host code page, for the font of wide characters.
   /// @return False if there is an error.
-  bool print(const PrintDocument& document, const CString& font);
+  bool print(const PrintDocument& document, const CString& font, int code_page);
 
  private:
   WindowsPrinter() = default;

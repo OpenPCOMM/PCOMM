@@ -102,26 +102,34 @@ class PdfFont {
   virtual std::string encode(char32_t c) = 0;
   /// Return the width of a character, in 1/1000 of the size.
   virtual int width(char32_t c) const = 0;
+  /// Return true if the font has a character.
+  virtual bool has(char32_t c) const = 0;
   /// Write the font.
-  /// @return The dictionary of the fonts for the pages.
+  /// @return The entries for the dictionary of the fonts.
   virtual std::string write(PdfFile& file) const = 0;
 };
+
+/// Return the operators for bold text with a font that has only one weight. A
+/// line around the characters makes them bold.
+std::string outline(const PrintStyle& style) { return style.bold ? "2 Tr .4 w " : "0 Tr "; }
 
 /// The font Courier of the reader.
 class CourierFont : public PdfFont {
  public:
   std::string select(const PrintStyle& style, const std::string& size) const override {
-    return std::string(style.bold ? "/B " : "/R ") + size + " Tf ";
+    // The other font of a page can change the kind of the text.
+    return std::string(style.bold ? "/B " : "/R ") + size + " Tf 0 Tr ";
   }
   std::string encode(char32_t c) override { return hexadecimal(to_1252(c), 2); }
   int width(char32_t) const override { return 600; }
+  bool has(char32_t c) const override { return to_1252(c) != '?' || c == U'?'; }
   std::string write(PdfFile& file) const override {
     const auto add = [&file](const std::string& name) {
       return PdfFile::reference(
           file.add("<</Type/Font/Subtype/Type1/BaseFont/" + name + "/Encoding/WinAnsiEncoding>>"));
     };
     const std::string regular = add("Courier"), bold = add("Courier-Bold");
-    return "<</R " + regular + "/B " + bold + ">>";
+    return "/R " + regular + "/B " + bold;
   }
 
  private:
@@ -145,8 +153,7 @@ class EmbeddedFont : public PdfFont {
   explicit EmbeddedFont(const TrueTypeFont& font) : font_(font) {}
 
   std::string select(const PrintStyle& style, const std::string& size) const override {
-    // A line around the characters makes them bold.
-    return "/R " + size + " Tf " + (style.bold ? "2 Tr .4 w " : "0 Tr ");
+    return "/R " + size + " Tf " + outline(style);
   }
   std::string encode(char32_t c) override {
     const int glyph = font_.glyph(c);
@@ -154,6 +161,7 @@ class EmbeddedFont : public PdfFont {
     return hexadecimal(static_cast<unsigned>(glyph), 4);
   }
   int width(char32_t c) const override { return font_.width(font_.glyph(c)); }
+  bool has(char32_t c) const override { return font_.glyph(c) != 0; }
 
   std::string write(PdfFile& file) const override {
     std::set<int> glyphs;
@@ -188,12 +196,67 @@ class EmbeddedFont : public PdfFont {
     const int all = file.add("<</Type/Font/Subtype/Type0/BaseFont" + name +
                              "/Encoding/Identity-H/DescendantFonts[" + PdfFile::reference(font) + "]/ToUnicode " +
                              PdfFile::reference(map) + ">>");
-    return "<</R " + PdfFile::reference(all) + ">>";
+    return "/R " + PdfFile::reference(all);
   }
 
  private:
   const TrueTypeFont& font_;
   std::map<int, char32_t> used_;  ///< The glyphs of the document.
+};
+
+/// A font of the reader for Chinese, Japanese and Korean characters. The file
+/// has only the codes of the characters.
+class AsianFont : public PdfFont {
+ public:
+  /// @param code_page  The host code page, which selects the language.
+  explicit AsianFont(int code_page) : language_(find_language(code_page)) {}
+
+  std::string select(const PrintStyle& style, const std::string& size) const override {
+    return "/A " + size + " Tf " + outline(style);
+  }
+  std::string encode(char32_t c) override {
+    used_ = true;
+    return utf16(c);
+  }
+  int width(char32_t c) const override { return is_half(c) ? 500 : 1000; }
+  bool has(char32_t c) const override {
+    return is_half(c) || (c >= 0x2e80 && c < 0xa4d0) || (c >= 0xac00 && c < 0xd7a4) || (c >= 0xf900 && c < 0xfb00) ||
+           (c >= 0xff00 && c < 0xfff0) || (c >= 0x20000 && c < 0x40000);
+  }
+
+  std::string write(PdfFile& file) const override {
+    if (!used_) {
+      return {};
+    }
+    const std::string name = std::string("/") + language_.font;
+    const int descriptor = file.add("<</Type/FontDescriptor/FontName" + name +
+                                    "/Flags 4/FontBBox[0 -120 1000 880]/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>");
+    const int font = file.add("<</Type/Font/Subtype/CIDFontType0/BaseFont" + name + "/CIDSystemInfo<</Registry(Adobe)/Ordering(" +
+                              language_.ordering + ")/Supplement 2>>/FontDescriptor " + PdfFile::reference(descriptor) +
+                              "/DW 1000" + language_.widths + ">>");
+    return "/A " + PdfFile::reference(file.add("<</Type/Font/Subtype/Type0/BaseFont" + name + "-" + language_.encoding + "/Encoding/" +
+                                               language_.encoding + "/DescendantFonts[" + PdfFile::reference(font) + "]>>"));
+  }
+
+ private:
+  /// The names that a PDF reader knows for one language.
+  struct Language {
+    const char *font, *ordering, *encoding, *widths;
+  };
+  /// Return true for a Katakana character with the width of a letter.
+  static bool is_half(char32_t c) { return c >= 0xff61 && c <= 0xff9f; }
+  static Language find_language(int code_page) {
+    switch (code_page) {
+      case 933: case 1364: return {"HYSMyeongJo-Medium", "Korea1", "UniKS-UTF16-H", ""};
+      case 935: case 1388: return {"STSong-Light", "GB1", "UniGB-UTF16-H", ""};
+      case 937: return {"MSung-Light", "CNS1", "UniCNS-UTF16-H", ""};
+      // The characters 231 to 632 of this collection have half the width.
+      default: return {"HeiseiKakuGo-W5", "Japan1", "UniJIS-UTF16-H", "/W[231 632 500]"};
+    }
+  }
+
+  Language language_;
+  bool used_ = false;
 };
 
 /// Return data in the form of the filter RunLengthDecode.
@@ -263,8 +326,10 @@ class PageContent {
  public:
   /// @param page      The page.
   /// @param font      The font of the file.
+  /// @param asian     The font for the characters that the first one does not have.
   /// @param pictures  The number of pictures on the pages before this one.
-  PageContent(const PrintPage& page, PdfFont& font, std::size_t pictures) : page_(page), font_(font) {
+  PageContent(const PrintPage& page, PdfFont& font, PdfFont& asian, std::size_t pictures)
+      : page_(page), font_(font), asian_(asian) {
     for (const PrintPicture& picture : page.pictures) {
       out_ += "q " + points(picture.width) + " 0 0 " + points(picture.height) + " " + points(picture.x) + " " +
               points(page.paper.height - picture.y - picture.height) + " cm /P" + std::to_string(pictures++) + " Do Q\n";
@@ -337,10 +402,11 @@ class PageContent {
     const int size = font_size(run), stretch = run.style.stretched ? 2 : 1;
     std::u32string text;
     std::size_t start = 0;
+    PdfFont* font = &font_;
     const auto show = [&] {
       if (const std::size_t first = text.find_first_not_of(U' '); first != std::u32string::npos) {
         text = text.substr(first, text.find_last_not_of(U' ') + 1 - first);
-        show_text(text, run, run.x + static_cast<int>(start + first) * run.pitch, size, stretch);
+        show_text(*font, text, run, run.x + static_cast<int>(start + first) * run.pitch, size, stretch);
       }
       text.clear();
     };
@@ -349,6 +415,12 @@ class PageContent {
         show();
         start = i + 1;
       } else {
+        PdfFont* const wanted = !font_.has(run.text[i]) && (run.wide || asian_.has(run.text[i])) ? &asian_ : &font_;
+        if (wanted != font) {
+          show();
+          start = i;
+          font = wanted;
+        }
         text.push_back(run.text[i]);
       }
     }
@@ -356,22 +428,23 @@ class PageContent {
   }
 
   /// Write the operators for text.
+  /// @param font     The font.
   /// @param text     The characters.
   /// @param run      The source of the style and of the distances.
   /// @param x        The left side of the first character.
   /// @param size     The size of the font.
   /// @param stretch  1, or 2 for characters with a double width.
-  void show_text(const std::u32string& text, const PrintRun& run, int x, int size, int stretch) {
+  void show_text(PdfFont& font, const std::u32string& text, const PrintRun& run, int x, int size, int stretch) {
     // The characters stand on a line one quarter of their size below the
     // middle of the place.
     const int y = page_.paper.height - run.y - run.height / 2 - size / 4;
     const int pitch = run.pitch / stretch;
-    out_ += "BT " + font_.select(run.style, points(size)) + std::to_string(100 * stretch) + " Tz 1 0 0 1 " + points(x) +
+    out_ += "BT " + font.select(run.style, points(size)) + std::to_string(100 * stretch) + " Tz 1 0 0 1 " + points(x) +
             " " + points(y) + " Tm [<";
     for (std::size_t i = 0; i < text.size(); ++i) {
-      out_ += font_.encode(text[i]);
+      out_ += font.encode(text[i]);
       // Each character moves the place by its width. The number corrects it.
-      const int correction = font_.width(text[i]) - pitch * 1000 / size;
+      const int correction = font.width(text[i]) - pitch * 1000 / size;
       if (i + 1 < text.size() && std::abs(correction) > 1) {
         out_ += ">" + std::to_string(correction) + "<";
       }
@@ -381,6 +454,7 @@ class PageContent {
 
   const PrintPage& page_;
   PdfFont& font_;
+  PdfFont& asian_;
   std::string out_;
   std::uint32_t color_ = 0;
 };
@@ -396,10 +470,11 @@ std::string PdfOutput::write(const PrintDocument& document) const {
   } else {
     font = std::make_unique<CourierFont>();
   }
+  AsianFont asian(code_page_);
   std::string kids, pictures;
   std::size_t count = 0;
   for (const PrintPage& page : document.pages) {
-    const int content = file.add_stream(PageContent(page, *font, count).text());
+    const int content = file.add_stream(PageContent(page, *font, asian, count).text());
     for (const PrintPicture& picture : page.pictures) {
       pictures += "/P" + std::to_string(count++) + " " + PdfFile::reference(add_picture(file, picture));
     }
@@ -408,7 +483,7 @@ std::string PdfOutput::write(const PrintDocument& document) const {
                                 PdfFile::reference(resources) + "/Contents " + PdfFile::reference(content) + ">>");
     kids += PdfFile::reference(number) + " ";
   }
-  file.set(resources, "<</Font" + font->write(file) + "/XObject<<" + pictures + ">>>>");
+  file.set(resources, "<</Font<<" + font->write(file) + asian.write(file) + ">>/XObject<<" + pictures + ">>>>");
   file.set(pages, "<</Type/Pages/Count " + std::to_string(document.pages.size()) + "/Kids[" + kids + "]>>");
   file.set(catalog, "<</Type/Catalog/Pages " + PdfFile::reference(pages) + ">>");
   std::string title;

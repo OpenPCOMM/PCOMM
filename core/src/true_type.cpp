@@ -52,9 +52,9 @@ std::vector<int> parts_of(ByteView outline) {
 }  // namespace
 
 ByteView TrueTypeFont::table(std::string_view name) const {
-  const int count = read16(data_, 4);
+  const int count = read16(data_, directory_ + 4);
   for (int i = 0; i < count; ++i) {
-    const std::size_t entry = kHeader + kEntry * static_cast<std::size_t>(i);
+    const std::size_t entry = directory_ + kHeader + kEntry * static_cast<std::size_t>(i);
     if (entry + kEntry > data_.size()) {
       break;
     }
@@ -67,10 +67,16 @@ ByteView TrueTypeFont::table(std::string_view name) const {
 }
 
 std::optional<TrueTypeFont> TrueTypeFont::read(Bytes data) {
-  if (data.size() < kHeader || read32(data, 0) != 0x00010000) {
+  constexpr std::uint32_t kCollection = 0x74746366;  // "ttcf"
+  std::size_t directory = 0;
+  if (data.size() >= kHeader + 4 && read32(data, 0) == kCollection) {
+    directory = read32(data, kHeader);
+  }
+  if (data.size() < kHeader || directory > data.size() - kHeader || read32(data, directory) != 0x00010000) {
     return std::nullopt;
   }
   TrueTypeFont out(std::move(data));
+  out.directory_ = directory;
   const ByteView maxp = out.table("maxp"), os2 = out.table("OS/2");
   out.head_ = out.table("head");
   out.hhea_ = out.table("hhea");

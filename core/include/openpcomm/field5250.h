@@ -28,6 +28,9 @@ namespace fcw {
 inline constexpr std::uint8_t kResequence = 0x80, kPen = 0x81, kIdeographic = 0x82, kTransparent = 0x84,
                               kForwardEdge = 0x85, kContinued = 0x86, kProgression = 0x88, kHighlight = 0x89,
                               kPointer = 0x8a, kSelfCheck = 0xb1;
+/// The second byte of X'82': only two-byte characters, the same with their
+/// marks outside the field, one type of character, or a mixture.
+inline constexpr std::uint8_t kTypeMask = 0xe0, kPure = 0x20, kEither = 0x40, kOpen = 0x80;
 /// The second byte of X'86' that selects word wrap.
 inline constexpr std::uint8_t kWordWrap = 0x80;
 }  // namespace fcw

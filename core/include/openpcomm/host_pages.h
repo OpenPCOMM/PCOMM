@@ -122,7 +122,9 @@ class HostPages {
   PrintStyle style;
 
   /// Print a character. After a full line, it goes on the next line.
-  void put(char32_t character);
+  /// @param character  The character.
+  /// @param wide       True if the character uses two columns.
+  void put(char32_t character, bool wide = false);
   /// Send data to the printer without a change.
   /// @param data  The data. The print position moves one column for each byte.
   void put_data(ByteView data);
@@ -164,6 +166,7 @@ class HostPages {
   struct Cell {
     char32_t character = 0;
     PrintStyle style{};
+    bool wide = false;  ///< True if the character also uses the next place.
   };
   using Layer = std::vector<Cell>;
 

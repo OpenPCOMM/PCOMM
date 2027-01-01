@@ -24,8 +24,6 @@ enum Code : std::uint8_t {
   kVerticalTab = 0x0b,
   kFormFeed = 0x0c,
   kCarriageReturn = 0x0d,
-  kShiftOut = 0x0e,
-  kShiftIn = 0x0f,
   kNewLine = 0x15,
   kBackspace = 0x16,
   kOperator = 0x17,
@@ -92,7 +90,7 @@ std::uint32_t print_color(std::uint8_t code) {
 
 void ScsReader::reset() {
   rest_.clear();
-  apl_ = false;
+  apl_ = shifted_ = pairs_ = false;
   substitute_ = U'-';
 }
 
@@ -105,7 +103,24 @@ void ScsReader::receive(ByteView data) {
     rest_.clear();
     data = joined;
   }
+  const bool has_double_byte = codepage_->double_byte() != nullptr;
   while (!data.empty()) {
+    if (has_double_byte && (data[0] == kShiftOut || data[0] == kShiftIn)) {
+      // On the screen, these codes also have the width of one space.
+      shifted_ = data[0] == kShiftOut;
+      put(U' ', false);
+      data = data.subspan(1);
+      continue;
+    }
+    if (has_double_byte && (shifted_ || pairs_) && data[0] >= kSpace) {
+      if (data.size() < 2) {
+        rest_.assign(data.begin(), data.end());
+        return;
+      }
+      print_double(read16(data, 0));
+      data = data.subspan(2);
+      continue;
+    }
     if (data[0] >= kSpace) {
       print(data[0], apl_);
       data = data.subspan(1);
@@ -139,7 +154,17 @@ void ScsReader::print(std::uint8_t byte, bool apl) {
     case kEightOnes: return;
     default: character = codepage_->to_unicode(byte); break;
   }
-  put(character < 0x20 ? substitute_ : character);
+  put(character < 0x20 ? substitute_ : character, false);
+}
+
+void ScsReader::print_double(int code) {
+  const char32_t character = codepage_->double_byte()->to_unicode(static_cast<std::uint16_t>(code));
+  if (character != 0 && character != U'\u3000') {
+    put(character, true);
+    return;
+  }
+  put(U' ', false);
+  put(U' ', false);
 }
 
 std::size_t ScsReader::length_of(ByteView data) const {
@@ -241,7 +266,7 @@ void ScsReader::set_attribute(std::uint8_t type, std::uint8_t value) {
   switch (type) {
     case ds3270::kResetAll:
       style = {};
-      apl_ = false;
+      apl_ = pairs_ = false;
       break;
     case ds3270::kHighlight:
       style.reverse = value == ds3270::kReverse;
@@ -249,7 +274,10 @@ void ScsReader::set_attribute(std::uint8_t type, std::uint8_t value) {
       style.bold = value == ds3270::kIntensify;
       break;
     case ds3270::kForeground: style.color = print_color(value); break;
-    case ds3270::kCharacterSet: apl_ = value == ds3270::kAplSet; break;
+    case ds3270::kCharacterSet:
+      apl_ = value == ds3270::kAplSet;
+      pairs_ = value == ds3270::kDoubleByteSet;
+      break;
     default: break;
   }
 }

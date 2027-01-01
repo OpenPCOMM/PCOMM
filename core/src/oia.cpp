@@ -17,6 +17,7 @@ const char* inhibit_text(Inhibit inhibit) {
     case Inhibit::ProtectedField: return "X  Protected field";
     case Inhibit::NumericOnly: return "X  Numbers only";
     case Inhibit::FieldFull: return "X  Field is full";
+    case Inhibit::WrongSet: return "X  Not for this field";
     case Inhibit::NotSupported: return "X  No function";
     case Inhibit::Hold: return "X  Hold";
     case Inhibit::OperatorError: return "X  Error ";

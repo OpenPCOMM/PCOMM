@@ -5,6 +5,7 @@
 #include "openpcomm/print_page.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/screen_text.h"
+#include "host_script.h"
 #include "test.h"
 
 using namespace openpcomm;
@@ -214,6 +215,34 @@ TEST(pdf_with_font) {
     PdfOutput(std::move(copy)).write({"", {page}});
     PdfOutput(Bytes(damaged.begin(), damaged.begin() + static_cast<std::ptrdiff_t>(i))).write({"", {page}});
   }
+}
+
+TEST(pdf_with_two_byte_characters) {
+  // The program moves the font to the second place in a collection.
+  Bytes collection = test::bytes("'ttcf' 00 01 00 00 00 00 00 01 00 00 00 10");
+  Bytes font = small_font(0);
+  for (std::size_t entry = 12; entry < 12 + 16 * static_cast<std::size_t>(font[5]); entry += 16) {
+    const int at = font[entry + 10] << 8 | font[entry + 11];
+    font[entry + 10] = static_cast<std::uint8_t>((at + 16) >> 8);
+    font[entry + 11] = static_cast<std::uint8_t>(at + 16);
+  }
+  append(collection, font);
+  CHECK_EQ(TrueTypeFont::read(collection)->glyph(0x416), 2);
+
+  // The fonts of the reader show the characters that the font does not have.
+  PrintPage page;
+  page.runs = {{0, 0, 144, 240, {}, U"A"}, {144, 0, 288, 240, {}, U"\u3042\u6f22", {}, true}, {720, 0, 144, 240, {}, U"\uff71"}};
+  const std::string japanese = PdfOutput(collection, 939).write({"", {page}});
+  CHECK(japanese.find("[<0001>]TJ") != std::string::npos);
+  CHECK(japanese.find("/A 12.00 Tf") != std::string::npos);
+  CHECK(japanese.find("<3042>") != std::string::npos);
+  CHECK(japanese.find("<FF71>") != std::string::npos);
+  CHECK(japanese.find("UniJIS-UTF16-H") != std::string::npos);
+  CHECK(PdfOutput({}, 1388).write({"", {page}}).find("UniGB-UTF16-H") != std::string::npos);
+  CHECK(PdfOutput({}, 937).write({"", {page}}).find("UniCNS-UTF16-H") != std::string::npos);
+  CHECK(PdfOutput({}, 933).write({"", {page}}).find("UniKS-UTF16-H") != std::string::npos);
+  // The text has each wide character one time, and the next one at its place.
+  CHECK_EQ(TextOutput().write({"", {page}}), "A\xe3\x81\x82\xe6\xbc\xa2\xef\xbd\xb1\r\n");
 }
 
 TEST(pdf_picture) {

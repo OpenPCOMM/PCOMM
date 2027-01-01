@@ -46,10 +46,14 @@ class ScsReader {
   virtual void page_format(std::uint8_t type, ByteView data);
 
   /// Put a character on the paper.
-  virtual void put(char32_t character) { pages_.put(character); }
+  /// @param character  The character.
+  /// @param wide       True if the character uses two columns.
+  virtual void put(char32_t character, bool wide) { pages_.put(character, wide); }
 
   /// Print a character, or the substitute if it is not in the code page.
   void print(std::uint8_t byte, bool apl = false);
+  /// Print a two-byte character, or a wide space if it has no character.
+  void print_double(int code);
 
   HostPages& pages_;
   const CodePage* codepage_;
@@ -63,6 +67,8 @@ class ScsReader {
 
   Bytes rest_;  ///< The start of a control code that is not complete.
   bool apl_ = false;
+  bool shifted_ = false;  ///< True between Shift Out and Shift In.
+  bool pairs_ = false;    ///< True if an attribute selects two-byte characters.
 };
 
 /// Adds the codes of 5250 hosts: fonts, emphasis, margins in 1/1440 inch, and
@@ -78,7 +84,7 @@ class Scs5250Reader : public ScsReader {
   void control(ByteView code) override;
   void format(std::uint8_t group, ByteView data) override;
   void page_format(std::uint8_t type, ByteView data) override;
-  void put(char32_t character) override;
+  void put(char32_t character, bool wide) override;
 
  private:
   void font(std::uint8_t type, ByteView values);

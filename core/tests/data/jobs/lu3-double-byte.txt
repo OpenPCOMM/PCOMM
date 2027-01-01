@@ -1,0 +1,8 @@
+# A 3270 printer with a formatted page: the pairs are between the shift codes.
+codepage 939
+lu3 f5 7b 81 0e 44 81 44 82 0f 82
+job
+page 19008 15840
+run 0 0 144 240 |a
+run 288 0 288 240 |あい
+run 1008 0 144 240 |b

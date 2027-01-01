@@ -68,6 +68,7 @@ std::string area_text(const ApiView& view) {
     case Inhibit::System: put(kInhibit, "X SYSTEM"); break;
     case Inhibit::ProtectedField: put(kInhibit, "X WRONG"); break;
     case Inhibit::FieldFull: put(kInhibit, "X MUCH"); break;
+    case Inhibit::WrongSet:
     case Inhibit::NotSupported: put(kInhibit, "X -f"); break;
     case Inhibit::OperatorError: put(kInhibit, "X II"); break;
     default: put(kInhibit, "X"); break;

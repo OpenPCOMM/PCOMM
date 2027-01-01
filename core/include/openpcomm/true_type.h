@@ -17,7 +17,8 @@ namespace openpcomm {
 class TrueTypeFont {
  public:
   /// Read a font.
-  /// @param data  The content of the font file.
+  /// @param data  The content of the font file. From a collection of fonts,
+  ///              the program uses the first font.
   /// @return No value if the font is not correct, or if its license does not
   ///         permit a copy in a document.
   static std::optional<TrueTypeFont> read(Bytes data);
@@ -57,6 +58,7 @@ class TrueTypeFont {
   bool find_characters();
 
   Bytes data_;
+  std::size_t directory_ = 0;  ///< The place of the list of the tables.
   // The views below are parts of data_. A move of the vector keeps them.
   ByteView head_, hhea_, hmtx_, loca_, glyf_;
   ByteView map_;       ///< The table of the characters.

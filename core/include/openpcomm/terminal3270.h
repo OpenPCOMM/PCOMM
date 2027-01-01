@@ -125,6 +125,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   CommandResult outbound_3270(ByteView data);
   CommandResult set_reply_mode(ByteView data);
   CommandResult graphics_field(ByteView data);
+  CharacterSets character_sets() const;
   void append_symbol_stores(Bytes& out) const;
   Bytes query_codes() const override;
   void append_query_reply(Bytes& out, std::uint8_t code) const override;

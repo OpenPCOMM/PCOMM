@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "terminal_view.h"
 
+#include <imm.h>
+
 #include "openpcomm/api_types.h"
 
 #include <algorithm>
 #include <utility>
 
+#include "asian_font.h"
 #include "openpcomm/oia.h"
 #include "openpcomm/utf8.h"
 #include "openpcomm/vt_keyboard.h"
@@ -80,6 +83,8 @@ BEGIN_MESSAGE_MAP(TerminalView, CWnd)
   ON_WM_KEYUP()
   ON_WM_SYSKEYDOWN()
   ON_WM_CHAR()
+  ON_MESSAGE(WM_IME_STARTCOMPOSITION, &TerminalView::OnStartComposition)
+  ON_MESSAGE(WM_IME_COMPOSITION, &TerminalView::OnComposition)
   ON_WM_LBUTTONDOWN()
   ON_WM_LBUTTONUP()
   ON_WM_LBUTTONDBLCLK()
@@ -104,8 +109,9 @@ BOOL TerminalView::create(CWnd* parent, UINT id) {
   return TRUE;
 }
 
-void TerminalView::set_session(Session* session) {
+void TerminalView::set_session(Session* session, int code_page) {
   session_ = session;
+  asian_charset_ = asian_charset(code_page);
   set_mark(std::nullopt);
   image_.clear();
   // Only a VT session keeps old rows.
@@ -142,11 +148,12 @@ void TerminalView::make_font(int height) {
 }
 
 /// Return the font for the look of a cell.
-/// @param cell  The cell. Only its style and the size of its line are important.
-CFont& TerminalView::font_for(const DisplayCell& cell) {
+/// @param cell   The cell. Only its style and the size of its line are important.
+/// @param asian  True for a font with Chinese, Japanese and Korean characters.
+CFont& TerminalView::font_for(const DisplayCell& cell, bool asian) {
   const bool tall = cell.line == LineSize::DoubleTop || cell.line == LineSize::DoubleBottom;
   const bool wide = cell.line != LineSize::Normal;
-  const int style = cell.bold | cell.italic << 1 | wide << 2 | tall << 3;
+  const int style = cell.bold | cell.italic << 1 | wide << 2 | tall << 3 | asian << 4;
   if (style == 0) {
     return font_;
   }
@@ -154,6 +161,10 @@ CFont& TerminalView::font_for(const DisplayCell& cell) {
   if (font.GetSafeHandle() == nullptr) {
     LOGFONT description{};
     font_.GetLogFont(&description);
+    if (asian) {
+      // Windows selects a different font if this one does not have the set.
+      description.lfCharSet = asian_charset_;
+    }
     description.lfWeight = cell.bold ? FW_BOLD : FW_NORMAL;
     description.lfItalic = cell.italic;
     description.lfHeight = tall ? 2 * cell_.cy : cell_.cy;
@@ -343,7 +354,9 @@ void TerminalView::set_hotspots(std::function<std::vector<CellRun>()> source) {
 /// @param look  The look of the cells.
 /// @param rect  The rectangle of the cells.
 /// @param text  The characters in UTF-16, one for each cell.
-void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text) {
+/// @param asian True if the characters need a font for Chinese, Japanese or
+///              Korean.
+void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool asian) {
   // The widths keep each character in its cell, also if the font uses a
   // different font for a character.
   const int width = (look.line == LineSize::Normal ? cell_.cx : 2 * cell_.cx) * (look.wide ? 2 : 1);
@@ -355,7 +368,7 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
   }
   // The second row of large characters shows their lower half.
   const int top = look.line == LineSize::DoubleBottom ? rect.top - cell_.cy : rect.top;
-  dc.SelectObject(&font_for(look));
+  dc.SelectObject(&font_for(look, asian));
   // A picture is the background of its cells.
   const UINT options = look.picture != 0 ? ETO_CLIPPED : ETO_OPAQUE | ETO_CLIPPED;
   ::ExtTextOutW(dc, rect.left, top, options, &rect, text.data(), static_cast<UINT>(text.size()),
@@ -443,7 +456,10 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     bool has_symbols = look.bitmap;
     // A wide character uses two cells. The second one is empty.
     const int step = look.wide ? 2 : 1;
-    for (; column < end && same_look(look, image_.at(row, column)); column += step) {
+    const auto is_asian = [](const DisplayCell& cell) { return cell.wide || is_asian_half(cell.character); };
+    const bool asian = is_asian(look);
+    for (; column < end && same_look(look, image_.at(row, column)) && is_asian(image_.at(row, column)) == asian;
+         column += step) {
       const char32_t character = image_.at(row, column).character;
       if (look.bitmap || is_symbol(character)) {
         has_symbols = true;
@@ -470,7 +486,7 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
         paint_pictures(dc, whole, row * image_.columns() + start, column - start, foreground, background);
       });
     }
-    paint_text(dc, look, rect, text);
+    paint_text(dc, look, rect, text, asian);
     dc.SetBkMode(old_mode);
     if (look.underline && line != LineSize::DoubleTop) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
@@ -478,8 +494,8 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     if (look.strike) {
       dc.FillSolidRect(rect.left, rect.top + cell_.cy / 2, rect.Width(), 1, foreground);
     }
-    for (int at = start; (has_symbols || look.separator) && at < column; ++at) {
-      const CRect cell = cell_rect(row, at);
+    for (int at = start; (has_symbols || look.separator) && at < column; at += step) {
+      const CRect cell = cell_rect(row, at, step);
       const char32_t character = image_.at(row, at).character;
       if (look.bitmap) {
         paint_picture(dc, line, cell, [&](const CRect& whole) {
@@ -522,7 +538,7 @@ void TerminalView::paint_oia(CDC& dc) {
 /// Change the colors under the cursor and the rule lines. A second call
 /// gives the old colors back.
 void TerminalView::invert_overlay(CDC& dc) {
-  const CRect cell = cell_rect(overlay_.y, overlay_.x);
+  const CRect cell = cell_rect(overlay_.y, overlay_.x, overlay_is_wide_ ? 2 : 1);
   const auto invert = [&dc](int x, int y, int width, int height) { dc.PatBlt(x, y, width, height, DSTINVERT); };
   if (!cursor_hidden_ && overlay_has_cursor_) {
     int height = cell.Height();
@@ -557,6 +573,7 @@ void TerminalView::show_overlay(CDC& dc) {
     const Screen& screen = session_->screen();
     overlay_ = CPoint(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
     overlay_has_cursor_ = screen.cursor_visible();
+    overlay_is_wide_ = overlay_.y < image_.rows() && overlay_.x < image_.columns() && image_.at(overlay_.y, overlay_.x).wide;
     invert_overlay(dc);
     overlay_shown_ = true;
   }
@@ -842,7 +859,54 @@ void TerminalView::OnChar(UINT character, UINT, UINT) {
   wchar_t wide = 0;
   MultiByteToWideChar(CP_ACP, 0, &narrow, 1, &wide, 1);
 #endif
-  type(wide);
+  type_unit(wide);
+}
+
+/// Type one UTF-16 unit. Some characters have two of them.
+void TerminalView::type_unit(wchar_t unit) {
+  const char32_t value = static_cast<char16_t>(unit);
+  if (value >= 0xd800 && value < 0xdc00) {
+    first_unit_ = unit;
+    return;
+  }
+  const char32_t first = static_cast<char16_t>(std::exchange(first_unit_, wchar_t{}));
+  const bool second = value >= 0xdc00 && value < 0xe000;
+  if (second && first == 0) {
+    return;
+  }
+  type(second ? 0x10000 + ((first & 0x3ff) << 10) + (value & 0x3ff) : value);
+}
+
+/// Put the input method at the cursor.
+void TerminalView::place_input_method() {
+  const Screen& screen = session_->screen();
+  const int row = screen.cursor() / screen.columns(), column = screen.cursor() % screen.columns();
+  input_method_.place(cell_rect(row, column).TopLeft(), font_);
+}
+
+LRESULT TerminalView::OnStartComposition(WPARAM, LPARAM) {
+  if (session_ != nullptr) {
+    place_input_method();
+  }
+  return Default();
+}
+
+/// Type the text that the user completed. The input method shows the other
+/// text.
+/// @param changes  The parts that changed.
+LRESULT TerminalView::OnComposition(WPARAM first, LPARAM changes) {
+  if ((changes & GCS_RESULTSTR) == 0 || session_ == nullptr) {
+    return Default();
+  }
+  skip_character_ = false;
+  for (const wchar_t unit : input_method_.result()) {
+    type_unit(unit);
+  }
+  place_input_method();
+  // The remainder can start the next text. Without the result, Windows does
+  // not make characters of it.
+  changes &= ~static_cast<LPARAM>(GCS_RESULTSTR);
+  return changes == 0 ? 0 : DefWindowProc(WM_IME_COMPOSITION, first, changes);
 }
 
 KeyboardType TerminalView::keyboard() const {

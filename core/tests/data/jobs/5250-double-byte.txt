@@ -1,0 +1,9 @@
+# The shift codes select two-byte characters. The space X'4040' has two columns.
+codepage 939
+scs5250 81 0e 44 81 40 40 44 82 0f 82 15
+job
+page 19008 15840
+run 0 0 144 240 |a
+run 288 0 288 240 |あ
+run 864 0 288 240 |い
+run 1296 0 144 240 |b

@@ -11,6 +11,8 @@
 
 namespace openpcomm {
 
+class CodePage;
+
 /// Divides a Write Structured Field command into its fields, and answers the
 /// queries of the host about the device.
 class StructuredFields {
@@ -42,12 +44,25 @@ class StructuredFields {
   /// @param fields  The replies as structured fields.
   virtual void send_query_reply(Bytes fields) = 0;
 
-  /// Add the end of a query reply for the character sets: the host code page
-  /// and the APL set. Each set has 7 bytes, and more sets can follow.
-  /// @param out         The reply. It has the size of a character already.
-  /// @param charset_id  The IDs of the host code page.
-  /// @param formats     The types of symbols that the host can load.
-  static void append_character_sets(Bytes& out, std::uint32_t charset_id, std::uint32_t formats = 0);
+  /// One character set in a query reply.
+  struct CharacterSet {
+    std::uint8_t number = 0;
+    std::uint8_t flags = 0;
+    std::uint8_t id = 0;        ///< The ID in the attributes of the host.
+    std::uint32_t charset = 0;  ///< The character set ID and the code page ID.
+  };
+  /// The data of the query reply for the character sets.
+  struct CharacterSets {
+    std::uint8_t flags = 0x82;   ///< APL characters are possible, and the sets have IDs.
+    std::uint8_t symbols = 0;    ///< The flags for the symbols that the host loads.
+    std::uint8_t width = 0;      ///< The width of a character in pixels.
+    std::uint8_t height = 0;     ///< The height of a character in pixels.
+    std::uint32_t formats = 0;   ///< The types of symbols that the host can load.
+    std::vector<CharacterSet> more;  ///< The sets after the ones of the code page.
+  };
+  /// Add the query reply for the character sets: the host code page, the APL
+  /// set, and the two-byte characters of the code page.
+  static void append_character_sets(Bytes& out, const CodePage& codepage, const CharacterSets& sets);
 };
 
 }  // namespace openpcomm

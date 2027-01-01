@@ -59,6 +59,7 @@ struct SavedJob {
   std::string settings = "[printers]\n";
   std::vector<std::pair<std::string, Bytes>> records;  ///< The type of each record, and its data.
   std::string expected;
+  int code_page = 37;
   explicit SavedJob(const std::filesystem::path& path);
 
   /// Print the records.
@@ -76,6 +77,8 @@ SavedJob::SavedJob(const std::filesystem::path& path) {
     const std::string command = line.substr(0, space), argument = space == std::string::npos ? "" : line.substr(space + 1);
     if (command == "set") {
       settings += argument + "\n";
+    } else if (command == "codepage") {
+      code_page = std::stoi(argument);
     } else if (command == "scs" || command == "lu3" || command == "scs5250" || command == "end") {
       records.emplace_back(command, test::bytes(argument));
     } else if (command == "job" || command == "raw" || command == "page" || command == "run") {
@@ -90,6 +93,8 @@ template <typename Damage>
 std::vector<HostJob> SavedJob::print(Damage damage) const {
   Printer3270::Options options;
   options.print = read_host_print(IniFile(settings));
+  options.codepage = CodePage::find(code_page);
+  CHECK(options.codepage != nullptr);
   Printer3270 printer(options);
   Printer5250 printer5250(options);
   for (auto [type, data] : records) {

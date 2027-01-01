@@ -370,8 +370,8 @@ void HostPages::set_cell(std::size_t column, const Cell& cell) {
   layers_.emplace_back(column + 1).back() = cell;
 }
 
-void HostPages::put(char32_t character) {
-  if (line_full()) {
+void HostPages::put(char32_t character, bool wide) {
+  if (line_full() || (wide && column_ == columns_ && columns_ > 1)) {
     new_line();
   }
   settle();
@@ -379,11 +379,11 @@ void HostPages::put(char32_t character) {
   const auto column = static_cast<std::size_t>(column_ - 1);
   // A space does not remove a character from the paper.
   if (visible || layers_.empty() || layers_.front().size() <= column || layers_.front()[column].character == 0) {
-    set_cell(column, {character, style});
+    set_cell(column, {character, style, wide});
   }
   output_ = true;
   has_text_ = has_text_ || visible;
-  ++column_;
+  column_ += wide ? 2 : 1;
 }
 
 void HostPages::put_data(ByteView data) {
@@ -424,9 +424,10 @@ void HostPages::finish_line() {
       }
       std::u32string text;
       std::size_t length = 0;  // The length without the spaces at the end.
-      for (std::size_t at = column; at < layer.size(); ++at) {
+      const std::size_t step = first.wide ? 2 : 1;
+      for (std::size_t at = column; at < layer.size(); at += step) {
         const Cell& cell = layer[at];
-        if (cell.character == 0 || !(cell.style == first.style)) {
+        if (cell.character == 0 || cell.wide != first.wide || !(cell.style == first.style)) {
           break;
         }
         text.push_back(cell.character);
@@ -435,8 +436,8 @@ void HostPages::finish_line() {
         }
       }
       text.resize(length);
-      page_with_form().runs.push_back({x_ + static_cast<int>(column) * pitch_, y_ + shift_, pitch_, height_, first.style, text});
-      column += length;
+      page_with_form().runs.push_back({x_ + static_cast<int>(column) * pitch_, y_ + shift_, pitch_ * static_cast<int>(step), height_, first.style, text, {}, first.wide});
+      column += length * step;
     }
   }
   layers_.clear();

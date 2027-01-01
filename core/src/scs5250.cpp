@@ -82,11 +82,13 @@ void Scs5250Reader::control(ByteView code) {
   }
 }
 
-void Scs5250Reader::put(char32_t character) {
-  ScsReader::put(character);
+void Scs5250Reader::put(char32_t character, bool wide) {
+  ScsReader::put(character, wide);
   if (overstrike_ != 0) {
-    pages_.backspace();
-    ScsReader::put(overstrike_);
+    for (int columns = wide ? 2 : 1; columns > 0; --columns) {
+      pages_.backspace();
+    }
+    ScsReader::put(overstrike_, wide);
   }
 }
 

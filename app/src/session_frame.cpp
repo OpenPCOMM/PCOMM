@@ -255,7 +255,7 @@ void SessionFrame::make_connection() {
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);
-  view_.set_session(&connection_->session());
+  view_.set_session(&connection_->session(), profile_.type == SessionType::DisplayVt ? 0 : profile_.code_page);
   editor_.set_settings(profile_.edit);
   editor_.set_session(&connection_->session());
   macros_.set_session(&connection_->session());

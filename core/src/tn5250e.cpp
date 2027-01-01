@@ -22,6 +22,7 @@ constexpr int kStartup = 0x8000, kPrinterIn = 0x0101, kPrinterOut = 0x0102;
 constexpr std::uint8_t kLastOfChain = 0x08, kFirstOfChain = 0x10, kPrint = 1;
 
 constexpr const char* kPrinterType = "IBM-3812-1";
+constexpr const char* kDoubleBytePrinterType = "IBM-5553-B01";
 const std::string kSeedName = "IBMRSEED", kDeviceName = "DEVNAME", kSendResponse = "IBMSENDCONFREC";
 
 // A record that is longer than this is an error of the host.
@@ -34,6 +35,8 @@ std::string keyboard_type(int code_page) {
   static const std::map<int, std::string> types = {
       {273, "AGB"}, {277, "DMB"}, {278, "FNB"},  {280, "ITB"}, {284, "SPB"}, {285, "UKB"}, {297, "FAB"},
       {500, "BLI"}, {870, "PLB"}, {871, "ICB"},  {875, "GNB"}, {1025, "RUB"}, {1026, "TKB"},
+      {930, "KAB"}, {1390, "KAB"}, {939, "JPB"},  {1399, "JPB"}, {933, "KOB"}, {1364, "KOB"}, {935, "RCB"},
+      {1388, "RCB"}, {937, "TAB"},
   };
   // The code pages 1140 to 1149 are the same with the euro sign.
   static constexpr int kWithEuro[] = {37, 273, 277, 278, 280, 284, 285, 297, 500, 871};
@@ -42,6 +45,22 @@ std::string keyboard_type(int code_page) {
   }
   const auto found = types.find(code_page);
   return found == types.end() ? "USB" : found->second;
+}
+
+/// Return the letter of a language with two-byte characters, from RFC 4777,
+/// section 8.
+/// @return 0 if the code page has only one-byte characters.
+char double_byte_language(int code_page) {
+  const CodePage* const page = CodePage::find(code_page);
+  if (page == nullptr || page->double_byte() == nullptr) {
+    return 0;
+  }
+  switch (keyboard_type(code_page)[0]) {
+    case 'K': return code_page == 930 || code_page == 1390 ? 'J' : 'K';
+    case 'R': return 'S';
+    case 'T': return 'C';
+    default: return 'J';
+  }
 }
 
 /// Change EBCDIC to ASCII and remove the blanks at the end.
@@ -179,7 +198,15 @@ bool Tn5250e::accept_remote(std::uint8_t opt) const {
   }
 }
 
-std::string Tn5250e::next_terminal_type() { return options_.printer ? kPrinterType : options_.terminal_type; }
+std::string Tn5250e::next_terminal_type() {
+  if (!options_.printer) {
+    return options_.terminal_type;
+  }
+  // With Host Print Transform, the host makes the data for the model. It then
+  // wants the type of the one-byte printer.
+  const bool double_byte = double_byte_language(options_.code_page) != 0 && !options_.printer->transform.value_or(false);
+  return double_byte ? kDoubleBytePrinterType : kPrinterType;
+}
 
 void Tn5250e::set_password(const std::string& password) {
   if (options_.sign_on) {
@@ -256,6 +283,9 @@ void Tn5250e::add_printer(std::vector<EnvironmentVariable>& out) const {
   number("IBMPPRSRC1", printer.paper_source1);
   number("IBMPPRSRC2", printer.paper_source2);
   number("IBMENVELOPE", printer.envelope);
+  if (const char language = double_byte_language(options_.code_page)) {
+    text("IBMIGCFEAT", std::string("2424") + language + '0');
+  }
   if (printer.ascii899) {
     text("IBMASCII899", *printer.ascii899 ? "1" : "0");
   }
@@ -278,7 +308,10 @@ void Tn5250e::make_environment() {
   } else {
     const CodePage* page = CodePage::find(options_.code_page);
     list.push_back({"KBDTYPE", keyboard_type(options_.code_page), true});
-    list.push_back({"CODEPAGE", std::to_string(options_.code_page), true});
+    // A code page with two-byte characters has a different number for its
+    // one-byte characters.
+    const bool double_byte = page != nullptr && page->double_byte() != nullptr;
+    list.push_back({"CODEPAGE", std::to_string(double_byte ? page->charset_id() & 0xffff : options_.code_page), true});
     if (page != nullptr) {
       list.push_back({"CHARSET", std::to_string(page->charset_id() >> 16), true});
     }

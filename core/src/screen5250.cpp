@@ -70,6 +70,12 @@ constexpr char32_t kGlyphs[] = {
     U'[',      U']',
 };
 
+/// Return true if a field has only two-byte characters, and their start and
+/// end are not in the field.
+bool has_outer_marks(const InputField5250& field) {
+  return (field.control_word(fcw::kIdeographic).value_or(0) & fcw::kTypeMask) == fcw::kPure;
+}
+
 }  // namespace
 
 Screen5250::Screen5250(ScreenSize size, const CodePage& codepage, bool color)
@@ -147,7 +153,10 @@ char32_t Screen5250::character_of(const Cell5250& cell) const {
 
 /// Change a group of cells to the cells for a view. The first one has the
 /// normal attribute.
-void Screen5250::render_cells(std::span<const Cell5250> in, std::span<DisplayCell> out) const {
+/// @param parts  The parts of the characters in the cells. An empty list is
+///               for one-byte characters.
+void Screen5250::render_cells(std::span<const Cell5250> in, std::span<const CellPart> parts,
+                              std::span<DisplayCell> out) const {
   const auto look_of = color_ ? color_look : mono_look;
   Look look = look_of(ds5250::kNormal);
   std::uint8_t primary = kScreenAttribute, color = kScreenAttribute;
@@ -182,7 +191,12 @@ void Screen5250::render_cells(std::span<const Cell5250> in, std::span<DisplayCel
     if (now.hidden) {
       continue;
     }
-    shown.character = character_of(cell);
+    const CellPart part = parts.empty() || cell.glyph != 0 ? CellPart::Single : parts[i];
+    if (part == CellPart::Single) {
+      shown.character = character_of(cell);
+    } else if (part == CellPart::Left) {
+      show_double(shown, cell.code << 8 | in[i + 1].code, *codepage_.double_byte(), static_cast<int>(i));
+    }
     shown.reverse = now.reverse;
     shown.underline = now.underline || cell.underline;
     shown.blink = now.blink;
@@ -219,8 +233,9 @@ std::vector<Cell5250> Screen5250::highlighted_cells() const {
 
 void Screen5250::render(std::span<DisplayCell> cells) const {
   const std::vector<Cell5250> highlighted = highlighted_cells();
-  render_cells(highlighted.empty() ? cells_ : highlighted, cells);
-  render_cells(line_, cells.subspan(line_start_, line_.size()));
+  render_cells(highlighted.empty() ? cells_ : highlighted, has_double_byte() ? cell_parts() : std::vector<CellPart>{},
+               cells);
+  render_cells(line_, {}, cells.subspan(line_start_, line_.size()));
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +369,8 @@ std::optional<std::vector<int>> Screen5250::read_order() const {
 /// @param index   The first part of the field.
 /// @param format  The format.
 void Screen5250::append_field(Bytes& out, int index, ReadFormat5250 format) const {
+  // A field without Shift Out and Shift In has this code before its address.
+  constexpr std::uint8_t kDoubleByteAddress = 0x04;
   const InputField5250& field = fields_[index];
   const bool all = format == ReadFormat5250::All;
   const auto append_address = [&](int position) {
@@ -368,6 +385,16 @@ void Screen5250::append_field(Bytes& out, int index, ReadFormat5250 format) cons
     return;
   }
 
+  if (double_byte_use_of(index) != DoubleByteUse::None) {
+    if (!all) {
+      append_address(field.start);
+      if (has_outer_marks(field)) {
+        out[out.size() - 3] = kDoubleByteAddress;
+      }
+    }
+    append(out, double_byte_text(index, format));
+    return;
+  }
   Bytes text = field_text(index);
   if (field.control_word(fcw::kTransparent)) {
     if (!all) {
@@ -628,11 +655,14 @@ std::vector<LineSpan> Screen5250::field_lines(int index) const {
 
 bool Screen5250::write_field(int index, ByteView text) {
   const std::vector<int> positions = field_positions(index);
-  if (text.size() > positions.size()) {
+  if (text.size() > positions.size() && double_byte_use_of(index) == DoubleByteUse::None) {
     return false;
   }
   for (const int position : positions) {
     put_code(position, 0);
+  }
+  if (double_byte_use_of(index) != DoubleByteUse::None) {
+    return write_double_byte(index, text);
   }
   if (!fields_[first_segment(index)].word_wrap()) {
     for (std::size_t i = 0; i < text.size(); ++i) {
@@ -696,6 +726,9 @@ bool Screen5250::word_crosses_line(int index) const {
 }
 
 PutResult5250 Screen5250::put_character(std::uint8_t code) {
+  if (has_double_byte()) {
+    return put([&] { return std::optional(type(code, true)); });
+  }
   const int index = find_field(cursor());
   const bool words = fields_[first_segment(index)].word_wrap();
   mark_field(index, true);
@@ -727,9 +760,38 @@ PutResult5250 Screen5250::put_character(std::uint8_t code) {
   return PutResult5250::Done;
 }
 
+/// Type a character with the functions for two-byte characters.
+/// @param type  The function. It gives no value if the host does not have the
+///              character.
+template <typename Type>
+PutResult5250 Screen5250::put(Type type) {
+  const int before = cursor(), field = first_segment(find_field(before));
+  const std::optional<EditResult> result = type();
+  if (!result) {
+    return PutResult5250::Unknown;
+  }
+  if (*result != EditResult::Done) {
+    return *result == EditResult::FieldFull ? PutResult5250::NoSpace : PutResult5250::WrongSet;
+  }
+  const int after = find_field(cursor());
+  if (after < 0 || first_segment(after) != field || cursor() <= before) {
+    set_cursor(before);
+    return PutResult5250::LastPosition;
+  }
+  return PutResult5250::Done;
+}
+
+PutResult5250 Screen5250::put_unicode(char32_t character) {
+  if (has_double_byte()) {
+    return put([&] { return type_character(character, codepage_, true); });
+  }
+  const auto code = codepage_.from_unicode(character);
+  return code ? put_character(*code) : PutResult5250::Unknown;
+}
+
 void Screen5250::delete_at_cursor() {
   const int index = find_field(cursor());
-  if (!fields_[first_segment(index)].word_wrap()) {
+  if (has_double_byte() || !fields_[first_segment(index)].word_wrap()) {
     delete_character();
     return;
   }
@@ -743,12 +805,169 @@ void Screen5250::delete_at_cursor() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Two-byte characters
+
+/// Return the function of a position for the two-byte characters.
+FieldScreen::CellRole Screen5250::role_at(int position) const {
+  if (position < 0) {
+    return {};
+  }
+  const Cell5250& cell = cells_[position];
+  CellRole out;
+  if (cell.double_byte != 0) {
+    out.only_double = cell.double_byte == ds5250::kDoubleByteStart;
+  }
+  out.type = ds5250::is_attribute(cell.code) ? CellRole::Type::Attribute
+             : cell.code == kShiftOut      ? CellRole::Type::ShiftOut
+             : cell.code == kShiftIn       ? CellRole::Type::ShiftIn
+                                           : CellRole::Type::Data;
+  return out;
+}
+
+/// Return how a field marks its two-byte characters.
+/// @param index  The field, or -1.
+DoubleByteUse Screen5250::double_byte_use_of(int index) const {
+  const auto word = index < 0 ? std::nullopt : fields_[first_segment(index)].control_word(fcw::kIdeographic);
+  if (!word || !has_double_byte()) {
+    return DoubleByteUse::None;
+  }
+  return (*word & fcw::kOpen) != 0     ? DoubleByteUse::Shifted
+         : (*word & fcw::kEither) != 0 ? DoubleByteUse::Either
+                                       : DoubleByteUse::Only;
+}
+
+void Screen5250::start_double_byte(int index) {
+  const InputField5250& field = fields_[index];
+  if (double_byte_use_of(index) != DoubleByteUse::Only) {
+    return;
+  }
+  if (!has_outer_marks(fields_[first_segment(index)])) {
+    put_code(field.start, kShiftOut);
+    put_code(field.end() - 1, kShiftIn);
+    return;
+  }
+  cells_[field.start].double_byte = ds5250::kDoubleByteStart;
+  if (field.end() < size()) {
+    cells_[field.end()].double_byte = ds5250::kDoubleByteEnd;
+  }
+}
+
+/// Write the text of the host to a field for two-byte characters.
+/// @param index  The first part of the field.
+/// @param text   The characters, with Shift Out and Shift In.
+/// @return False if the text is too long.
+bool Screen5250::write_double_byte(int index, ByteView text) {
+  const bool marks = !has_outer_marks(fields_[index]);
+  if (!marks) {
+    // The extended attributes for the start and the end are around the text.
+    constexpr std::size_t kMarkLength = 3;
+    text = text.size() < 2 * kMarkLength ? ByteView{} : text.subspan(kMarkLength, text.size() - 2 * kMarkLength);
+  }
+  const bool only = double_byte_use_of(index) == DoubleByteUse::Only || (!text.empty() && text[0] == kShiftOut &&
+                    double_byte_use_of(index) == DoubleByteUse::Either);
+  const int last = last_segment(index);
+  // The next free position, and the end of the current part.
+  int part = index, at = fields_[index].start, end = fields_[index].end();
+  bool open = false;
+  const auto next_part = [&] {
+    if (open) {
+      put_code(only ? end - 1 : at, kShiftIn);
+      open = false;
+    }
+    if (++part > last) {
+      return false;
+    }
+    at = fields_[part].start;
+    end = fields_[part].end();
+    return true;
+  };
+  bool shifted = !marks;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (marks && (text[i] == kShiftOut || text[i] == kShiftIn)) {
+      shifted = text[i] == kShiftOut;
+      if (!shifted && open && !only) {
+        put_code(at++, kShiftIn);
+        open = false;
+      }
+      continue;
+    }
+    if (!shifted) {
+      if (at == end && !next_part()) {
+        return false;
+      }
+      put_code(at++, text[i]);
+      continue;
+    }
+    if (i + 1 == text.size()) {
+      return false;
+    }
+    // A character needs its two bytes and the marks around it.
+    const int needed = marks ? (open ? 3 : 4) : 2;
+    if (end - at < needed && !next_part()) {
+      return false;
+    }
+    if (marks && !open) {
+      put_code(at++, kShiftOut);
+      open = true;
+    }
+    put_code(at++, text[i]);
+    put_code(at++, text[++i]);
+  }
+  while (next_part()) {
+    if (only && marks) {
+      put_code(at++, kShiftOut);
+      open = true;
+    }
+  }
+  return true;
+}
+
+/// Return the text of a field for two-byte characters for the host. The
+/// Shift Out and Shift In between the parts of a field are not in it.
+Bytes Screen5250::double_byte_text(int index, ReadFormat5250 format) const {
+  const std::vector<CellPart> parts = cell_parts();
+  const std::vector<int> positions = field_positions(index);
+  Bytes out;
+  for (std::size_t i = 0; i < positions.size(); ++i) {
+    const int at = positions[i];
+    const bool starts_part = i > 0 && at != positions[i - 1] + 1;
+    if (starts_part && parts[at] == CellPart::ShiftOut && !out.empty() && out.back() == kShiftIn) {
+      out.pop_back();
+      continue;
+    }
+    std::uint8_t code = code_at(at);
+    const bool empty = parts[at] == CellPart::Left    ? code == 0 && code_at(at + 1) == 0
+                       : parts[at] == CellPart::Right ? code == 0 && code_at(at - 1) == 0
+                                                      : code == 0;
+    if (empty && format != ReadFormat5250::Alternate) {
+      // The empty end of a field goes away later.
+      const bool at_end = std::all_of(positions.begin() + static_cast<std::ptrdiff_t>(i), positions.end(),
+                                      [this](int position) { return code_at(position) == 0; });
+      code = at_end && format == ReadFormat5250::Modified ? 0 : ds5250::kBlank;
+    }
+    out.push_back(code);
+  }
+  while (format != ReadFormat5250::All && !out.empty() && out.back() == 0) {
+    out.pop_back();
+  }
+  out.resize(format == ReadFormat5250::All ? positions.size() : out.size(), 0);
+  return out;
+}
+
 void Screen5250::null_fields(bool only_modified) {
   for (int i = 0; i < static_cast<int>(fields_.size()); ++i) {
     const InputField5250& field = fields_[i];
     if (!field.bypass() && !field.control && (field.modified() || !only_modified)) {
+      // The Shift Out and Shift In around a field with only two-byte
+      // characters stay.
+      const DoubleByteUse use = double_byte_use_of(i);
+      const bool keeps_marks =
+          use == DoubleByteUse::Only || (use == DoubleByteUse::Either && code_at(field.start) == kShiftOut);
       for (int position = field.start; position < field.end(); ++position) {
-        put_code(position, 0);
+        if (!keeps_marks || (code_at(position) != kShiftOut && code_at(position) != kShiftIn)) {
+          put_code(position, 0);
+        }
       }
     }
   }
@@ -783,6 +1002,7 @@ void Screen5250::archive(Archive& archive, std::span<const ScreenSize> sizes) {
   plane(&Cell5250::color);
   plane(&Cell5250::glyph);
   plane(&Cell5250::underline);
+  plane(&Cell5250::double_byte);
 
   archive.value(header_.flags);
   archive.value(header_.first_field);

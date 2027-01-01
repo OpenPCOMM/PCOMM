@@ -51,6 +51,27 @@ struct Connection {
 
 }  // namespace
 
+TEST(double_byte_printer_device) {
+  // RFC 4777, section 8: the type 5553, and the feature for the language.
+  for (const auto& [code_page, feature] :
+       {std::pair{930, "2424J0"}, {1399, "2424J0"}, {933, "2424K0"}, {1388, "2424S0"}, {937, "2424C0"}}) {
+    Tn5250e::Options options;
+    options.code_page = code_page;
+    options.printer = PrinterDevice{};
+    options.printer->transform = false;
+    Connection c(options);
+    c.start();
+    CHECK_EQ(c.host("IAC SB TERMINAL-TYPE 01 IAC SE"), bytes("IAC SB TERMINAL-TYPE 00 'IBM-5553-B01' IAC SE"));
+    CHECK_EQ(c.host("IAC SB NEW-ENVIRON 01 IAC SE"),
+             bytes(std::string("IAC SB NEW-ENVIRON 00 03 'IBMTRANSFORM' 01 '0' 03 'IBMIGCFEAT' 01 '") + feature + "' 03 'IBMSENDCONFREC' 01 'YES' IAC SE"));
+    // The host makes the data of Host Print Transform for a one-byte printer.
+    options.printer->transform = true;
+    Connection with_transform(options);
+    with_transform.start();
+    CHECK_EQ(with_transform.host("IAC SB TERMINAL-TYPE 01 IAC SE"), bytes("IAC SB TERMINAL-TYPE 00 'IBM-3812-1' IAC SE"));
+  }
+}
+
 TEST(printer_device) {
   PrinterDevice printer;
   printer.message_queue = "QSYSOPR";

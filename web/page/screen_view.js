@@ -4,7 +4,7 @@
 // The numbers of each cell. Refer to WebSession::cells().
 const CELL = 5;
 const INK = 0x2000000, PAPER = 0x2000001;
-const REVERSE = 1, UNDERLINE = 2, BLINK = 4, SEPARATOR = 16, BOLD = 32, ITALIC = 64;
+const REVERSE = 1, UNDERLINE = 2, BLINK = 4, SEPARATOR = 16, BOLD = 32, ITALIC = 64, WIDE = 128;
 
 // The size of a cell, as parts of the font size. The line-drawing characters
 // of the font have this height, so they touch in the next row.
@@ -18,6 +18,7 @@ const INHIBIT_TEXT = {
   ProtectedField: "Protected field",
   NumericOnly: "Numbers only",
   FieldFull: "Field is full",
+  WrongSet: "Not for this field",
   NotSupported: "No function",
   OperatorError: "Error",
 };
@@ -193,11 +194,14 @@ export class ScreenView {
     const end = (row + 1) * this.#columns * CELL;
     let text = "";
     let start = row * this.#columns * CELL;
-    for (let at = start; at < end; at += CELL) {
+    let next = start;
+    for (let at = start; at < end; at = next) {
       const character = cells[at] || 0x20;
       text += String.fromCodePoint(character);
-      const next = at + CELL;
-      const same = next < end && cells[next + 1] === cells[start + 1] && cells[next + 2] === cells[start + 2] &&
+      // The cell after a wide character is empty.
+      const wide = cells[at + 1] & WIDE;
+      next = at + (wide ? 2 * CELL : CELL);
+      const same = next < end && !wide && cells[next + 1] === cells[start + 1] && cells[next + 2] === cells[start + 2] &&
         cells[next + 3] === cells[start + 3] && !cells[next + 4] === !cells[start + 4] && !needsOwnCell(character) && !needsOwnCell(cells[next]);
       if (!same) {
         const run = this.#run(text, cells[start + 1], cells[start + 2], cells[start + 3]);
@@ -241,7 +245,7 @@ export class ScreenView {
     const [front, back] = look & REVERSE ? [background, foreground] : [foreground, background];
     run.style.color = colorStyle(front);
     if (back !== 0) run.style.backgroundColor = colorStyle(back);
-    run.style.width = `${[...text].length * CHARACTER_WIDTH}em`;
+    run.style.width = `${[...text].length * (look & WIDE ? 2 : 1) * CHARACTER_WIDTH}em`;
     if (look & UNDERLINE) run.classList.add("underline");
     if (look & BLINK) run.classList.add("blink");
     if (look & SEPARATOR) run.classList.add("separator");

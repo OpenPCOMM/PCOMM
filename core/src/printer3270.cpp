@@ -210,8 +210,7 @@ void Printer3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       append16(out, lu1_ ? 0 : alternate_.rows * alternate_.columns);
       break;
     case kCharacterSets:
-      add({0x82, 0x00, kCellWidth, kCellHeight});
-      append_character_sets(out, options_.codepage->charset_id());
+      append_character_sets(out, *options_.codepage, {0x82, 0, kCellWidth, kCellHeight, 0, {}});
       break;
     case kColor:
       add({0x00, 8, 0x00, 0xf7});  // The default color is black.
@@ -289,7 +288,8 @@ void Printer3270::print_lines(std::span<const DisplayCell> cells, int length) {
       pages_.style = style_of(cell);
       if (cell.character != U' ' || cell.underline || cell.reverse) {
         pages_.to_column(at - start + 1);
-        pages_.put(cell.character);
+        pages_.put(cell.character, cell.wide);
+        at += cell.wide;
         last = at + 1;
       }
     }
@@ -352,7 +352,8 @@ void Printer3270::print_stream(std::span<const DisplayCell> cells) {
       default:
         print_empty();
         pages_.style = style_of(cell);
-        pages_.put(cell.character);
+        pages_.put(cell.character, cell.wide);
+        at += cell.wide;
         break;
     }
   }

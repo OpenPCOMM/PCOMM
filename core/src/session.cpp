@@ -176,7 +176,7 @@ void Session::check_command() {
   }
   const Inhibit inhibit = info().inhibit;
   if (inhibit == Inhibit::ProtectedField || inhibit == Inhibit::NumericOnly || inhibit == Inhibit::FieldFull ||
-      inhibit == Inhibit::NotSupported) {
+      inhibit == Inhibit::WrongSet || inhibit == Inhibit::NotSupported) {
     waiting_.clear();
     transfer_->lose("The command for the transfer does not fit at the cursor. Go to the command line of the host.");
   }
@@ -266,6 +266,22 @@ bool Session::type_at(int position, char32_t character) {
   return inhibit == Inhibit::None || inhibit == Inhibit::Wait;
 }
 
+/// Return the position after a pasted character.
+/// @param position  The position where the user typed it.
+int Session::after_pasted(const FieldScreen& screen, int position) {
+  if (!screen.has_double_byte()) {
+    return position + 1;
+  }
+  // The screen can put a shift code before the character, or the character
+  // can go after one. A two-byte character uses two positions.
+  const std::vector<CellPart> parts = screen.cell_parts();
+  const auto is = [&parts](int at, CellPart part) { return at < static_cast<int>(parts.size()) && parts[at] == part; };
+  while (is(position, CellPart::ShiftOut) || is(position, CellPart::ShiftIn)) {
+    ++position;
+  }
+  return position + (is(position, CellPart::Left) ? 2 : 1);
+}
+
 /// Paste lines below each other.
 /// @param area          The positions that can get text.
 /// @param first_column  The column of the first line, and of each new line.
@@ -294,18 +310,20 @@ std::size_t Session::paste_rows(FieldScreen& screen, std::string_view text, cons
       }
       character = character == U'\t' ? U' ' : character;
       const int position = row * screen.columns() + column;
+      int next = column + 1;
       if (column < right && screen.accepts(position)) {
         if (must_wait() || !type_at(position, character)) {
           break;
         }
         typed = true;
+        next = column + after_pasted(screen, position) - position;
       } else if (character != U' ') {
         if (rules.stop_at_protected) {
           break;
         }
         lost = lost.value_or(character);
       }
-      ++column;
+      column = next;
     }
     text = rest;
   }
@@ -341,7 +359,7 @@ std::size_t Session::paste_fields(FieldScreen& screen, std::string_view text) {
         break;
       }
       last = *position;
-      const int next = last + 1;
+      const int next = after_pasted(screen, last);
       position = next < screen.size() && screen.accepts(next) ? next : screen.field_after(last);
     }
     text = rest;

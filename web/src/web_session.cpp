@@ -14,7 +14,7 @@ constexpr std::size_t kCellNumbers = 5;
 /// Return the look of a cell, without its colors, as one number.
 std::uint32_t pack_look(const DisplayCell& cell) {
   return cell.reverse | cell.underline << 1 | cell.blink << 2 | cell.intense << 3 | cell.separator << 4 |
-         cell.bold << 5 | cell.italic << 6;
+         cell.bold << 5 | cell.italic << 6 | cell.wide << 7;
 }
 
 /// Return the name of a cause, for the page.
@@ -27,6 +27,7 @@ const char* name_of(Inhibit inhibit) {
     case Inhibit::ProtectedField: return "ProtectedField";
     case Inhibit::NumericOnly: return "NumericOnly";
     case Inhibit::FieldFull: return "FieldFull";
+    case Inhibit::WrongSet: return "WrongSet";
     case Inhibit::NotSupported: return "NotSupported";
     case Inhibit::Hold: return "Hold";
     case Inhibit::OperatorError: return "OperatorError";

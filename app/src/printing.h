@@ -25,7 +25,7 @@ class PageSender {
   /// @param parent    The owner of the dialogs.
   /// @param settings  The place and the page setup.
   /// @param folder    The folder for a file without a path.
-  /// @param code_page The host code page, for a printer definition file.
+  /// @param code_page The host code page, for a printer definition file and a PDF file.
   PageSender(CWnd* parent, const PrintSettings& settings, CString folder, int code_page)
       : parent_(parent), settings_(settings), folder_(std::move(folder)), code_page_(code_page) {}
 
