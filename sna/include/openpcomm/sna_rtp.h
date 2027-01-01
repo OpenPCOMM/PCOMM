@@ -42,6 +42,8 @@ class Connection {
   /// @param first    The packet that starts it. Give it also to receive().
   Connection(Options options, const Packet& first);
 
+  /// Start the connection without a message.
+  void start() { must_start_ = starts_; }
   /// Put a message in the send queue.
   void send(ByteView message);
   /// Put a signal to the other user in the send queue.
@@ -97,6 +99,7 @@ class Connection {
 
   Options options_;
   bool starts_ = false;     ///< This side sends the setup, and has no answer.
+  bool must_start_ = false;  ///< Send the setup also if there is no message.
   bool confirms_ = false;   ///< The other side does not use the identifier of this side.
   std::uint64_t partner_ = 0;  ///< The identifier that the other side selected.
   std::vector<Segment> setup_;
@@ -106,6 +109,7 @@ class Connection {
   std::uint32_t next_ = 0;   ///< The number for the next new byte.
   std::vector<Segment> signals_;  ///< They go in each question until an answer arrives.
   bool sends_end_ = false;
+  bool signals_went_ = false;  ///< The last question had the signals.
 
   // The data from the other side.
   std::uint32_t expected_ = 0;

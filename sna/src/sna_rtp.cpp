@@ -75,6 +75,7 @@ void Connection::send(Signal signal, bool ends) {
   Bytes body;
   append16(body, static_cast<int>(signal));
   signals_ = {Segment::make(SegmentType::Signal, body)};
+  signals_went_ = false;
   sends_end_ = ends;
 }
 
@@ -201,8 +202,11 @@ void Connection::on_status(const Status& status, Clock::time_point now) {
     }
     asked_.reset();
     tries_ = 0;
-    signals_.clear();
-    ended_ = ended_ || sends_end_;
+    // A signal that came after the question did not go yet.
+    if (std::exchange(signals_went_, false)) {
+      signals_.clear();
+      ended_ = ended_ || sends_end_;
+    }
   }
   while (!blocks_.empty() && blocks_.front().sent != Clock::time_point{} && !is_before(status.received, blocks_.front().end())) {
     blocks_.pop_front();
@@ -325,6 +329,7 @@ Connection::Outgoing Connection::make_packet(Block* block, bool asks, Clock::tim
     asked_ = now;
     packet.segments.insert(packet.segments.end(), signals_.begin(), signals_.end());
     packet.ends = sends_end_ && !signals_.empty();
+    signals_went_ = !signals_.empty();
   }
   const bool has_rate = packet.find(SegmentType::Rate) != nullptr;
   const bool measures = !has_rate && block != nullptr && asks && now - measured_ >= std::max(round_trip_, Microseconds(100ms));
@@ -374,8 +379,8 @@ std::vector<Connection::Outgoing> Connection::poll(Clock::time_point now) {
   }
   if (starts_) {
     // All other data waits until the other side has the connection.
-    if (!asked_ && !blocks_.empty()) {
-      out.push_back(make_packet(&blocks_.front(), true, now));
+    if (!asked_ && (!blocks_.empty() || must_start_)) {
+      out.push_back(make_packet(blocks_.empty() ? nullptr : &blocks_.front(), true, now));
     }
     return out;
   }

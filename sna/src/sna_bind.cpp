@@ -301,6 +301,40 @@ std::optional<ProcedureId> PeerBind::procedure_of(ByteView unit) {
   return data ? ProcedureId::decode(*data) : std::nullopt;
 }
 
+Bytes add_session_address(ByteView request, ByteView response, std::uint64_t address) {
+  Bytes out(response.begin(), response.end());
+  if (out.size() <= kCryptography && request.size() > kCryptography) {
+    // The vector can only follow the complete response. Write the fixed part
+    // of the request, and the empty fields.
+    const std::size_t names = names_at(request);
+    out.assign(request.begin(), request.begin() + static_cast<std::ptrdiff_t>(std::min(names, request.size())));
+    Reader reader(request, names);
+    reader.field();
+    reader.field();
+    append(out, Bytes{0x00, 0x00});
+    append_field(out, reader.field());
+    out.push_back(0x00);
+    if (const auto procedure = PeerBind::procedure_of(request)) {
+      append_vector(out, VectorForm::KeyFirst, vector::kProcedure, procedure->encode());
+    }
+  }
+  Bytes number;
+  append32(number, static_cast<std::uint32_t>(address >> 32));
+  append32(number, static_cast<std::uint32_t>(address));
+  append_vector(out, VectorForm::KeyFirst, vector::kSessionAddress, number);
+  return out;
+}
+
+std::optional<std::uint64_t> session_address_of(ByteView response) {
+  Reader reader = after_primary_fields(response);
+  reader.field();
+  const auto data = find_vector(reader.rest(), VectorForm::KeyFirst, vector::kSessionAddress);
+  if (!data || data->size() < 8) {
+    return std::nullopt;
+  }
+  return std::uint64_t{read32(*data, 0)} << 32 | read32(*data, 4);
+}
+
 Bytes make_unbind(const ProcedureId& procedure, std::uint32_t cause) {
   constexpr std::uint8_t kSessionFailure = 0xfe, kCleanup = 0x0f;
   Bytes out{code::kUnbind, cause == kNoSense ? kCleanup : kSessionFailure};

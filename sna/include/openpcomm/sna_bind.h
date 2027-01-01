@@ -94,6 +94,14 @@ struct PeerBind {
   static std::optional<ProcedureId> procedure_of(ByteView unit);
 };
 
+/// Add the session address of High-Performance Routing to a response.
+/// @param request   The BIND.
+/// @param response  The positive response. It can have only its first byte.
+/// @param address   The address that the primary unit must use.
+Bytes add_session_address(ByteView request, ByteView response, std::uint64_t address);
+/// Return the session address in the response to a BIND, or no value.
+std::optional<std::uint64_t> session_address_of(ByteView response);
+
 /// Return the request unit that ends a session, or refuses an extended BIND.
 /// @param procedure  The identifier from the BIND.
 /// @param cause      The sense data of an error, or kNoSense.

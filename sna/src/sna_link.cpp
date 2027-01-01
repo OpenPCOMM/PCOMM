@@ -10,7 +10,7 @@ namespace {
 /// The steps of the exchange between two nodes of type 2.1.
 enum class Exchange : std::uint8_t { Proceeds = 1, Starts = 2, WhileActive = 3 };
 constexpr std::uint8_t kPeerFormat = 0x32;
-constexpr std::size_t kState = 9, kGroup = 16;
+constexpr std::size_t kState = 9, kProgress = 12, kGroup = 16, kRole = 19;
 
 }  // namespace
 
@@ -28,6 +28,11 @@ Bytes product_identifier() {
 
 int NodeIdentity::group_of(ByteView received) {
   return received.size() > kGroup && (received[0] & 0x0f) == (kPeerFormat & 0x0f) ? received[kGroup] : 0;
+}
+
+bool NodeIdentity::is_complete(ByteView received) {
+  constexpr int kPrimary = 0x10, kRoles = 0x30;
+  return received.size() > kRole && group_of(received) != 0 && (received[kRole] & kRoles) == kPrimary;
 }
 
 Bytes NodeIdentity::exchange_id(std::size_t maximum, ByteView received) const {
@@ -61,6 +66,9 @@ Bytes NodeIdentity::exchange_peer_id(std::size_t maximum, ByteView received) con
   const int services = end_node ? 0x32 : 0x00;
   append(out, Bytes{0x00, 0x00, 0xb0, static_cast<std::uint8_t>(0x80 | services | static_cast<int>(step) << 2)});
   out.resize(kGroup);
+  if (tells_end && step == Exchange::Proceeds) {
+    out[kProgress] = is_complete(received) ? 0xc0 : 0x80;
+  }
   // The host selects the number of the connection.
   out.push_back(static_cast<std::uint8_t>(group_of(received)));
   // A link that is not a channel, its role and its longest part.
@@ -73,6 +81,7 @@ Bytes NodeIdentity::exchange_peer_id(std::size_t maximum, ByteView received) con
   Bytes name{0xf4};
   append(name, to_ebcdic(control_point));
   append_vector(out, VectorForm::KeyFirst, vector::kNetworkName, name);
+  append(out, step == Exchange::Starts ? start_vectors : proceed_vectors);
   out[1] = static_cast<std::uint8_t>(out.size());
   return out;
 }

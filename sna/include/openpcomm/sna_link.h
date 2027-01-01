@@ -34,6 +34,11 @@ struct NodeIdentity {
   /// control point of its network node.
   bool end_node = false;
   bool balanced = false;  ///< The link is not SDLC: the two sides can always send.
+  /// The node tells when its part of the exchange is complete. This is
+  /// necessary on a network that can lose the last message.
+  bool tells_end = false;
+  Bytes start_vectors{};    ///< More vectors for the first message of the exchange.
+  Bytes proceed_vectors{};  ///< More vectors for the other messages.
 
   /// Return true if the node is of type 2.1.
   bool is_peer() const { return !control_point.empty(); }
@@ -45,6 +50,9 @@ struct NodeIdentity {
   /// Return the number of the connection from the identification of the host,
   /// or zero.
   static int group_of(ByteView received);
+  /// Return true if the identification of the host tells that the host
+  /// selected the roles of the two nodes and the number of the connection.
+  static bool is_complete(ByteView received);
 
  private:
   Bytes exchange_peer_id(std::size_t maximum, ByteView received) const;
