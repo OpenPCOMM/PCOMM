@@ -9,7 +9,7 @@ namespace openpcomm {
 namespace {
 
 // The codes in the TERMINAL-TYPE and NEW-ENVIRON subnegotiations.
-constexpr std::uint8_t kIs = 0, kSend = 1;
+constexpr std::uint8_t kIs = 0, kSend = 1, kInfo = 2;
 constexpr std::uint8_t kVar = 0, kValue = 1, kEsc = 2, kUserVar = 3;
 
 // A subnegotiation that is longer than this is an error of the host.
@@ -34,7 +34,9 @@ void Telnet::reset() {
   parse_ = Parse::Data;
   subdata_.clear();
   output_.clear();
+  secrets_.clear();
   timing_marks_ = 0;
+  tls_refused_ = false;
 }
 
 Bytes Telnet::take_output() { return std::exchange(output_, {}); }
@@ -213,6 +215,9 @@ void Telnet::on_option(std::uint8_t verb, std::uint8_t opt) {
     }
     return;
   }
+  if (verb == tn::kDo && opt == option::kStartTls && !accept_local(opt)) {
+    tls_refused_ = true;
+  }
   if (local) {
     on_offer(local_[opt], opt, enable, accept_local(opt), tn::kWill, tn::kWont);
   } else {
@@ -255,19 +260,40 @@ void Telnet::send_environment(ByteView request) {
     }
   }
   on_environment_request(wanted);
+  send_variables(kIs, wanted);
+}
+
+void Telnet::send_environment_change() {
+  if (local_enabled(option::kNewEnviron)) {
+    send_variables(kInfo, {});
+  }
+}
+
+/// Send the variables.
+/// @param command  IS for an answer, or INFO for a change.
+/// @param wanted   The names to send. An empty list is for all variables.
+void Telnet::send_variables(std::uint8_t command, const std::vector<EnvironmentVariable>& wanted) {
   const auto is_wanted = [&](const EnvironmentVariable& variable) {
     return wanted.empty() || std::ranges::any_of(wanted, [&](const EnvironmentVariable& item) {
              return item.user_defined == variable.user_defined &&
                     (item.name.empty() || item.name == variable.name);
            });
   };
-  Bytes answer{kIs};
+  Bytes answer{command};
   for (const EnvironmentVariable& variable : environment_) {
     if (is_wanted(variable)) {
       answer.push_back(variable.user_defined ? kUserVar : kVar);
       append_environment_text(answer, variable.name);
       answer.push_back(kValue);
+      const std::size_t start = answer.size();
       append_environment_text(answer, variable.value);
+      if (variable.secret && answer.size() > start) {
+        // The form on the line has each X'FF' two times.
+        Bytes& secret = secrets_.emplace_back();
+        for (std::size_t i = start; i < answer.size(); ++i) {
+          secret.insert(secret.end(), answer[i] == tn::kIac ? 2 : 1, answer[i]);
+        }
+      }
     }
   }
   send_subnegotiation(option::kNewEnviron, answer);

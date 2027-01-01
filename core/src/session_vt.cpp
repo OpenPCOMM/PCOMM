@@ -176,8 +176,9 @@ void SessionVt::do_key(Key key) {
   } else if (edit(key)) {
     return;
   } else if (key == Key::Answerback) {
-    const std::string& text = options_.terminal.answerback;
-    send(Bytes(text.begin(), text.end()));
+    const Bytes text(options_.terminal.answerback.begin(), options_.terminal.answerback.end());
+    trace().hide(text);
+    send(text);
   } else {
     Bytes data = screen_.key(key);
     if (data.empty()) {
@@ -204,6 +205,8 @@ void SessionVt::do_type(char32_t character) {
     screen_.scroll_to_end();
     screen_.edit_character(character);
   } else if (data) {
+    // The character can be a part of a password.
+    trace().hide(*data);
     send(*data);
   } else {
     alarm_ = true;

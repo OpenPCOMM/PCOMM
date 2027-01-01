@@ -115,6 +115,10 @@ std::uint8_t Screen5250::attribute_before(int position) const {
   return ds5250::kNormal;
 }
 
+bool Screen5250::is_hidden(int position) const {
+  return (attribute_before(position) & kHiddenBits) == kHiddenBits;
+}
+
 void Screen5250::show_line(int start, std::vector<Cell5250> line) {
   line_start_ = start;
   line_ = std::move(line);

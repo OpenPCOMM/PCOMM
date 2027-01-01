@@ -5,9 +5,11 @@
 
 #include <algorithm>
 #include <cwchar>
+#include <utility>
 
 #include "../res/resource.h"
 #include "openpcomm/version.h"
+#include "security_dialogs.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -183,7 +185,8 @@ void SessionDialog::show_summary() {
   if (profile_.host.empty()) {
     text = _T("There is no host name.");
   } else {
-    text.Format(_T("%s, port %d"), static_cast<LPCTSTR>(to_window(profile_.host)), profile_.port);
+    text.Format(_T("%s, port %d, %s"), static_cast<LPCTSTR>(to_window(profile_.host)), profile_.port,
+                profile_.tls.secure() ? _T("secure") : _T("not secure"));
   }
   SetDlgItemText(IDC_LINK_TEXT, text);
   if (profile_.type == SessionType::DisplayVt) {
@@ -224,12 +227,23 @@ void SessionDialog::OnOK() {
 // ---------------------------------------------------------------------------
 // LinkDialog
 
-LinkDialog::LinkDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_LINK, profile, parent) {}
+BEGIN_MESSAGE_MAP(LinkDialog, CDialog)
+  ON_CBN_SELCHANGE(IDC_SECURITY, OnSecurity)
+  ON_BN_CLICKED(IDC_CERTIFICATES, OnCertificates)
+END_MESSAGE_MAP()
+
+LinkDialog::LinkDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_LINK, profile, parent), tls_(profile.tls) {}
 
 BOOL LinkDialog::OnInitDialog() {
   CDialog::OnInitDialog();
   SetDlgItemText(IDC_HOST, to_window(profile_.host));
   SetDlgItemInt(IDC_PORT, profile_.port, FALSE);
+  add_item(IDC_SECURITY, _T("No security"), static_cast<int>(TlsStart::Never));
+  add_item(IDC_SECURITY, _T("TLS at the start"), static_cast<int>(TlsStart::Immediate));
+  add_item(IDC_SECURITY, _T("TLS after the host asks (Telnet)"), static_cast<int>(TlsStart::Telnet));
+  select_data(IDC_SECURITY, static_cast<int>(tls_.start));
+  GetDlgItem(IDC_CERTIFICATES)->EnableWindow(tls_.secure());
   CheckDlgButton(IDC_AUTO_CONNECT, profile_.auto_connect);
   CheckDlgButton(IDC_AUTO_RECONNECT, profile_.auto_reconnect);
   add_item(IDC_KEEP_ALIVE, _T("No"), static_cast<int>(KeepAlive::Method::None));
@@ -239,6 +253,21 @@ BOOL LinkDialog::OnInitDialog() {
   SetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, static_cast<UINT>(profile_.keep_alive.interval.count()), FALSE);
   return TRUE;
 }
+
+/// Use the selected type of security, and the usual port for it.
+void LinkDialog::OnSecurity() {
+  constexpr UINT kTelnetPort = 23, kSecurePort = 992;
+  const auto usual = [](TlsStart start) { return start == TlsStart::Immediate ? kSecurePort : kTelnetPort; };
+  const auto start = static_cast<TlsStart>(selected_data(IDC_SECURITY));
+  // A port that the user selected does not change.
+  if (GetDlgItemInt(IDC_PORT, nullptr, FALSE) == usual(tls_.start)) {
+    SetDlgItemInt(IDC_PORT, usual(start), FALSE);
+  }
+  tls_.start = start;
+  GetDlgItem(IDC_CERTIFICATES)->EnableWindow(tls_.secure());
+}
+
+void LinkDialog::OnCertificates() { CertificatesDialog(tls_, this).DoModal(); }
 
 void LinkDialog::OnOK() {
   const CString host = trimmed_text(IDC_HOST);
@@ -257,6 +286,7 @@ void LinkDialog::OnOK() {
   } else {
     profile_.host = from_window(host);
     profile_.port = static_cast<int>(port);
+    profile_.tls = tls_;
     profile_.auto_connect = IsDlgButtonChecked(IDC_AUTO_CONNECT) != 0;
     profile_.auto_reconnect = IsDlgButtonChecked(IDC_AUTO_RECONNECT) != 0;
     profile_.keep_alive = {static_cast<KeepAlive::Method>(selected_data(IDC_KEEP_ALIVE)),
@@ -277,6 +307,7 @@ BOOL ParametersDialog::OnInitDialog() {
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  SetDlgItemText(IDC_EXPRESS, to_window(profile_.express_application));
   return TRUE;
 }
 
@@ -287,6 +318,7 @@ void ParametersDialog::OnOK() {
   profile_.code_page = selected_data(IDC_CODE_PAGE);
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
+  profile_.express_application = from_window(trimmed_text(IDC_EXPRESS));
   CDialog::OnOK();
 }
 
@@ -309,6 +341,7 @@ BOOL Parameters5250Dialog::OnInitDialog() {
   SetDlgItemText(IDC_USER, to_window(profile_.sign_on.user));
   add_item(IDC_METHOD, _T("SHA-1 (password level 2 or 3)"), static_cast<int>(SignOn::Method::Sha1));
   add_item(IDC_METHOD, _T("DES (password level 0 or 1)"), static_cast<int>(SignOn::Method::Des));
+  add_item(IDC_METHOD, _T("Kerberos, with your Windows account"), static_cast<int>(SignOn::Method::Kerberos));
   select_data(IDC_METHOD, static_cast<int>(profile_.sign_on.method));
   return TRUE;
 }
@@ -391,14 +424,19 @@ void ParametersVtDialog::OnOK() {
 // ---------------------------------------------------------------------------
 // PasswordDialog
 
-PasswordDialog::PasswordDialog(const Profile& profile, CWnd* parent) : CDialog(IDD_PASSWORD, parent), profile_(profile) {}
+PasswordDialog::PasswordDialog(const Profile& profile, CWnd* parent)
+    : PasswordDialog(_T("Automatic Sign-On"),
+                     _T("User ") + to_window(profile.sign_on.user) + _T(" on ") + to_window(profile.host),
+                     _T("Use the Screen"), parent) {}
+
+PasswordDialog::PasswordDialog(CString title, CString text, CString cancel, CWnd* parent)
+    : CDialog(IDD_PASSWORD, parent), title_(std::move(title)), text_(std::move(text)), cancel_(std::move(cancel)) {}
 
 BOOL PasswordDialog::OnInitDialog() {
   CDialog::OnInitDialog();
-  CString text;
-  text.Format(_T("User %s on %s"), static_cast<LPCTSTR>(to_window(profile_.sign_on.user)),
-              static_cast<LPCTSTR>(to_window(profile_.host)));
-  SetDlgItemText(IDC_USER, text);
+  SetWindowText(title_);
+  SetDlgItemText(IDC_USER, text_);
+  SetDlgItemText(IDCANCEL, cancel_);
   return TRUE;
 }
 

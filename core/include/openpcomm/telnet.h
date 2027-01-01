@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "openpcomm/bytes.h"
@@ -23,7 +24,7 @@ inline constexpr std::uint8_t kEor = 239, kSe = 240, kNop = 241, kBreak = 243, k
 namespace option {
 inline constexpr std::uint8_t kBinary = 0, kEcho = 1, kSuppressGoAhead = 3, kTimingMark = 6,
                               kTerminalType = 24, kEndOfRecord = 25, kWindowSize = 31, kNewEnviron = 39,
-                              kTn3270e = 40;
+                              kTn3270e = 40, kStartTls = 46;
 }  // namespace option
 
 /// One variable for the NEW-ENVIRON option.
@@ -31,6 +32,7 @@ struct EnvironmentVariable {
   std::string name;
   std::string value;
   bool user_defined = false;  ///< True for the USERVAR type.
+  bool secret = false;        ///< True if the value must not be in a trace.
 };
 
 /// The client side of a Telnet connection. Bytes from the host go in, and
@@ -63,6 +65,12 @@ class Telnet {
   /// Return true if the host has not answered each timing mark.
   bool timing_mark_pending() const { return timing_marks_ > 0; }
 
+  /// Return the secret texts that went into the output, and forget them.
+  std::vector<Bytes> take_secrets() { return std::exchange(secrets_, {}); }
+  /// Return true if the host asked for the start of TLS, but this side did
+  /// not accept it.
+  bool tls_refused() const { return tls_refused_; }
+
   /// Return true if this side uses an option.
   bool local_enabled(std::uint8_t opt) const { return local_[opt] == State::Yes; }
   /// Return true if the host uses an option.
@@ -76,6 +84,8 @@ class Telnet {
   virtual bool accept_local(std::uint8_t opt) const = 0;
   /// Tell if the host can use an option that it offers (WILL).
   virtual bool accept_remote(std::uint8_t opt) const = 0;
+  /// Use WILL, WONT, DO or DONT from the host.
+  virtual void on_option(std::uint8_t verb, std::uint8_t opt);
   /// Use the data between the commands. The escape bytes are removed.
   virtual void on_data(ByteView data) = 0;
   /// Use the end of a record (EOR).
@@ -103,6 +113,9 @@ class Telnet {
   void request_local(std::uint8_t opt, bool enable);
   /// Ask the host to start or stop an option.
   void request_remote(std::uint8_t opt, bool enable);
+  /// Tell the host that the variables for the NEW-ENVIRON option changed.
+  /// Nothing happens if the host does not use the option.
+  void send_environment_change();
   /// Send data. Each X'FF' is sent two times.
   void send_data(ByteView data);
   /// Send a record: the data, then EOR.
@@ -121,9 +134,9 @@ class Telnet {
   void send_option(std::uint8_t verb, std::uint8_t opt);
   void request(State& state, std::uint8_t opt, bool enable, std::uint8_t on, std::uint8_t off);
   void on_offer(State& state, std::uint8_t opt, bool enable, bool accept, std::uint8_t on, std::uint8_t off);
-  void on_option(std::uint8_t verb, std::uint8_t opt);
   void on_suboption();
   void send_environment(ByteView request);
+  void send_variables(std::uint8_t command, const std::vector<EnvironmentVariable>& wanted);
 
   std::array<State, 256> local_{};
   std::array<State, 256> remote_{};
@@ -132,7 +145,9 @@ class Telnet {
   std::uint8_t suboption_ = 0;
   Bytes subdata_;
   Bytes output_;
+  std::vector<Bytes> secrets_;
   int timing_marks_ = 0;
+  bool tls_refused_ = false;
   std::vector<EnvironmentVariable> environment_;
 };
 

@@ -19,6 +19,9 @@ class Session3270 : public TextSession, private Tn3270Receiver {
     Terminal3270::Options terminal;
     std::vector<std::string> lu_names;  ///< The LU names to try, in this order.
     bool tn3270e = true;                ///< False to use only TN3270.
+    /// The name of the host application for express logon, or an empty text
+    /// if the session does not use express logon.
+    std::string express_application = {};
     Tn3270e::Functions functions = Tn3270e::default_functions();
   };
 
@@ -28,6 +31,12 @@ class Session3270 : public TextSession, private Tn3270Receiver {
   void point(int position) override;
   OperatorInfo info() const override;
   bool take_alarm() override { return terminal_.take_alarm(); }
+
+  /// Use express logon for a host application. The host must know the
+  /// certificate of the user. It then replaces the texts )USR.ID( and
+  /// )PSS.WD( on a logon screen with a user name and a password for one use.
+  /// @param application  The name of the application, or an empty text.
+  void set_express_application(const std::string& application) { telnet_.set_express_application(application); }
 
   /// Return the terminal, for tests and for the programming interfaces.
   Terminal3270& terminal() { return terminal_; }

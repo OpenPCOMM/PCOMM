@@ -52,7 +52,9 @@ struct StartupResponse {
   /// Return true if the session started.
   bool success() const;
   /// Return a sentence that explains the code.
-  std::string message() const;
+  /// @param kerberos  True if the sign-on used Kerberos. Some codes then
+  ///                  have a different meaning.
+  std::string message(bool kerberos = false) const;
 };
 
 /// The settings for the automatic sign-on.
@@ -61,6 +63,7 @@ struct SignOn {
   enum class Method : std::uint8_t {
     Des,   ///< For hosts with the password level 0 or 1.
     Sha1,  ///< For hosts with the password level 2 or 3.
+    Kerberos,  ///< A ticket of the network. There is no password.
   };
 
   std::string user;  ///< An empty name makes the host show its sign-on screen.
@@ -69,6 +72,14 @@ struct SignOn {
   std::string current_library;  ///< These three values can be empty.
   std::string initial_menu;
   std::string initial_program;
+  /// Gets a Kerberos ticket for the host. Each connection needs a new one.
+  /// An empty ticket makes the host show its sign-on screen.
+  std::function<std::string()> ticket = {};
+
+  /// Return true if the settings ask for an automatic sign-on.
+  bool active() const { return method == Method::Kerberos || !user.empty(); }
+  /// Return true if the sign-on needs the password of the user.
+  bool needs_password() const { return method != Method::Kerberos && !user.empty(); }
 };
 
 /// The settings of a printer device. An empty text does not go to the host.
@@ -133,6 +144,8 @@ class Tn5250e : public Telnet {
   /// Return the device name from the host, or the name that this side asks for.
   const std::string& device_name() const { return device_name_; }
 
+  /// Return true if the automatic sign-on uses Kerberos.
+  bool uses_kerberos() const { return options_.sign_on && options_.sign_on->method == SignOn::Method::Kerberos; }
   /// Use a password for the automatic sign-on of the next connections.
   void set_password(const std::string& password);
 
@@ -151,6 +164,7 @@ class Tn5250e : public Telnet {
 
  private:
   void make_environment();
+  void add_password(std::vector<EnvironmentVariable>& out) const;
   void add_sign_on(std::vector<EnvironmentVariable>& out) const;
   void add_printer(std::vector<EnvironmentVariable>& out) const;
   void on_startup_record(ByteView record);

@@ -98,6 +98,17 @@ VtEncoding read_encoding(const std::string& text, VtEncoding fallback) {
   return found == std::end(kEncodings) ? fallback : static_cast<VtEncoding>(found - std::begin(kEncodings));
 }
 
+/// The names of the methods for the automatic sign-on, in the order of
+/// SignOn::Method.
+constexpr const char* kSignOnMethods[] = {"DES", "SHA", "KERBEROS"};
+
+/// Read the name of a method for the automatic sign-on.
+SignOn::Method read_method(const std::string& text) {
+  const auto found = std::ranges::find(kSignOnMethods, text);
+  return found == std::end(kSignOnMethods) ? SignOn::Method::Sha1
+                                           : static_cast<SignOn::Method>(found - std::begin(kSignOnMethods));
+}
+
 /// Read a screen size, for example 24x80.
 /// @param text  The text.
 /// @param max   The largest number of positions.
@@ -137,12 +148,13 @@ bool Profile::operator==(const Profile& other) const {
   return type == other.type && associated_printer == other.associated_printer && enhanced == other.enhanced &&
          sign_on_of(*this) == sign_on_of(other) && host == other.host && port == other.port && auto_connect == other.auto_connect &&
          auto_reconnect == other.auto_reconnect && keep_alive.method == other.keep_alive.method &&
-         keep_alive.interval == other.keep_alive.interval && lu_names == other.lu_names &&
+         keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
+         express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance;
 }
 
-std::string Profile::problem(const IniFile& file, bool has_vt) {
+std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
   const std::string link = file.get(kCommunication, "Link", "telnet3270");
   const std::string session = file.get(kCommunication, "Session", "3270");
   const TypeNames& names = names_of(type_of(file));
@@ -153,11 +165,11 @@ std::string Profile::problem(const IniFile& file, bool has_vt) {
     return "This version connects a " + session + " display only with Telnet. The profile uses the link \"" + link +
            "\".";
   }
-  if (!has_vt && type_of(file) == SessionType::DisplayVt) {
+  if (!features.vt && type_of(file) == SessionType::DisplayVt) {
     return "This program does not have a VT display. The Windows program has it.";
   }
-  if (flag(file.get(names.telnet, "Security", ""), false)) {
-    return "The profile uses a secure connection (TLS). This version does not have TLS.";
+  if (!features.tls && flag(file.get(names.telnet, "Security", ""), false)) {
+    return "The profile uses a secure connection (TLS). This program does not have TLS. The Windows program has it.";
   }
   return {};
 }
@@ -180,10 +192,18 @@ Profile Profile::read(const IniFile& file) {
 
   const auto own = [&](const std::string& key) { return file.get(kOwn, key, ""); };
   out.tn3270e = flag(own("TN3270E"), out.tn3270e);
+  out.express_application = own("ExpressLogon");
   out.associated_printer = own("AssociatedPrinter");
+  if (flag(file.get(names.telnet, "Security", ""), false)) {
+    out.tls.start = own("TLSStart") == "Telnet" ? TlsStart::Telnet : TlsStart::Immediate;
+  }
+  out.tls.trusted_certificate = own("TLSTrust");
+  out.tls.issuer_file = own("TLSIssuerFile");
+  out.tls.client_certificate = own("TLSCertificate");
+  out.tls.old_versions = flag(own("TLSOldVersions"), out.tls.old_versions);
   out.enhanced = flag(own("Enhanced5250"), out.enhanced);
   out.sign_on.user = own("SignOnUser");
-  out.sign_on.method = own("SignOnMethod") == "DES" ? SignOn::Method::Des : SignOn::Method::Sha1;
+  out.sign_on.method = read_method(own("SignOnMethod"));
   out.sign_on.current_library = own("SignOnLibrary");
   out.sign_on.initial_menu = own("SignOnMenu");
   out.sign_on.initial_program = own("SignOnProgram");
@@ -246,11 +266,19 @@ void Profile::write(IniFile& file) const {
   set(names.session, "HostCodePage", code_page != old.code_page, page);
 
   set(kOwn, "TN3270E", tn3270e != old.tn3270e, flag_text(tn3270e));
+  set(kOwn, "ExpressLogon", express_application != old.express_application, express_application);
+  set(names.telnet, "Security", tls.secure() != old.tls.secure(), flag_text(tls.secure()));
+  set(kOwn, "TLSStart", tls.secure() && tls.start != old.tls.start,
+      tls.start == TlsStart::Telnet ? "Telnet" : "Connect");
+  set(kOwn, "TLSTrust", tls.trusted_certificate != old.tls.trusted_certificate, tls.trusted_certificate);
+  set(kOwn, "TLSIssuerFile", tls.issuer_file != old.tls.issuer_file, tls.issuer_file);
+  set(kOwn, "TLSCertificate", tls.client_certificate != old.tls.client_certificate, tls.client_certificate);
+  set(kOwn, "TLSOldVersions", tls.old_versions != old.tls.old_versions, flag_text(tls.old_versions));
   set(kOwn, "AssociatedPrinter", associated_printer != old.associated_printer, associated_printer);
   set(kOwn, "Enhanced5250", enhanced != old.enhanced, flag_text(enhanced));
   set(kOwn, "SignOnUser", sign_on.user != old.sign_on.user, sign_on.user);
   set(kOwn, "SignOnMethod", sign_on.method != old.sign_on.method,
-      sign_on.method == SignOn::Method::Des ? "DES" : "SHA");
+      kSignOnMethods[static_cast<int>(sign_on.method)]);
   set(kOwn, "SignOnLibrary", sign_on.current_library != old.sign_on.current_library, sign_on.current_library);
   set(kOwn, "SignOnMenu", sign_on.initial_menu != old.sign_on.initial_menu, sign_on.initial_menu);
   set(kOwn, "SignOnProgram", sign_on.initial_program != old.sign_on.initial_program, sign_on.initial_program);
@@ -305,6 +333,7 @@ Session3270::Options Profile::options3270() const {
     out.terminal.codepage = page;
   }
   out.tn3270e = tn3270e;
+  out.express_application = express_application;
   out.lu_names = split_names(lu_names);
   return out;
 }
@@ -318,7 +347,7 @@ Session5250::Options Profile::options5250() const {
   }
   out.connection.device_names = split_names(lu_names);
   out.connection.associated_printer = associated_printer;
-  if (!sign_on.user.empty()) {
+  if (sign_on.active()) {
     out.connection.sign_on = sign_on;
   }
   return out;

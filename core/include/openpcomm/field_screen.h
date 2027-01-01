@@ -4,7 +4,9 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
+#include "openpcomm/bytes.h"
 #include "openpcomm/screen.h"
 
 namespace openpcomm {
@@ -39,6 +41,10 @@ class FieldScreen : public Screen {
   /// Return true if a position holds a field attribute.
   virtual bool is_attribute(int position) const = 0;
 
+  /// Return the words in the input fields that do not show their characters,
+  /// for example passwords. The codes are the ones for the host.
+  std::vector<Bytes> hidden_text() const;
+
   /// Write a character at the cursor as the user does.
   /// @param code     The host code of the character.
   /// @param numeric  True if a numeric field accepts the character.
@@ -69,6 +75,9 @@ class FieldScreen : public Screen {
   void set_insert_mode(bool insert) { insert_mode_ = insert; }
 
  protected:
+  /// Return true if the characters of an input field do not show.
+  /// @param position  A position in the field.
+  virtual bool is_hidden(int position) const = 0;
   /// Return the host code at a position. 0 is an empty position.
   virtual std::uint8_t code_at(int position) const = 0;
   /// Write a host code and remove the special attributes of the cell.

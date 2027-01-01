@@ -235,6 +235,7 @@ class Screen5250 : public FieldScreen {
   void archive(Archive& archive, std::span<const ScreenSize> sizes);
 
  protected:
+  bool is_hidden(int position) const override;
   void copy_cell(int to, int from) override;
   void set_modified(int position, bool modified) override;
 

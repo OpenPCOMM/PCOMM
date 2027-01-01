@@ -32,7 +32,7 @@ void Connection::disconnect() {
 /// @param error  The cause.
 void Connection::on_lost(Clock::time_point now, std::string error) {
   error_ = std::move(error);
-  wanted_ = auto_reconnect_;
+  wanted_ = auto_reconnect_ && link_->can_retry();
   next_try_ = now + wait_;
   wait_ = std::min(wait_ * 2, kLongestWait);
 }
@@ -86,7 +86,11 @@ bool Connection::run(Clock::time_point now) {
       session_->disconnected();
     }
     last_state_ = state;
-    on_lost(now, link_->error());
+    std::string error = link_->error();
+    if (session_->host_wants_tls()) {
+      error += " The host asked for a secure connection. Select one in the link parameters.";
+    }
+    on_lost(now, std::move(error));
     changed = true;
   } else {
     changed = changed || state != last_state_;

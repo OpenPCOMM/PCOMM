@@ -55,6 +55,8 @@ BEGIN
     MENUITEM SEPARATOR
     MENUITEM "C&onnect", ID_LINK_CONNECT
     MENUITEM "&Disconnect", ID_LINK_DISCONNECT
+    MENUITEM SEPARATOR
+    MENUITEM "&Security of the Connection...", ID_LINK_SECURITY
   END
   POPUP "&Keys"
   BEGIN
@@ -180,7 +182,7 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 203, 117, 50, 14
 END
 
-IDD_LINK DIALOG 0, 0, 250, 122
+IDD_LINK DIALOG 0, 0, 250, 142
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Link Parameters"
 FONT 8, "MS Sans Serif"
@@ -189,18 +191,20 @@ BEGIN
   EDITTEXT IDC_HOST, 95, 7, 148, 13, ES_AUTOHSCROLL
   LTEXT "&Port:", -1, 7, 26, 85, 8
   EDITTEXT IDC_PORT, 95, 24, 40, 13, ES_NUMBER
-  AUTOCHECKBOX "&Connect when the session starts", IDC_AUTO_CONNECT, 7, 43, 236, 10
-  AUTOCHECKBOX "Connect &again after an error", IDC_AUTO_RECONNECT, 7, 57, 236, 10
-  LTEXT "&Keep the connection active:", -1, 7, 75, 90, 8
-  COMBOBOX IDC_KEEP_ALIVE, 100, 73, 143, 60, CBS_DROPDOWNLIST | WS_TABSTOP
-  LTEXT "&Time between signals:", -1, 7, 92, 85, 8
-  EDITTEXT IDC_KEEP_ALIVE_SECONDS, 100, 90, 30, 13, ES_NUMBER
-  LTEXT "seconds", -1, 134, 92, 30, 8
-  DEFPUSHBUTTON "OK", IDOK, 139, 105, 50, 14
-  PUSHBUTTON "Cancel", IDCANCEL, 193, 105, 50, 14
+  LTEXT "&Security:", -1, 7, 43, 85, 8
+  COMBOBOX IDC_SECURITY, 95, 41, 148, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+  PUSHBUTTON "C&ertificates...", IDC_CERTIFICATES, 95, 57, 75, 14
+  AUTOCHECKBOX "&Connect when the session starts", IDC_AUTO_CONNECT, 7, 77, 236, 10
+  AUTOCHECKBOX "Connect &again after an error", IDC_AUTO_RECONNECT, 7, 90, 236, 10
+  LTEXT "&Keep-alive signal:", -1, 7, 107, 86, 8
+  COMBOBOX IDC_KEEP_ALIVE, 95, 105, 92, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+  EDITTEXT IDC_KEEP_ALIVE_SECONDS, 190, 105, 22, 13, ES_NUMBER
+  LTEXT "seconds", -1, 215, 107, 30, 8
+  DEFPUSHBUTTON "OK", IDOK, 139, 123, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 123, 50, 14
 END
 
-IDD_PARAMETERS DIALOG 0, 0, 250, 100
+IDD_PARAMETERS DIALOG 0, 0, 250, 134
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Session Parameters - 3270 Display"
 FONT 8, "MS Sans Serif"
@@ -212,8 +216,11 @@ BEGIN
   LTEXT "&LU or pool names:", -1, 7, 43, 100, 8
   EDITTEXT IDC_LU_NAMES, 110, 41, 133, 13, ES_AUTOHSCROLL
   AUTOCHECKBOX "Use &TN3270E if the host has it", IDC_TN3270E, 7, 62, 236, 10
-  DEFPUSHBUTTON "OK", IDOK, 139, 79, 50, 14
-  PUSHBUTTON "Cancel", IDCANCEL, 193, 79, 50, 14
+  LTEXT "&Express logon application:", -1, 7, 81, 100, 8
+  EDITTEXT IDC_EXPRESS, 110, 79, 133, 13, ES_AUTOHSCROLL
+  LTEXT "Express logon uses your certificate in place of a password. Select the certificate in the link parameters.", -1, 7, 95, 236, 16
+  DEFPUSHBUTTON "OK", IDOK, 139, 115, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 115, 50, 14
 END
 
 IDD_PARAMETERS_5250 DIALOG 0, 0, 250, 176
@@ -233,7 +240,7 @@ BEGIN
   GROUPBOX "Automatic sign-on", -1, 7, 92, 236, 58
   LTEXT "&User name:", -1, 14, 105, 90, 8
   EDITTEXT IDC_USER, 110, 103, 126, 13, ES_AUTOHSCROLL
-  LTEXT "Password &method:", -1, 14, 122, 90, 8
+  LTEXT "&Method:", -1, 14, 122, 90, 8
   COMBOBOX IDC_METHOD, 110, 120, 126, 60, CBS_DROPDOWNLIST | WS_TABSTOP
   LTEXT "The program asks for the password. It does not save it.", -1, 14, 138, 222, 8
   DEFPUSHBUTTON "OK", IDOK, 139, 155, 50, 14
@@ -269,11 +276,47 @@ STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Automatic Sign-On"
 FONT 8, "MS Sans Serif"
 BEGIN
-  LTEXT "", IDC_USER, 7, 9, 206, 8, SS_NOPREFIX
+  LTEXT "", IDC_USER, 7, 7, 206, 16, SS_NOPREFIX
   LTEXT "&Password:", -1, 7, 26, 50, 8
   EDITTEXT IDC_PASSWORD, 60, 24, 153, 13, ES_PASSWORD | ES_AUTOHSCROLL
   DEFPUSHBUTTON "OK", IDOK, 77, 53, 50, 14
   PUSHBUTTON "Use the Screen", IDCANCEL, 131, 53, 82, 14
+END
+
+IDD_CERTIFICATES DIALOG 0, 0, 290, 166
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Certificates"
+FONT 8, "MS Sans Serif"
+BEGIN
+  GROUPBOX "Your certificate", -1, 7, 5, 276, 46
+  LTEXT "&Certificate:", -1, 14, 18, 50, 8
+  COMBOBOX IDC_CLIENT_CERTIFICATE, 66, 16, 210, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "PEM &file:", -1, 14, 35, 50, 8
+  EDITTEXT IDC_CLIENT_FILE, 66, 33, 156, 13, ES_AUTOHSCROLL
+  PUSHBUTTON "&Browse...", IDC_CLIENT_BROWSE, 226, 33, 50, 13
+  GROUPBOX "Certificate of the host", -1, 7, 56, 276, 72
+  LTEXT "The computer must trust the issuer. You can add more issuers from a file.", -1, 14, 68, 262, 8
+  LTEXT "&Issuer file:", -1, 14, 82, 50, 8
+  EDITTEXT IDC_ISSUER_FILE, 66, 80, 156, 13, ES_AUTOHSCROLL
+  PUSHBUTTON "B&rowse...", IDC_ISSUER_BROWSE, 226, 80, 50, 13
+  LTEXT "Always trusted:", -1, 14, 99, 50, 8
+  LTEXT "", IDC_TRUSTED, 66, 99, 156, 24, SS_NOPREFIX
+  PUSHBUTTON "For&get", IDC_FORGET, 226, 97, 50, 13
+  AUTOCHECKBOX "Permit &old versions of TLS. They are not safe.", IDC_OLD_VERSIONS, 7, 133, 276, 10
+  DEFPUSHBUTTON "OK", IDOK, 179, 147, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 233, 147, 50, 14
+END
+
+IDD_HOST_CERTIFICATE DIALOG 0, 0, 300, 196
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Certificate Problem"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "", IDC_PROBLEM, 7, 7, 286, 34, SS_NOPREFIX
+  EDITTEXT IDC_DETAILS, 7, 44, 286, 112, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
+  AUTOCHECKBOX "&Always trust this certificate in this session", IDC_ALWAYS, 7, 161, 286, 10
+  PUSHBUTTON "Co&nnect", IDOK, 189, 177, 50, 14
+  DEFPUSHBUTTON "Cancel", IDCANCEL, 243, 177, 50, 14
 END
 
 IDD_FONT DIALOG 0, 0, 200, 92
@@ -324,7 +367,7 @@ STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Trace"
 FONT 8, "MS Sans Serif"
 BEGIN
-  LTEXT "The trace has all data of the connection. It can contain passwords.", -1, 7, 7, 366, 8
+  LTEXT "The trace shows your data. It hides password fields and the characters that you type in a VT session.", -1, 7, 7, 366, 8
   EDITTEXT IDC_TRACE_TEXT, 7, 19, 366, 184, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL
   CONTROL "&Record a trace", IDC_TRACE_ON, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 7, 211, 120, 10
   PUSHBUTTON "&Save...", IDC_TRACE_SAVE, 269, 209, 50, 14
@@ -338,7 +381,7 @@ FONT 8, "MS Sans Serif"
 BEGIN
   ICON IDR_MAINFRAME, -1, 7, 7, 20, 20
   LTEXT "", IDC_VERSION, 40, 7, 183, 8
-  LTEXT "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product.", -1, 40, 19, 183, 68
+  LTEXT "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product.", -1, 40, 19, 183, 68
   DEFPUSHBUTTON "OK", IDOK, 173, 89, 50, 14
 END
 
@@ -356,4 +399,7 @@ BEGIN
   ID_VIEW_COLORS "Change the colors\nColors"
   ID_VIEW_CURSOR "Change the cursor and the rule lines\nCursor"
   ID_VIEW_TRACE "Show the data of the connection\nTrace"
+  ID_LINK_SECURITY "Show the certificate of the host\nSecurity"
+  // The longest text gives the size.
+  ID_INDICATOR_SECURITY "TLSv1.3, not verified"
 END

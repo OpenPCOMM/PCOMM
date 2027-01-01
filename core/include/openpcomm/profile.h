@@ -14,6 +14,7 @@
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/session_vt.h"
+#include "openpcomm/tls_settings.h"
 
 namespace openpcomm {
 
@@ -48,6 +49,12 @@ struct Appearance {
 /// The types of sessions.
 enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt };
 
+/// The parts that a program has for its sessions.
+struct ProgramFeatures {
+  bool vt = true;   ///< The program has a window for a VT display.
+  bool tls = true;  ///< The program can make a secure connection.
+};
+
 /// The settings of one session. The file format is the one of the `.ws`
 /// files that users already have. The settings that this format does not
 /// have are in the section [OpenPCOMM].
@@ -58,11 +65,15 @@ struct Profile {
   bool auto_connect = true;
   bool auto_reconnect = true;
   KeepAlive keep_alive;
+  TlsSettings tls;
   /// The names of LUs or of 5250 devices to try, with spaces between them.
   std::string lu_names;
   ScreenSize screen_size;
   int code_page = 37;
   bool tn3270e = true;
+  /// The host application for express logon on a 3270 display, or an empty
+  /// text.
+  std::string express_application;
   // These settings are only for a 5250 display.
   std::string associated_printer;
   bool enhanced = true;  ///< True if the host can use windows and controls.
@@ -80,12 +91,12 @@ struct Profile {
   /// Write the settings that are different from the ones in the file.
   void write(IniFile& file) const;
   /// Return the cause if this program cannot use a file, or an empty text.
-  /// @param file    The file.
-  /// @param has_vt  False if the program has no window for a VT display.
-  static std::string problem(const IniFile& file, bool has_vt = true);
+  /// @param file      The file.
+  /// @param features  The parts that the program has.
+  static std::string problem(const IniFile& file, const ProgramFeatures& features = {});
 
   /// Return true if the session needs a password before it connects.
-  bool wants_password() const { return type == SessionType::Display5250 && !sign_on.user.empty(); }
+  bool wants_password() const { return type == SessionType::Display5250 && sign_on.needs_password(); }
   /// Return the sizes that a 5250 display can have.
   static std::vector<ScreenSize> sizes5250();
   /// Return the largest number of positions on a screen.

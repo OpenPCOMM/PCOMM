@@ -46,6 +46,9 @@ class Link {
     static_cast<void>(message);
   }
 
+  /// Return false if a new try would have the same error.
+  virtual bool can_retry() const { return true; }
+
   /// Return the condition of the connection.
   LinkState state() const { return state_; }
   /// Return the text of the last error, for the user.
