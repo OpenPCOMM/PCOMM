@@ -80,6 +80,8 @@ class Terminal5250 {
 
   /// Return true while the host works. Keys must wait.
   bool is_busy() const { return locked_ && state_ == State::Normal; }
+  /// Return true if keys wait while the host works. The host can stop this.
+  bool keeps_keys() const { return buffering_ & kKeepKeys; }
   /// Return true if an operator error is on the screen.
   bool has_error() const { return state_ == State::Error || state_ == State::ErrorHelp; }
   /// Return true while the system request line is open.
@@ -93,6 +95,9 @@ class Terminal5250 {
   const Screen5250& screen() const { return screen_; }
 
  private:
+  /// The bits that the host sets to keep the keys of the user.
+  static constexpr std::uint8_t kKeepKeys = 0x03;
+
   /// The states of the keyboard.
   enum class State : std::uint8_t {
     Normal,
@@ -175,6 +180,7 @@ class Terminal5250 {
   // The rules for fields.
   int editable_field();
   bool can_leave(int index);
+  bool can_leave_to_send();
   bool can_send();
   void advance(int index, bool automatic);
   void adjust(int index, int count, bool negative);
@@ -199,7 +205,7 @@ class Terminal5250 {
   SystemRequestLine system_request_;
   bool message_waiting_ = false;
   bool alarm_ = false;
-  std::uint8_t buffering_ = 0;     ///< The keystroke buffering settings from the host.
+  std::uint8_t buffering_ = kKeepKeys;  ///< The keystroke buffering settings from the host.
   std::uint8_t cursor_style_ = 0;  ///< The cursor settings from the host.
   int active_field_ = -1;          ///< The start of the field that the user changes now.
   bool exit_required_ = false;     ///< True after the last character of a field that needs a field exit key.

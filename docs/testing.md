@@ -10,6 +10,7 @@ Refer to [Build and test](building.md) to build the programs.
 | `tls/tls_bench` | Measures the start of TLS and the speed of the data |
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
+| `core/vectors5250` | Compares this project with a recorded IBM controller. Refer to [Compare with Solstice](#compare-with-solstice) |
 | `core/bench` | Measures the time for one screen update |
 
 ## Host scripts
@@ -126,10 +127,61 @@ skipped. These are the causes of the other differences:
 | The operation code of an answer | tn5250 sends X'03'. RFC 1205 shows X'00' |
 | Operator errors | tn5250 sends the error to the host immediately. This project shows it, and sends it only if the user presses Help |
 | Enter in a right-adjust field | tn5250 sends the data. The manual needs Field Exit first |
-| Field Minus in an empty number field | tn5250 accepts it. The manual gives an error |
 | Insert mode after Reset | tn5250 stays in insert mode |
 | Roll | tn5250 moves the area one row too low |
 | Windows | The text version of tn5250 stops when it gets a window |
+
+## Compare with Solstice
+
+[Solstice](https://github.com/solstice-project/solstice) is an emulator of
+the AS/400. Its directory `docs/5250-vectors` has 203 recorded sessions of
+an IBM 2661 workstation controller, which operates with the program of IBM.
+Each step has the cursor, the rows and the data for the host.
+`vectors5250` plays the sessions and compares each step. The file
+`docs/5250-display-session.md` of Solstice explains the sessions.
+
+    git clone https://github.com/solstice-project/solstice ~/solstice
+    build/linux/core/vectors5250 ~/solstice/docs/5250-vectors/*.vec
+
+The comparison of January 2027 used commit `41da1af`. 120 of the 203
+sessions are the same in all steps. Before the corrections, 96 were the
+same. The comparison found these errors in this project, which are now correct:
+
+- A code below X'40' that is not an order stopped the record. The host
+  lost the remaining part of the screen.
+- The cursor left a full signed or right-adjust field automatically. Thus,
+  the user could not select the sign, and the next character went to the
+  next field.
+- Read Input Fields sent the fields when the user changed nothing.
+- The data of a transparent field did not have its address.
+- Help, Print, Clear and Home did not check the field of the cursor.
+- Field Minus did not operate in an empty number field.
+- A header that is too short for the function keys changed some of them.
+- A host could not stop the keys that wait for it.
+- Small errors of Insert, Back Tab, Cursor Select and the error numbers.
+
+The 2661 is older than the 5494, which is the model for this project.
+These are the causes of the other differences:
+
+| Difference | Cause |
+| --- | --- |
+| Query reply | It describes a different controller |
+| A write or a read during an operator error, or in the system request line | The 2661 refuses it with X'082D0100'. This project does it, because its error line is not a part of the screen |
+| A field that starts in a different field, or before the last one | The 2661 refuses it. This project accepts it, so that the screen is not lost |
+| A Read command after a later record | The 2661 forgets it. Here, it stays, as the 5494 manual tells for the commands that read the screen |
+| The cursor while the keyboard is locked | The 2661 moves it immediately. This project moves it when the host unlocks the keyboard |
+| Attention while the host works | The 2661 keeps the key. This project sends it immediately, to stop a program |
+| Backspace | On the 2661, it only moves the cursor. Here, it also removes the character, as on a PC |
+| Keys that are not correct in the system request line | The 2661 shows the error 0006. This project ignores them |
+| Row 1, column 1 after Clear Unit | The 2661 puts an attribute there. The screen looks the same |
+| The Hex key and the fast cursor keys | This project does not have them |
+| The codes of some negative responses | The 2661 finds a different error first |
+| The cursor and the keyboard after refused data | The 2661 locks the keyboard or moves the cursor. Here, they stay |
+| The error line after Help, or after a second error from the host | The 2661 changes only a part of the line |
+
+A temporary version that operated as the 2661 for the first rows of this
+table had 152 equal sessions. These causes explain the first difference in
+each of the others.
 
 ## Compare with xterm
 

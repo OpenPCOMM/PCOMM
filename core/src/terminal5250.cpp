@@ -72,7 +72,8 @@ void Terminal5250::reset() {
   system_request_ = {};
   output_.clear();
   message_waiting_ = alarm_ = false;
-  buffering_ = cursor_style_ = 0;
+  buffering_ = kKeepKeys;
+  cursor_style_ = 0;
 }
 
 std::optional<Record5250> Terminal5250::take_output() {
@@ -357,10 +358,12 @@ void Terminal5250::serve() {
     return;
   }
   const PendingRead read = *std::exchange(pending_read_, std::nullopt);
-  const Request request = *std::exchange(request_, std::nullopt);
+  Request request = *std::exchange(request_, std::nullopt);
   const ReadFormat5250 format = read.command == command::kReadInput      ? ReadFormat5250::All
                                 : read.command == command::kReadModified ? ReadFormat5250::Modified
                                                                          : ReadFormat5250::Alternate;
+  // Read Input Fields gets all fields, but only after a change.
+  request.with_data = request.with_data && (format != ReadFormat5250::All || screen_.any_modified());
   read_fields(format, request);
   constexpr std::uint8_t kKeepCursor = 0x40;
   use_control1(read.control1);

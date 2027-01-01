@@ -27,12 +27,6 @@ enum StructuredField : std::uint8_t {
 };
 constexpr std::uint8_t kStructureClass = 0xd9;
 
-/// Return true if a code is a character or an attribute.
-constexpr bool is_data(std::uint8_t code) {
-  constexpr std::uint8_t kShiftOut = 0x0e, kShiftIn = 0x0f;
-  return code >= kNormal || code == 0 || code == kDuplicate || code == kFieldMark || code == kShiftOut || code == kShiftIn;
-}
-
 /// Return true if an extended attribute is correct for its plane.
 constexpr bool is_extended(std::uint8_t plane, std::uint8_t attribute) {
   const std::uint8_t last = plane == kPrimaryPlane ? 0x9f : 0xbf;
@@ -44,8 +38,8 @@ constexpr bool is_extended(std::uint8_t plane, std::uint8_t attribute) {
 void DisplayWriter5250::write(Reader5250& in) {
   while (!in.at_end() && !in.next_is(kEscape)) {
     const std::uint8_t code = in.byte();
-    if (is_data(code)) {
-      put(code);
+    if (code >= kNormal) {
+      put(code);  // Most codes are characters.
     } else {
       order(code, in);
     }
@@ -74,7 +68,9 @@ void DisplayWriter5250::order(std::uint8_t code, Reader5250& in) {
     case kWriteExtended: write_extended(in); break;
     case kStartOfField: start_field(in); break;
     case kDisplayField: structured_field(in.structured_field()); break;
-    default: throw DataStreamError{sense::kBadOrder};
+    // A display keeps each code that is not an order, and shows a blank.
+    // Some hosts send such codes in their text.
+    default: put(code);
   }
 }
 
@@ -105,15 +101,17 @@ void DisplayWriter5250::set_address(Reader5250& in) {
 void DisplayWriter5250::start_header(Reader5250& in) {
   constexpr int kMaxLength = 7;
   constexpr std::size_t kFirstKeys = 5;
+  constexpr std::size_t kLastKeys = 7;
+  on_lock_();
   const int length = in.byte();
   require(length >= 1 && length <= kMaxLength, sense::kBadHeaderLength);
   const ByteView data = in.take(static_cast<std::size_t>(length));
   Header5250 header{optional_byte(data, 1), optional_byte(data, 3), optional_byte(data, 4), {}};
-  for (std::size_t i = 0; i < header.command_keys.size(); ++i) {
+  // A header without all three bytes for the function keys selects no keys.
+  for (std::size_t i = 0; i < header.command_keys.size() && data.size() >= kLastKeys; ++i) {
     header.command_keys[i] = optional_byte(data, kFirstKeys + i);
   }
   screen_.clear_format(header);
-  on_lock_();
 }
 
 void DisplayWriter5250::repeat_to_address(Reader5250& in) {

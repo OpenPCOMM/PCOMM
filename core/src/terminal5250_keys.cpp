@@ -44,8 +44,8 @@ int check_character(const InputField5250& field, char32_t character) {
       return is_digit(character) || std::u32string_view(U"+-,. ").find(character) != std::u32string_view::npos
                  ? 0
                  : kNumericOnly;
-    case Shift5250::DigitsOnly:
-    case Shift5250::SignedNumeric: return is_digit(character) ? 0 : kDigitsOnly;
+    case Shift5250::DigitsOnly: return is_digit(character) ? 0 : kDigitsOnly;
+    case Shift5250::SignedNumeric: return is_digit(character) ? 0 : kSignedDigitsOnly;
     case Shift5250::InputOutput: return kDeviceField;
     default: return 0;
   }
@@ -138,8 +138,9 @@ void Terminal5250::close_system_request() {
 }
 
 void Terminal5250::show_system_request() {
-  std::vector<Cell5250> line(static_cast<std::size_t>(screen_.columns()));
+  std::vector<Cell5250> line(static_cast<std::size_t>(screen_.columns()) - 1);
   line.front().code = kUnderlineSeparator;
+  line.push_back({.code = kHidden});
   for (std::size_t i = 0; i < system_request_.text.size(); ++i) {
     line[i + 1].code = system_request_.text[i];
   }
@@ -212,7 +213,7 @@ bool Terminal5250::sends_data(std::uint8_t aid) const {
 /// @param keep_scroll  True if a scroll bar made the request.
 void Terminal5250::request(std::uint8_t aid, bool keep_scroll) {
   const bool with_data = sends_data(aid);
-  if (with_data && !can_send()) {
+  if (!(with_data ? can_send() : can_leave_to_send())) {
     return;
   }
   for (const InputField5250& field : screen_.fields()) {
@@ -231,9 +232,9 @@ void Terminal5250::request(const Request& request) {
   serve();
 }
 
-/// Check all rules that the fields must obey before the data goes to the
+/// Check the rules for the field of the cursor before a key goes to the
 /// host. The function shows the error.
-bool Terminal5250::can_send() {
+bool Terminal5250::can_leave_to_send() {
   const auto& fields = screen_.fields();
   const int index = screen_.find_field(screen_.cursor());
   if (index >= 0 && !fields[index].control && active_field_ >= 0) {
@@ -241,11 +242,19 @@ bool Terminal5250::can_send() {
       show_error(kFieldExitFirst);
       return false;
     }
-    if (!can_leave(index)) {
-      return false;
-    }
+    return can_leave(index);
+  }
+  return true;
+}
+
+/// Check all rules that the fields must obey before the data goes to the
+/// host. The function shows the error.
+bool Terminal5250::can_send() {
+  if (!can_leave_to_send()) {
+    return false;
   }
   if (screen_.any_modified()) {
+    const auto& fields = screen_.fields();
     const auto empty = std::ranges::find_if(fields, [](const InputField5250& field) {
       return field.has(ffw::kMandatoryEnter) && !field.bypass() && !field.modified();
     });
@@ -376,7 +385,7 @@ void Terminal5250::adjust(int index, int count, bool negative) {
     }
   }
   if (field.is_signed()) {
-    screen_.put_code(positions.back(), negative ? kMinus : kBlank);
+    screen_.put_code(positions.back(), negative ? kMinus : 0);
   } else if (negative) {
     // A field for numbers only has the sign in the zone of its last digit.
     constexpr std::uint8_t kNegativeZone = 0xd0;
@@ -414,12 +423,12 @@ void Terminal5250::field_exit(Key key) {
       show_error(kMinusNotValid);
       return;
     }
-    // After the key, the last position must have a digit.
-    const bool adjusted = field.right_adjust();
-    const bool zero_fill = field.adjust() == Adjust5250::RightZero;
-    const bool digit = count == length || (adjusted && count > 0) ? is_digit_code(screen_.code_at(positions[count - 1]))
-                                                                  : adjusted && zero_fill;
-    if (!digit) {
+    // The character that gets the sign must be a digit. An empty position
+    // is also correct. It then becomes a negative zero.
+    const bool from_text = count == length || (field.right_adjust() && count > 0);
+    const std::uint8_t code = screen_.code_at(positions[from_text ? count - 1 : count]);
+    const bool empty = !from_text && (code == 0 || field.right_adjust());
+    if (!is_digit_code(code) && !empty) {
       show_error(kLastNotDigit);
       return;
     }
@@ -463,14 +472,15 @@ void Terminal5250::insert_code(std::uint8_t code) {
   active_field_ = field.start;
   switch (screen_.put_character(code)) {
     case PutResult5250::Done: break;
-    case PutResult5250::NoSpace: show_error(kNoSpace); break;
+    case PutResult5250::NoSpace:
+      screen_.set_insert_mode(false);
+      show_error(kNoSpace);
+      break;
     case PutResult5250::LastPosition:
-      if (field.has(ffw::kFieldExitRequired)) {
+      // The user selects the sign and moves the text with a field exit key.
+      if (field.has(ffw::kFieldExitRequired) || field.right_adjust()) {
         exit_required_ = true;
         break;
-      }
-      if (field.is_signed()) {
-        screen_.put_code(screen_.field_positions(index).back(), kBlank);
       }
       if (can_leave(index)) {
         advance(index, true);
@@ -604,7 +614,11 @@ void Terminal5250::edit_key(Key key) {
         forget_position();
       }
       break;
-    case Key::Insert: screen_.set_insert_mode(!screen_.insert_mode()); break;
+    case Key::Insert:
+      if (screen_.insert_mode() || in_control || editable_field() >= 0) {
+        screen_.set_insert_mode(!screen_.insert_mode());
+      }
+      break;
     case Key::EraseInput:
       screen_.erase_input();
       for (int i = 0; i < static_cast<int>(screen_.fields().size()); ++i) {
@@ -705,12 +719,16 @@ void Terminal5250::back_tab_key() {
   const int index = screen_.find_field(screen_.cursor());
   if (index >= 0) {
     const int first = screen_.first_segment(index);
-    if (!can_leave(index)) {
+    const bool at_start = screen_.fields()[index].control || screen_.cursor() == screen_.fields()[first].start;
+    // The first press goes to the start of the field and does not leave it.
+    if (at_start && !can_leave(index)) {
       return;
     }
-    forget_position();
+    if (at_start) {
+      forget_position();
+    }
+    exit_required_ = false;
     // Find the field that sends the cursor to this field.
-    const bool at_start = screen_.fields()[index].control || screen_.cursor() == screen_.fields()[first].start;
     const int number = screen_.number_of_field(first);
     const auto& fields = screen_.fields();
     const auto before = std::ranges::find_if(fields, [&](const InputField5250& field) {
@@ -728,7 +746,11 @@ void Terminal5250::back_tab_key() {
 void Terminal5250::select_with_pen(int position) {
   constexpr std::uint8_t kFree = 0x6f, kSelected = 0x6e, kSendsData = 0x06;
   const int index = screen_.find_field(position);
-  if (index < 0 || screen_.fields()[index].bypass() || !screen_.fields()[index].pen()) {
+  if (index < 0) {
+    show_error(kProtected);
+    return;
+  }
+  if (screen_.fields()[index].bypass() || !screen_.fields()[index].pen()) {
     show_error(kNoSelection);
     return;
   }
