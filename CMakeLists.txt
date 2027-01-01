@@ -3,7 +3,7 @@
 # OpenPCOMM: the top-level build file. Refer to docs/building.md.
 
 cmake_minimum_required(VERSION 3.24)
-project(OpenPCOMM VERSION 0.1.0 LANGUAGES CXX)
+project(OpenPCOMM VERSION 0.1.0 LANGUAGES C CXX)
 
 option(OPENPCOMM_WERROR "Stop the build when the compiler gives a warning" OFF)
 set(OPENPCOMM_MFC_DIR "" CACHE PATH
@@ -30,6 +30,7 @@ target_link_options(openpcomm_options INTERFACE -Wl,--gc-sections)
 string(COMPARE EQUAL "${CLANG_RETRO_TARGET}" dos32 OPENPCOMM_DOS)
 
 enable_testing()
+add_subdirectory(third_party/dmodem-vt)
 add_subdirectory(core)
 add_subdirectory(link)
 if(WIN32)

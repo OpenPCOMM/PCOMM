@@ -18,6 +18,7 @@ const char* inhibit_text(Inhibit inhibit) {
     case Inhibit::NumericOnly: return "X  Numbers only";
     case Inhibit::FieldFull: return "X  Field is full";
     case Inhibit::NotSupported: return "X  No function";
+    case Inhibit::Hold: return "X  Hold";
     case Inhibit::OperatorError: return "X  Error ";
   }
   return "";
@@ -43,6 +44,12 @@ std::string oia_text(const OperatorInfo& info, KeyboardType keyboard) {
   if (keyboard == KeyboardType::Keyboard5250) {
     out += info.message_waiting ? "Message  " : "         ";
     out += info.system_request ? "SysReq  " : "        ";
+  }
+  if (info.compose) {
+    out += "Compose  ";
+  }
+  if (info.scrolled != 0) {
+    out += "History " + std::to_string(info.scrolled) + "  ";
   }
   return out + info.lu_name;
 }

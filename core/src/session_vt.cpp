@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "openpcomm/session_vt.h"
+
+#include <algorithm>
+#include <cctype>
+#include <utility>
+
+#include "dmodemctl.h"
+
+namespace openpcomm {
+
+namespace {
+
+/// Return the terminal types for Telnet, the best one first.
+/// @param machine  The machine.
+std::vector<std::string> terminal_types(const VtMachine& machine) {
+  std::string name = dmc_vt_profile_term(machine.engine_id);
+  std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+  std::vector<std::string> out = {name};
+  // The official name is different. All hosts know the VT100.
+  for (const char* other : {dmc_vt_profile_telnet(machine.engine_id), "VT100"}) {
+    if (std::ranges::count(out, other) == 0 && machine.level != VtKeyboard::Level::Vt52) {
+      out.emplace_back(other);
+    }
+  }
+  return out;
+}
+
+}  // namespace
+
+SessionVt::SessionVt(Options options)
+    : options_(std::move(options)),
+      screen_(options_.terminal),
+      telnet_({terminal_types(VtMachine::find(options_.terminal.machine)), options_.terminal.size},
+              [this](ByteView text) { on_text(text); }) {}
+
+void SessionVt::on_connected() {
+  telnet_.reset();
+  telnet_.resize(options_.terminal.size);
+  screen_.reset();
+  compose_.cancel();
+  held_text_.clear();
+  held_ = false;
+  connected_ = true;
+}
+
+void SessionVt::on_disconnected() {
+  connected_ = false;
+  if (held_) {
+    toggle_hold();
+  }
+}
+
+OperatorInfo SessionVt::info() const {
+  OperatorInfo out;
+  out.row = screen_.cursor() / screen_.columns() + 1;
+  out.column = screen_.cursor() % screen_.columns() + 1;
+  out.owner = connected_ ? OperatorInfo::Owner::Text : OperatorInfo::Owner::None;
+  out.inhibit = !connected_ ? Inhibit::NotConnected : held_ ? Inhibit::Hold : Inhibit::None;
+  out.scrolled = screen_.scrolled();
+  out.compose = compose_.active();
+  return out;
+}
+
+bool SessionVt::take_alarm() {
+  const bool bell = screen_.take_bell();
+  return std::exchange(alarm_, false) || bell;
+}
+
+// ---------------------------------------------------------------------------
+// Data from the host
+
+/// Use text from the host, or keep it while Hold Screen is on.
+void SessionVt::on_text(ByteView text) {
+  if (held_) {
+    held_text_.insert(held_text_.end(), text.begin(), text.end());
+  } else {
+    show(text);
+  }
+}
+
+/// Show text and send the answers of the terminal.
+void SessionVt::show(ByteView text) {
+  const ScreenSize before = screen_.screen_size();
+  screen_.write(text);
+  if (screen_.screen_size() != before) {
+    telnet_.resize(screen_.screen_size());
+  }
+  if (const Bytes reply = screen_.take_replies(); !reply.empty() && connected_) {
+    telnet_.send(reply);
+  }
+}
+
+/// Stop the display, or show the text that came after it stopped. The host
+/// gets XOFF and XON, thus it does not send too much text.
+void SessionVt::toggle_hold() {
+  constexpr std::uint8_t kXoff = 0x13, kXon = 0x11;
+  held_ = !held_;
+  if (connected_) {
+    telnet_.send(Bytes{held_ ? kXoff : kXon});
+  }
+  if (!held_) {
+    show(std::exchange(held_text_, {}));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The keyboard
+
+/// Return the keyboard with the modes of this moment.
+VtKeyboard SessionVt::keys() const {
+  VtKeyboard out;
+  out.modes = screen_.key_modes();
+  out.modes.backspace_is_delete = options_.backspace_is_delete;
+  return out;
+}
+
+/// Send the bytes of a key. Show them if the host does not.
+void SessionVt::send(ByteView data) {
+  if (data.empty()) {
+    return;
+  }
+  screen_.scroll_to_end();
+  telnet_.send(data);
+  if (telnet_.local_echo()) {
+    screen_.write(data);
+    screen_.take_replies();
+  }
+}
+
+void SessionVt::do_key(Key key) {
+  if (!connected_) {
+    return;
+  }
+  if (key == Key::Compose) {
+    compose_.start();
+    return;
+  }
+  compose_.cancel();
+  if (key == Key::Break) {
+    telnet_.send_command(tn::kBreak);
+  } else if (key == Key::HoldScreen) {
+    toggle_hold();
+  } else if (key == Key::Answerback) {
+    const std::string& text = options_.terminal.answerback;
+    send(Bytes(text.begin(), text.end()));
+  } else {
+    Bytes data = screen_.key(key);
+    if (data.empty()) {
+      data = keys().key(key);
+    }
+    send(data);
+  }
+}
+
+void SessionVt::do_type(char32_t character) {
+  if (!connected_) {
+    return;
+  }
+  if (compose_.active()) {
+    const auto result = compose_.type(character);
+    if (!result) {
+      return;
+    }
+    character = *result;
+  }
+  // There is no character if the sequence or the set of the host has none.
+  if (const auto data = screen_.character(character)) {
+    send(*data);
+  } else {
+    alarm_ = true;
+  }
+}
+
+void SessionVt::mouse(const MouseEvent& event) {
+  constexpr int kWheelRows = 3;
+  if (const Bytes data = screen_.mouse(event); connected_ && !data.empty()) {
+    telnet_.send(data);
+  } else if (event.button == MouseEvent::Button::WheelUp) {
+    screen_.scroll(kWheelRows);
+  } else if (event.button == MouseEvent::Button::WheelDown) {
+    screen_.scroll(-kWheelRows);
+  }
+}
+
+}  // namespace openpcomm

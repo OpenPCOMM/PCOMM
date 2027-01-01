@@ -27,6 +27,8 @@ file(STRINGS VERSION OPENPCOMM_WEB_VERSION)
 configure_file(page/version.js ${CMAKE_BINARY_DIR}/page/version.js @ONLY)
 configure_file(${PROJECT_SOURCE_DIR}/LICENSE ${CMAKE_BINARY_DIR}/page/LICENSE.txt COPYONLY)
 configure_file(${PROJECT_SOURCE_DIR}/THIRD-PARTY.md ${CMAKE_BINARY_DIR}/page/THIRD-PARTY.txt COPYONLY)
+set(fonts syncterm-fonts-LGPL-2.0.txt)
+configure_file(${PROJECT_SOURCE_DIR}/third_party/dmodem-vt/${fonts} ${CMAKE_BINARY_DIR}/page/licenses/${fonts} COPYONLY)
 # The licenses of the runtime libraries ask for their texts with the program.
 set(runtime ${EMSCRIPTEN_ROOT_PATH})
 configure_file(${runtime}/LICENSE ${CMAKE_BINARY_DIR}/page/licenses/emscripten.txt COPYONLY)

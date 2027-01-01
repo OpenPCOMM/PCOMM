@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// A session with a VT host: Telnet, a VT screen and a VT keyboard.
+#pragma once
+
+#include <string>
+
+#include "openpcomm/screen_vt.h"
+#include "openpcomm/session.h"
+#include "openpcomm/telnet_vt.h"
+
+namespace openpcomm {
+
+/// A VT display session.
+class SessionVt : public Session {
+ public:
+  /// The settings of the session.
+  struct Options {
+    ScreenVt::Options terminal;
+    bool backspace_is_delete = true;  ///< False if Backspace sends BS.
+
+    bool operator==(const Options&) const = default;
+  };
+
+  /// @param options  The settings.
+  explicit SessionVt(Options options);
+
+  /// The user cannot move the cursor of a VT terminal with the mouse.
+  void point(int) override {}
+  /// Send the mouse event, if the host asked for it. Else the wheel moves
+  /// the view to older or newer rows.
+  void mouse(const MouseEvent& event) override;
+  KeyboardType keyboard() const override { return KeyboardType::KeyboardVt; }
+  const Screen& screen() const override { return screen_; }
+  OperatorInfo info() const override;
+  bool take_alarm() override;
+  void scroll(int rows) override { screen_.scroll(rows); }
+  int history() const override { return screen_.history(); }
+  std::string title() const override { return screen_.title(); }
+  std::string take_printed() override { return screen_.take_printed(); }
+
+  /// Return the terminal.
+  const ScreenVt& terminal() const { return screen_; }
+
+ private:
+  Telnet& telnet() override { return telnet_; }
+  void on_connected() override;
+  void on_disconnected() override;
+  void do_key(Key key) override;
+  void do_type(char32_t character) override;
+  bool must_wait() const override { return false; }
+
+  void on_text(ByteView text);
+  void show(ByteView text);
+  void send(ByteView data);
+  void toggle_hold();
+  VtKeyboard keys() const;
+
+  Options options_;
+  ScreenVt screen_;
+  TelnetVt telnet_;
+  VtCompose compose_;
+  bool connected_ = false;
+  bool alarm_ = false;
+  bool held_ = false;  ///< Hold Screen is on.
+  Bytes held_text_;    ///< The text that came while Hold Screen was on.
+};
+
+}  // namespace openpcomm

@@ -73,6 +73,17 @@ class Session {
   /// Return true one time after the host sounds the alarm.
   virtual bool take_alarm() { return false; }
 
+  /// Move the view to older or newer rows. Only some sessions keep the rows
+  /// that left the screen.
+  /// @param rows  The number of rows. A positive number shows older rows.
+  virtual void scroll(int rows) { static_cast<void>(rows); }
+  /// Return the number of old rows that the session keeps now.
+  virtual int history() const { return 0; }
+  /// Return the title that the host gave the window, or an empty text.
+  virtual std::string title() const { return {}; }
+  /// Return the text that the host sent to the printer, and forget it.
+  virtual std::string take_printed() { return {}; }
+
   /// Return the trace of the connection.
   Trace& trace() { return trace_; }
 

@@ -13,6 +13,7 @@
 #include "openpcomm/session.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
+#include "openpcomm/session_vt.h"
 
 namespace openpcomm {
 
@@ -45,7 +46,7 @@ struct Appearance {
 };
 
 /// The types of sessions.
-enum class SessionType : std::uint8_t { Display3270, Display5250 };
+enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt };
 
 /// The settings of one session. The file format is the one of the `.ws`
 /// files that users already have. The settings that this format does not
@@ -68,6 +69,8 @@ struct Profile {
   /// The automatic sign-on, if it has a user name. The file never has the
   /// password.
   SignOn sign_on;
+  /// The settings of a VT display. Its size here has no function.
+  SessionVt::Options vt;
   Appearance appearance;
 
   bool operator==(const Profile& other) const;
@@ -77,17 +80,25 @@ struct Profile {
   /// Write the settings that are different from the ones in the file.
   void write(IniFile& file) const;
   /// Return the cause if this program cannot use a file, or an empty text.
-  static std::string problem(const IniFile& file);
+  /// @param file    The file.
+  /// @param has_vt  False if the program has no window for a VT display.
+  static std::string problem(const IniFile& file, bool has_vt = true);
 
   /// Return true if the session needs a password before it connects.
   bool wants_password() const { return type == SessionType::Display5250 && !sign_on.user.empty(); }
   /// Return the sizes that a 5250 display can have.
   static std::vector<ScreenSize> sizes5250();
+  /// Return the largest number of positions on a screen.
+  static int max_positions(SessionType type);
+  /// The largest number of old rows that a VT display can keep.
+  static constexpr int kMaxHistory = 100000;
 
   /// Return the options for a 3270 session.
   Session3270::Options options3270() const;
   /// Return the options for a 5250 session.
   Session5250::Options options5250() const;
+  /// Return the options for a VT session.
+  SessionVt::Options options_vt() const;
   /// Make a session of the correct type.
   std::unique_ptr<Session> make_session() const;
 };

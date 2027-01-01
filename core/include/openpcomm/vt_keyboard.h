@@ -3,7 +3,6 @@
 // are in chapter 3 of the VT220 Programmer Reference Manual.
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -54,7 +53,7 @@ class VtCompose {
   /// Return true if the next character is a part of a sequence.
   bool active() const { return state_ != State::Off; }
   /// Use the next character.
-  /// @return The result after the second character. It is 0 if the two
+  /// @return The result after the second character. It is U+FFFD if the two
   ///         characters make no other. No value after the first character.
   std::optional<char32_t> type(char32_t character);
 
@@ -62,36 +61,6 @@ class VtCompose {
   enum class State : std::uint8_t { Off, First, Second };
   State state_ = State::Off;
   char32_t first_ = 0;
-};
-
-/// The texts that the host defined for the function keys (DECUDK).
-class VtUserKeys {
- public:
-  /// The number of bytes for the texts of all keys.
-  static constexpr std::size_t kCapacity = 256;
-
-  /// Load texts. If the keys are locked, the function does nothing. An
-  /// error in the string stops the load, and the keys before it stay.
-  /// @param definitions  Items in the format number/text, with the text in
-  ///                     hexadecimal digits and a semicolon between items.
-  /// @param clear        True to clear all keys first.
-  /// @param lock         True to lock the keys after the load.
-  void load(std::string_view definitions, bool clear, bool lock);
-  /// Let the host change the keys again.
-  void unlock() { locked_ = false; }
-  /// Return true if the host cannot change the keys.
-  bool locked() const { return locked_; }
-  /// Remove all texts. The lock stays.
-  void clear() { texts_ = {}; }
-  /// Return the text of a key.
-  /// @param number  The number of the function key, 1 to 20.
-  const Bytes& text(int number) const { return texts_[static_cast<std::size_t>(number - 1)]; }
-
- private:
-  bool load_item(std::string_view item);
-
-  std::array<Bytes, 20> texts_;
-  bool locked_ = false;
 };
 
 /// Changes keys to the bytes for the host.
@@ -107,18 +76,14 @@ class VtKeyboard {
     bool application_keypad = false;  ///< DECKPAM
     bool new_line = false;            ///< LNM: Return sends CR LF.
     bool backspace_is_delete = true;  ///< DECBKM reset: Backspace sends DEL.
-    VtEncoding encoding = VtEncoding::DecMultinational;
   };
 
   Modes modes;
-  VtUserKeys user_keys;
 
   /// Return the bytes of a key. The result is empty if the key sends
-  /// nothing at this level.
+  /// nothing at this level. The screen has the texts for the keys UserF1 to
+  /// UserF20, because the host loads them.
   Bytes key(Key key) const;
-  /// Return the bytes of a character.
-  /// @return No value if the host cannot get the character.
-  std::optional<Bytes> character(char32_t character) const { return vt_encode(modes.encoding, character); }
 
  private:
   Bytes control(char introducer, std::string_view rest) const;

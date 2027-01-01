@@ -177,7 +177,8 @@ the details, refer to [The 5250 display](5250.md).
 ## 6. VT display
 
 Start with the VT code of D-Modem/gui. Then do the tasks that it does
-not do.
+not do. Tasks 1 to 7 are complete. [The VT display](vt.md) has the
+details.
 
 1. A parser for 7-bit and 8-bit controls. It keeps its state when a
    sequence or a UTF-8 character arrives in two parts.

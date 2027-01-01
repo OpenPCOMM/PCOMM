@@ -52,8 +52,11 @@ struct DisplayCell {
   bool blink = false;
   bool intense = false;
   bool separator = false;  ///< True for a vertical line between the columns.
+  bool strike = false;
   bool bold = false;
   bool italic = false;
+  bool bitmap = false;  ///< True if the screen has a bitmap for the character.
+  bool wide = false;    ///< True if the character also uses the next cell.
   LineSize line = LineSize::Normal;  ///< The same value in all cells of a row.
   bool attribute = false;  ///< True for the position of a field attribute.
 
@@ -82,6 +85,8 @@ class Screen {
   int size() const { return rows_ * columns_; }
   /// Return the number of rows and columns.
   ScreenSize screen_size() const { return {rows_, columns_}; }
+  /// Return false if the host hides the cursor.
+  virtual bool cursor_visible() const { return true; }
   /// Return the position of the cursor. Row 1, column 1 is position 0.
   int cursor() const { return cursor_; }
   /// Move the cursor.
@@ -91,6 +96,21 @@ class Screen {
   /// Write all cells for a view.
   /// @param cells  The output. It must have size() cells.
   virtual void render(std::span<DisplayCell> cells) const = 0;
+
+  /// Return the size of the bitmap of a character, in pixels.
+  /// @return The size 0 if the screen has no bitmap for the character.
+  virtual ScreenSize bitmap_size(char32_t character) const {
+    static_cast<void>(character);
+    return {0, 0};
+  }
+  /// Return one row of a bitmap. The pixel at the right is bit 0.
+  /// @param character  The character. It must have a bitmap.
+  /// @param row        The row, from 0.
+  virtual std::uint32_t bitmap_row(char32_t character, int row) const {
+    static_cast<void>(character);
+    static_cast<void>(row);
+    return 0;
+  }
 
   /// Return the position after another one. The last position wraps to 0.
   int next(int position) const { return position + 1 == size() ? 0 : position + 1; }

@@ -78,8 +78,9 @@ of January 2027 used more than 900 000 records.
 - `--input steps` reads the lines `host HEX`, `key NAME` and `type TEXT`.
   It writes the state after each line.
 
-The state is the size, the cursor, the bytes for the host and the rows. `--display 5250` selects a 5250 display. `--model 2` is 24x80
-and `--model 5` is 27x132.
+The state is the size, the cursor, the bytes for the host and the rows.
+`--display 5250` selects a 5250 display. `--model 2` is 24x80 and
+`--model 5` is 27x132. `--display vt --machine VT420` selects a VT display.
 
 ## Compare with s3270
 
@@ -128,6 +129,23 @@ skipped. These are the causes of the other differences:
 | Roll | tn5250 moves the area one row too low |
 | Windows | The text version of tn5250 stops when it gets a window |
 
+## Compare with xterm
+
+`tools/compare-xterm.py` runs the program
+[vttest](https://invisible-island.net/vttest/). It gives the bytes of
+vttest to `replay` and to xterm, and compares the characters, the cursor
+and the answers at each screen. It needs an X display.
+
+    Xvfb :9 &
+    DISPLAY=:9 tools/compare-xterm.py --machine VT220 build/linux/core/replay vttest 1 2 11.1
+
+The results are in [The VT display](vt.md#results-of-vttest).
+
+To use the window with a real program, start this host. Then connect a VT
+session to `127.0.0.1`, port 2323.
+
+    tools/host-telnet.py vttest
+
 ## Measurements
 
 `core/bench` makes its own screens. These times are from a Linux
@@ -151,5 +169,15 @@ A 5250 screen with 9 input fields in each of its 27 rows has these times:
 | Make the picture | 11 µs |
 | Make the reply of the Enter key | 40 µs |
 | Tab | 1 µs |
+
+A VT screen of 24x80 has these times for 64 KB of data from the host:
+
+| Work | Time |
+| --- | --- |
+| Lines of text that roll the screen | 1.5 ms |
+| Lines of text in UTF-8 | 1.1 ms |
+| Colors and cursor positions | 0.8 ms |
+| Make the picture | 26 µs |
+| Find the changed cells | 36 µs |
 
 No part is slow when you compare it with the paint time of the window.

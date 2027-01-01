@@ -69,11 +69,12 @@ bool do_step(Session& session, const std::string& line) {
 }  // namespace
 
 /// The arguments are pairs of a name and a value: --display, --model,
-/// --codepage, --lu and --input. The input is host bytes, or steps in lines.
+/// --codepage, --lu, --machine and --input. The input is host bytes, or steps in lines.
 /// With steps, the program writes the screen after each step.
 int main(int argc, char** argv) {
   std::map<std::string, std::string> arguments = {
-      {"--display", "3270"}, {"--model", "2"}, {"--codepage", "37"}, {"--lu", ""}, {"--input", "bytes"}};
+      {"--display", "3270"}, {"--model", "2"}, {"--codepage", "37"}, {"--lu", ""}, {"--input", "bytes"},
+      {"--machine", "VT220"}};
   for (int i = 1; i + 1 < argc; i += 2) {
     if (!arguments.contains(argv[i])) {
       std::cerr << "error: the argument " << argv[i] << " is not known\n";
@@ -85,6 +86,9 @@ int main(int argc, char** argv) {
   if (arguments["--display"] == "5250") {
     profile.type = SessionType::Display5250;
     profile.screen_size = Profile::sizes5250().at(arguments["--model"] == "5");
+  } else if (arguments["--display"] == "vt") {
+    profile.type = SessionType::DisplayVt;
+    profile.vt.terminal.machine = arguments["--machine"];
   } else {
     profile.screen_size = model_size(std::atoi(arguments["--model"].c_str()));
   }

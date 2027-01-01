@@ -44,14 +44,10 @@ rewrite:
 - 13 checks of cursor, wrap, tab, character set, VT52 and erase functions
   pass on Linux. They also pass in Wine for the two Windows targets.
 
-Do these tasks before you use it:
-
-- Replace the fonts in `vt_data.c`. Refer to
-  [License condition](#license-condition).
-- Select the Latin-1 character set for hosts that send 8-bit controls.
-  The UTF-8 default does not accept them.
-- Add local editing and block transmit. A search did not find them.
-- Run `vttest`. That project has no `vttest` results.
+Step 6 uses this code. It is in `third_party/dmodem-vt`. To correct it,
+change D-Modem/gui first, then copy the files again with
+`tools/update-dmodem-vt.sh`. [The VT display](vt.md) gives the results of
+`vttest`.
 
 ## Test hosts
 
@@ -82,8 +78,8 @@ program must be permitted under both licenses.
 
 | Code | Can you copy it? | Condition |
 | --- | --- | --- |
-| D-Modem | Yes | The owner of D-Modem must agree to include it in the commercial license |
-| Fonts in D-Modem/gui `vt_data.c` | No | They are LGPL-2.0 or later. Use other fonts |
+| D-Modem | Yes | The owner of D-Modem agreed to include the VT code in the commercial license. Ask again for other parts |
+| Fonts in D-Modem/gui `vt_data.c` | Yes | They stay LGPL-2.0 or later. Give their license text and their source with each program. A person with the commercial license must also be able to replace them |
 | x3270 | Yes | Keep the copyright notices |
 | lib3270, tn5250 and tn5250j | No | Their licenses do not permit a commercial license from this project |
 

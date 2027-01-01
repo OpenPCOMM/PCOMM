@@ -246,24 +246,23 @@ void App::set_folder(const CString& folder) {
   WriteProfileString(_T("Settings"), _T("Folder"), folder_);
 }
 
-/// Measure the paint time of a window with a full screen of text, and write
-/// it to a file.
-/// @param path    The profile.
-/// @param result  The file to write.
-int App::measure_paint(const CString& path, const CString& result) {
-  const auto content = read_file(path);
-  Profile profile = Profile::read(IniFile(content.value_or("")));
-  Session3270 session(profile.options3270());
-  CFrameWnd frame;
-  TerminalView view;
-  frame.Create(nullptr, _T("OpenPCOMM paint test"), WS_OVERLAPPEDWINDOW, CRect(0, 0, 1200, 700));
-  view.create(&frame, AFX_IDW_PANE_FIRST);
-  frame.ShowWindow(SW_SHOW);
-  view.set_appearance(profile.appearance);
-
-  // Each field has 12 positions and a different color than the one before.
-  Bytes screen{0x7e, 0xc3};
+/// Make a session with a full screen of text in different colors.
+static std::unique_ptr<Session> full_screen_session(const Profile& profile) {
   const int size = profile.screen_size.rows * profile.screen_size.columns;
+  if (profile.type == SessionType::DisplayVt) {
+    std::string screen = "\x1b[H";
+    for (int position = 0; position < size; ++position) {
+      if (position % 12 == 0) {
+        screen += "\x1b[3" + std::to_string(1 + position / 12 % 7) + "m";
+      }
+      screen += static_cast<char>('A' + position % 26);
+    }
+    auto session = std::make_unique<SessionVt>(profile.options_vt());
+    session->receive(Bytes(screen.begin(), screen.end()), {});
+    return session;
+  }
+  // Each field has 12 positions.
+  Bytes screen{0x7e, 0xc3};
   for (int position = 0; position < size; ++position) {
     if (position % 12 == 0) {
       append(screen, Bytes{0x29, 2, 0xc0, 0x60, 0x42, static_cast<std::uint8_t>(0xf1 + position / 12 % 7)});
@@ -271,9 +270,27 @@ int App::measure_paint(const CString& path, const CString& result) {
       screen.push_back(static_cast<std::uint8_t>(0xc1 + position % 9));
     }
   }
-  session.terminal().receive(screen);
-  session.show_terminal();
-  view.set_session(&session);
+  auto session = std::make_unique<Session3270>(profile.options3270());
+  session->terminal().receive(screen);
+  session->show_terminal();
+  return session;
+}
+
+/// Measure the paint time of a window with a full screen of text, and write
+/// it to a file.
+/// @param path    The profile of a 3270 or VT session.
+/// @param result  The file to write.
+int App::measure_paint(const CString& path, const CString& result) {
+  const auto content = read_file(path);
+  const Profile profile = Profile::read(IniFile(content.value_or("")));
+  const std::unique_ptr<Session> session = full_screen_session(profile);
+  CFrameWnd frame;
+  TerminalView view;
+  frame.Create(nullptr, _T("OpenPCOMM paint test"), WS_OVERLAPPEDWINDOW, CRect(0, 0, 1200, 700));
+  view.create(&frame, AFX_IDW_PANE_FIRST);
+  frame.ShowWindow(SW_SHOW);
+  view.set_appearance(profile.appearance);
+  view.set_session(session.get());
   frame.UpdateWindow();
   char text[100];
   std::snprintf(text, sizeof text, "%dx%d full screen: %.2f ms\r\n", profile.screen_size.rows,

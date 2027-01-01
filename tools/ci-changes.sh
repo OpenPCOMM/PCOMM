@@ -17,7 +17,7 @@ if [ "$1" = all ]; then
 else
   for file in $(git diff --name-only "$1"...HEAD); do
     case $file in
-    core/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true dos=true web=true ;;
+    core/* | third_party/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true dos=true web=true ;;
     link/*) link=true app=true dos=true web=true ;;
     # A change of the workflows or tools needs a test of each job.
     .github/* | tools/*) core=true link=true app=true dos=true web=true ;;

@@ -41,7 +41,8 @@ enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250, KeyboardVt 
 
 /// An event of a mouse button on the screen.
 struct MouseEvent {
-  enum class Button : std::uint8_t { Left, Right, Middle };
+  /// The wheel is two buttons that only a VT session knows.
+  enum class Button : std::uint8_t { Left, Right, Middle, WheelUp, WheelDown };
   enum class Action : std::uint8_t { Press, Release, DoubleClick };
 
   Button button = Button::Left;
@@ -60,6 +61,7 @@ enum class Inhibit : std::uint8_t {
   NumericOnly,     ///< The user typed a letter in a numeric field.
   FieldFull,       ///< There is no space to insert a character.
   NotSupported,    ///< The key has no function here.
+  Hold,            ///< The user stopped the display.
   OperatorError,   ///< The screen shows a line with an error.
 };
 
@@ -77,6 +79,8 @@ struct OperatorInfo {
   bool enhanced = false;  ///< True if the connection uses TN3270E.
   int error_code = 0;     ///< The number of the operator error, or 0.
   bool message_waiting = false;  ///< True if the host has a message for the user.
+  int scrolled = 0;              ///< The number of old rows that the screen shows.
+  bool compose = false;          ///< True while the user makes a character from two others.
   bool system_request = false;   ///< True while the system request line is open.
 
   bool operator==(const OperatorInfo&) const = default;

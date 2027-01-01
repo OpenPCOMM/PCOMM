@@ -299,7 +299,7 @@ void Program::open_profile(const std::string& path) {
     return;
   }
   IniFile file(*content);
-  if (const std::string problem = Profile::problem(file); !problem.empty()) {
+  if (const std::string problem = Profile::problem(file, false); !problem.empty()) {
     message(file_title(path), problem);
     return;
   }
