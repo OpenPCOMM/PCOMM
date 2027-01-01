@@ -78,6 +78,29 @@ def load_make_dmg(path, now):
     return module
 
 
+def without_resource_fork(image):
+    """Return the disk image in the form that hdiutil of Apple writes now.
+
+    make-dmg.py writes a form for Mac OS X 10.0, which macOS 26 does not open.
+    That form has a resource fork, and its property list does not have the list
+    of the partitions. That list is empty for an image with one volume.
+
+    image: The disk image.
+    """
+    trailer = bytearray(image[-512:])
+    data_length, fork_start, fork_length = struct.unpack_from(">QQQ", trailer, 32)
+    start, length = struct.unpack_from(">QQ", trailer, 216)
+    if fork_start != data_length or start != fork_start + fork_length:
+        sys.exit("error: make-dmg.py changed the order of the parts")
+    resources = plistlib.loads(image[start:start + length])
+    resources["resource-fork"]["plst"] = [
+        {"Attributes": "0x0050", "Data": bytes(1032), "ID": "0", "Name": ""}]
+    table = plistlib.dumps(resources)
+    struct.pack_into(">QQ", trailer, 40, 0, 0)
+    struct.pack_into(">QQ", trailer, 216, data_length, len(table))
+    return image[:data_length] + table + bytes(trailer)
+
+
 def background_alias(cnid, date):
     """Return the alias of the background, for all versions of the Finder.
 
@@ -173,7 +196,8 @@ def main():
         nodes, _ = module.scan(str(root), VOLUME)
         cnid = next(node.cnid for node in nodes if node.name == BACKGROUND)
         write_settings(root / SETTINGS, cnid, date)
-        out.write_bytes(module.build_udif(module.build_volume(str(root), VOLUME), False))
+        image = module.build_udif(module.build_volume(str(root), VOLUME), False)
+        out.write_bytes(without_resource_fork(image))
 
 
 if __name__ == "__main__":
