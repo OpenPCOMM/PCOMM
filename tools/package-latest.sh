@@ -31,8 +31,13 @@ package_program openpcomm-win32-picolibc build/win32-picolibc/app/openpcomm.exe 
 # CI artifacts do not keep the mode of a file.
 chmod +x "$artifacts/openpcomm-linux-x64/build/linux-x64/app/openpcomm"
 package_program openpcomm-linux-x64 build/linux-x64/app/openpcomm openpcomm-linux-x64
-# The program in the disk image has the licenses.
+# The program in each disk image has the licenses.
 cp "$artifacts/openpcomm-macos/OpenPCOMM.dmg" "$out/openpcomm-macos.dmg"
+cp "$artifacts/openpcomm-macosx/OpenPCOMM.dmg" "$out/openpcomm-macosx.dmg"
+# An old Mac opens a MacBinary file directly, thus the licenses are separate.
+classic=$artifacts/openpcomm-macos-classic
+cp "$classic/OpenPCOMM.bin" "$out/openpcomm-macos-classic.bin"
+(cd "$classic" && zip -qr "$out/openpcomm-macos-classic-licenses.zip" LICENSE THIRD-PARTY.md licenses BRANCHES.txt)
 package_program openpcomm-dos32 build/dos32/dos/openpcom.exe openpcomm-dos
 # The page has its own licenses. The gateway expects it at the top of the file.
 (cd "$artifacts/openpcomm-web" && zip -qr "$out/openpcomm-web.zip" .)

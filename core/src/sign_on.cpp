@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstdlib>
 #include <random>
 
 #include "openpcomm/codepage.h"
@@ -260,7 +261,12 @@ Bytes sha_password_substitute(const std::string& user, const std::string& passwo
 }
 
 Block8 random_seed() {
+#ifdef __APPLE__
+  // The C++ library for Mac OS X 10.4 has no random_device.
+  const auto device = arc4random;
+#else
   std::random_device device;
+#endif
   Block8 out;
   for (std::uint8_t& byte : out) {
     byte = static_cast<std::uint8_t>(device());

@@ -18,6 +18,9 @@ if(WIN32)
 endif()
 target_compile_options(openpcomm PRIVATE
   $<$<COMPILE_LANGUAGE:CXX>:-Wno-unused-parameter>)
+if(CLANG_RETRO_TARGET MATCHES "^macos-classic")
+  return()  # cmake/macos-classic.cmake has the rules of the linker.
+endif()
 target_link_options(openpcomm PRIVATE $<$<CONFIG:MinSizeRel,Release>:$<IF:$<BOOL:${APPLE}>,-Wl$<COMMA>-S$<COMMA>-x,-s>>)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # The program must start on a system that has older libraries.
