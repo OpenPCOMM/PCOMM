@@ -16,6 +16,13 @@ constexpr const char* kCommunication = "Communication";
 constexpr const char* kOwn = "OpenPCOMM";
 constexpr const char* kEdit = "Edit";
 constexpr const char* kKeyboard = "Keyboard";
+constexpr const char* kKeypad = "Poppad";
+
+/// The keys of the hotspots.
+constexpr std::pair<const char*, bool HotspotSettings::*> kHotspotKeys[] = {
+    {"HotspotShow", &HotspotSettings::show},     {"HotspotAddress", &HotspotSettings::url},
+    {"HotspotKeys", &HotspotSettings::keys},     {"HotspotMacros", &HotspotSettings::macros},
+    {"HotspotWords", &HotspotSettings::words},   {"HotspotEnter", &HotspotSettings::enter}};
 
 /// The names in the file that are different for each type of session.
 struct TypeNames {
@@ -154,6 +161,7 @@ bool Profile::operator==(const Profile& other) const {
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
+         pointer == other.pointer &&
          start_macro == other.start_macro;
 }
 
@@ -230,6 +238,7 @@ Profile Profile::read(const IniFile& file) {
   look.cursor_blink = flag(own("CursorBlink"), look.cursor_blink);
   look.rule_lines = static_cast<RuleLines>(number(own("RuleLines"), 0, 3, 0));
   look.toolbar = flag(own("Toolbar"), look.toolbar);
+  look.response_time = flag(own("ResponseTime"), look.response_time);
   look.status_bar = flag(own("StatusBar"), look.status_bar);
   for (int i = 0; i < kColorCount; ++i) {
     look.colors[i] = read_color(own(color_key(i)), look.colors[i]);
@@ -243,6 +252,14 @@ Profile Profile::read(const IniFile& file) {
   } else {
     out.keyboard.layout = flag(own("CombinedKeyboard"), false) ? KeyboardLayout::Combined : KeyboardLayout::Standard;
     out.keyboard.file = file.get(kKeyboard, "DefaultKeyboard", "");
+  }
+
+  PointerSettings& pointer = out.pointer;
+  pointer.keypad_file = file.get(kKeypad, "DefaultPoppad", "");
+  pointer.mouse_file = own("MouseFile");
+  pointer.light_pen = flag(own("LightPen"), pointer.light_pen);
+  for (const auto& [key, value] : kHotspotKeys) {
+    pointer.hotspots.*value = flag(own(key), pointer.hotspots.*value);
   }
 
   EditSettings& edit = out.edit;
@@ -331,6 +348,7 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "CursorBlink", look.cursor_blink != before.cursor_blink, flag_text(look.cursor_blink));
   set(kOwn, "RuleLines", look.rule_lines != before.rule_lines, std::to_string(static_cast<int>(look.rule_lines)));
   set(kOwn, "Toolbar", look.toolbar != before.toolbar, flag_text(look.toolbar));
+  set(kOwn, "ResponseTime", look.response_time != before.response_time, flag_text(look.response_time));
   set(kOwn, "StatusBar", look.status_bar != before.status_bar, flag_text(look.status_bar));
   for (int i = 0; i < kColorCount; ++i) {
     char color[16];
@@ -349,6 +367,13 @@ void Profile::write(IniFile& file) const {
   set(kKeyboard, "DefaultKeyboard", keyboard.file != file.get(kKeyboard, "DefaultKeyboard", "") && !classic,
       keyboard.file);
   set(kOwn, "CombinedKeyboard", combined != flag(file.get(kOwn, "CombinedKeyboard", ""), false), flag_text(combined));
+
+  set(kKeypad, "DefaultPoppad", pointer.keypad_file != old.pointer.keypad_file, pointer.keypad_file);
+  set(kOwn, "MouseFile", pointer.mouse_file != old.pointer.mouse_file, pointer.mouse_file);
+  set(kOwn, "LightPen", pointer.light_pen != old.pointer.light_pen, flag_text(pointer.light_pen));
+  for (const auto& [key, value] : kHotspotKeys) {
+    set(kOwn, key, pointer.hotspots.*value != old.pointer.hotspots.*value, flag_text(pointer.hotspots.*value));
+  }
 
   const EditSettings& last = old.edit;
   set(kOwn, "CopyOnlyMarked", edit.only_marked != last.only_marked, flag_text(edit.only_marked));

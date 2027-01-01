@@ -32,6 +32,9 @@
 #define IDD_EDIT_MACRO 221
 #define IDD_MACRO_NAME 222
 #define IDD_ACTION_NOW 223
+#define IDD_KEYPAD_SETUP 224
+#define IDD_MOUSE_SETUP 225
+#define IDD_HOTSPOTS 226
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -154,6 +157,7 @@
 
 // The part of the status bar that shows the security.
 #define ID_INDICATOR_SECURITY 32790
+#define ID_INDICATOR_RESPONSE 32791
 
 #define IDC_ONLY_MARKED 1160
 #define IDC_KEEP_MARK 1161
@@ -180,6 +184,25 @@
 #define IDC_MACRO_INSERT 1181
 #define IDC_PASSWORD_LABEL 1182
 #define IDC_MACRO_LANGUAGE 1183
+#define IDC_SETUP_FILE 1184
+#define IDC_SETUP_OPEN 1185
+#define IDC_SETUP_SAVE 1186
+#define IDC_SETUP_STANDARD 1187
+#define IDC_KEYPAD_PAD 1188
+#define IDC_KEYPAD_ROWS 1189
+#define IDC_KEYPAD_COLUMNS 1190
+#define IDC_KEYPAD_PICTURE 1191
+#define IDC_KEYPAD_LABEL 1192
+#define IDC_KEYPAD_COLOR 1193
+#define IDC_KEYPAD_USUAL_COLOR 1194
+#define IDC_CLICKS 1195
+#define IDC_LIGHT_PEN 1196
+#define IDC_HOTSPOT_SHOW 1197
+#define IDC_HOTSPOT_URL 1198
+#define IDC_HOTSPOT_KEYS 1199
+#define IDC_HOTSPOT_MACROS 1200
+#define IDC_HOTSPOT_WORDS 1201
+#define IDC_HOTSPOT_ENTER 1202
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
@@ -260,6 +283,10 @@
 #define ID_MACRO_SETUP 32978
 #define ID_MACRO_LAST 32978
 #define ID_ACTION_NOW 32979
+#define ID_KEYPAD_SHOW 32980
+#define ID_KEYPAD_SETUP 32981
+#define ID_HOTSPOTS_SETUP 32982
+#define ID_MOUSE_SETUP 32983
 
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.
@@ -285,10 +312,6 @@
 #define ID_LATER_TOOLBAR_STYLE 32941
 #define ID_LATER_TOOLBAR_LOAD 32942
 #define ID_LATER_TOOLBAR_SAVE 32943
-#define ID_LATER_KEYPAD 32945
-#define ID_LATER_KEYPAD_SETUP 32946
-#define ID_LATER_HOTSPOTS 32947
-#define ID_LATER_MOUSE 32948
 #define ID_LATER_WINDOW_SHOW 32950
 #define ID_LATER_WINDOW_HIDE 32951
 #define ID_LATER_WINDOW_VIEW 32952

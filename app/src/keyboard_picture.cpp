@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "button_grid.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -90,13 +91,7 @@ const std::vector<KeyboardPicture::Cap>& KeyboardPicture::caps() const {
 
 bool KeyboardPicture::replace(CWnd& dialog, int id, std::function<bool(std::uint8_t)> changed) {
   changed_ = std::move(changed);
-  CWnd& old = *dialog.GetDlgItem(id);
-  CRect place;
-  old.GetWindowRect(&place);
-  dialog.ScreenToClient(&place);
-  old.DestroyWindow();
-  return Create(AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T(""), WS_CHILD | WS_VISIBLE, place, &dialog,
-                static_cast<UINT>(id)) != 0;
+  return replace_control(*this, dialog, id);
 }
 
 /// Return the number of a key with the state of Num Lock.

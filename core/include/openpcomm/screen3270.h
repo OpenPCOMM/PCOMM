@@ -109,6 +109,7 @@ class Screen3270 : public FieldScreen {
 
   std::optional<Field> field_at(int position) const override;
   std::uint8_t field_attribute(int position) const override { return cells_[position].field.bits & 0x3f; }
+  bool can_select(int position) const override;
   bool is_attribute(int position) const override { return cells_[position].is_attribute; }
   void render(std::span<DisplayCell> cells) const override;
 

@@ -240,7 +240,10 @@ void TerminalView::refresh() {
   const bool info_changed = info != info_;
   info_ = info;
   show_scroll_bar();
+  // The places of the hotspots can change only with the characters.
+  std::vector<CellRun> spots = hotspot_source_ && !runs.empty() ? hotspot_source_() : hotspots_;
   if (resized) {
+    hotspots_ = std::move(spots);
     mark_.reset();
     select_font();
     return;
@@ -251,9 +254,16 @@ void TerminalView::refresh() {
   }
   CClientDC dc(this);
   hide_overlay(dc);
+  if (spots != hotspots_) {
+    // Remove the old buttons.
+    for (const CellRun& spot : std::exchange(hotspots_, std::move(spots))) {
+      paint_cells(dc, spot.row, spot.column, spot.length);
+    }
+  }
   for (const CellRun& run : runs) {
     paint_cells(dc, run.row, run.column, run.length);
   }
+  paint_hotspots(dc);
   if (info_changed) {
     paint_oia(dc);
   }
@@ -296,7 +306,26 @@ void TerminalView::paint_all(CDC& dc, const CRect& area) {
       paint_cells(dc, row, first / scale, (last + scale - 1) / scale - first / scale);
     }
   }
+  paint_hotspots(dc);
   paint_oia(dc);
+}
+
+/// Draw the edges of the places that show as buttons.
+void TerminalView::paint_hotspots(CDC& dc) {
+  for (const CellRun& spot : hotspots_) {
+    if (spot.row < image_.rows() && spot.column + spot.length <= image_.columns()) {
+      CRect rect = cell_rect(spot.row, spot.column, spot.length);
+      dc.Draw3dRect(&rect, RGB(255, 255, 255), RGB(128, 128, 128));
+    }
+  }
+}
+
+void TerminalView::set_hotspots(std::function<std::vector<CellRun>()> source) {
+  hotspot_source_ = std::move(source);
+  hotspots_ = hotspot_source_ ? hotspot_source_() : std::vector<CellRun>();
+  if (GetSafeHwnd() != nullptr) {
+    Invalidate();
+  }
 }
 
 /// Paint characters with the same look.
@@ -580,8 +609,12 @@ void TerminalView::release_mark_button(CPoint point) {
   if (drag == Drag::Press) {
     // The mouse did not move, thus this is a click.
     set_mark(std::nullopt);
-    tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Press, drag_shift_, point);
-    tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Release, drag_shift_, point);
+    const int position = position_at(point);
+    if (!on_click_ || !on_click_({MouseEvent::Button::Left, false, drag_shift_, drag_control_}, position)) {
+      for (const auto action : {MouseEvent::Action::Press, MouseEvent::Action::Release}) {
+        tell_mouse(MouseEvent::Button::Left, action, drag_shift_, position);
+      }
+    }
   } else if (on_mark_) {
     on_mark_();
   }
@@ -606,6 +639,7 @@ void TerminalView::OnTimer(UINT_PTR id) {
         }
       }
     }
+    paint_hotspots(dc);
   }
   show_overlay(dc);
 }
@@ -777,6 +811,11 @@ int TerminalView::position_at(CPoint point) const {
   return row * image_.columns() + column;
 }
 
+void TerminalView::click(int position) {
+  tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Press, false, position);
+  tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Release, false, position);
+}
+
 /// Send an event of the mouse to the session.
 /// @param button  The button.
 /// @param action  What the user did with it.
@@ -802,6 +841,7 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
     if (action == MouseEvent::Action::Press && (shift || !session_->wants_mouse())) {
       drag_ = Drag::Press;
       drag_shift_ = shift;
+      drag_control_ = (flags & MK_CONTROL) != 0;
       drag_from_ = cell_at(point);
       return;
     }
@@ -810,12 +850,17 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
       return;
     }
   }
-  tell_mouse(button, action, shift, point);
+  // The host gets the clicks if it asked for them.
+  const MouseClick click{button, action == MouseEvent::Action::DoubleClick, shift, (flags & MK_CONTROL) != 0};
+  if (!release && !session_->wants_mouse() && on_click_ && on_click_(click, position_at(point))) {
+    return;
+  }
+  tell_mouse(button, action, shift, position_at(point));
 }
 
 /// Give an event of the mouse to the session.
-void TerminalView::tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, CPoint point) {
-  session_->mouse({button, action, shift, position_at(point)});
+void TerminalView::tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, int position) {
+  session_->mouse({button, action, shift, position});
   if (on_input_) {
     on_input_();
   }

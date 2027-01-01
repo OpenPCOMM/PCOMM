@@ -13,7 +13,9 @@
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
+#include "openpcomm/response_time.h"
 #include "openpcomm/tls_link.h"
+#include "pointer.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
 
@@ -82,6 +84,11 @@ class SessionFrame : public CFrameWnd {
   afx_msg LRESULT OnScriptCall(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnScriptEnded(WPARAM wparam, LPARAM lparam);
   afx_msg void OnActionNow();
+  afx_msg void OnShowKeypad() { pointer_.toggle_keypad(); }
+  afx_msg void OnUpdateShowKeypad(CCmdUI* command) { command->SetCheck(pointer_.has_keypad()); }
+  afx_msg void OnKeypadSetup() { pointer_.keypad_setup(); }
+  afx_msg void OnHotspotsSetup() { pointer_.hotspots_setup(); }
+  afx_msg void OnMouseSetup() { pointer_.mouse_setup(); }
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();
   afx_msg void OnUpdateToggleConnection(CCmdUI* command);
@@ -111,6 +118,8 @@ class SessionFrame : public CFrameWnd {
   void update_title();
   void update_status();
   void update_security();
+  void show_response_time();
+  void measure_response();
   std::string kerberos_ticket_of_host();
   bool ask_passwords();
   void edit_appearance(CDialog&& dialog);
@@ -129,6 +138,8 @@ class SessionFrame : public CFrameWnd {
   TerminalView view_;
   Editor editor_;
   MacroController macros_;
+  PointerController pointer_;
+  ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   SessionToolbar toolbar_;
   CStatusBar status_bar_;
