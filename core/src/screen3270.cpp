@@ -49,6 +49,7 @@ std::uint8_t* ExtendedAttributes::find(std::uint8_t type) {
     case kForeground: return &foreground;
     case kBackground: return &background;
     case kCharacterSet: return &charset;
+    case kTransparency: return &transparency;
     default: return nullptr;
   }
 }
@@ -57,6 +58,9 @@ Screen3270::Screen3270(int rows, int columns, const CodePage& codepage)
     : FieldScreen(rows, columns), codepage_(codepage), cells_(size()) {}
 
 void Screen3270::erase(int rows, int columns) {
+  if (ScreenSize{rows, columns} != screen_size()) {
+    graphics_.reset();
+  }
   set_size(rows, columns);
   cells_.assign(size(), Cell{});
   attribute_count_ = 0;
@@ -394,6 +398,7 @@ CommandResult Screen3270::write(ByteView data, bool erased, WriteActions& action
   actions.start_printer = (control & kStartPrinter) != 0;
   if (erased && (control & kReset) != 0) {
     set_reply_mode(ReplyMode::Field);
+    graphics_.reset();
   }
   if ((control & kResetModified) != 0) {
     for (Cell& cell : cells_) {
@@ -486,7 +491,7 @@ Bytes Screen3270::read_buffer() const {
       out.insert(out.end(), {kStartFieldExtended, 1, kField, encode6(cell.field.bits)});
       const std::size_t count = out.size() - 3;
       ExtendedAttributes extended = cell.extended;
-      for (const std::uint8_t type : {kHighlight, kForeground, kBackground, kCharacterSet}) {
+      for (const std::uint8_t type : {kHighlight, kForeground, kBackground, kCharacterSet, kTransparency}) {
         if (const std::uint8_t value = *extended.find(type); value != 0) {
           out.insert(out.end(), {type, value});
           ++out[count];
@@ -575,33 +580,74 @@ Bytes Screen3270::text_from(int position) const {
 // ---------------------------------------------------------------------------
 // The picture for the view
 
-/// Make the picture of one cell.
-/// @param cell   The cell.
+Graphics3270& Screen3270::graphics() {
+  if (!graphics_) {
+    graphics_.emplace(rows(), columns(), *symbols_, codepage_);
+  }
+  return *graphics_;
+}
+
+/// Return the extended attributes of a character. A character attribute has
+/// priority over the attribute of the field.
+/// @param cell   The cell of the character.
 /// @param field  The cell of the field attribute, or nullptr if there is none.
-DisplayCell Screen3270::display(const Cell& cell, const Cell* field) const {
+ExtendedAttributes Screen3270::attributes_of(const Cell& cell, const Cell* field) const {
+  ExtendedAttributes out = cell.extended;
+  if (field != nullptr) {
+    for (const std::uint8_t type : {kHighlight, kForeground, kBackground, kCharacterSet, kTransparency}) {
+      std::uint8_t& value = *out.find(type);
+      if (value == 0) {
+        ExtendedAttributes inherited = field->extended;
+        value = *inherited.find(type);
+      }
+    }
+  }
+  return out;
+}
+
+/// Return the symbols that the host selects, or nullptr for the usual
+/// characters.
+const SymbolSets::Store* Screen3270::symbols_of(const ExtendedAttributes& attributes) const {
+  return symbols_ == nullptr || attributes.charset == 0 ? nullptr : symbols_->find(attributes.charset);
+}
+
+/// Make one cell for the view.
+/// @param position  The position of the cell.
+/// @param field     The cell of the field attribute, or nullptr if there is none.
+DisplayCell Screen3270::display(int position, const Cell* field) const {
+  const Cell& cell = cells_[position];
   DisplayCell out;
+  out.picture = graphics_ ? graphics_->version(position) : 0;
   if (cell.is_attribute) {
     out.attribute = true;
     return out;
   }
   const FieldAttribute attribute = field != nullptr ? field->field : FieldAttribute{};
-  const ExtendedAttributes inherited = field != nullptr ? field->extended : ExtendedAttributes{};
-  // A character attribute has priority over the attribute of the field.
-  const auto select = [](std::uint8_t own, std::uint8_t of_field) { return own != 0 ? own : of_field; };
+  const ExtendedAttributes extended = attributes_of(cell, field);
   const Color base = attribute.is_protected()
                          ? (attribute.is_intense() ? Color::ProtectedIntense : Color::ProtectedNormal)
                          : (attribute.is_intense() ? Color::InputIntense : Color::InputNormal);
-  out.foreground = color_of(select(cell.extended.foreground, inherited.foreground), base);
-  out.background = color_of(select(cell.extended.background, inherited.background), Color::Neutral);
-  const std::uint8_t highlight = select(cell.extended.highlight, inherited.highlight);
-  out.blink = highlight == kBlink;
-  out.reverse = highlight == kReverse;
-  out.underline = highlight == kUnderscore;
-  out.intense = highlight == kIntensify || attribute.is_intense();
+  out.foreground = color_of(extended.foreground, base);
+  out.background = color_of(extended.background, Color::Neutral);
+  out.blink = extended.highlight == kBlink;
+  out.reverse = extended.highlight == kReverse;
+  out.underline = extended.highlight == kUnderscore;
+  out.intense = extended.highlight == kIntensify || attribute.is_intense();
+  if (extended.transparency == kOpaque) {
+    out.picture = 0;
+  }
   if (attribute.is_hidden()) {
     return out;
   }
-  const bool apl = cell.graphic_escape || select(cell.extended.charset, inherited.charset) == kAplSet;
+  if (const SymbolSets::Store* const symbols = cell.graphic_escape ? nullptr : symbols_of(extended)) {
+    if (symbols->find(cell.code) != nullptr) {
+      // The number changes with the symbol, its store and the graphics.
+      constexpr std::uint32_t kFactor = 0x01000193;
+      out.picture = ((out.picture * kFactor ^ symbols->version) * kFactor ^ symbols->number << 8 ^ cell.code) | 1;
+    }
+    return out;
+  }
+  const bool apl = cell.graphic_escape || extended.charset == kAplSet;
   switch (cell.code) {
     case kDuplicate: out.character = U'*'; break;
     case kFieldMark: out.character = U';'; break;
@@ -625,8 +671,39 @@ void Screen3270::render(std::span<DisplayCell> cells) const {
     if (cells_[position].is_attribute) {
       field = &cells_[position];
     }
-    cells[position] = display(cells_[position], field);
+    cells[position] = display(position, field);
   }
+}
+
+CellPicture Screen3270::picture(int position) const {
+  CellPicture out(LoadedSymbol::kWidth, LoadedSymbol::kHeight);
+  const Cell& cell = cells_[position];
+  const auto attribute = find_attribute(position);
+  const Cell* const field = attribute ? &cells_[*attribute] : nullptr;
+  const ExtendedAttributes extended = cell.is_attribute ? ExtendedAttributes{} : attributes_of(cell, field);
+  if (graphics_ && extended.transparency != kOpaque) {
+    graphics_->draw(position, out);
+  }
+  const bool is_visible = !cell.is_attribute && !cell.graphic_escape && !(field != nullptr && field->field.is_hidden());
+  const SymbolSets::Store* const symbols = is_visible ? symbols_of(extended) : nullptr;
+  const LoadedSymbol* const symbol = symbols != nullptr ? symbols->find(cell.code) : nullptr;
+  if (symbol == nullptr) {
+    return out;
+  }
+  // With the neutral color, each plane has its own color. The other colors
+  // are for all pixels of the symbol.
+  const bool keeps_colors = symbols->has_colors && extended.foreground == kNeutralColor;
+  for (int row = 0; row < out.rows; ++row) {
+    for (int column = 0; column < out.columns; ++column) {
+      const int color = symbol->color_at(column, row);
+      if (keeps_colors && extended.highlight == kReverse) {
+        out.at(column, row) = static_cast<Color>(color ^ 7);
+      } else if (color != 0) {
+        out.at(column, row) = keeps_colors ? static_cast<Color>(color) : kInk;
+      }
+    }
+  }
+  return out;
 }
 
 }  // namespace openpcomm

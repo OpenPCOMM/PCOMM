@@ -55,12 +55,20 @@ class WebSession {
   /// Take a new picture of the screen.
   /// @return A list with the numbers of the rows that changed.
   emscripten::val update();
-  /// Return the last picture. Each cell has four numbers: the character,
-  /// the look, the foreground color and the background color. The bits of
-  /// the look are reverse, underline, blink, intense, separator, bold and
-  /// italic, from the lowest bit. The view is correct until the next call of a function
+  /// Return the last picture. Each cell has five numbers: the character,
+  /// the look, the foreground color, the background color and the number of
+  /// its graphics, which is 0 if it has none. The bits of the look are
+  /// reverse, underline, blink, intense, separator, bold and italic, from the
+  /// lowest bit. The view is correct until the next call of a function
   /// in this class.
   emscripten::val cells() const;
+  /// Return the graphics of cells side by side. Each cell must have some.
+  /// @param position  The position of the first cell.
+  /// @param count     The number of cells.
+  /// @return An object with columns, rows and pixels. A pixel is a color as
+  ///         in cells(), 0x2000000 for the color of the character, or
+  ///         0x2000001 for the background.
+  emscripten::val graphics(int position, int count) const;
   /// Return the state of the connection and of the keyboard.
   emscripten::val info() const;
 

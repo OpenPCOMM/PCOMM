@@ -112,6 +112,7 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | --- | --- |
 | `SessionType` | `Printer` for a [printer session](host-printing-details.md#the-profile) |
 | `TN3270E` | `N` prevents TN3270E |
+| `HostGraphics` | `N` prevents [graphics and symbols](graphics.md) of a 3270 host |
 | `AssociatedPrinter` | The printer device for a 5250 display |
 | `PrinterSession` | The profile of the [printer session](host-printing-details.md#the-printer-of-a-display-session) that starts with the display |
 | `PrinterSessionCloses` | `N` keeps the printer session open when the display closes |

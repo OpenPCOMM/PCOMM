@@ -356,8 +356,33 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
   // The second row of large characters shows their lower half.
   const int top = look.line == LineSize::DoubleBottom ? rect.top - cell_.cy : rect.top;
   dc.SelectObject(&font_for(look));
-  ::ExtTextOutW(dc, rect.left, top, ETO_OPAQUE | ETO_CLIPPED, &rect, text.data(), static_cast<UINT>(text.size()),
+  // A picture is the background of its cells.
+  const UINT options = look.picture != 0 ? ETO_CLIPPED : ETO_OPAQUE | ETO_CLIPPED;
+  ::ExtTextOutW(dc, rect.left, top, options, &rect, text.data(), static_cast<UINT>(text.size()),
                 widths.data());
+}
+
+/// Paint the pictures of cells side by side.
+/// @param cells       The rectangle of the cells. The pictures fill it.
+/// @param position    The position of the first cell.
+/// @param count       The number of cells.
+/// @param foreground  The color of the characters.
+/// @param background  The color of the background.
+void TerminalView::paint_pictures(CDC& dc, const CRect& cells, int position, int count, COLORREF foreground,
+                                  COLORREF background) {
+  const auto value = [](COLORREF c) { return std::uint32_t{GetRValue(c)} << 16 | GetGValue(c) << 8 | GetBValue(c); };
+  const CellPicture picture = session_->screen().pictures(position, count);
+  const std::vector<std::uint32_t> pixels =
+      picture.to_rgb(value(foreground), value(background), appearance_.colors);
+  BITMAPINFO info{};
+  info.bmiHeader.biSize = sizeof info.bmiHeader;
+  info.bmiHeader.biWidth = picture.columns;
+  info.bmiHeader.biHeight = -picture.rows;  // The first row is at the top.
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  dc.SetStretchBltMode(COLORONCOLOR);
+  ::StretchDIBits(dc, cells.left, cells.top, cells.Width(), cells.Height(), 0, 0, picture.columns, picture.rows,
+                  pixels.data(), &info, DIB_RGB_COLORS, SRCCOPY);
 }
 
 /// Paint a character that has a bitmap from the screen.
@@ -407,6 +432,8 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
   std::vector<wchar_t> text;
   const auto same_look = [](DisplayCell a, const DisplayCell& b) {
     a.character = b.character;
+    // Cells with different pictures can go together.
+    a.picture = a.picture != 0 && b.picture != 0 ? b.picture : a.picture;
     return a == b;
   };
   while (column < end) {
@@ -437,7 +464,14 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     dc.SetTextColor(foreground);
     dc.SetBkColor(background);
     const CRect rect = cell_rect(row, start, column - start);
+    const int old_mode = dc.SetBkMode(look.picture != 0 ? TRANSPARENT : OPAQUE);
+    if (look.picture != 0) {
+      paint_picture(dc, line, rect, [&](const CRect& whole) {
+        paint_pictures(dc, whole, row * image_.columns() + start, column - start, foreground, background);
+      });
+    }
     paint_text(dc, look, rect, text);
+    dc.SetBkMode(old_mode);
     if (look.underline && line != LineSize::DoubleTop) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
     }

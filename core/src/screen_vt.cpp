@@ -17,6 +17,10 @@ namespace {
 // can ask for them.
 constexpr std::uint32_t kDefaultForeground = 0xfdfcfb, kDefaultBackground = 0x010203;
 
+// The size of a cell for the graphics. It is the one of a VT340, which has
+// 800 by 480 pixels.
+constexpr int kCellWidth = 10, kCellHeight = 20;
+
 constexpr VtMachine kMachines[] = {
     {"VT52", "vt52", VtKeyboard::Level::Vt52},    {"VT100", "vt100", VtKeyboard::Level::Vt100},
     {"VT102", "vt102", VtKeyboard::Level::Vt100}, {"VT220", "vt220", VtKeyboard::Level::Vt200},
@@ -78,6 +82,7 @@ void ScreenVt::reset() {
     throw std::bad_alloc();
   }
   dmc_vt_set_theme(vt_.get(), kDefaultForeground, kDefaultBackground, kDefaultForeground, nullptr);
+  dmc_vt_set_cell_pixels(vt_.get(), kCellWidth, kCellHeight);
   // On a terminal that is not from DEC, a bold color is a bright color.
   dmc_vt_set_bold_bright(vt_.get(), machine_.own_keys);
   dmc_vt_set_profile(vt_.get(), machine_.engine_id);
@@ -201,8 +206,43 @@ void ScreenVt::render(std::span<DisplayCell> cells) const {
                     (options_.bitmap_font || vt_engine_is_loaded(vt_.get(), cell.ch));
       out->wide = has(DMC_CELL_WIDE);
       out->line = line;
+      out->picture = has(DMC_CELL_IMAGE) ? picture_number(source, column) : 0;
     }
   }
+}
+
+/// Return the number for the graphics of a cell. It is not 0.
+/// @param row     The row in the VT code. It is negative for an old row.
+/// @param column  The column.
+std::uint32_t ScreenVt::picture_number(int row, int column) const {
+  dmc_image image{};
+  dmc_vt_cell_image(vt_.get(), row, column, &image);
+  // Each picture has its own ID, and each part of it has its own place.
+  constexpr std::uint32_t kFactor = 0x01000193;
+  return ((image.id * kFactor ^ static_cast<std::uint32_t>(image.ty)) * kFactor ^
+          static_cast<std::uint32_t>(image.tx)) | 1U << 31;
+}
+
+CellPicture ScreenVt::picture(int position) const {
+  CellPicture out(kCellWidth, kCellHeight);
+  dmc_image image{};
+  const std::uint32_t* const pixels =
+      dmc_vt_cell_image(vt_.get(), position / columns() - scrolled_, position % columns(), &image);
+  if (pixels == nullptr) {
+    return out;
+  }
+  for (int row = 0; row < out.rows; ++row) {
+    const int y = image.ty * image.cell_height + row * image.cell_height / out.rows;
+    for (int column = 0; column < out.columns; ++column) {
+      const int x = image.tx * image.cell_width + column * image.cell_width / out.columns;
+      if (x < image.width && y < image.height) {
+        // The highest byte is the opacity. Only full pixels show.
+        const std::uint32_t pixel = pixels[static_cast<std::size_t>(y) * image.width + x];
+        out.at(column, row) = (pixel >> 31) != 0 ? color_of(pixel & 0xffffff) : kPaper;
+      }
+    }
+  }
+  return out;
 }
 
 bool ScreenVt::cursor_visible() const { return scrolled_ == 0 && dmc_vt_cursor_visible(vt_.get()) != 0; }

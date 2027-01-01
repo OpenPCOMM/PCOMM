@@ -42,6 +42,8 @@ class Terminal3270 : public Screen, private StructuredFields {
     /// True to tell the host that the terminal has partitions. The terminal
     /// does the partition commands also when this is false.
     bool offer_partitions = false;
+    /// False for a terminal without symbols and graphics from the host.
+    bool graphics = true;
   };
 
   /// @param options  The settings.
@@ -103,6 +105,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   Screen3270& active_screen() { return *active().screen; }
 
   void render(std::span<DisplayCell> cells) const override;
+  CellPicture picture(int position) const override;
 
  private:
   /// A screen and its window on the display.
@@ -121,6 +124,8 @@ class Terminal3270 : public Screen, private StructuredFields {
   CommandResult create_partition(ByteView data);
   CommandResult outbound_3270(ByteView data);
   CommandResult set_reply_mode(ByteView data);
+  CommandResult graphics_field(ByteView data);
+  void append_symbol_stores(Bytes& out) const;
   Bytes query_codes() const override;
   void append_query_reply(Bytes& out, std::uint8_t code) const override;
   void send_query_reply(Bytes fields) override;
@@ -129,6 +134,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   Partition& active() { return partitions_.at(active_id_); }
   const Partition& active() const { return partitions_.at(active_id_); }
   Partition* find_partition(int pid);
+  std::unique_ptr<Screen3270> make_screen(ScreenSize size) const;
   void use_one_partition();
   void activate(int pid);
   void send_inbound(int pid, const Bytes& data);
@@ -140,6 +146,8 @@ class Terminal3270 : public Screen, private StructuredFields {
   void update_cursor();
 
   Options options_;
+  /// On the heap, because the screens point to it.
+  std::unique_ptr<SymbolSets> symbols_ = std::make_unique<SymbolSets>();
   ScreenSize normal_;
   ScreenSize alternate_;
   std::map<int, Partition> partitions_;

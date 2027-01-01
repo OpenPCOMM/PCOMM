@@ -377,7 +377,10 @@ void Program::add_session(std::string path, IniFile file, Profile profile) {
 
 /// Make a new connection from the settings. The old one ends.
 void Program::make_connection(Slot& slot) {
-  auto session = slot.profile.make_session();
+  // This screen has only text.
+  Profile profile = slot.profile;
+  profile.host_graphics = false;
+  auto session = profile.make_session();
   session->set_keep_alive(slot.profile.keep_alive);
   slot.connection = std::make_unique<Connection>(environment_.make_link(slot.profile), std::move(session),
                                                  slot.profile.auto_reconnect);

@@ -64,6 +64,15 @@ struct PrintGrid {
   }
 };
 
+/// One line of a screen.
+struct PrintLine {
+  /// The characters with the same style side by side. The member x is the
+  /// column, and the member y is 0.
+  std::vector<PrintRun> runs;
+  /// The pictures behind the characters. The place and the size are in cells.
+  std::vector<PrintPicture> pictures;
+};
+
 /// A copy of a screen, ready to print.
 class PrintScreen {
  public:
@@ -79,14 +88,13 @@ class PrintScreen {
 
   /// Return the number of characters in a line.
   int columns() const { return columns_; }
-  /// Return the lines. Each line has the characters with the same style
-  /// side by side. The member x is the column, and the member y is 0.
-  /// @param setup  The setting for the empty lines.
-  std::vector<std::vector<PrintRun>> lines(const PageSetup& setup) const;
+  /// Return the lines.
+  /// @param setup  The settings for the empty lines and for the colors.
+  std::vector<PrintLine> lines(const PageSetup& setup) const;
 
  private:
   int columns_ = 0;
-  std::vector<std::vector<PrintRun>> lines_;
+  std::vector<PrintLine> lines_;
 };
 
 /// Return the pages for copies of screens. A screen stays on one page if the

@@ -84,8 +84,10 @@ std::optional<CommandResult> StructuredFields::answer_query(ByteView data) {
   return CommandResult::Replied;
 }
 
-void StructuredFields::append_character_sets(Bytes& out, std::uint32_t charset_id) {
-  append(out, Bytes{0, 0, 0, 0, 7, 0x00, 0x10, 0x00});  // 7 bytes for each set.
+void StructuredFields::append_character_sets(Bytes& out, std::uint32_t charset_id, std::uint32_t formats) {
+  append16(out, static_cast<int>(formats >> 16));
+  append16(out, static_cast<int>(formats & 0xffff));
+  append(out, Bytes{7, 0x00, 0x10, 0x00});
   append16(out, static_cast<int>(charset_id >> 16));
   append16(out, static_cast<int>(charset_id & 0xffff));
   append(out, Bytes{0x01, 0x00, kAplSet, 0x03, 0xc3, 0x01, 0x36});  // Character set 963, code page 310.

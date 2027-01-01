@@ -71,6 +71,7 @@ class ScreenVt : public Screen {
   Bytes take_replies();
 
   void render(std::span<DisplayCell> cells) const override;
+  CellPicture picture(int position) const override;
   bool cursor_visible() const override;
   ScreenSize bitmap_size(char32_t character) const override;
   std::uint32_t bitmap_row(char32_t character, int row) const override;
@@ -127,6 +128,7 @@ class ScreenVt : public Screen {
     void operator()(dmc_vt* vt) const;
   };
 
+  std::uint32_t picture_number(int row, int column) const;
   void feed(ByteView data);
   void follow_cursor();
   VtEncoding encoding() const;

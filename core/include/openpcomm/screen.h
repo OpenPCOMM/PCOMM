@@ -31,6 +31,11 @@ constexpr std::uint32_t to_rgb(Color color, std::span<const std::uint32_t, kColo
   return value < kColorCount ? palette[value] : value & 0xffffff;
 }
 
+/// The color of the character in a cell, for a pixel of a CellPicture.
+inline constexpr Color kInk = static_cast<Color>(0x2000000);
+/// The background of a cell, for a pixel of a CellPicture.
+inline constexpr Color kPaper = static_cast<Color>(0x2000001);
+
 /// The size of the characters in a row. Two rows together show characters
 /// with a double height. Each character with a double width uses two places,
 /// thus only the first half of the cells in such a row shows.
@@ -76,8 +81,34 @@ struct DisplayCell {
   bool wide = false;    ///< True if the character also uses the next cell.
   LineSize line = LineSize::Normal;  ///< The same value in all cells of a row.
   bool attribute = false;  ///< True for the position of a field attribute.
+  /// Not 0 if the screen has a picture for the cell. The number changes with
+  /// the picture.
+  std::uint32_t picture = 0;
 
   bool operator==(const DisplayCell&) const = default;
+};
+
+/// The pixels of one cell. They fill the cell, behind its character.
+struct CellPicture {
+  int columns = 0;
+  int rows = 0;
+  /// The pixels from the top left: a color, kInk or kPaper.
+  std::vector<Color> pixels;
+
+  CellPicture() = default;
+  /// Make a picture that is empty.
+  CellPicture(int new_columns, int new_rows)
+      : columns(new_columns), rows(new_rows), pixels(static_cast<std::size_t>(new_columns) * new_rows, kPaper) {}
+  /// Return one pixel.
+  Color& at(int column, int row) { return pixels[static_cast<std::size_t>(row) * columns + column]; }
+  Color at(int column, int row) const { return pixels[static_cast<std::size_t>(row) * columns + column]; }
+
+  /// Return the pixels as 0xRRGGBB, from the top left.
+  /// @param ink      The value for the color of the character.
+  /// @param paper    The value for the background.
+  /// @param palette  The values of the colors with names.
+  std::vector<std::uint32_t> to_rgb(std::uint32_t ink, std::uint32_t paper,
+                                    std::span<const std::uint32_t, kColorCount> palette) const;
 };
 
 /// A group of cells side by side in one row.
@@ -124,6 +155,19 @@ class Screen {
   /// Return the characters of each row of a block. Hidden characters are
   /// spaces.
   std::vector<std::u32string> characters(const Block& block) const;
+
+  /// Return the picture of a cell. The cell must have one.
+  /// @param position  The position of the cell.
+  virtual CellPicture picture(int position) const {
+    static_cast<void>(position);
+    return {};
+  }
+
+  /// Return the pictures of cells side by side as one picture. Each cell must
+  /// have one.
+  /// @param position  The position of the first cell.
+  /// @param count     The number of cells, 1 or more.
+  CellPicture pictures(int position, int count) const;
 
   /// Return the size of the bitmap of a character, in pixels.
   /// @return The size 0 if the screen has no bitmap for the character.
