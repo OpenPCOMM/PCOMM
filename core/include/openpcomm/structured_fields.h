@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 #include "openpcomm/bytes.h"
 #include "openpcomm/tn3270e.h"
@@ -34,6 +35,9 @@ class StructuredFields {
   /// @param out   The reply, which has the type already.
   /// @param code  The type. It is not the summary.
   virtual void append_query_reply(Bytes& out, std::uint8_t code) const = 0;
+  /// Return the query replies of other devices, as structured fields with
+  /// their lengths.
+  virtual std::vector<ByteView> other_replies() const { return {}; }
   /// Send query replies to the host.
   /// @param fields  The replies as structured fields.
   virtual void send_query_reply(Bytes fields) = 0;

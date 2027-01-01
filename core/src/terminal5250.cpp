@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-#include "archive.h"
+#include "openpcomm/archive.h"
 #include "display_writer5250.h"
 
 namespace openpcomm {

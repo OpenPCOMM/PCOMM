@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "openpcomm/auxiliary_devices.h"
 #include "openpcomm/ind_file.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen3270.h"
@@ -74,6 +75,12 @@ class Terminal3270 : public Screen, private StructuredFields {
   /// @param transfer  The transfer, or nullptr. The terminal does not own it.
   void set_transfer(ScreenTransfer* transfer);
 
+  /// Return the programs that exchange structured fields with the host.
+  AuxiliaryDevices& devices() { return devices_; }
+  /// Send the structured fields of a device to the host.
+  /// @param id  The ID of the device.
+  void send_fields(int id, ByteView fields);
+
   /// Return the next record for the host.
   /// @return No value if there is none.
   std::optional<Bytes> take_output();
@@ -117,6 +124,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   Bytes query_codes() const override;
   void append_query_reply(Bytes& out, std::uint8_t code) const override;
   void send_query_reply(Bytes fields) override;
+  std::vector<ByteView> other_replies() const override { return devices_.replies(); }
 
   Partition& active() { return partitions_.at(active_id_); }
   const Partition& active() const { return partitions_.at(active_id_); }
@@ -125,6 +133,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   void activate(int pid);
   void send_inbound(int pid, const Bytes& data);
   void receive_transfer(ByteView data);
+  void send_structured(Bytes record);
   void send_aid(std::uint8_t aid);
   void clear_key();
   void use_edit_result(EditResult result);
@@ -146,7 +155,8 @@ class Terminal3270 : public Screen, private StructuredFields {
   std::vector<Bytes> output_;
   ScreenTransfer* transfer_ = nullptr;
   int transfer_size_ = IndFileTransfer::kUsualPacket;  ///< The size that the host gets.
-  Bytes transfer_reply_;  ///< The last record of a file transfer.
+  Bytes transfer_reply_;  ///< The last record of a file transfer, or of a device.
+  AuxiliaryDevices devices_;
 };
 
 }  // namespace openpcomm

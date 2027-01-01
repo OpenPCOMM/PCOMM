@@ -230,7 +230,12 @@ CommandResult Terminal3270::receive(ByteView record) {
     case kReadBuffer:
     case kReadModified:
     case kReadModifiedAll: return read(active(), active_id_, command, aid_);
-    case kWriteStructuredField: return structured_fields(data);
+    case kWriteStructuredField: {
+      devices_.start_message();
+      const CommandResult result = structured_fields(data);
+      devices_.end_message();
+      return result;
+    }
     case kNoOperation: return CommandResult::Done;
     default: return CommandResult::BadCommand;
   }
@@ -347,6 +352,10 @@ std::optional<Bytes> Terminal3270::take_output() {
 /// @param id    The type of the field.
 /// @param data  The data after the type.
 CommandResult Terminal3270::structured_field(std::uint8_t id, ByteView data) {
+  const auto taken = transfer_ != nullptr && id == kDataTransfer ? std::optional(false) : devices_.receive(id, data);
+  if (taken != std::optional(false)) {
+    return taken ? CommandResult::Done : CommandResult::BadCommand;
+  }
   switch (id) {
     case kReadPartitionField: return read_partition(data);
     case kEraseReset:
@@ -406,11 +415,17 @@ void Terminal3270::set_transfer(ScreenTransfer* transfer) {
 /// Read Modified.
 /// @param data  The data after the type of the field.
 void Terminal3270::receive_transfer(ByteView data) {
-  Bytes reply = transfer_ != nullptr ? transfer_->receive_field(data) : IndFileTransfer::refuse_field(data);
-  if (!reply.empty()) {
+  send_structured(transfer_ != nullptr ? transfer_->receive_field(data) : IndFileTransfer::refuse_field(data));
+}
+
+void Terminal3270::send_fields(int id, ByteView fields) { send_structured(AuxiliaryDevices::make_record(id, fields)); }
+
+/// Send structured fields and keep them for Read Modified.
+void Terminal3270::send_structured(Bytes record) {
+  if (!record.empty()) {
     aid_ = kStructuredField;
-    transfer_reply_ = reply;
-    output_.push_back(std::move(reply));
+    transfer_reply_ = record;
+    output_.push_back(std::move(record));
   }
 }
 
