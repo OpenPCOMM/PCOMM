@@ -1,0 +1,23 @@
+# Contention resolution: the user can send only when the host permits it.
+host IAC DO TN3270E
+reply IAC WILL TN3270E
+host IAC SB TN3270E 08 02 IAC SE
+reply IAC SB TN3270E 02 07 'IBM-3278-2-E' IAC SE
+host IAC SB TN3270E 02 04 'IBM-3278-2-E' 01 'T1' IAC SE
+reply IAC SB TN3270E 03 07 00 02 04 05 IAC SE
+host IAC SB TN3270E 03 07 02 05 IAC SE
+reply IAC SB TN3270E 03 04 02 05 IAC SE
+# Data without SEND-DATA. The keyboard waits.
+host 00 00 00 00 00 f5 c3 "ONE" IAC EOR
+inhibit Wait
+# The key waits until the host permits it.
+key Pa1
+reply
+host 00 01 00 00 00 f1 c3 "TWO" IAC EOR
+reply 00 00 00 00 00 6c IAC EOR
+# The host wants to send. The terminal agrees.
+host 00 01 00 00 00 f1 c3 IAC EOR
+inhibit None
+host 09 00 02 00 07 IAC EOR
+reply 02 00 00 00 07 00 IAC EOR
+inhibit Wait

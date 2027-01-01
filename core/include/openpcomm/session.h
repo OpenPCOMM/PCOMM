@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The base class of each session type. It connects a protocol, a screen and
+// a keyboard.
+#pragma once
+
+#include <chrono>
+#include <deque>
+#include <string>
+#include <variant>
+
+#include "openpcomm/bytes.h"
+#include "openpcomm/keyboard.h"
+#include "openpcomm/screen.h"
+#include "openpcomm/telnet.h"
+#include "openpcomm/trace.h"
+
+namespace openpcomm {
+
+/// How a session finds a lost connection.
+struct KeepAlive {
+  enum class Method : std::uint8_t { None, NoOperation, TimingMark };
+  Method method = Method::None;
+  std::chrono::seconds interval{60};
+};
+
+/// A terminal session without the connection and without the window. The
+/// owner gives it the bytes from the host, sends the output, and paints the
+/// screen. No function waits.
+class Session {
+ public:
+  using Clock = std::chrono::steady_clock;
+
+  virtual ~Session() = default;
+  Session() = default;
+  Session(const Session&) = delete;
+  Session& operator=(const Session&) = delete;
+
+  /// Start the protocol after the connection opens.
+  /// @param now  The time.
+  void connected(Clock::time_point now);
+  /// Learn that the connection ended. The screen stays.
+  void disconnected();
+  /// Use bytes from the host.
+  void receive(ByteView data, Clock::time_point now);
+  /// Return the bytes to send to the host.
+  Bytes take_output();
+  /// Send a keep-alive command if it is time for one.
+  /// @return False if the host did not answer the last one. Then the owner
+  ///         closes the connection.
+  bool tick(Clock::time_point now);
+  /// Set the keep-alive method.
+  void set_keep_alive(KeepAlive settings) { keep_alive_ = settings; }
+
+  /// Do a key. If the host works on a request, the key waits for it.
+  void key(Key key);
+  /// Type a character. It also waits while the host works.
+  void type(char32_t character);
+  /// Move the cursor to a position.
+  virtual void point(int position) = 0;
+
+  /// Return the screen to paint. The object can change after each event.
+  virtual const Screen& screen() const = 0;
+  /// Return the information for the operator information area.
+  virtual OperatorInfo info() const = 0;
+  /// Return true one time after the host sounds the alarm.
+  virtual bool take_alarm() { return false; }
+
+  /// Return the trace of the connection.
+  Trace& trace() { return trace_; }
+
+ protected:
+  /// Return the protocol object of the derived class.
+  virtual Telnet& telnet() = 0;
+  /// Start the protocol with an empty state.
+  virtual void on_connected() = 0;
+  /// Lock the keyboard after the connection ended.
+  virtual void on_disconnected() = 0;
+  /// Do a key now.
+  virtual void do_key(Key key) = 0;
+  /// Type a character now.
+  virtual void do_type(char32_t character) = 0;
+  /// Return true if the host works and keys must wait.
+  virtual bool must_wait() const = 0;
+
+ private:
+  void do_waiting_keys();
+
+  static constexpr std::size_t kMaxWaitingKeys = 256;
+  std::deque<std::variant<Key, char32_t>> waiting_;
+  KeepAlive keep_alive_;
+  Clock::time_point last_traffic_{};
+  Clock::time_point last_probe_{};
+  Trace trace_;
+};
+
+}  // namespace openpcomm

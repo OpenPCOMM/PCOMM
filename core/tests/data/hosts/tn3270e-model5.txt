@@ -1,0 +1,20 @@
+# A model 5 terminal. The BIND selects 24x80 and 27x132.
+model 5
+host IAC DO TN3270E
+reply IAC WILL TN3270E
+host IAC SB TN3270E 08 02 IAC SE
+reply IAC SB TN3270E 02 07 'IBM-3278-5-E' IAC SE
+host IAC SB TN3270E 02 04 'IBM-3278-5-E' 01 'TCP00001' IAC SE
+reply IAC SB TN3270E 03 07 00 02 04 05 IAC SE
+# The host wants only BIND-IMAGE and SYSREQ.
+host IAC SB TN3270E 03 07 00 04 IAC SE
+reply IAC SB TN3270E 03 04 00 04 IAC SE
+lu-name TCP00001
+host 03 00 00 00 00 31 01 03 03 b1 90 30 80 00 87 f8 87 00 02 00 00 00 00 00 00 18 50 1b 84 7f 00 00 00 IAC EOR
+size 24x80
+# Erase/Write Alternate selects the alternate size.
+host 00 00 00 00 00 7e c3 11 5d 7f 1d 60 "WIDE" IAC EOR
+size 27x132
+screen 15 73 WIDE
+host 00 00 00 00 00 f5 c3 IAC EOR
+size 24x80

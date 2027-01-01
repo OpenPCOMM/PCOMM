@@ -12,6 +12,7 @@ You need CMake 3.24 or later, Ninja and a C++20 compiler.
     ctest --preset linux
 
 Use the preset `linux-asan` to also find memory errors. CI uses it.
+[Tests and measurements](testing.md) tells how to add a test.
 
 ## Build the Windows program
 

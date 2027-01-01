@@ -15,4 +15,9 @@ if(NOT CMAKE_CROSSCOMPILING)
     OPENPCOMM_CMAKE_VERSION="${PROJECT_VERSION}"
     OPENPCOMM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
   add_test(NAME core_tests COMMAND core_tests)
+
+  foreach(tool replay bench)
+    add_executable(${tool} tools/${tool}.cpp)
+    target_link_libraries(${tool} PRIVATE core openpcomm_options)
+  endforeach()
 endif()

@@ -1,0 +1,21 @@
+# A host that sends text before it starts the 3270 data.
+host 'login: '
+mode Nvt
+screen 1 1 login: 
+type me
+reply 'me'
+screen 1 8 me
+host IAC WILL ECHO IAC WILL SGA
+reply IAC DO ECHO IAC DO SGA
+host 0d 0a 'Password: '
+screen 2 1 Password: 
+type secret
+key Enter
+reply 'secret' 0d 0a
+# The host does the echo now, thus the text does not show.
+screen 2 11       
+# The terminal removes escape sequences.
+host 0d 0a 1b '[1mHello' 1b '[0m'
+screen 3 1 Hello
+host IAC WONT ECHO
+reply IAC DONT ECHO

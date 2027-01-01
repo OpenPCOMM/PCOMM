@@ -1,0 +1,17 @@
+# The host has TN3270E without functions.
+host IAC DO TN3270E
+reply IAC WILL TN3270E
+host IAC SB TN3270E 08 02 IAC SE
+reply IAC SB TN3270E 02 07 'IBM-3278-2-E' IAC SE
+host IAC SB TN3270E 02 04 'IBM-3278-2-E' 01 'T1' IAC SE
+reply IAC SB TN3270E 03 07 00 02 04 05 IAC SE
+host IAC SB TN3270E 03 07 IAC SE
+reply IAC SB TN3270E 03 04 IAC SE
+mode Unbound
+# Without BIND-IMAGE, the first 3270 data starts the session. Without
+# RESPONSES, there are no responses and the sequence number stays 0.
+host 00 00 02 00 01 f5 c3 13 IAC EOR
+mode Bound
+type X
+key Enter
+reply 00 00 00 00 00 7d 40 c1 "X" IAC EOR

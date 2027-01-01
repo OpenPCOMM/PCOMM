@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The differences between the socket functions of Windows and POSIX.
+//
+// The program links with wsock32, which each version of Windows has. It
+// loads getaddrinfo when it runs, because Windows before XP does not have it.
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <sys/socket.h>
+#endif
+
+namespace openpcomm::sockets {
+
+#ifdef _WIN32
+using Handle = SOCKET;
+inline constexpr Handle kNoSocket = INVALID_SOCKET;
+#else
+using Handle = int;
+inline constexpr Handle kNoSocket = -1;
+#endif
+
+/// The address of a host and its port.
+struct Address {
+  sockaddr_storage data{};
+  int size = 0;
+};
+
+/// Start the socket functions. The program must call this before the others.
+/// @return False if the computer has no TCP/IP.
+bool start();
+/// Find the addresses of a host. This function waits for the name server.
+/// @param host  The name or the address.
+/// @param port  The TCP port.
+/// @return The addresses in the order to try them. Empty if there are none.
+std::vector<Address> find_addresses(const std::string& host, int port);
+/// Run a function in its own thread. Nothing waits for its end.
+void run_in_thread(std::function<void()> function);
+
+/// Make a TCP socket that does not wait.
+/// @param family  AF_INET or AF_INET6.
+/// @return kNoSocket if there is an error.
+Handle make_socket(int family);
+/// Close a socket.
+void close_socket(Handle socket);
+/// Return the code of the last error.
+int last_error();
+/// Return true if a code tells that the function needs more time.
+bool is_waiting(int error);
+/// Return the text for an error code.
+std::string error_text(int error);
+
+}  // namespace openpcomm::sockets

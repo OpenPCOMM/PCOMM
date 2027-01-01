@@ -1,0 +1,13 @@
+# Options that the terminal does not have, repeated requests and commands
+# without an answer.
+host IAC WILL 05 IAC DO 1f IAC DO ECHO
+reply IAC DONT 05 IAC WONT 1f IAC WONT ECHO
+host IAC DO BINARY
+reply IAC WILL BINARY
+# The second request does not change the state, thus it has no answer.
+host IAC DO BINARY IAC DO BINARY IAC DONT 1f IAC WONT 05
+reply
+host IAC DONT BINARY
+reply IAC WONT BINARY
+host IAC NOP IAC DO TIMING-MARK
+reply IAC WILL TIMING-MARK

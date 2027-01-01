@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "socket_api.h"
+
+#include <cstring>
+#include <utility>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <thread>
+#endif
+
+namespace openpcomm::sockets {
+
+namespace {
+
+/// Change a list of the operating system to addresses, and free the list.
+/// @param list  The result of getaddrinfo.
+/// @param free  The function freeaddrinfo.
+template <typename Free>
+std::vector<Address> copy_addresses(addrinfo* list, Free free) {
+  std::vector<Address> out;
+  for (const addrinfo* item = list; item != nullptr; item = item->ai_next) {
+    Address address;
+    if (item->ai_addrlen <= sizeof address.data) {
+      std::memcpy(&address.data, item->ai_addr, item->ai_addrlen);
+      address.size = static_cast<int>(item->ai_addrlen);
+      out.push_back(address);
+    }
+  }
+  free(list);
+  return out;
+}
+
+/// Return the request for getaddrinfo: TCP with IPv4 or IPv6.
+addrinfo tcp_request() {
+  addrinfo request{};
+  request.ai_family = AF_UNSPEC;
+  request.ai_socktype = SOCK_STREAM;
+  request.ai_protocol = IPPROTO_TCP;
+  return request;
+}
+
+/// Set the options that each connection uses.
+void set_options(Handle socket) {
+  const int on = 1;
+  const auto set = [&](int level, int name) {
+    setsockopt(socket, level, name, reinterpret_cast<const char*>(&on), sizeof on);
+  };
+  set(SOL_SOCKET, SO_KEEPALIVE);
+  // A key must go to the host immediately.
+  set(IPPROTO_TCP, TCP_NODELAY);
+}
+
+#ifdef _WIN32
+/// The first function of each thread.
+/// @param argument  The std::function to run. This function deletes it.
+DWORD WINAPI thread_main(void* argument) {
+  const auto* function = static_cast<std::function<void()>*>(argument);
+  (*function)();
+  delete function;
+  return 0;
+}
+#endif
+
+}  // namespace
+
+#ifdef _WIN32
+
+bool start() {
+  static const bool started = [] {
+    WSADATA data;
+    // Winsock 2 is not on a new Windows 95. Use version 1.1 there.
+    return WSAStartup(MAKEWORD(2, 2), &data) == 0 || WSAStartup(MAKEWORD(1, 1), &data) == 0;
+  }();
+  return started;
+}
+
+std::vector<Address> find_addresses(const std::string& host, int port) {
+  const HMODULE library = GetModuleHandleA("ws2_32.dll");
+  const auto load = [&]<typename Function>(Function*, const char* name) {
+    return library == nullptr ? nullptr
+                              : reinterpret_cast<Function*>(reinterpret_cast<void*>(GetProcAddress(library, name)));
+  };
+  const auto find = load(static_cast<decltype(::getaddrinfo)*>(nullptr), "getaddrinfo");
+  const auto free = load(static_cast<decltype(::freeaddrinfo)*>(nullptr), "freeaddrinfo");
+  if (find != nullptr && free != nullptr) {
+    const addrinfo request = tcp_request();
+    addrinfo* list = nullptr;
+    return find(host.c_str(), std::to_string(port).c_str(), &request, &list) == 0 ? copy_addresses(list, free)
+                                                                                  : std::vector<Address>{};
+  }
+  // Windows before XP: only IPv4.
+  std::vector<Address> out;
+  const auto add = [&](const void* ip) {
+    Address address;
+    auto& data = reinterpret_cast<sockaddr_in&>(address.data);
+    data.sin_family = AF_INET;
+    data.sin_port = htons(static_cast<u_short>(port));
+    std::memcpy(&data.sin_addr, ip, sizeof data.sin_addr);
+    address.size = sizeof data;
+    out.push_back(address);
+  };
+  if (const unsigned long number = inet_addr(host.c_str()); number != INADDR_NONE) {
+    add(&number);
+  } else if (const hostent* entry = gethostbyname(host.c_str()); entry != nullptr) {
+    for (char** ip = entry->h_addr_list; *ip != nullptr; ++ip) {
+      add(*ip);
+    }
+  }
+  return out;
+}
+
+void run_in_thread(std::function<void()> function) {
+  auto* copy = new std::function<void()>(std::move(function));
+  DWORD id;  // Windows 95 does not accept a null pointer here.
+  const HANDLE thread = CreateThread(nullptr, 0, thread_main, copy, 0, &id);
+  if (thread == nullptr) {
+    thread_main(copy);
+  } else {
+    CloseHandle(thread);
+  }
+}
+
+Handle make_socket(int family) {
+  const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
+  if (made != kNoSocket) {
+    u_long on = 1;
+    ioctlsocket(made, FIONBIO, &on);
+    set_options(made);
+  }
+  return made;
+}
+
+void close_socket(Handle socket) { closesocket(socket); }
+int last_error() { return WSAGetLastError(); }
+bool is_waiting(int error) { return error == WSAEWOULDBLOCK || error == WSAEINPROGRESS; }
+
+std::string error_text(int error) {
+  // Windows 95 has no texts for the Winsock errors. These are the usual ones.
+  switch (error) {
+    case WSAECONNREFUSED: return "The host refused the connection.";
+    case WSAETIMEDOUT: return "The host did not answer.";
+    case WSAENETUNREACH:
+    case WSAEHOSTUNREACH: return "There is no route to the host.";
+    case WSAECONNRESET:
+    case WSAECONNABORTED: return "The connection was lost.";
+    default: return "Network error " + std::to_string(error) + ".";
+  }
+}
+
+#else
+
+bool start() { return true; }
+
+std::vector<Address> find_addresses(const std::string& host, int port) {
+  const addrinfo request = tcp_request();
+  addrinfo* list = nullptr;
+  if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &request, &list) != 0) {
+    return {};
+  }
+  return copy_addresses(list, freeaddrinfo);
+}
+
+void run_in_thread(std::function<void()> function) { std::thread(std::move(function)).detach(); }
+
+Handle make_socket(int family) {
+  const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
+  if (made != kNoSocket) {
+    fcntl(made, F_SETFL, fcntl(made, F_GETFL) | O_NONBLOCK);
+    set_options(made);
+  }
+  return made;
+}
+
+void close_socket(Handle socket) { ::close(socket); }
+int last_error() { return errno; }
+bool is_waiting(int error) { return error == EAGAIN || error == EWOULDBLOCK || error == EINPROGRESS; }
+std::string error_text(int error) {
+  return error == ECONNREFUSED ? "The host refused the connection." : std::string(std::strerror(error)) + ".";
+}
+
+#endif
+
+}  // namespace openpcomm::sockets
