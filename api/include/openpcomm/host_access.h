@@ -75,6 +75,15 @@ std::optional<int> find_text(const ApiView& view, std::u32string_view wanted, in
 /// Return true if a text starts at a position.
 bool has_text_at(const ApiView& view, std::u32string_view wanted, int position, bool any_case);
 
+/// Find a field from the position of a different one.
+/// @param which     One or two characters: blank or T for the field of the
+///                  position, P for the one before, N for the one after. With
+///                  a second P or U, the field must be protected or not.
+/// @param position  A position in the first field.
+/// @return The index, or no value if there is no such field or if `which` is
+///         not correct.
+std::optional<int> find_field(const ApiView& view, std::string_view which, int position);
+
 /// The causes that the objects give for a locked keyboard.
 enum class HostInhibit : std::uint8_t { None, SystemWait, CommunicationCheck, ProgramCheck, MachineCheck, Other };
 HostInhibit inhibit_of(const OperatorInfo& info);
@@ -122,6 +131,12 @@ class ScreenDescription {
   std::optional<int> fields_, inputs_;
   bool ready_ = false;
 };
+
+/// Return the text of ApiOperation::Transfer.
+/// @param local    The name of the file on this computer.
+/// @param host     The name of the file on the host.
+/// @param options  The options of the host. They can start with a parenthesis.
+std::string transfer_command(const std::string& local, const std::string& host, const std::string& options);
 
 /// Return the code of EHLLAPI for the end of a file transfer.
 int transfer_code(const ApiProgress& progress);

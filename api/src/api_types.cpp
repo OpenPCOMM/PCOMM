@@ -51,7 +51,7 @@ void ApiSession::archive(Archive& archive) {
   archive.value(rows);
   archive.value(columns);
   archive.value(code_page);
-  for (bool* flag : {&connected, &wanted, &color, &permitted, &secure, &playing}) {
+  for (bool* flag : {&connected, &wanted, &color, &permitted, &secure, &playing, &macro_failed}) {
     archive.value(*flag);
   }
   archive.value(key_locks);
@@ -106,6 +106,9 @@ void ApiView::archive(Archive& archive) {
     archive.value(*flag);
   }
   archive.value(cursor);
+  for (int* number : {&mark.row, &mark.column, &mark.rows, &mark.columns}) {
+    archive.value(*number);
+  }
   archive.list(cells, [&](ApiCell& cell) {
     archive.value(cell.character);
     archive.value(cell.attribute);

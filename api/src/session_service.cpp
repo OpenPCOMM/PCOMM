@@ -174,7 +174,7 @@ ApiReply SessionService::use_session(const ApiRequest& request, ServiceSession& 
     }
     case ApiOperation::Progress: return {.data = to_bytes(session.progress())};
     case ApiOperation::CancelTransfer: session.cancel_transfer(); return {};
-    case ApiOperation::Play: return {session.play(request.text)};
+    case ApiOperation::Play: return {request.numbers[0] != 0 ? session.play_text(request.text) : session.play(request.text)};
     case ApiOperation::Connect: return {session.connect(request.numbers[0] != 0)};
     case ApiOperation::LimitIdle: session.limit_idle(std::chrono::minutes(request.numbers[0])); return {};
     case ApiOperation::Stop: return {host_.stop(session, static_cast<ApiSave>(request.numbers[0]))};
@@ -342,9 +342,10 @@ ApiResult SessionService::watch(const ApiRequest& request, ServiceSession& sessi
   watcher.options = request.numbers[1];
   watcher.all_keys = request.numbers[2] != 0;
   watcher.notice = *notice;
-  // Only one program can have the keys of the user.
-  const bool used = watcher.watch == ApiWatch::Keys && std::ranges::any_of(state.watchers, [&](const Watcher& item) {
-    return item.watch == ApiWatch::Keys && item.client != request.client;
+  // Only one program can have the keys or the clicks of the user.
+  const bool is_input = watcher.watch == ApiWatch::Keys || watcher.watch == ApiWatch::Clicks;
+  const bool used = is_input && std::ranges::any_of(state.watchers, [&](const Watcher& item) {
+    return item.watch == watcher.watch && item.client != request.client;
   });
   if (used) {
     return ApiResult::InUse;
@@ -373,7 +374,7 @@ ApiReply SessionService::events(const ApiRequest& request, State& state, bool ex
 }
 
 ApiReply SessionService::next_key(const ApiRequest& request, State& state) {
-  Watcher* const watcher = find(state, request.client, ApiWatch::Keys);
+  Watcher* const watcher = find(state, request.client, request.numbers[0] != 0 ? ApiWatch::Clicks : ApiWatch::Keys);
   if (watcher == nullptr) {
     return {ApiResult::NoWatch};
   }
@@ -659,6 +660,24 @@ bool SessionService::take_key(ServiceSession& session, std::uint32_t code) {
     return true;
   }
   return false;
+}
+
+bool SessionService::take_click(ServiceSession& session, int click, int position) {
+  const auto found = states_.find(session.describe().letter);
+  if (found == states_.end()) {
+    return false;
+  }
+  auto& watchers = found->second.watchers;
+  const auto watcher = std::ranges::find(watchers, ApiWatch::Clicks, &Watcher::watch);
+  if (watcher == watchers.end() || (click & ~watcher->options) != 0) {
+    return false;
+  }
+  constexpr std::size_t kMostClicks = 100;
+  if (watcher->keys.size() < kMostClicks) {
+    watcher->keys.push_back(static_cast<std::uint32_t>(click | position));
+    host_.notify(watcher->notice, 0);
+  }
+  return true;
 }
 
 void SessionService::closed(char letter) {

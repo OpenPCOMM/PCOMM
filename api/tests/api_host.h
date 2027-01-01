@@ -39,6 +39,14 @@ class TestSession : public openpcomm::ServiceSession {
     macro = name;
     return name == "none" ? openpcomm::ApiResult::NotFound : openpcomm::ApiResult::Ok;
   }
+  openpcomm::ApiResult play_text(const std::string& text) override {
+    macro = text;
+    data_.playing = true;
+    return openpcomm::ApiResult::Ok;
+  }
+  /// End the macro that plays.
+  void end_macro(bool failed) { data_.playing = false, data_.macro_failed = failed; }
+  std::optional<openpcomm::Block> mark() const override { return marked; }
   openpcomm::ApiResult perform(openpcomm::ApiCommand command) override {
     commands.push_back(command);
     return openpcomm::ApiResult::Ok;
@@ -72,6 +80,7 @@ class TestSession : public openpcomm::ServiceSession {
   std::deque<std::string> screens;  ///< The answers of the host.
   openpcomm::Bytes sent;            ///< The bytes that the host received.
   int beeps = 0;
+  std::optional<openpcomm::Block> marked;
   std::string macro, transfer_command;
   std::vector<openpcomm::ApiCommand> commands;
   openpcomm::ApiProgress transfer_state;

@@ -35,6 +35,8 @@ class ServiceSession {
   virtual void limit_idle(std::chrono::minutes) {}
   /// Start a macro.
   virtual ApiResult play(const std::string&) { return ApiResult::NotSupported; }
+  /// Play the content of a macro. The user gets no message about an error.
+  virtual ApiResult play_text(const std::string&) { return ApiResult::NotSupported; }
   /// Do a function of the program.
   virtual ApiResult perform(ApiCommand) { return ApiResult::NotSupported; }
   /// Start a file transfer.
@@ -51,6 +53,8 @@ class ServiceSession {
   /// Return the state of the last file transfer.
   virtual ApiProgress progress() { return {}; }
   virtual void cancel_transfer() {}
+  /// Return the block that the user marked.
+  virtual std::optional<Block> mark() const { return std::nullopt; }
   /// Return the state of the window.
   virtual ApiWindow window() { return {}; }
   /// Change the window.
@@ -103,6 +107,11 @@ class SessionService {
   /// @param code  The key. Refer to kApiKey.
   /// @return True if the session must not do the key.
   bool take_key(ServiceSession& session, std::uint32_t code);
+  /// Learn about a click of the user before the session does it.
+  /// @param click     The ApiClick values for the button and for the type.
+  /// @param position  The position, from 0.
+  /// @return True if the session must not do the click.
+  bool take_click(ServiceSession& session, int click, int position);
   /// Learn that the user wants to close a session.
   /// @return True if a program decides about it. Then the session stays.
   bool closing(ServiceSession& session);
@@ -128,11 +137,11 @@ class SessionService {
   struct Watcher {
     Client client = 0;
     ApiWatch watch = ApiWatch::Update;
-    int options = 0;   ///< The changes, or the largest number of keys.
+    int options = 0;   ///< The changes, the clicks or the largest number of keys.
     bool all_keys = true;  ///< False for only the keys that the host gets.
     ApiNotice notice;
     int events = 0;    ///< The events that the program did not read.
-    std::deque<std::uint32_t> keys;
+    std::deque<std::uint32_t> keys;  ///< The keys or the clicks.
     bool lost_keys = false;
   };
   /// A program that waits for structured fields and does other work.

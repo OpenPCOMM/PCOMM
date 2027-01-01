@@ -11,6 +11,7 @@
 #include "openpcomm/archive.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/profile.h"
+#include "openpcomm/screen.h"
 
 namespace openpcomm {
 
@@ -48,13 +49,13 @@ enum class ApiOperation : std::uint8_t {
   Watch,          ///< Start a watch. Numbers: the ApiWatch and the options. Data: an ApiNotice.
   Unwatch,        ///< Stop a watch. Numbers: the ApiWatch.
   Events,         ///< Return the events of a watch. Numbers: the ApiWatch, 1 to keep the events.
-  NextKey,        ///< Return the next key of the user.
+  NextKey,        ///< Return the next key of the user. Numbers: 1 for the next click, as an ApiClick code.
   Beep,           ///< Make a sound.
   Lock,           ///< Lock a function for other programs. Numbers: the ApiLock, 1 or 0, 1 to wait in a queue.
   Transfer,       ///< Start a file transfer. Numbers: 1 to send, the longest wait in seconds. Text: the command.
   Progress,       ///< Return the state of the file transfer: an ApiProgress.
   CancelTransfer,
-  Play,           ///< Start a macro. Text: its name.
+  Play,           ///< Start a macro. Text: its name. Numbers: 1 if the text is the macro itself.
   Connect,        ///< Connect to the host or disconnect. Numbers: 1 or 0.
   LimitIdle,      ///< Limit the time without an application of the host. Numbers: the minutes, or 0.
   Start,          ///< Start a session. Text: the profile. Numbers: the ApiShow. Returns the letter.
@@ -83,8 +84,19 @@ enum class ApiWatch : std::uint8_t {
   Closing,        ///< The user or a program closes the session.
   Keys,           ///< The keys of the user, which do not go to the session.
   Communication,  ///< The connection to the host.
+  Clicks,         ///< The clicks of the user, which do not go to the session. The options are ApiClick values.
 };
-inline constexpr int kApiWatchCount = 4;
+inline constexpr int kApiWatchCount = 5;
+
+/// The clicks that a watch can have, and a click as a code: the position in
+/// the low 16 bits, and two of these bits.
+enum ApiClick : int {
+  kLeftClick = 0x10000,
+  kRightClick = 0x20000,
+  kMiddleClick = 0x40000,
+  kSingleClick = 0x80000,
+  kDoubleClick = 0x100000,
+};
 
 /// The changes of a session. A watch can have some of them.
 enum ApiChange : int {
@@ -143,6 +155,7 @@ struct ApiSession {
   bool wanted = false;      ///< The session connects or has a connection.
   bool color = true;
   bool playing = false;     ///< A macro or a script plays.
+  bool macro_failed = false;  ///< The last macro stopped with an error.
   std::uint8_t key_locks = 0;  ///< The states of the keyboard: 1 for Caps Lock, 2 for Num Lock and 4 for Shift.
   bool permitted = true;    ///< The user permits programs to use the screen and the keyboard.
   std::string host = {};
@@ -195,6 +208,7 @@ struct ApiView {
   int cursor = 0;
   bool transferring = false;
   bool held = false;  ///< A program locked the keyboard for the user.
+  Block mark = {0, 0, 0, 0};  ///< The block that the user marked. Without one, it has no rows.
   std::vector<ApiCell> cells;
   std::vector<ApiField> fields;  ///< In the order of the screen. Empty if the screen has no fields.
 

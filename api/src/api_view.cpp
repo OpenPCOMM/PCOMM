@@ -138,6 +138,7 @@ ApiView make_view(ServiceSession& owner) {
   view.info = session.info();
   view.cursor = screen.cursor();
   view.transferring = session.is_transferring();
+  view.mark = owner.mark().value_or(view.mark);
 
   std::vector<DisplayCell> shown(static_cast<std::size_t>(screen.size()));
   screen.render(shown);

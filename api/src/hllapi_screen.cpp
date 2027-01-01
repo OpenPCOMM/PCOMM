@@ -212,30 +212,12 @@ int Hllapi::find_field(const ApiView& view, const char* which, int position, int
   if (!is_on_screen(view, position)) {
     return kBadPosition;
   }
-  const char direction = which[0], type = which[1];
-  const bool any = type != 'P' && type != 'U';
-  if (direction != ' ' && direction != '\0' && direction != 'T' && direction != 'N' && direction != 'P') {
+  if (std::string_view(" TNP\0", 5).find(which[0]) == std::string_view::npos) {
     return kParameter;
   }
-  const int start = view.field_at(position - 1);
-  if (start < 0) {
-    return kNotFound;
-  }
-  found = start;
-  if (direction != 'N' && direction != 'P') {
-    return kOk;
-  }
-  const int count = static_cast<int>(view.fields.size());
-  const int step = direction == 'N' ? 1 : count - 1;
-  for (int i = 1; i < count; ++i) {
-    const int index = (start + i * step) % count;
-    const ApiField& field = view.fields[static_cast<std::size_t>(index)];
-    if (any || field.is_protected == (type == 'P')) {
-      found = index;
-      return kOk;
-    }
-  }
-  return kNotFound;
+  const auto index = openpcomm::find_field(view, {which, 2}, position - 1);
+  found = index.value_or(0);
+  return index ? kOk : kNotFound;
 }
 
 int Hllapi::find_field_position(Call& call) {

@@ -142,6 +142,27 @@ bool has_text_at(const ApiView& view, std::u32string_view wanted, int position, 
          std::ranges::equal(text_of(view, position, static_cast<int>(wanted.size())), wanted, comparer(any_case));
 }
 
+std::optional<int> find_field(const ApiView& view, std::string_view which, int position) {
+  const auto sign = [&](std::size_t at) { return at < which.size() && which[at] != '\0' ? which[at] : ' '; };
+  const char direction = sign(0), type = sign(1);
+  const int start = view.field_at(position);
+  if (start < 0 || std::string_view(" TNP").find(direction) == std::string_view::npos) {
+    return std::nullopt;
+  }
+  if (direction != 'N' && direction != 'P') {
+    return start;
+  }
+  const int count = static_cast<int>(view.fields.size());
+  const int step = direction == 'N' ? 1 : count - 1;
+  for (int i = 1; i < count; ++i) {
+    const int index = (start + i * step) % count;
+    if ((type != 'P' && type != 'U') || view.fields[static_cast<std::size_t>(index)].is_protected == (type == 'P')) {
+      return index;
+    }
+  }
+  return std::nullopt;
+}
+
 // ---------------------------------------------------------------------------
 // The state of the session
 
@@ -353,10 +374,13 @@ int transfer_code(const ApiProgress& progress) {
   }
 }
 
-int HostLink::transfer(bool send, const std::string& local, const std::string& host, const std::string& options) {
-  // The options can have a parenthesis before them.
+std::string transfer_command(const std::string& local, const std::string& host, const std::string& options) {
   const std::size_t first = std::min(options.find_first_not_of(" ("), options.size());
-  request(ApiOperation::Transfer, send ? 1 : 0, "\"" + local + "\" " + host + " ( " + options.substr(first));
+  return "\"" + local + "\" " + host + " ( " + options.substr(first);
+}
+
+int HostLink::transfer(bool send, const std::string& local, const std::string& host, const std::string& options) {
+  request(ApiOperation::Transfer, send ? 1 : 0, transfer_command(local, host, options));
   ApiProgress progress;
   client_.wait(std::nullopt, [&] {
     progress = client_.progress(letter_);
