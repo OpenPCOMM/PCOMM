@@ -176,8 +176,21 @@ class CursorDialog : public ProfileDialog {
   void OnOK() override;
 };
 
+/// The base class of each dialog that shows text in columns.
+class TextDialog : public CDialog {
+ protected:
+  using CDialog::CDialog;
+  /// Give a control a font with a fixed width, and permit long text.
+  /// @param id  The number of the edit control.
+  /// @return The control.
+  CEdit& prepare_text(int id);
+
+ private:
+  CFont font_;
+};
+
 /// Shows the trace of a session while it grows.
-class TraceDialog : public CDialog {
+class TraceDialog : public TextDialog {
  public:
   /// @param trace     The trace to show.
   /// @param codepage  The code page for the characters.
@@ -197,7 +210,15 @@ class TraceDialog : public CDialog {
   Trace& trace_;
   const CodePage* codepage_;
   std::size_t shown_ = 0;
-  CFont font_;
+};
+
+/// Shows the text of the clipboard.
+class ClipboardDialog : public TextDialog {
+ public:
+  explicit ClipboardDialog(CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
 };
 
 /// The version and the license.

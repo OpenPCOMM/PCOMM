@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "text.h"
 
+#include "openpcomm/utf8.h"
+
 namespace openpcomm {
 
 CString to_window(const std::string& text) {
@@ -30,6 +32,42 @@ std::string from_window(const CString& text) {
 #else
   return {static_cast<LPCTSTR>(text), static_cast<std::size_t>(text.GetLength())};
 #endif
+}
+
+std::wstring to_wide(std::string_view text) {
+  std::wstring out;
+  while (!text.empty()) {
+    append_utf16(out, take_utf8(text));
+  }
+  return out;
+}
+
+std::string to_utf8(std::wstring_view text) {
+  std::string out;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    char32_t character = static_cast<char16_t>(text[i]);
+    const bool pair = character >= 0xd800 && character < 0xdc00 && i + 1 < text.size() && text[i + 1] >= 0xdc00 &&
+                      text[i + 1] < 0xe000;
+    if (pair) {
+      character = 0x10000 + ((character & 0x3ff) << 10) + (text[++i] & 0x3ff);
+    }
+    append_utf8(out, character);
+  }
+  return out;
+}
+
+std::string to_ansi(const std::wstring& text) {
+  const int size = static_cast<int>(text.size());
+  std::string out(WideCharToMultiByte(CP_ACP, 0, text.data(), size, nullptr, 0, nullptr, nullptr), '\0');
+  WideCharToMultiByte(CP_ACP, 0, text.data(), size, out.data(), static_cast<int>(out.size()), nullptr, nullptr);
+  return out;
+}
+
+std::wstring from_ansi(const std::string& text) {
+  const int size = static_cast<int>(text.size());
+  std::wstring out(MultiByteToWideChar(CP_ACP, 0, text.data(), size, nullptr, 0), L'\0');
+  MultiByteToWideChar(CP_ACP, 0, text.data(), size, out.data(), static_cast<int>(out.size()));
+  return out;
 }
 
 std::optional<std::string> read_file(const CString& path) {

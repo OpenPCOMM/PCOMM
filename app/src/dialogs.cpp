@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "../res/resource.h"
+#include "clipboard.h"
 #include "openpcomm/version.h"
 #include "security_dialogs.h"
 #include "text.h"
@@ -595,16 +596,21 @@ BEGIN_MESSAGE_MAP(TraceDialog, CDialog)
   ON_BN_CLICKED(IDC_TRACE_SAVE, OnSave)
 END_MESSAGE_MAP()
 
+CEdit& TextDialog::prepare_text(int id) {
+  font_.CreateFont(15, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, _T("Courier New"));
+  auto& text = *static_cast<CEdit*>(GetDlgItem(id));
+  text.SetFont(&font_);
+  text.SetLimitText(0);  // The largest size that Windows permits.
+  return text;
+}
+
 TraceDialog::TraceDialog(Trace& trace, const CodePage* codepage, CWnd* parent)
-    : CDialog(IDD_TRACE, parent), trace_(trace), codepage_(codepage) {}
+    : TextDialog(IDD_TRACE, parent), trace_(trace), codepage_(codepage) {}
 
 BOOL TraceDialog::OnInitDialog() {
   CDialog::OnInitDialog();
-  font_.CreateFont(15, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, _T("Courier New"));
-  auto& text = *static_cast<CEdit*>(GetDlgItem(IDC_TRACE_TEXT));
-  text.SetFont(&font_);
-  text.SetLimitText(0);  // The largest size that Windows permits.
+  prepare_text(IDC_TRACE_TEXT);
   CheckDlgButton(IDC_TRACE_ON, trace_.enabled());
   show_new();
   SetTimer(1, 250, nullptr);
@@ -662,6 +668,20 @@ void TraceDialog::OnSave() {
   if (dialog.DoModal() == IDOK && !write_file(dialog.GetPathName(), format(0))) {
     MessageBox(_T("The program cannot write the file."), _T("Trace"), MB_ICONEXCLAMATION);
   }
+}
+
+// ---------------------------------------------------------------------------
+// ClipboardDialog
+
+ClipboardDialog::ClipboardDialog(CWnd* parent) : TextDialog(IDD_CLIPBOARD, parent) {}
+
+BOOL ClipboardDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  const std::wstring text = clipboard_text(*this);
+  prepare_text(IDC_CLIPBOARD_TEXT)
+      .SetWindowText(text.empty() ? CString(_T("The clipboard has no text.")) : CString(text.c_str()));
+  GetDlgItem(IDCANCEL)->SetFocus();
+  return FALSE;  // The function set the focus itself.
 }
 
 // ---------------------------------------------------------------------------

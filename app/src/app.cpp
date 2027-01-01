@@ -3,6 +3,7 @@
 #include "app.h"
 
 #include <afxdlgs.h>
+#include <afxpriv.h>
 #include <shlobj.h>
 
 #include <algorithm>
@@ -103,6 +104,15 @@ BOOL App::InitInstance() {
   return TRUE;
 }
 
+BOOL App::OnIdle(LONG count) {
+  if (count <= 0) {
+    for (SessionFrame* session : sessions_) {
+      session->SendMessageToDescendants(WM_IDLEUPDATECMDUI, TRUE, 0, TRUE, TRUE);
+    }
+  }
+  return CWinApp::OnIdle(count);
+}
+
 /// Give the profiles to the program that operates already. Then all
 /// sessions have different letters.
 /// @return False if there is no such program.
@@ -189,8 +199,12 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
 void App::new_session(CWnd* parent) {
   Profile profile;
   if (SessionDialog(profile, parent).DoModal() == IDOK) {
-    add_session(CString(), IniFile(), profile, parent);
+    copy_session(profile, parent);
   }
+}
+
+void App::copy_session(const Profile& profile, CWnd* parent) {
+  add_session(CString(), IniFile(), profile, parent);
 }
 
 void App::open_session(CWnd* parent) {

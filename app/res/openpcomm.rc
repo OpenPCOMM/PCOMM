@@ -8,56 +8,176 @@ IDR_MAINFRAME ICON "openpcomm.ico"
 IDR_SESSION ICON "openpcomm.ico"
 IDR_SESSION BITMAP "toolbar.bmp"
 
-IDR_SESSION TOOLBAR 16, 16
+IDR_SESSION TOOLBAR 26, 24
 BEGIN
-  BUTTON ID_SESSION_NEW
-  BUTTON ID_SESSION_OPEN
-  BUTTON ID_SESSION_SAVE
+  BUTTON ID_SCREEN_PRINT
   SEPARATOR
-  BUTTON ID_LINK_CONNECT
-  BUTTON ID_LINK_DISCONNECT
-  BUTTON ID_LINK_CONFIGURE
+  BUTTON ID_EDIT_COPY
+  BUTTON ID_EDIT_PASTE
   SEPARATOR
-  BUTTON ID_VIEW_FONT
-  BUTTON ID_VIEW_COLORS
+  BUTTON ID_LATER_SEND
+  BUTTON ID_LATER_RECEIVE
+  SEPARATOR
   BUTTON ID_VIEW_CURSOR
-  BUTTON ID_VIEW_TRACE
+  BUTTON ID_VIEW_COLORS
+  SEPARATOR
+  BUTTON ID_LATER_MAP
+  SEPARATOR
+  BUTTON ID_LATER_RECORD
+  BUTTON ID_LATER_STOP
+  SEPARATOR
+  BUTTON ID_LATER_PLAY
+  BUTTON ID_LATER_QUIT
+  SEPARATOR
+  BUTTON ID_CLIPBOARD_VIEW
+  SEPARATOR
+  BUTTON ID_HELP_INDEX
 END
 
 IDR_SESSION MENU
 BEGIN
   POPUP "&File"
   BEGIN
-    MENUITEM "&New Session...", ID_SESSION_NEW
-    MENUITEM "&Open Session...", ID_SESSION_OPEN
-    MENUITEM "&Save Session", ID_SESSION_SAVE
-    MENUITEM "Save Session &As...", ID_SESSION_SAVE_AS
+    MENUITEM "&New...", ID_SESSION_NEW
+    MENUITEM "&Open...", ID_SESSION_OPEN
+    MENUITEM "&Save", ID_SESSION_SAVE
+    MENUITEM "Save &As...", ID_SESSION_SAVE_AS
     MENUITEM SEPARATOR
+    MENUITEM "Sa&ve on Exit", ID_LATER_SAVE_ON_EXIT
+    MENUITEM SEPARATOR
+    MENUITEM "&Print Screen", ID_SCREEN_PRINT
+    MENUITEM "Print &Graphics", ID_LATER_PRINT_GRAPHICS
+    MENUITEM "P&rinter Setup...", ID_LATER_PRINTER_SETUP
+    POPUP "Printer &Control"
+    BEGIN
+      MENUITEM "&Text...", ID_LATER_PRINT_TEXT_SETUP
+      MENUITEM "&Graphics...", ID_LATER_PRINT_GRAPHICS_SETUP
+    END
+    MENUITEM SEPARATOR
+    MENUITEM "AP&I Settings...", ID_LATER_API
+    MENUITEM SEPARATOR
+    MENUITEM "R&un the Same", ID_SESSION_SAME
+    MENUITEM "Run O&ther...", ID_SESSION_OPEN
     MENUITEM "Session &Manager...", ID_SESSION_MANAGER
     MENUITEM SEPARATOR
-    MENUITEM "&Close", ID_FILE_CLOSE
-    MENUITEM "E&xit All Sessions", ID_APP_EXIT
+    MENUITEM "Exit A&ll", ID_APP_EXIT
+    MENUITEM "E&xit", ID_FILE_CLOSE
   END
-  POPUP "&View"
+  POPUP "&Edit"
   BEGIN
-    MENUITEM "&Toolbar", ID_VIEW_TOOLBAR
-    MENUITEM "&Status Bar", ID_VIEW_STATUS_BAR
+    MENUITEM "&Undo", ID_LATER_UNDO
     MENUITEM SEPARATOR
+    MENUITEM "Cu&t", ID_LATER_CUT
+    MENUITEM "&Copy", ID_EDIT_COPY
+    MENUITEM "Copy Appen&d", ID_LATER_COPY_APPEND
+    MENUITEM "&Paste", ID_EDIT_PASTE
+    MENUITEM "Paste &Next", ID_LATER_PASTE_NEXT
+    MENUITEM "Cl&ear", ID_LATER_CLEAR
+    MENUITEM SEPARATOR
+    MENUITEM "Copy &Link", ID_LATER_COPY_LINK
+    MENUITEM SEPARATOR
+    MENUITEM "Un&mark", ID_LATER_UNMARK
+    MENUITEM "Select &All", ID_LATER_SELECT_ALL
+  END
+  POPUP "&Transfer"
+  BEGIN
+    MENUITEM "&Send File To Host...", ID_LATER_SEND
+    MENUITEM "&Receive File From Host...", ID_LATER_RECEIVE
+    MENUITEM "&Import/Export", ID_LATER_IMPORT
+    MENUITEM SEPARATOR
+    POPUP "Se&tup"
+    BEGIN
+      MENUITEM "&Define Transfer Types...", ID_LATER_TRANSFER_TYPES
+      MENUITEM "&Miscellaneous Settings...", ID_LATER_TRANSFER_SETTINGS
+      MENUITEM "&Translation Table...", ID_LATER_TRANSFER_TABLE
+      MENUITEM "Cr&eate IDP File...", ID_LATER_IDP_FILE
+    END
+    MENUITEM SEPARATOR
+    MENUITEM "&VM/CMS", ID_LATER_VM
+    MENUITEM "&MVS/TSO", ID_LATER_MVS
+    MENUITEM "&CICS", ID_LATER_CICS
+  END
+  POPUP "Ap&pearance"
+  BEGIN
+    MENUITEM "&Display Setup...", ID_VIEW_CURSOR
+    MENUITEM "&Color Mapping...", ID_VIEW_COLORS
     MENUITEM "&Font...", ID_VIEW_FONT
-    MENUITEM "&Colors...", ID_VIEW_COLORS
-    MENUITEM "C&ursor...", ID_VIEW_CURSOR
-    MENUITEM SEPARATOR
-    MENUITEM "T&race...", ID_VIEW_TRACE
+    MENUITEM "&Window Setup...", ID_LATER_WINDOW_SETUP
+    POPUP "&Tool Bar"
+    BEGIN
+      MENUITEM "Sh&ow Tool Bar", ID_VIEW_TOOLBAR
+      MENUITEM SEPARATOR
+      MENUITEM "&Tool Bar Setup...", ID_LATER_TOOLBAR_SETUP
+      MENUITEM "Tool Bar St&yle...", ID_LATER_TOOLBAR_STYLE
+      MENUITEM SEPARATOR
+      MENUITEM "&Load...", ID_LATER_TOOLBAR_LOAD
+      MENUITEM "S&ave...", ID_LATER_TOOLBAR_SAVE
+    END
+    MENUITEM "&Status Bar", ID_VIEW_STATUS_BAR
   END
   POPUP "&Communication"
   BEGIN
-    MENUITEM "&Configure...", ID_LINK_CONFIGURE
+    // The window changes the text to "Disconnect".
+    MENUITEM "&Connect", ID_LINK_TOGGLE
     MENUITEM SEPARATOR
-    MENUITEM "C&onnect", ID_LINK_CONNECT
-    MENUITEM "&Disconnect", ID_LINK_DISCONNECT
+    MENUITEM "&Autoconnect", ID_LINK_AUTO_CONNECT
+    MENUITEM SEPARATOR
+    MENUITEM "Con&figure...", ID_LINK_CONFIGURE
+    MENUITEM SEPARATOR
+    MENUITEM "T&race...", ID_VIEW_TRACE
     MENUITEM SEPARATOR
     MENUITEM "&Security of the Connection...", ID_LINK_SECURITY
   END
+  POPUP "As&sist"
+  BEGIN
+    MENUITEM "Keyboard/Macro &Function...", ID_LATER_KEY_FUNCTION
+    MENUITEM SEPARATOR
+    MENUITEM "&Display Popup Keypad", ID_LATER_KEYPAD
+    MENUITEM SEPARATOR
+    MENUITEM "&Keyboard Setup...", ID_LATER_MAP
+    MENUITEM "&Popup Keypad Setup...", ID_LATER_KEYPAD_SETUP
+    MENUITEM "&Hotspots Setup...", ID_LATER_HOTSPOTS
+    MENUITEM "&Mouse Setup...", ID_LATER_MOUSE
+    MENUITEM "M&acro Setup...", ID_LATER_MACRO_SETUP
+    MENUITEM SEPARATOR
+    MENUITEM "Start Re&cording Macro...", ID_LATER_RECORD
+    MENUITEM "Start P&laying Macro...", ID_LATER_PLAY
+    MENUITEM SEPARATOR
+    // The window puts the keys of the session here. Keep this popup last.
+    POPUP "Host K&eys"
+    BEGIN
+      MENUITEM SEPARATOR
+    END
+  END
+  POPUP "&Window"
+  BEGIN
+    POPUP "&Jump"
+    BEGIN
+      // The window puts the sessions here.
+      MENUITEM "", ID_WINDOW_FIRST
+    END
+    MENUITEM "&Show", ID_LATER_WINDOW_SHOW
+    MENUITEM "&Hide", ID_LATER_WINDOW_HIDE
+    MENUITEM SEPARATOR
+    MENUITEM "&View", ID_LATER_WINDOW_VIEW
+    MENUITEM SEPARATOR
+    MENUITEM "Setup V&iew...", ID_LATER_VIEW_SETUP
+  END
+  POPUP "&Help"
+  BEGIN
+    MENUITEM "&Index", ID_HELP_INDEX
+    MENUITEM "&Keyboard", ID_HELP_KEYS
+    MENUITEM "&Commands", ID_LATER_HELP_COMMANDS
+    MENUITEM "&Procedures", ID_LATER_HELP_PROCEDURES
+    MENUITEM "&Using Help", ID_LATER_HELP_USING
+    MENUITEM SEPARATOR
+    MENUITEM "&About OpenPCOMM...", ID_APP_ABOUT
+  END
+END
+
+// The keys of a 3270 display, for the menu Assist > Host Keys.
+IDR_KEYS_3270 MENU
+BEGIN
   POPUP "&Keys"
   BEGIN
     MENUITEM "&Enter\tEnter", ID_KEY_ENTER
@@ -76,13 +196,9 @@ BEGIN
     MENUITEM "Field &Mark\tShift+Home", ID_KEY_FIELD_MARK
     MENUITEM "Cursor Se&lect\tCtrl+F3", ID_KEY_CURSOR_SELECT
   END
-  POPUP "&Help"
-  BEGIN
-    MENUITEM "&About OpenPCOMM...", ID_APP_ABOUT
-  END
 END
 
-// This popup replaces the Keys popup for a 5250 display.
+// The same for a 5250 display.
 IDR_KEYS_5250 MENU
 BEGIN
   POPUP "&Keys"
@@ -113,7 +229,7 @@ BEGIN
   END
 END
 
-// This popup replaces the Keys popup for a VT display.
+// The same for a VT display.
 IDR_KEYS_VT MENU
 BEGIN
   POPUP "&Keys"
@@ -374,6 +490,15 @@ BEGIN
   PUSHBUTTON "Close", IDCANCEL, 323, 209, 50, 14
 END
 
+IDD_CLIPBOARD DIALOG 0, 0, 380, 230
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Clipboard"
+FONT 8, "MS Sans Serif"
+BEGIN
+  EDITTEXT IDC_CLIPBOARD_TEXT, 7, 7, 366, 196, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL
+  DEFPUSHBUTTON "Close", IDCANCEL, 323, 209, 50, 14
+END
+
 IDD_ABOUT DIALOG 0, 0, 230, 110
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About OpenPCOMM"
@@ -392,12 +517,26 @@ BEGIN
   ID_SESSION_NEW "Configure a new session\nNew session"
   ID_SESSION_OPEN "Open a session from a profile\nOpen session"
   ID_SESSION_SAVE "Save the settings of this session\nSave session"
-  ID_LINK_CONNECT "Connect to the host\nConnect"
-  ID_LINK_DISCONNECT "End the connection to the host\nDisconnect"
+  ID_LINK_TOGGLE "Connect to the host, or end the connection\nConnect"
+  ID_LINK_AUTO_CONNECT "Connect when the session opens\nAutoconnect"
   ID_LINK_CONFIGURE "Change the link and session parameters\nConfigure"
+  ID_SESSION_SAME "Start one more session with the same settings\nRun the same"
+  ID_SCREEN_PRINT "Print the text of the screen\nPrint the screen"
+  ID_EDIT_COPY "Copy the text of the screen to the clipboard\nCopy the screen"
+  ID_EDIT_PASTE "Type the text of the clipboard at the cursor\nPaste"
+  ID_CLIPBOARD_VIEW "Show the text of the clipboard\nShow the clipboard"
+  ID_HELP_INDEX "Open the documentation in the web browser\nHelp"
+  ID_HELP_KEYS "Open the list of the keys in the web browser\nKeyboard help"
+  ID_LATER_SEND "Send a file to the host. This version does not have the function.\nSend a file (not available yet)"
+  ID_LATER_RECEIVE "Receive a file from the host. This version does not have the function.\nReceive a file (not available yet)"
+  ID_LATER_MAP "Change the functions of the keys. This version does not have the function.\nKeyboard setup (not available yet)"
+  ID_LATER_RECORD "Record the keys that you press as a macro. This version does not have the function.\nRecord a macro (not available yet)"
+  ID_LATER_STOP "End the record and save the macro. This version does not have the function.\nStop the record (not available yet)"
+  ID_LATER_PLAY "Play a macro. This version does not have the function.\nPlay a macro (not available yet)"
+  ID_LATER_QUIT "Stop the macro that plays. This version does not have the function.\nStop the macro (not available yet)"
   ID_VIEW_FONT "Change the font\nFont"
   ID_VIEW_COLORS "Change the colors\nColors"
-  ID_VIEW_CURSOR "Change the cursor and the rule lines\nCursor"
+  ID_VIEW_CURSOR "Change the cursor and the rule lines\nDisplay setup"
   ID_VIEW_TRACE "Show the data of the connection\nTrace"
   ID_LINK_SECURITY "Show the certificate of the host\nSecurity"
   // The longest text gives the size.

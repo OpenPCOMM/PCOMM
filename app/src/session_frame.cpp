@@ -2,11 +2,14 @@
 #include "session_frame.h"
 
 #include <afxdlgs.h>
+#include <shellapi.h>
 
+#include <algorithm>
 #include <utility>
 
 #include "../res/resource.h"
 #include "app.h"
+#include "clipboard.h"
 #include "dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
@@ -24,7 +27,7 @@ constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
 
-/// The functions of the Keys menu, from ID_KEY_FIRST.
+/// The functions of the Host Keys menu, from ID_KEY_FIRST.
 constexpr Key kMenuKeys[] = {
     Key::Enter, Key::Clear,           Key::Reset,      Key::Attention, Key::SysReq,    Key::Pa1,         Key::Pa2,
     Key::Pa3,   Key::EraseEndOfField, Key::EraseInput, Key::Duplicate, Key::FieldMark, Key::CursorSelect,
@@ -53,6 +56,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_WM_CLOSE()
   ON_WM_TIMER()
   ON_WM_SETFOCUS()
+  ON_WM_INITMENUPOPUP()
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
@@ -61,16 +65,25 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_SESSION_SAVE, OnSave)
   ON_COMMAND(ID_SESSION_SAVE_AS, OnSaveAs)
   ON_COMMAND(ID_SESSION_MANAGER, OnManager)
+  ON_COMMAND(ID_SESSION_SAME, OnRunSame)
+  ON_COMMAND(ID_SCREEN_PRINT, OnPrintScreen)
+  ON_COMMAND(ID_EDIT_COPY, OnCopy)
+  ON_COMMAND(ID_EDIT_PASTE, OnPaste)
+  ON_UPDATE_COMMAND_UI(ID_EDIT_PASTE, OnUpdatePaste)
+  ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
   ON_COMMAND(ID_VIEW_CURSOR, OnCursor)
   ON_COMMAND(ID_VIEW_TRACE, OnTrace)
   ON_COMMAND(ID_LINK_CONFIGURE, OnConfigure)
-  ON_COMMAND(ID_LINK_CONNECT, OnConnect)
-  ON_COMMAND(ID_LINK_DISCONNECT, OnDisconnect)
+  ON_COMMAND(ID_LINK_TOGGLE, OnToggleConnection)
+  ON_UPDATE_COMMAND_UI(ID_LINK_TOGGLE, OnUpdateToggleConnection)
+  ON_COMMAND(ID_LINK_AUTO_CONNECT, OnAutoConnect)
+  ON_UPDATE_COMMAND_UI(ID_LINK_AUTO_CONNECT, OnUpdateAutoConnect)
+  ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
+  ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
+  ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
-  ON_UPDATE_COMMAND_UI(ID_LINK_CONNECT, OnUpdateConnect)
-  ON_UPDATE_COMMAND_UI(ID_LINK_DISCONNECT, OnUpdateDisconnect)
   ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
   ON_COMMAND(ID_APP_ABOUT, OnAbout)
 END_MESSAGE_MAP()
@@ -113,8 +126,7 @@ BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
 int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_SECURITY};
   if (CFrameWnd::OnCreate(create) == -1 || !view_.create(this, AFX_IDW_PANE_FIRST) ||
-      !toolbar_.Create(this, WS_CHILD | WS_VISIBLE | CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY) ||
-      !toolbar_.LoadToolBar(IDR_SESSION) || !status_bar_.Create(this) ||
+      !toolbar_.create(this) || !status_bar_.Create(this) ||
       !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
     return -1;
   }
@@ -149,20 +161,19 @@ void SessionFrame::make_connection() {
   update_status();
 }
 
-/// Show the keys of the type of session in the Keys menu.
+/// Show the keys of the type of session in the menu Assist > Host Keys.
 void SessionFrame::show_keys_menu() {
-  constexpr int kKeysPopup = 3;
+  constexpr int kAssistMenu = 5;
   // The menus in the order of the type SessionType.
-  constexpr UINT kMenus[] = {IDR_SESSION, IDR_KEYS_5250, IDR_KEYS_VT};
-  const UINT menu = kMenus[static_cast<int>(profile_.type)];
-  const int place = menu == IDR_SESSION ? kKeysPopup : 0;
+  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT};
   CMenu source;
-  source.LoadMenu(menu);
+  source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
   // The popup must not be in two menus, because each one deletes it.
-  const HMENU popup = source.GetSubMenu(place)->m_hMenu;
-  source.RemoveMenu(place, MF_BYPOSITION);
-  GetMenu()->ModifyMenu(kKeysPopup, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup), _T("&Keys"));
-  DrawMenuBar();
+  const HMENU popup = source.GetSubMenu(0)->m_hMenu;
+  source.RemoveMenu(0, MF_BYPOSITION);
+  CMenu& assist = *GetMenu()->GetSubMenu(kAssistMenu);
+  assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
+                    _T("Host K&eys"));
 }
 
 /// Move the data that is ready, and paint the result.
@@ -280,8 +291,13 @@ void SessionFrame::update_title() {
 void SessionFrame::GetMessageString(UINT id, CString& text) const {
   if (id == AFX_IDS_IDLEMESSAGE) {
     text = status_;
+  } else if (id >= ID_WINDOW_FIRST && id <= ID_WINDOW_LAST) {
+    text = _T("Go to this session");
   } else {
     CFrameWnd::GetMessageString(id, text);
+    if (text.IsEmpty() && id >= ID_LATER_FIRST && id <= ID_LATER_LAST) {
+      text = _T("This version does not have the function.");
+    }
   }
 }
 
@@ -401,6 +417,78 @@ void SessionFrame::OnOpen() { app().open_session(this); }
 void SessionFrame::OnManager() { app().show_manager(); }
 void SessionFrame::OnAbout() { AboutDialog(this).DoModal(); }
 
+/// Start one more session with the profile of this one.
+void SessionFrame::OnRunSame() {
+  if (path_.IsEmpty()) {
+    app().copy_session(profile_, this);
+  } else {
+    app().start(path_, this);
+  }
+}
+
+void SessionFrame::OnPrintScreen() {
+  if (const CString error = print_text(title_, connection_->session().screen().text()); !error.IsEmpty()) {
+    MessageBox(error, _T("Print Screen"), MB_ICONEXCLAMATION);
+  }
+}
+
+void SessionFrame::OnCopy() {
+  if (!copy_to_clipboard(*this, connection_->session().screen().text())) {
+    MessageBox(_T("The program cannot write to the clipboard. Try again."), _T("Copy"), MB_ICONEXCLAMATION);
+  }
+}
+
+void SessionFrame::OnPaste() {
+  connection_->session().paste(to_utf8(clipboard_text(*this)));
+  run();
+  view_.refresh();
+}
+
+void SessionFrame::OnUpdatePaste(CCmdUI* command) {
+  command->Enable(connection_ && connection_->session().info().inhibit == Inhibit::None && clipboard_has_text());
+}
+
+void SessionFrame::OnClipboard() { ClipboardDialog(this).DoModal(); }
+
+/// Write the active sessions to the menu Window > Jump before it opens.
+void SessionFrame::OnInitMenuPopup(CMenu* menu, UINT index, BOOL system) {
+  if (const UINT first = menu->GetMenuItemID(0); !system && first >= ID_WINDOW_FIRST && first <= ID_WINDOW_LAST) {
+    while (menu->DeleteMenu(0, MF_BYPOSITION)) {
+    }
+    UINT id = ID_WINDOW_FIRST;
+    for (const SessionFrame* session : app().sessions()) {
+      CString text = session->summary();
+      text.Replace(_T("&"), _T("&&"));
+      menu->AppendMenu(MF_STRING | (session == this ? MF_CHECKED : 0), id++, _T("&") + text);
+    }
+  }
+  CFrameWnd::OnInitMenuPopup(menu, index, system);
+}
+
+/// Go to the window of a session.
+/// @param id  The command of the session in the menu Window > Jump.
+void SessionFrame::OnJump(UINT id) {
+  const auto& sessions = app().sessions();
+  if (const std::size_t place = id - ID_WINDOW_FIRST; place < sessions.size()) {
+    sessions[place]->ActivateFrame();
+  }
+}
+
+void SessionFrame::OnHelpIndex() { open_document(_T("README.md")); }
+void SessionFrame::OnHelpKeys() { open_document(_T("docs/session-window.md#keys")); }
+
+/// Show a document of the project in the web browser.
+/// @param name  The path of the document in the project.
+void SessionFrame::open_document(const CString& name) {
+  const CString address = _T("https://github.com/OpenPCOMM/PCOMM/blob/main/") + name;
+  // A value of 32 or less is an error.
+  const HINSTANCE result = ::ShellExecute(m_hWnd, nullptr, address, nullptr, nullptr, SW_SHOWNORMAL);
+  if (reinterpret_cast<INT_PTR>(result) <= 32) {
+    MessageBox(_T("The program cannot start the web browser. The help is at this address:\n\n") + address, _T("Help"),
+               MB_ICONINFORMATION);
+  }
+}
+
 /// Show a dialog that changes the look, and use the result.
 void SessionFrame::edit_appearance(CDialog&& dialog) {
   if (dialog.DoModal() == IDOK) {
@@ -435,7 +523,10 @@ void SessionFrame::fit_window() {
   CRect view, window;
   view_.GetWindowRect(&view);
   GetWindowRect(&window);
-  const CSize size = window.Size() + view_.ideal_size() - view.Size();
+  CSize size = window.Size() + view_.ideal_size() - view.Size();
+  if (look.toolbar) {
+    size.cx = std::max<int>(size.cx, toolbar_.full_width() + window.Width() - view.Width());
+  }
   SetWindowPos(nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER);
   view_.set_appearance(profile_.appearance);
 }
@@ -515,8 +606,20 @@ void SessionFrame::OnDisconnect() {
   update_status();
 }
 
-void SessionFrame::OnUpdateConnect(CCmdUI* command) { command->Enable(connection_ && !connection_->wanted()); }
-void SessionFrame::OnUpdateDisconnect(CCmdUI* command) { command->Enable(connection_ && connection_->wanted()); }
+void SessionFrame::OnToggleConnection() {
+  if (connection_->wanted()) {
+    OnDisconnect();
+  } else {
+    OnConnect();
+  }
+}
+
+void SessionFrame::OnUpdateToggleConnection(CCmdUI* command) {
+  command->SetText(connection_ && connection_->wanted() ? _T("&Disconnect") : _T("&Connect"));
+}
+
+void SessionFrame::OnAutoConnect() { profile_.auto_connect = !profile_.auto_connect; }
+void SessionFrame::OnUpdateAutoConnect(CCmdUI* command) { command->SetCheck(profile_.auto_connect); }
 void SessionFrame::OnMenuKey(UINT id) { view_.press(kMenuKeys[id - ID_KEY_FIRST]); }
 
 }  // namespace openpcomm
