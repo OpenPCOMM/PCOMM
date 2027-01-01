@@ -101,10 +101,10 @@ TEST(paste_two_byte_characters) {
   // The label stays between its columns, and each wide character uses two.
   Session3270Test t("f5 c3 11 40 40 29 02 c0 40 fe 01 13 11 40 4a 1d 60 \"BB\" 11 40 4d 29 02 c0 40 fe 01 11 40 5a 1d 60", 939);
   const auto codes = [&t](int first, int count) {
-    const Bytes all = dynamic_cast<const FieldScreen&>(t.session.screen()).codes();
+    const Bytes all = t.session.fields()->codes();
     return test::words(ByteView(all).subspan(static_cast<std::size_t>(first), static_cast<std::size_t>(count)));
   };
-  CHECK_EQ(t.session.paste("a\xe6\x97\xa5\xe3\x82\xa2" "bxx\xe3\x82\xa2"), 14u);
+  CHECK_EQ(t.session.paste("a\xe6\x97\xa5\xe3\x82\xa2" "bxxxxx\xe3\x82\xa2"), 16u);
   CHECK_EQ(codes(1, 9), "81 0e 45 62 43 81 0f 82 a7");
   CHECK_EQ(codes(11, 2), "c2 c2");
   CHECK_EQ(codes(14, 4), "0e 43 81 0f");
