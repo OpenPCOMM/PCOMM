@@ -18,6 +18,7 @@ const INHIBIT_TEXT = {
   ProtectedField: "Protected field",
   NumericOnly: "Numbers only",
   FieldFull: "Field is full",
+  WrongSet: "Not for this field",
   NotSupported: "No function",
   OperatorError: "Error",
 };

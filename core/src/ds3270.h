@@ -35,6 +35,7 @@ enum AttributeType : std::uint8_t {
   kHighlight = 0x41,
   kForeground = 0x42,
   kCharacterSet = 0x43,
+  kInputControl = 0xfe,  // It permits the user to add Shift Out and Shift In.
   kBackground = 0x45,
   kTransparency = 0x46,  ///< Shows or hides the graphics behind a character.
   kField = 0xc0,
@@ -45,6 +46,8 @@ enum Highlight : std::uint8_t { kBlink = 0xf1, kReverse = 0xf2, kUnderscore = 0x
 
 /// The character set ID of the APL and line-drawing set.
 inline constexpr std::uint8_t kAplSet = 0xf1;
+/// The character set for the two-byte characters.
+inline constexpr std::uint8_t kDoubleByteSet = 0xf8;
 
 /// The value of kTransparency that hides the graphics.
 inline constexpr std::uint8_t kOpaque = 0xff;
@@ -133,6 +136,7 @@ enum QueryCode : std::uint8_t {
   kUsableArea = 0x81,
   kAlphanumericPartitions = 0x84,
   kCharacterSets = 0x85,
+  kDoubleByteAsia = 0x91,
   kColor = 0x86,
   kHighlighting = 0x87,
   kReplyModes = 0x88,

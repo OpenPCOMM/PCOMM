@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+#include "double_byte_editor.h"
+
 namespace openpcomm {
 
 std::optional<Field> FieldScreen::input_field() const {
@@ -91,12 +93,20 @@ std::optional<int> FieldScreen::field_after(int position) const {
 bool FieldScreen::erase(const Block& block) {
   constexpr std::uint8_t kSpace = 0x40;
   bool found = false;
+  const std::vector<CellPart> parts = cell_parts();
   for (int row = block.row; row < block.row + block.rows; ++row) {
     // Go from right to left. Before a character that stays, a position needs
     // a space, because the host does not receive empty positions.
     for (int column = block.column + block.columns - 1; column >= block.column; --column) {
       const int position = row * columns() + column;
-      if (!accepts(position)) {
+      if (!accepts(position) || parts[position] != CellPart::Single) {
+        // A two-byte character becomes a two-byte space. Shift Out and Shift
+        // In stay.
+        if (parts[position] == CellPart::Left && block.contains(row, column + 1) && accepts(position)) {
+          put_double(position, next(position), kSpace << 8 | kSpace);
+          set_modified(position, true);
+          found = true;
+        }
         continue;
       }
       const auto field = field_at(position);
@@ -134,6 +144,10 @@ EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
   if (field->is_numeric && !numeric) {
     return EditResult::NumericOnly;
   }
+  if (has_double_byte()) {
+    DoubleByteEditor editor(*this, *field);
+    return editor.type(code);
+  }
   if (insert_mode_ && code_at(cursor()) != 0) {
     // Move the characters right, into the first empty position.
     const int last = last_position();
@@ -147,10 +161,16 @@ EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
     shift_right(empty);
   }
   put_code(cursor(), code);
-  set_modified(cursor(), true);
-  set_cursor(next(cursor()));
-  skip_attributes();
+  finish_edit(next(cursor()));
   return EditResult::Done;
+}
+
+/// Mark the field as changed, and move the cursor after a typed character.
+/// @param position  The new position of the cursor.
+void FieldScreen::finish_edit(int position) {
+  set_modified(cursor(), true);
+  set_cursor(position);
+  skip_attributes();
 }
 
 void FieldScreen::skip_attributes() {
@@ -170,8 +190,13 @@ void FieldScreen::skip_attributes() {
 }
 
 EditResult FieldScreen::delete_character() {
-  if (!input_field()) {
+  const auto field = input_field();
+  if (!field) {
     return EditResult::ProtectedField;
+  }
+  if (has_double_byte()) {
+    DoubleByteEditor(*this, *field).erase();
+    return EditResult::Done;
   }
   const int last = last_position();
   for (int to = cursor(); to != last; to = next_in_field(to)) {
@@ -190,6 +215,10 @@ EditResult FieldScreen::backspace() {
   if (cursor() == field->start) {
     return EditResult::Done;
   }
+  if (has_double_byte()) {
+    DoubleByteEditor(*this, *field).backspace();
+    return EditResult::Done;
+  }
   set_cursor(previous_in_field(cursor()));
   return delete_character();
 }
@@ -198,6 +227,10 @@ EditResult FieldScreen::erase_to_end_of_field() {
   const auto field = input_field();
   if (!field) {
     return EditResult::ProtectedField;
+  }
+  if (has_double_byte()) {
+    DoubleByteEditor(*this, *field).erase_to_end();
+    return EditResult::Done;
   }
   const int last = last_in_field(*field);
   for (int position = cursor(); position != last; position = next_in_field(position)) {
@@ -281,6 +314,7 @@ void FieldScreen::new_line() {
 
 void FieldScreen::move_cursor(int row_count, int column_count) {
   set_cursor(cursor() + row_count * columns() + column_count);
+  leave_second_byte(column_count > 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -321,6 +355,9 @@ int FieldScreen::end_of_text(const Field& field) const {
 /// Return the number of characters from the cursor to the next word of the
 /// same field. At the end of the field the number is 0.
 int FieldScreen::word_length() const {
+  if (has_double_byte()) {
+    return DoubleByteEditor(const_cast<FieldScreen&>(*this), *input_field()).word_length();
+  }
   const int last = last_position();
   int length = 0;
   bool in_space = false;

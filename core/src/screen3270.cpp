@@ -50,6 +50,7 @@ std::uint8_t* ExtendedAttributes::find(std::uint8_t type) {
     case kBackground: return &background;
     case kCharacterSet: return &charset;
     case kTransparency: return &transparency;
+    case kInputControl: return &input_control;
     default: return nullptr;
   }
 }
@@ -141,6 +142,68 @@ void Screen3270::set_reply_mode(ReplyMode mode, Bytes types) {
 }
 
 void Screen3270::erase_all_unprotected() { erase_input(); }
+
+// ---------------------------------------------------------------------------
+// Two-byte characters
+
+FieldScreen::CellRole Screen3270::role_at(int position) const {
+  const auto start = position < 0 ? find_attribute(size() - 1) : std::optional(position);
+  if (!start) {
+    return {};
+  }
+  const Cell& cell = cells_[*start];
+  if (cell.is_attribute) {
+    return {CellRole::Type::Attribute, cell.extended.charset == kDoubleByteSet, false};
+  }
+  if (cell.extended.charset == kDoubleByteSet) {
+    return {CellRole::Type::Data, {}, true};
+  }
+  return {cell.graphic_escape          ? CellRole::Type::Data
+          : cell.code == kShiftOut ? CellRole::Type::ShiftOut
+          : cell.code == kShiftIn  ? CellRole::Type::ShiftIn
+                                   : CellRole::Type::Data,
+          {}, false};
+}
+
+DoubleByteUse Screen3270::double_byte_use() const {
+  const auto attribute = find_attribute(cursor());
+  const ExtendedAttributes field = attribute ? cells_[*attribute].extended : ExtendedAttributes{};
+  if (field.charset == kDoubleByteSet) {
+    return DoubleByteUse::Only;
+  }
+  // The host permits Shift Out and Shift In for each field.
+  return (field.input_control & 1) != 0             ? DoubleByteUse::Shifted
+         : reply_mode_ == ReplyMode::Character ? DoubleByteUse::Attribute
+                                               : DoubleByteUse::Existing;
+}
+
+void Screen3270::put_double(int left, int right, std::uint16_t code) {
+  // An attribute is necessary if there is no Shift Out before the character.
+  const bool needs_attribute =
+      cells_[left].extended.charset == kDoubleByteSet ||
+      (double_byte_use() == DoubleByteUse::Attribute && cell_parts()[left] == CellPart::Single);
+  FieldScreen::put_double(left, right, code);
+  if (needs_attribute) {
+    cells_[left].extended.charset = cells_[right].extended.charset = kDoubleByteSet;
+  }
+}
+
+/// Return true if the next byte for a position is the first one of a two-byte
+/// character.
+/// @param charset  The character set of the Set Attribute order.
+bool Screen3270::starts_pair(int position, std::uint8_t charset) const {
+  if (charset == kDoubleByteSet) {
+    return true;
+  }
+  // The cells before the position select the characters.
+  for (int at = position; at > 0;) {
+    const CellRole role = role_at(--at);
+    if (role.type != CellRole::Type::Data) {
+      return role.type == CellRole::Type::ShiftOut || role.only_double.value_or(false);
+    }
+  }
+  return role_at(-1).only_double.value_or(false);
+}
 
 // ---------------------------------------------------------------------------
 // The Write command
@@ -266,7 +329,7 @@ class Screen3270::Writer {
         if (code >= 0x40 && code != kEightOnes) {
           put_character(code, false);
           last = Last::Text;
-        } else if (is_format_control(code)) {
+        } else if (is_format_control(code) || (screen_.has_double_byte() && (code == kShiftOut || code == kShiftIn))) {
           put_character(code, false);
         }
         // The terminal ignores a code that is not an order.
@@ -350,6 +413,18 @@ class Screen3270::Writer {
     const bool graphic_escape = code == kGraphicEscape;
     if (graphic_escape) {
       code = read();
+    } else if (screen_.has_double_byte() && screen_.starts_pair(position_, attributes_.charset)) {
+      const std::uint8_t second = read();
+      // A half of a character cannot be before the address.
+      ok_ = ok_ && (screen_.wrap(end - position_) % 2 == 0);
+      do {
+        if (!ok_) {
+          return;
+        }
+        put_character(code, false);
+        put_character(second, false);
+      } while (position_ != end);
+      return;
     }
     if (!ok_) {
       return;
@@ -405,7 +480,9 @@ CommandResult Screen3270::write(ByteView data, bool erased, WriteActions& action
       cell.field.bits &= static_cast<std::uint8_t>(~FieldAttribute::kModified);
     }
   }
-  return Writer(*this, data.subspan(1)).run();
+  const CommandResult result = Writer(*this, data.subspan(1)).run();
+  leave_second_byte();
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -454,9 +531,19 @@ void Screen3270::append_cell(Bytes& out, const Cell& cell, ExtendedAttributes& l
 Bytes Screen3270::read_modified(bool send_data) const {
   Bytes out;
   ExtendedAttributes last;
+  const std::vector<CellPart> parts = cell_parts();
+  // A two-byte character is empty only if its two bytes are 0.
+  const auto is_empty = [&](int at) {
+    switch (parts[at]) {
+      case CellPart::Left: return cells_[at].code == 0 && cells_[next(at)].code == 0;
+      case CellPart::Right: return cells_[at].code == 0 && cells_[previous(at)].code == 0;
+      case CellPart::Dead: return true;
+      default: return cells_[at].code == 0;
+    }
+  };
   const auto append_field = [&](int start, int length) {
     for (int i = 0, at = start; i < length; ++i, at = next(at)) {
-      if (cells_[at].code != 0) {
+      if (!is_empty(at)) {
         append_cell(out, cells_[at], last);
       }
     }
@@ -491,7 +578,8 @@ Bytes Screen3270::read_buffer() const {
       out.insert(out.end(), {kStartFieldExtended, 1, kField, encode6(cell.field.bits)});
       const std::size_t count = out.size() - 3;
       ExtendedAttributes extended = cell.extended;
-      for (const std::uint8_t type : {kHighlight, kForeground, kBackground, kCharacterSet, kTransparency}) {
+      for (const std::uint8_t type :
+           {kHighlight, kForeground, kBackground, kCharacterSet, kTransparency, kInputControl}) {
         if (const std::uint8_t value = *extended.find(type); value != 0) {
           out.insert(out.end(), {type, value});
           ++out[count];
@@ -614,7 +702,8 @@ const SymbolSets::Store* Screen3270::symbols_of(const ExtendedAttributes& attrib
 /// Make one cell for the view.
 /// @param position  The position of the cell.
 /// @param field     The cell of the field attribute, or nullptr if there is none.
-DisplayCell Screen3270::display(int position, const Cell* field) const {
+/// @param part      The part of a character in the cell.
+DisplayCell Screen3270::display(int position, const Cell* field, CellPart part) const {
   const Cell& cell = cells_[position];
   DisplayCell out;
   out.picture = graphics_ ? graphics_->version(position) : 0;
@@ -637,6 +726,12 @@ DisplayCell Screen3270::display(int position, const Cell* field) const {
     out.picture = 0;
   }
   if (attribute.is_hidden()) {
+    return out;
+  }
+  if (part != CellPart::Single) {
+    if (part == CellPart::Left) {
+      show_double(out, cell.code << 8 | cells_[next(position)].code, *codepage_.double_byte(), position);
+    }
     return out;
   }
   if (const SymbolSets::Store* const symbols = cell.graphic_escape ? nullptr : symbols_of(extended)) {
@@ -667,11 +762,12 @@ DisplayCell Screen3270::display(int position, const Cell* field) const {
 void Screen3270::render(std::span<DisplayCell> cells) const {
   const auto first = find_attribute(size() - 1);
   const Cell* field = first ? &cells_[*first] : nullptr;
+  const std::vector<CellPart> parts = cell_parts();
   for (int position = 0; position < size(); ++position) {
     if (cells_[position].is_attribute) {
       field = &cells_[position];
     }
-    cells[position] = display(position, field);
+    cells[position] = display(position, field, parts[position]);
   }
 }
 

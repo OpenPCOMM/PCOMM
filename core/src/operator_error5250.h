@@ -11,7 +11,7 @@ inline constexpr int kDeviceField = 4, kProtected = 5, kMandatoryEnter = 7, kLet
                      kSignedDigitsOnly = 10, kSignPosition = 11, kNoSpace = 12, kMandatoryFill = 14, kCheckDigit = 15,
                      kMinusNotValid = 16, kFieldNotFull = 17, kFieldExitRequired = 18, kNoDuplicate = 19,
                      kFieldExitFirst = 20, kMustEnterData = 21, kDigitsOnly = 24, kLastNotDigit = 26, kUnknownCharacter = 29,
-                     kNoSelection = 37, kChoiceNotAvailable = 84;
+                     kNoSelection = 37, kWrongSet = 60, kChoiceNotAvailable = 84;
 
 /// Return the text for the error line.
 constexpr std::string_view text(int code) {
@@ -35,6 +35,7 @@ constexpr std::string_view text(int code) {
     case kMustEnterData: return "Type data in this field. It cannot stay empty.";
     case kLastNotDigit: return "The last position must have a digit for a negative number.";
     case kUnknownCharacter: return "The host does not have this character.";
+    case kWrongSet: return "The field does not accept this type of character.";
     case kNoSelection: return "You cannot select anything at this position.";
     case kChoiceNotAvailable: return "This choice is not available.";
     default: return "The key is not correct here.";

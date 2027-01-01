@@ -19,6 +19,8 @@ namespace test {
 ///              "EBCDIC text", with spaces between them.
 /// @return No value if the text has an error.
 std::optional<openpcomm::Bytes> parse_bytes(const std::string& text);
+/// Return bytes in the notation of the scripts.
+std::string words(openpcomm::ByteView data);
 
 /// Return bytes from the notation of the scripts. An error gives no bytes
 /// and a failure.

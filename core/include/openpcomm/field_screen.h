@@ -12,12 +12,36 @@
 
 namespace openpcomm {
 
+class CodePage;
+class DoubleBytePage;
+
 /// The result of a key that changes the screen.
 enum class EditResult {
   Done,
   ProtectedField,  ///< The cursor is not in an input field.
   NumericOnly,     ///< The field accepts only numbers.
-  FieldFull,       ///< Insert mode has no space for the character.
+  FieldFull,       ///< The field has no space for the character.
+  WrongSet,        ///< The field does not accept one-byte or two-byte characters.
+};
+
+/// The part of a character that a position has.
+enum class CellPart : std::uint8_t {
+  Single,    ///< A one-byte character, or an attribute.
+  Left,      ///< The first byte of a two-byte character.
+  Right,     ///< The second byte of a two-byte character.
+  ShiftOut,  ///< The control code before two-byte characters.
+  ShiftIn,   ///< The control code after two-byte characters.
+  Dead,      ///< A position that is too small for a two-byte character.
+};
+
+/// How the two-byte characters of a field are marked.
+enum class DoubleByteUse : std::uint8_t {
+  None,       ///< The field has no two-byte characters.
+  Shifted,    ///< Shift Out and Shift In are around the characters.
+  Existing,   ///< The same, but the user cannot add these two codes.
+  Attribute,  ///< Each character has an attribute.
+  Only,       ///< All characters have two bytes.
+  Either,     ///< The first character selects the type for all of them.
 };
 
 /// The properties of one field.
@@ -84,6 +108,24 @@ class FieldScreen : public Screen {
   /// @param code     The host code of the character.
   /// @param numeric  True if a numeric field accepts the character.
   EditResult type(std::uint8_t code, bool numeric);
+  /// Write a two-byte character at the cursor as the user does.
+  /// @param code  The host code of the character.
+  EditResult type_double(std::uint16_t code);
+  /// Write a character at the cursor as the user does. It can have one byte
+  /// or two bytes. An ASCII character becomes a wide character if the field
+  /// has only these.
+  /// @param character  The character.
+  /// @param codepage   The host code page.
+  /// @param numeric    True if a numeric field accepts the character.
+  /// @return No value if the code page does not have the character.
+  std::optional<EditResult> type_character(char32_t character, const CodePage& codepage, bool numeric);
+  /// Return the part of a character that each position has.
+  std::vector<CellPart> cell_parts() const;
+  /// Return how the field of the cursor marks its two-byte characters.
+  virtual DoubleByteUse double_byte_use() const { return DoubleByteUse::None; }
+  /// Move the cursor if it is on the second byte of a character.
+  /// @param forward  True to go to the next character.
+  void leave_second_byte(bool forward = false);
   /// Remove the character at the cursor and move the remainder left.
   EditResult delete_character();
   /// Move the cursor left and remove the character there.
@@ -115,6 +157,38 @@ class FieldScreen : public Screen {
   void set_insert_mode(bool insert) { insert_mode_ = insert; }
 
  protected:
+  class DoubleByteEditor;
+
+  /// What a position does to the two-byte characters.
+  struct CellRole {
+    enum class Type : std::uint8_t { Data, Attribute, ShiftOut, ShiftIn };
+    Type type = Type::Data;
+    /// Starts or stops an area with only two-byte characters.
+    std::optional<bool> only_double;
+    bool is_double = false;  ///< True if the cell has an attribute for a two-byte character.
+  };
+
+  /// Return true if the screen can have two-byte characters.
+  virtual bool has_double_byte() const { return false; }
+  /// Return the function of a position. Position -1 gives the state before the
+  /// first position.
+  virtual CellRole role_at(int position) const {
+    static_cast<void>(position);
+    return {};
+  }
+  /// Write a two-byte character.
+  /// @param left   The position of the first byte.
+  /// @param right  The position of the second byte.
+  /// @param code   The host code.
+  virtual void put_double(int left, int right, std::uint16_t code);
+
+  /// Show a two-byte character.
+  /// @param cell      The cell of the first byte.
+  /// @param code      The host code.
+  /// @param page      The two-byte characters of the code page.
+  /// @param position  The position of the cell.
+  void show_double(DisplayCell& cell, int code, const DoubleBytePage& page, int position) const;
+
   /// Return true if the characters of an input field do not show.
   /// @param position  A position in the field.
   virtual bool is_hidden(int position) const = 0;
@@ -164,6 +238,7 @@ class FieldScreen : public Screen {
   void skip_attributes();
 
  private:
+  void finish_edit(int position);
   bool is_blank(int position) const;
   int word_start(int direction) const;
   int end_of_text(const Field& field) const;

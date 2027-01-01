@@ -42,3 +42,35 @@ TEST(apl_line_drawing) {
   CHECK_EQ(apl_to_unicode(0xc5), U'\u250c');
   CHECK_EQ(apl_to_unicode(0xa2), U'\u2500');
 }
+
+TEST(codepage_two_byte_characters) {
+  const CodePage& japan = *CodePage::find(939);
+  CHECK(japan.double_byte() != nullptr);
+  CHECK(CodePage::find(37)->double_byte() == nullptr);
+  CHECK_EQ(japan.double_byte()->to_unicode(0x4040), U'\u3000');
+  CHECK_EQ(japan.double_byte()->to_unicode(0x42c1), U'\uff21');
+  CHECK_EQ(japan.double_byte()->to_unicode(0x4381), U'\u30a2');
+  CHECK_EQ(japan.double_byte()->to_unicode(0x0040), U'\0');
+  CHECK_EQ(japan.encode(U"AB\u30a2\u30a2C"),
+           (Bytes{0xc1, 0xc2, 0x0e, 0x43, 0x81, 0x43, 0x81, 0x0f, 0xc3}));
+  CHECK(japan.decode(japan.encode(U"AB\u65e5\u672c\u8a9eC")) == U"AB\u65e5\u672c\u8a9eC");
+  CHECK(CodePage::find(933)->decode(CodePage::find(933)->encode(U"\ud55c\uad6d\uc5b4")) == U"\ud55c\uad6d\uc5b4");
+  CHECK(CodePage::find(935)->decode(CodePage::find(935)->encode(U"\u4e2d\u6587")) == U"\u4e2d\u6587");
+  CHECK(CodePage::find(937)->decode(CodePage::find(937)->encode(U"\u7e41\u9ad4")) == U"\u7e41\u9ad4");
+  // Windows has a different character for the wave dash.
+  CHECK(japan.double_byte()->from_unicode(U'\uff5e') == japan.double_byte()->from_unicode(U'\u301c'));
+  // The newer Japanese page also has the kana that can start a sequence.
+  CHECK_EQ(CodePage::find(1399)->double_byte()->to_unicode(0x4386), U'\u30ab');
+}
+
+TEST(codepage_two_byte_changes_back) {
+  for (const int number : CodePage::numbers()) {
+    const DoubleBytePage* const page = CodePage::find(number)->double_byte();
+    for (int code = 0x4040; page != nullptr && code <= 0xfefe; ++code) {
+      if (const char32_t character = page->to_unicode(static_cast<std::uint16_t>(code)); character != 0) {
+        const auto back = page->from_unicode(character);
+        CHECK(back && page->to_unicode(*back) == character);
+      }
+    }
+  }
+}

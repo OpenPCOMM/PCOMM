@@ -52,6 +52,8 @@ std::span<const Model5250> Model5250::all() {
       {"3179-2", true, false, true},   {"3477-FC", true, true, true},    {"3477-FG", false, true, true},
       {"3180-2", false, true, true},   {"3196-A1", false, false, true},  {"5251-11", false, false, false},
       {"5291-1", false, false, false}, {"5292-2", true, false, false},
+      // These two are for Japanese, Korean and Chinese.
+      {"5555-C01", true, true, true}, {"5555-B01", false, true, true},
   };
   return kModels;
 }
@@ -406,8 +408,11 @@ void Terminal5250::read_screen(bool extended) {
       if (extended && cell.color != 0) {
         append(out, Bytes{kAttributeEscape, kColorPlane, cell.color});
       }
+      if (extended && cell.double_byte != 0) {
+        append(out, Bytes{kAttributeEscape, kIdeographicPlane, cell.double_byte});
+      }
       out.push_back(cell.code);
-      if (cell.code != 0 || cell.primary != 0 || cell.color != 0) {
+      if (cell.code != 0 || cell.primary != 0 || cell.color != 0 || cell.double_byte != 0) {
         end = out.size();
       }
     }
@@ -575,6 +580,12 @@ void Terminal5250::send_query_reply() {
     out[51] = static_cast<std::uint8_t>(kPrimary | (model.color ? kSevenColors : 0));
     out[53] = kEnhanced;
     out[54] = kWriteData;
+  }
+  if (options_.codepage->double_byte() != nullptr) {
+    // Two-byte characters with Shift Out and Shift In, or with an extended
+    // attribute. The codes do not need a field of their own.
+    constexpr std::uint8_t kDoubleByte = 0x42;
+    out[52] = kDoubleByte;
   }
   send(std::move(out));
 }

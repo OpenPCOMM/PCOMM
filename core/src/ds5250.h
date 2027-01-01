@@ -27,6 +27,9 @@ inline constexpr std::uint8_t kStartOfHeader = 0x01, kRepeatToAddress = 0x02, kE
 inline constexpr std::uint8_t kDuplicate = 0x1c, kFieldMark = 0x1e, kBlank = 0x40, kMinus = 0x60, kZero = 0xf0,
                               kEndOfRow = 0xff;
 
+/// The values of the extended attribute for two-byte characters.
+inline constexpr std::uint8_t kDoubleByteStart = 0x81, kDoubleByteEnd = 0x80;
+
 /// Attributes.
 inline constexpr std::uint8_t kNormal = 0x20, kIntense = 0x22, kHidden = 0x27, kIntenseBlink = 0x2a,
                               kUnderlineSeparator = 0x34;

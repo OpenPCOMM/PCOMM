@@ -29,7 +29,7 @@ constexpr std::uint8_t kStructureClass = 0xd9;
 
 /// Return true if an extended attribute is correct for its plane.
 constexpr bool is_extended(std::uint8_t plane, std::uint8_t attribute) {
-  const std::uint8_t last = plane == kPrimaryPlane ? 0x9f : 0xbf;
+  const std::uint8_t last = plane == kPrimaryPlane ? 0x9f : plane == kIdeographicPlane ? kDoubleByteStart : 0xbf;
   return attribute == 0 || (attribute >= 0x80 && attribute <= last);
 }
 
@@ -132,8 +132,10 @@ void DisplayWriter5250::erase_to_address(Reader5250& in) {
   const ByteView planes = in.take(static_cast<std::size_t>(length - 1));
   require(last >= address_, sense::kAddressBefore);
   require(address_ >= 0, sense::kBadAddress);
+  const bool has_double_byte = screen_.has_double_byte();
   for (const std::uint8_t plane : planes) {
-    require(plane == kScreenPlane || plane == kPrimaryPlane || plane == kColorPlane || plane == kAllPlanes,
+    require(plane == kScreenPlane || plane == kPrimaryPlane || plane == kColorPlane ||
+                (plane == kIdeographicPlane && has_double_byte) || plane == kAllPlanes,
             sense::kBadExtendedType);
   }
   for (; address_ <= last; ++address_) {
@@ -148,6 +150,9 @@ void DisplayWriter5250::erase_to_address(Reader5250& in) {
       if (plane == kColorPlane || plane == kAllPlanes) {
         cell.color = 0;
       }
+      if (plane == kIdeographicPlane || plane == kAllPlanes) {
+        cell.double_byte = 0;
+      }
     }
   }
   next_field_.reset();
@@ -155,11 +160,12 @@ void DisplayWriter5250::erase_to_address(Reader5250& in) {
 
 void DisplayWriter5250::write_extended(Reader5250& in) {
   const std::uint8_t plane = in.byte(), attribute = in.byte();
-  require(plane == kPrimaryPlane || plane == kColorPlane, sense::kBadExtendedType);
+  require(plane == kPrimaryPlane || plane == kColorPlane || (plane == kIdeographicPlane && screen_.has_double_byte()),
+          sense::kBadExtendedType);
   require(is_extended(plane, attribute), sense::kBadExtendedAttribute);
   require(address_ >= 0 && address_ < screen_.size(), sense::kBadAddress);
   Cell5250& cell = screen_.cell(address_);
-  (plane == kPrimaryPlane ? cell.primary : cell.color) = attribute;
+  (plane == kPrimaryPlane ? cell.primary : plane == kColorPlane ? cell.color : cell.double_byte) = attribute;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +201,9 @@ void DisplayWriter5250::start_field(Reader5250& in) {
   // An attribute after the field stops the effect of the first one.
   if (is_new && field.length > 0 && field.end() < screen_.size() && !screen_.on_window_border(field.end())) {
     screen_.put_code(field.end(), kNormal);
+  }
+  if (input && is_new) {
+    screen_.start_double_byte(screen_.find_field_start(field.start));
   }
   address_ = field.start;
   next_field_ = field.end();

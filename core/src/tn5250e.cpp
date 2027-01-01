@@ -34,6 +34,8 @@ std::string keyboard_type(int code_page) {
   static const std::map<int, std::string> types = {
       {273, "AGB"}, {277, "DMB"}, {278, "FNB"},  {280, "ITB"}, {284, "SPB"}, {285, "UKB"}, {297, "FAB"},
       {500, "BLI"}, {870, "PLB"}, {871, "ICB"},  {875, "GNB"}, {1025, "RUB"}, {1026, "TKB"},
+      {930, "KAB"}, {1390, "KAB"}, {939, "JPB"},  {1399, "JPB"}, {933, "KOB"}, {1364, "KOB"}, {935, "RCB"},
+      {1388, "RCB"}, {937, "TAB"},
   };
   // The code pages 1140 to 1149 are the same with the euro sign.
   static constexpr int kWithEuro[] = {37, 273, 277, 278, 280, 284, 285, 297, 500, 871};
@@ -278,7 +280,10 @@ void Tn5250e::make_environment() {
   } else {
     const CodePage* page = CodePage::find(options_.code_page);
     list.push_back({"KBDTYPE", keyboard_type(options_.code_page), true});
-    list.push_back({"CODEPAGE", std::to_string(options_.code_page), true});
+    // A code page with two-byte characters has a different number for its
+    // one-byte characters.
+    const bool double_byte = page != nullptr && page->double_byte() != nullptr;
+    list.push_back({"CODEPAGE", std::to_string(double_byte ? page->charset_id() & 0xffff : options_.code_page), true});
     if (page != nullptr) {
       list.push_back({"CHARSET", std::to_string(page->charset_id() >> 16), true});
     }

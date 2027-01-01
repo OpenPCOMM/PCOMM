@@ -51,7 +51,7 @@ bool is_short_read(std::uint8_t aid) {
 /// Return true if the user must press Reset before the next key.
 bool is_operator_error(Inhibit inhibit) {
   return inhibit == Inhibit::ProtectedField || inhibit == Inhibit::NumericOnly ||
-         inhibit == Inhibit::FieldFull || inhibit == Inhibit::NotSupported;
+         inhibit == Inhibit::FieldFull || inhibit == Inhibit::WrongSet || inhibit == Inhibit::NotSupported;
 }
 
 /// Read an optional 16-bit number of a structured field.
@@ -526,7 +526,11 @@ Bytes Terminal3270::query_codes() const {
   if (options_.extended) {
     append(out, Bytes{kColor, kHighlighting});
   }
-  append(out, Bytes{kReplyModes, kDataManagement, kImplicitPartition});
+  append(out, Bytes{kReplyModes});
+  if (options_.codepage->double_byte() != nullptr) {
+    out.push_back(kDoubleByteAsia);
+  }
+  append(out, Bytes{kDataManagement, kImplicitPartition});
   if (options_.graphics) {
     append(out, Bytes{kTransparencyValues, kSegment, kProcedure, kLineTypes, kGraphicColor, kGraphicSymbolSets});
   }
@@ -562,19 +566,12 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       add({0x00});
       break;
     case kCharacterSets:
-      if (!options_.graphics) {
-        add({0x82, 0x00, kCellWidth, kCellHeight});
-        append_character_sets(out, options_.codepage->charset_id());
-        break;
-      }
-      // The host can load symbols with the usual size or a smaller one.
-      add({0xf2, 0x40, kCellWidth, kGraphicCellHeight});
-      append_character_sets(out, options_.codepage->charset_id(), SymbolSets::kFormats);
-      for (const SymbolSets::Store& store : symbols_->stores()) {
-        if (!store.is_for_graphics) {
-          add({store.number, static_cast<std::uint8_t>(store.has_colors ? 0xc0 : 0x80), store.id, 0, 0, 0, 0});
-        }
-      }
+      append_character_sets(out, *options_.codepage, character_sets());
+      break;
+    case kDoubleByteAsia:
+      // The host can send Shift Out and Shift In for the set X'80', and it can
+      // permit the user to add them.
+      add({0x00, 3, 0x01, 0x80, 3, 0x02, 0x01});
       break;
     case kColor:
       add({0x00, 16, 0x00, 0xf4});  // 16 colors. The default color is green.
@@ -628,6 +625,21 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
     case kGraphicSymbolSets: append_symbol_stores(out); break;
     default: break;
   }
+}
+
+/// Return the data of the query reply for the character sets.
+StructuredFields::CharacterSets Terminal3270::character_sets() const {
+  if (!options_.graphics) {
+    return {0x82, 0, kCellWidth, kCellHeight, 0, {}};
+  }
+  // The host can load symbols with the usual size or a smaller one.
+  CharacterSets out{0xf2, 0x40, kCellWidth, kGraphicCellHeight, SymbolSets::kFormats, {}};
+  for (const SymbolSets::Store& store : symbols_->stores()) {
+    if (!store.is_for_graphics) {
+      out.more.push_back({store.number, static_cast<std::uint8_t>(store.has_colors ? 0xc0 : 0x80), store.id});
+    }
+  }
+  return out;
 }
 
 /// Add the data of the query reply for the symbols in the graphics.
@@ -699,6 +711,7 @@ void Terminal3270::use_edit_result(EditResult result) {
     case EditResult::ProtectedField: inhibit_ = Inhibit::ProtectedField; break;
     case EditResult::NumericOnly: inhibit_ = Inhibit::NumericOnly; break;
     case EditResult::FieldFull: inhibit_ = Inhibit::FieldFull; break;
+    case EditResult::WrongSet: inhibit_ = Inhibit::WrongSet; break;
   }
 }
 
@@ -771,15 +784,15 @@ void Terminal3270::type(char32_t character) {
   if (inhibit_ != Inhibit::None) {
     return;
   }
-  const auto code = options_.codepage->from_unicode(character);
-  if (!code) {
+  Screen3270& screen = active_screen();
+  screen.set_insert_mode(insert_mode_);
+  const bool numeric = (character >= U'0' && character <= U'9') || character == U'.' || character == U'-';
+  const auto result = screen.type_character(character, *options_.codepage, numeric || !options_.numeric_lock);
+  if (!result) {
     inhibit_ = Inhibit::NotSupported;
     return;
   }
-  const bool numeric = (character >= U'0' && character <= U'9') || character == U'.' || character == U'-';
-  Screen3270& screen = active_screen();
-  screen.set_insert_mode(insert_mode_);
-  use_edit_result(screen.type(*code, numeric || !options_.numeric_lock));
+  use_edit_result(*result);
   update_cursor();
 }
 
@@ -787,7 +800,8 @@ void Terminal3270::point(int position) {
   position = wrap(position);
   if (!explicit_) {
     active_screen().set_cursor(position);
-    set_cursor(position);
+    active_screen().leave_second_byte();
+    set_cursor(active_screen().cursor());
     return;
   }
   const int row = position / columns(), column = position % columns();
@@ -797,6 +811,7 @@ void Terminal3270::point(int position) {
         inner_column < partition.view_columns) {
       partition.screen->set_cursor((partition.first_row + inner_row) * partition.screen->columns() +
                                    partition.first_column + inner_column);
+      partition.screen->leave_second_byte();
       activate(pid);
       return;
     }

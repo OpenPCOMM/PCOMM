@@ -64,6 +64,7 @@ enum class Inhibit : std::uint8_t {
   ProtectedField,  ///< The user typed in a protected field.
   NumericOnly,     ///< The user typed a letter in a numeric field.
   FieldFull,       ///< There is no space to insert a character.
+  WrongSet,        ///< The field does not accept one-byte or two-byte characters.
   NotSupported,    ///< The key has no function here.
   Hold,            ///< The user stopped the display.
   OperatorError,   ///< The screen shows a line with an error.

@@ -176,7 +176,7 @@ void Session::check_command() {
   }
   const Inhibit inhibit = info().inhibit;
   if (inhibit == Inhibit::ProtectedField || inhibit == Inhibit::NumericOnly || inhibit == Inhibit::FieldFull ||
-      inhibit == Inhibit::NotSupported) {
+      inhibit == Inhibit::WrongSet || inhibit == Inhibit::NotSupported) {
     waiting_.clear();
     transfer_->lose("The command for the transfer does not fit at the cursor. Go to the command line of the host.");
   }

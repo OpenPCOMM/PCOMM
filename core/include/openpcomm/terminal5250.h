@@ -176,6 +176,7 @@ class Terminal5250 {
   void field_exit(Key key);
   void duplicate();
   void insert_code(std::uint8_t code);
+  void use_put_result(int index, PutResult5250 result);
   void select_with_pen(int position);
   bool use_event(int index, const ControlEvent& event);
   int function_key_aid(int number) const;

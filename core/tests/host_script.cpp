@@ -97,6 +97,16 @@ std::optional<Bytes> parse_bytes(const std::string& text) {
   return out;
 }
 
+std::string words(openpcomm::ByteView data) {
+  std::string out;
+  for (const std::uint8_t byte : data) {
+    constexpr char kDigits[] = "0123456789abcdef";
+    out += out.empty() ? "" : " ";
+    out += {kDigits[byte >> 4], kDigits[byte & 15]};
+  }
+  return out;
+}
+
 Bytes bytes(const std::string& text) {
   const auto out = parse_bytes(text);
   CHECK_EQ(out ? "" : text, "");

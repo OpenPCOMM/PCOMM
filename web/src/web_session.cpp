@@ -27,6 +27,7 @@ const char* name_of(Inhibit inhibit) {
     case Inhibit::ProtectedField: return "ProtectedField";
     case Inhibit::NumericOnly: return "NumericOnly";
     case Inhibit::FieldFull: return "FieldFull";
+    case Inhibit::WrongSet: return "WrongSet";
     case Inhibit::NotSupported: return "NotSupported";
     case Inhibit::Hold: return "Hold";
     case Inhibit::OperatorError: return "OperatorError";

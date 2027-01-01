@@ -41,6 +41,7 @@ struct ExtendedAttributes {
   std::uint8_t background = 0;
   std::uint8_t charset = 0;
   std::uint8_t transparency = 0;
+  std::uint8_t input_control = 0;
 
   bool operator==(const ExtendedAttributes&) const = default;
 
@@ -135,6 +136,7 @@ class Screen3270 : public FieldScreen {
   bool is_attribute(int position) const override { return cells_[position].is_attribute; }
   void render(std::span<DisplayCell> cells) const override;
   CellPicture picture(int position) const override;
+  DoubleByteUse double_byte_use() const override;
 
   /// The 3270 form of an address. Small screens use 12 bits.
   /// @param position  The position.
@@ -148,6 +150,9 @@ class Screen3270 : public FieldScreen {
   void put_code(int position, std::uint8_t code) override;
   void copy_cell(int to, int from) override { cells_[to] = cells_[from]; }
   void set_modified(int position, bool modified) override;
+  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
+  CellRole role_at(int position) const override;
+  void put_double(int left, int right, std::uint16_t code) override;
 
  private:
   /// One position. An attribute uses a position on the screen.
@@ -163,8 +168,9 @@ class Screen3270 : public FieldScreen {
   std::optional<int> find_attribute(int position) const;
   void move_text_cursor();
   void append_address(Bytes& out, int position) const;
+  bool starts_pair(int position, std::uint8_t charset) const;
   void append_cell(Bytes& out, const Cell& cell, ExtendedAttributes& last) const;
-  DisplayCell display(int position, const Cell* field) const;
+  DisplayCell display(int position, const Cell* field, CellPart part) const;
   ExtendedAttributes attributes_of(const Cell& cell, const Cell* field) const;
   const SymbolSets::Store* symbols_of(const ExtendedAttributes& attributes) const;
 

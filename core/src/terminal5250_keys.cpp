@@ -433,10 +433,17 @@ void Terminal5250::field_exit(Key key) {
       return;
     }
   }
-  for (int i = count; i < length; ++i) {
-    screen_.put_code(positions[i], 0);
+  if (screen_.double_byte_use() != DoubleByteUse::None) {
+    // The text stays at its place. Its characters can have two bytes.
+    if (!exit_required_) {
+      screen_.erase_to_end_of_field();
+    }
+  } else {
+    for (int i = count; i < length; ++i) {
+      screen_.put_code(positions[i], 0);
+    }
+    adjust(index, count, negative);
   }
-  adjust(index, count, negative);
   screen_.mark_field(index, true);
   active_field_ = field.start;
   if (can_leave(index)) {
@@ -455,9 +462,12 @@ void Terminal5250::duplicate() {
     return;
   }
   bool after_cursor = false;
+  const std::vector<CellPart> parts = screen_.cell_parts();
   for (const int position : screen_.field_positions(index)) {
     after_cursor = after_cursor || position == screen_.cursor();
-    if (after_cursor) {
+    if (after_cursor && parts[position] == CellPart::Left) {
+      screen_.put_code(position, 0);
+    } else if (after_cursor && parts[position] != CellPart::ShiftOut && parts[position] != CellPart::ShiftIn) {
       screen_.put_code(position, kDuplicate);
     }
   }
@@ -470,12 +480,22 @@ void Terminal5250::insert_code(std::uint8_t code) {
   const int index = screen_.first_segment(screen_.find_field(screen_.cursor()));
   const InputField5250& field = screen_.fields()[index];
   active_field_ = field.start;
-  switch (screen_.put_character(code)) {
+  use_put_result(index, screen_.put_character(code));
+}
+
+/// Continue after a character that the user typed.
+/// @param index   The first part of its field.
+/// @param result  The result of the screen.
+void Terminal5250::use_put_result(int index, PutResult5250 result) {
+  const InputField5250& field = screen_.fields()[index];
+  switch (result) {
     case PutResult5250::Done: break;
     case PutResult5250::NoSpace:
       screen_.set_insert_mode(false);
       show_error(kNoSpace);
       break;
+    case PutResult5250::WrongSet: show_error(kWrongSet); break;
+    case PutResult5250::Unknown: show_error(kUnknownCharacter); break;
     case PutResult5250::LastPosition:
       // The user selects the sign and moves the text with a field exit key.
       if (field.has(ffw::kFieldExitRequired) || field.right_adjust()) {
@@ -526,8 +546,10 @@ void Terminal5250::type(char32_t character) {
   if (field.has(ffw::kMonocase)) {
     character = to_capital(character);
   }
-  const auto code = options_.codepage->from_unicode(character);
-  int error = code ? check_character(field, character) : kUnknownCharacter;
+  // The screen finds the code of a two-byte character.
+  const bool double_byte = options_.codepage->double_byte() != nullptr;
+  int error = double_byte || options_.codepage->from_unicode(character) ? check_character(field, character)
+                                                                        : kUnknownCharacter;
   if (error == 0 && screen_.is_sign_position(screen_.cursor())) {
     error = kSignPosition;
   } else if (error == 0 && exit_required_) {
@@ -537,7 +559,8 @@ void Terminal5250::type(char32_t character) {
     show_error(error);
     return;
   }
-  insert_code(*code);
+  active_field_ = field.start;
+  use_put_result(screen_.first_segment(index), screen_.put_unicode(character));
   update_controls();
 }
 
@@ -653,6 +676,10 @@ void Terminal5250::edit_key(Key key) {
         // After the last character, the cursor is on it and not behind it.
         if (key == Key::Backspace && !std::exchange(exit_required_, false)) {
           if (screen_.cursor() == screen_.fields()[index].start) {
+            break;
+          }
+          if (options_.codepage->double_byte() != nullptr) {
+            screen_.backspace();
             break;
           }
           screen_.set_cursor(screen_.previous_in_field(screen_.cursor()));

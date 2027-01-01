@@ -25,6 +25,8 @@ struct Cell5250 {
   std::uint8_t color = 0;    ///< The extended foreground color. 0 changes nothing.
   std::uint8_t glyph = 0;    ///< A value from Glyph5250. It replaces the character on the display only.
   bool underline = false;    ///< True for the selection character of a choice.
+  /// Starts (X'81') or ends (X'80') two-byte characters. 0 changes nothing.
+  std::uint8_t double_byte = 0;
 };
 
 /// The pictures for windows and controls. The host receives the normal
@@ -74,7 +76,9 @@ enum class ReadFormat5250 {
 enum class PutResult5250 {
   Done,          ///< The cursor is at the next position.
   LastPosition,  ///< The field is full, and the cursor is at its last position.
-  NoSpace,       ///< Insert mode has no space for the character.
+  NoSpace,       ///< The field has no space for the character.
+  WrongSet,      ///< The field does not accept one-byte or two-byte characters.
+  Unknown,       ///< The host does not have the character.
 };
 
 /// A 5250 screen. The commands of the host and the keys of the user change
@@ -91,6 +95,8 @@ class Screen5250 : public FieldScreen {
 
   /// Return true for a color display.
   bool color() const { return color_; }
+  /// Return true if the screen can have two-byte characters.
+  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
 
   // --- The cells ---
 
@@ -202,11 +208,18 @@ class Screen5250 : public FieldScreen {
   std::optional<Field> field_at(int position) const override;
   bool can_select(int position) const override;
   bool is_attribute(int) const override { return false; }
+  DoubleByteUse double_byte_use() const override { return double_byte_use_of(find_field(cursor())); }
   /// Return true if a position of a field holds the sign of a number.
   bool is_sign_position(int position) const;
   /// Write a character at the cursor and move the cursor.
   /// @param code  The character.
   PutResult5250 put_character(std::uint8_t code);
+  /// Write a character that can have one byte or two bytes.
+  /// @param character  The character in Unicode.
+  PutResult5250 put_unicode(char32_t character);
+  /// Write the codes that a new field for two-byte characters needs.
+  /// @param index  The field.
+  void start_double_byte(int index);
   /// Remove the character at the cursor. The cursor must be in a field.
   void delete_at_cursor();
   void erase_input() override;
@@ -241,8 +254,14 @@ class Screen5250 : public FieldScreen {
   bool is_hidden(int position) const override;
   void copy_cell(int to, int from) override;
   void set_modified(int position, bool modified) override;
+  CellRole role_at(int position) const override;
 
  private:
+  DoubleByteUse double_byte_use_of(int index) const;
+  bool write_double_byte(int index, ByteView text);
+  Bytes double_byte_text(int index, ReadFormat5250 format) const;
+  template <typename Type>
+  PutResult5250 put(Type type);
   std::vector<LineSpan> field_lines(int index) const;
   int entry_position(int index, bool last = false) const;
   std::size_t characters_before_cursor(int index) const;
@@ -252,7 +271,7 @@ class Screen5250 : public FieldScreen {
   void append_field(Bytes& out, int index, ReadFormat5250 format) const;
   char32_t character_of(const Cell5250& cell) const;
   std::vector<Cell5250> highlighted_cells() const;
-  void render_cells(std::span<const Cell5250> in, std::span<DisplayCell> out) const;
+  void render_cells(std::span<const Cell5250> in, std::span<const CellPart> parts, std::span<DisplayCell> out) const;
 
   const CodePage& codepage_;
   bool color_;
