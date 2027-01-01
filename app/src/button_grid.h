@@ -78,6 +78,7 @@ class KeypadWindow : public CWnd {
  protected:
   afx_msg int OnMouseActivate(CWnd*, UINT, UINT) { return MA_NOACTIVATE; }
   afx_msg void OnClose() { DestroyWindow(); }
+  afx_msg void OnNcLButtonDown(UINT hit, CPoint point);
   DECLARE_MESSAGE_MAP()
 
  private:

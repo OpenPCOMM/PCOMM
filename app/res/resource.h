@@ -7,6 +7,7 @@
 #define IDR_KEYS_5250 130
 #define IDR_KEYS_VT 131
 #define IDR_KEYS_3270 132
+#define IDR_TOOLBAR_MENU 133
 
 #define IDD_MANAGER 200
 #define IDD_SESSION 201
@@ -35,6 +36,8 @@
 #define IDD_KEYPAD_SETUP 224
 #define IDD_MOUSE_SETUP 225
 #define IDD_HOTSPOTS 226
+#define IDD_TOOLBAR_SETUP 227
+#define IDD_TOOLBAR_STYLE 228
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -203,6 +206,16 @@
 #define IDC_HOTSPOT_MACROS 1200
 #define IDC_HOTSPOT_WORDS 1201
 #define IDC_HOTSPOT_ENTER 1202
+#define IDC_TOOLBAR_ITEMS 1203
+#define IDC_TOOLBAR_PARTS 1204
+#define IDC_TOOLBAR_ADD_PART 1205
+#define IDC_TOOLBAR_ADD_ACTION 1206
+#define IDC_TOOLBAR_UP 1207
+#define IDC_TOOLBAR_DOWN 1208
+#define IDC_TOOLBAR_DELETE 1209
+#define IDC_TOOLBAR_BOTH 1210
+#define IDC_TOOLBAR_PICTURES 1211
+#define IDC_TOOLBAR_TEXT 1212
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
@@ -287,6 +300,13 @@
 #define ID_KEYPAD_SETUP 32981
 #define ID_HOTSPOTS_SETUP 32982
 #define ID_MOUSE_SETUP 32983
+#define ID_TOOLBAR_SETUP 32984
+#define ID_TOOLBAR_STYLE 32985
+#define ID_TOOLBAR_LOAD 32986
+#define ID_TOOLBAR_SAVE 32987
+// The buttons of the user on the toolbar, one for each item.
+#define ID_TOOLBAR_ACTION_FIRST 33000
+#define ID_TOOLBAR_ACTION_LAST 33063
 
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.
@@ -308,10 +328,6 @@
 #define ID_LATER_MVS 32937
 #define ID_LATER_CICS 32938
 #define ID_LATER_WINDOW_SETUP 32939
-#define ID_LATER_TOOLBAR_SETUP 32940
-#define ID_LATER_TOOLBAR_STYLE 32941
-#define ID_LATER_TOOLBAR_LOAD 32942
-#define ID_LATER_TOOLBAR_SAVE 32943
 #define ID_LATER_WINDOW_SHOW 32950
 #define ID_LATER_WINDOW_HIDE 32951
 #define ID_LATER_WINDOW_VIEW 32952

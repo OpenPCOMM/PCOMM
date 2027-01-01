@@ -238,6 +238,8 @@ Profile Profile::read(const IniFile& file) {
   look.cursor_blink = flag(own("CursorBlink"), look.cursor_blink);
   look.rule_lines = static_cast<RuleLines>(number(own("RuleLines"), 0, 3, 0));
   look.toolbar = flag(own("Toolbar"), look.toolbar);
+  look.toolbar_file = own("ToolbarFile");
+  look.toolbar_style = static_cast<ToolbarStyle>(number(own("ToolbarStyle"), 0, 2, 0));
   look.response_time = flag(own("ResponseTime"), look.response_time);
   look.status_bar = flag(own("StatusBar"), look.status_bar);
   for (int i = 0; i < kColorCount; ++i) {
@@ -348,6 +350,9 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "CursorBlink", look.cursor_blink != before.cursor_blink, flag_text(look.cursor_blink));
   set(kOwn, "RuleLines", look.rule_lines != before.rule_lines, std::to_string(static_cast<int>(look.rule_lines)));
   set(kOwn, "Toolbar", look.toolbar != before.toolbar, flag_text(look.toolbar));
+  set(kOwn, "ToolbarFile", look.toolbar_file != before.toolbar_file, look.toolbar_file);
+  set(kOwn, "ToolbarStyle", look.toolbar_style != before.toolbar_style,
+      std::to_string(static_cast<int>(look.toolbar_style)));
   set(kOwn, "ResponseTime", look.response_time != before.response_time, flag_text(look.response_time));
   set(kOwn, "StatusBar", look.status_bar != before.status_bar, flag_text(look.status_bar));
   for (int i = 0; i < kColorCount; ++i) {

@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-#include "text.h"
+#include "action_file.h"
 
 namespace openpcomm {
 
@@ -68,7 +68,7 @@ bool ActionFileDialog::load(const CString& path) {
   const auto text = read_file(with_folder(path, folder_));
   const IniFile file = text ? IniFile(*text) : IniFile();
   if (!text || !use(&file)) {
-    show_error((text ? _T("A different program made the file ") : _T("The program cannot read the file ")) + path + _T("."));
+    show_error(action_file_error(path, text.has_value()));
     return false;
   }
   path_ = path;
@@ -84,14 +84,10 @@ bool ActionFileDialog::load(const CString& path) {
 bool ActionFileDialog::save(bool ask) {
   CString path = path_;
   if (ask || path.IsEmpty()) {
-    CFileDialog dialog(FALSE, extension_, path.IsEmpty() ? nullptr : static_cast<LPCTSTR>(path),
-                       OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-                       _T("Files (*.") + extension_ + _T(")|*.") + extension_ + _T("||"), this);
-    dialog.m_ofn.lpstrInitialDir = folder_;
-    if (dialog.DoModal() != IDOK) {
+    path = ask_action_file(false, extension_, folder_, path, this);
+    if (path.IsEmpty()) {
       return false;
     }
-    path = dialog.GetPathName();
   }
   const std::string text = content().text();
   if (!write_file(with_folder(path, folder_), text)) {
@@ -105,11 +101,8 @@ bool ActionFileDialog::save(bool ask) {
 }
 
 void ActionFileDialog::OnOpen() {
-  CFileDialog dialog(TRUE, extension_, nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
-                     _T("Files (*.") + extension_ + _T(")|*.") + extension_ + _T("||"), this);
-  dialog.m_ofn.lpstrInitialDir = folder_;
-  if (dialog.DoModal() == IDOK) {
-    load(dialog.GetPathName());
+  if (const CString path = ask_action_file(true, extension_, folder_, CString(), this); !path.IsEmpty()) {
+    load(path);
   }
 }
 

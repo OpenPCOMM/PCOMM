@@ -89,6 +89,12 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_KEYPAD_SETUP, OnKeypadSetup)
   ON_COMMAND(ID_HOTSPOTS_SETUP, OnHotspotsSetup)
   ON_COMMAND(ID_MOUSE_SETUP, OnMouseSetup)
+  ON_COMMAND(ID_TOOLBAR_SETUP, OnToolbarSetup)
+  ON_COMMAND(ID_TOOLBAR_STYLE, OnToolbarStyle)
+  ON_COMMAND(ID_TOOLBAR_LOAD, OnToolbarLoad)
+  ON_COMMAND(ID_TOOLBAR_SAVE, OnToolbarSave)
+  ON_COMMAND_RANGE(ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarAction)
+  ON_NOTIFY_EX_RANGE(TTN_NEEDTEXT, ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarTip)
   ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
@@ -112,7 +118,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
-      pointer_(*this, view_, profile_) {}
+      pointer_(*this, view_, profile_), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -120,7 +126,7 @@ bool SessionFrame::open() {
   }
   make_connection();
   const Appearance& look = profile_.appearance;
-  ShowControlBar(&toolbar_, look.toolbar, FALSE);
+  ShowControlBar(&toolbar_.bar(), look.toolbar, FALSE);
   ShowControlBar(&status_bar_, look.status_bar, FALSE);
   const CRect place(CPoint(look.window[0], look.window[1]), CSize(look.window[2], look.window[3]));
   // The display can be smaller than at the time of the last start.
@@ -146,9 +152,10 @@ BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
 }
 
 int SessionFrame::OnCreate(LPCREATESTRUCT create) {
+  toolbar_.set_folder([this] { return folder(); });
   static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_RESPONSE, ID_INDICATOR_SECURITY};
   if (CFrameWnd::OnCreate(create) == -1 || !view_.create(this, AFX_IDW_PANE_FIRST) ||
-      !toolbar_.create(this) || !status_bar_.Create(this) ||
+      !toolbar_.use_settings() || !status_bar_.Create(this) ||
       !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
     return -1;
   }
@@ -433,6 +440,8 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
     text = status_;
   } else if (id >= ID_WINDOW_FIRST && id <= ID_WINDOW_LAST) {
     text = _T("Go to this session");
+  } else if (const Action* action = toolbar_.action(id)) {
+    text = utf8_to_window(action_label(*action)) + _T(".");
   } else {
     CFrameWnd::GetMessageString(id, text);
     if (text.IsEmpty() && id >= ID_LATER_FIRST && id <= ID_LATER_LAST) {
@@ -513,7 +522,7 @@ void SessionFrame::update_security() {
 /// Copy the state of the window to the settings.
 void SessionFrame::read_window_state() {
   Appearance& look = profile_.appearance;
-  look.toolbar = toolbar_.IsWindowVisible() != 0;
+  look.toolbar = toolbar_.bar().IsWindowVisible() != 0;
   look.status_bar = status_bar_.IsWindowVisible() != 0;
   look.window = window_place(*this);
 }
@@ -665,6 +674,26 @@ void SessionFrame::OnActionNow() {
   }
 }
 
+void SessionFrame::OnToolbarAction(UINT id) {
+  if (const Action* action = toolbar_.action(id)) {
+    // The action can change the toolbar.
+    const Action copy = *action;
+    view_.perform(copy);
+  }
+}
+
+/// Give the text for the small window above a button of the user.
+BOOL SessionFrame::OnToolbarTip(UINT, NMHDR* header, LRESULT* result) {
+  const Action* action = toolbar_.action(static_cast<UINT>(header->idFrom));
+  if (action == nullptr) {
+    return FALSE;
+  }
+  auto& tip = *reinterpret_cast<TOOLTIPTEXT*>(header);
+  lstrcpyn(tip.szText, utf8_to_window(action_label(*action)), static_cast<int>(std::size(tip.szText)));
+  *result = 0;
+  return TRUE;
+}
+
 void SessionFrame::OnClipboard() { ClipboardDialog(this).DoModal(); }
 
 /// Write the active sessions to the menu Window > Jump before it opens.
@@ -742,7 +771,7 @@ void SessionFrame::fit_window() {
   GetWindowRect(&window);
   CSize size = window.Size() + view_.ideal_size() - view.Size();
   if (look.toolbar) {
-    size.cx = std::max<int>(size.cx, toolbar_.full_width() + window.Width() - view.Width());
+    size.cx = std::max<int>(size.cx, toolbar_.bar().full_width() + window.Width() - view.Width());
   }
   SetWindowPos(nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER);
   view_.set_appearance(profile_.appearance);

@@ -89,6 +89,12 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnKeypadSetup() { pointer_.keypad_setup(); }
   afx_msg void OnHotspotsSetup() { pointer_.hotspots_setup(); }
   afx_msg void OnMouseSetup() { pointer_.mouse_setup(); }
+  afx_msg void OnToolbarSetup() { toolbar_.setup(); }
+  afx_msg void OnToolbarStyle() { toolbar_.style(); }
+  afx_msg void OnToolbarLoad() { toolbar_.load(); }
+  afx_msg void OnToolbarSave() { toolbar_.save(); }
+  afx_msg void OnToolbarAction(UINT id);
+  afx_msg BOOL OnToolbarTip(UINT id, NMHDR* header, LRESULT* result);
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();
   afx_msg void OnUpdateToggleConnection(CCmdUI* command);
@@ -141,7 +147,7 @@ class SessionFrame : public CFrameWnd {
   PointerController pointer_;
   ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
-  SessionToolbar toolbar_;
+  ToolbarController toolbar_;
   CStatusBar status_bar_;
   CString title_;
   CString status_;

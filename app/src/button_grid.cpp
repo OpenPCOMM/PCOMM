@@ -151,6 +151,7 @@ void ButtonGrid::OnRButtonUp(UINT, CPoint point) {
 BEGIN_MESSAGE_MAP(KeypadWindow, CWnd)
   ON_WM_MOUSEACTIVATE()
   ON_WM_CLOSE()
+  ON_WM_NCLBUTTONDOWN()
 END_MESSAGE_MAP()
 
 void KeypadWindow::set_handlers(std::function<void(const Action&)> press, std::function<void(const Action&)> help) {
@@ -202,6 +203,16 @@ void KeypadWindow::open(CWnd& owner, CPoint place, Keypad keypad) {
   tabs_.show(std::move(names), Keypad::kPads);
   show_pad(pad_);
   ShowWindow(SW_SHOWNOACTIVATE);
+}
+
+/// Move or close the keypad. Windows gives the keyboard to a window that the
+/// user moves, thus give it back to the session.
+void KeypadWindow::OnNcLButtonDown(UINT hit, CPoint point) {
+  CWnd::OnNcLButtonDown(hit, point);
+  // The user can close the keypad in this function.
+  if (is_open()) {
+    GetOwner()->SetActiveWindow();
+  }
 }
 
 /// Show one of the four pads.

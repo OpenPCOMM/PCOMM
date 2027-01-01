@@ -177,10 +177,17 @@ def index(draw):
         draw.rectangle((left, top, right, bottom), fill=RED)
 
 
+def key(draw):
+    """One key. The program uses it for the buttons of the user."""
+    draw.rectangle((4, 3, 21, 20), fill=SHADOW, outline=BLACK)
+    draw.rectangle((6, 4, 19, 16), fill=WHITE)
+    draw.polygon([(13, 6), (17, 10), (14, 10), (14, 14), (11, 14), (11, 10), (9, 10)], fill=BLUE)
+
+
 def main():
-    """Draw all buttons in the order of the toolbar in openpcomm.rc."""
+    """Draw all buttons in the order of the type ToolbarPart."""
     buttons = [print_screen, copy, paste, send, receive, display, color, key_map, record, stop, play, quit_,
-               clipboard_view, index]
+               clipboard_view, index, key]
     strip = Image.new("RGB", (WIDTH * len(buttons), HEIGHT), GREY)
     for number, button in enumerate(buttons):
         picture = Image.new("RGB", (WIDTH, HEIGHT), GREY)
