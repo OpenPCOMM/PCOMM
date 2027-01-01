@@ -39,12 +39,6 @@ auto comparer(bool any_case) {
 
 char32_t character_of(const ApiCell& cell) { return cell.character == 0 ? U' ' : cell.character; }
 
-/// Return the position for a row and a column from 1, or -1.
-int position_of(const ApiView& view, int row, int column) {
-  const bool good = row >= 1 && row <= view.rows() && column >= 1 && column <= view.columns();
-  return good ? (row - 1) * view.columns() + column - 1 : -1;
-}
-
 }  // namespace
 
 HostAccessError::HostAccessError(ApiResult result) : std::runtime_error(text_of(result)), result_(result) {}
@@ -102,6 +96,13 @@ bool has_code(const ApiView& view, int position, std::uint8_t wanted, std::uint8
 
 // ---------------------------------------------------------------------------
 // The text
+
+std::optional<int> position_of(const ApiView& view, int row, int column) {
+  row += row < 0 ? view.rows() + 1 : 0;
+  column += column < 0 ? view.columns() + 1 : 0;
+  const bool good = row >= 1 && row <= view.rows() && column >= 1 && column <= view.columns();
+  return good ? std::optional((row - 1) * view.columns() + column - 1) : std::nullopt;
+}
 
 std::u32string text_of(const ApiView& view, int start, int length) {
   std::u32string out;
@@ -196,7 +197,7 @@ bool ScreenDescription::matches(const ApiView& view) const {
     return false;
   }
   const auto has_attribute = [&view](const Attribute& item) {
-    return has_code(view, position_of(view, item.row, item.column), item.code, 0xff, item.plane);
+    return has_code(view, position_of(view, item.row, item.column).value_or(-1), item.code, 0xff, item.plane);
   };
   const auto has_text = [&view](const Text& item) {
     const HostArea& area = item.area;
@@ -205,7 +206,7 @@ bool ScreenDescription::matches(const ApiView& view) const {
                       item.any_case);
     }
     return area.top == 0 ? contains(text_of(view), item.text, item.any_case)
-                         : has_text_at(view, item.text, position_of(view, area.top, area.left), item.any_case);
+                         : has_text_at(view, item.text, position_of(view, area.top, area.left).value_or(-1), item.any_case);
   };
   return std::ranges::all_of(attributes_, has_attribute) && std::ranges::all_of(texts_, has_text);
 }
@@ -254,6 +255,18 @@ ApiView HostLink::view() { return from_bytes<ApiView>(request(ApiOperation::Look
 void HostLink::connect(bool connect) { request(ApiOperation::Connect, connect ? 1 : 0); }
 void HostLink::point(int position) { request(ApiOperation::Point, position); }
 void HostLink::write(const std::string& text, int position) { request(ApiOperation::Write, position, text); }
+
+void HostLink::fill(std::u32string_view text, int position, int length) {
+  const int cursor = view().cursor;
+  point(position);
+  check(client_.press(letter_, {api_key(Key::EraseEndOfField)}).result);
+  point(cursor);
+  std::string out;
+  for (const char32_t character : text.substr(0, static_cast<std::size_t>(length))) {
+    append_utf8(out, character);
+  }
+  write(out, position);
+}
 
 void HostLink::send_keys(const std::string& text) {
   const Macro keys = Macro::from_keys(text);

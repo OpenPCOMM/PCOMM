@@ -34,7 +34,7 @@ function(openpcomm_add_interface name)
   target_link_options(${name} PRIVATE $<$<CONFIG:MinSizeRel,Release>:-s>)
 endfunction()
 
-foreach(name pcshll32 ehlapi32 whlapi32 pcsapi32)
+foreach(name pcshll32 ehlapi32 whlapi32 pcsapi32 pcseclvc)
   openpcomm_add_interface(${name})
 endforeach()
 
@@ -60,3 +60,9 @@ add_executable(interface_test tests/windows/interface_test.c)
 add_dependencies(interface_test pcscal32)
 target_include_directories(interface_test PRIVATE sdk)
 target_link_libraries(interface_test PRIVATE ${import_library} whlapi32)
+
+# The program for the classes uses the oldest version of C++ that they permit.
+add_executable(classes_test tests/windows/classes_test.cpp)
+set_target_properties(classes_test PROPERTIES CXX_STANDARD 98)
+target_include_directories(classes_test PRIVATE sdk)
+target_link_libraries(classes_test PRIVATE pcseclvc user32)

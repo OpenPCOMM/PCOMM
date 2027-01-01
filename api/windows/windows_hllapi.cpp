@@ -3,7 +3,7 @@
 
 namespace openpcomm {
 
-const PcCodePage& WindowsHllapi::code_page() const {
+const PcCodePage& program_code_page() {
   constexpr int kWestern = 1252;
   static const PcCodePage* const page = [] {
     const PcCodePage* const own = PcCodePage::find(static_cast<int>(GetACP()));

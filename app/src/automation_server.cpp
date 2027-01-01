@@ -30,22 +30,7 @@ class AutomationHost final : public ScriptHost {
     if (server_stops) {
       return std::nullopt;
     }
-    // A channel does one request at a time.
-    std::unique_ptr<WindowsChannel> channel;
-    {
-      const std::lock_guard lock(mutex_);
-      if (!channels_.empty()) {
-        channel = std::move(channels_.back());
-        channels_.pop_back();
-      }
-    }
-    if (!channel) {
-      channel = std::make_unique<WindowsChannel>();
-    }
-    auto out = channel->call(request);
-    const std::lock_guard lock(mutex_);
-    channels_.push_back(std::move(channel));
-    return out;
+    return channels_.call(request);
   }
   void sleep(std::chrono::milliseconds time) override { Sleep(static_cast<DWORD>(time.count())); }
   Clock::time_point now() override { return Clock::now(); }
@@ -53,8 +38,7 @@ class AutomationHost final : public ScriptHost {
   std::uint64_t new_client() override { return next_client(); }
 
  private:
-  std::mutex mutex_;
-  std::vector<std::unique_ptr<WindowsChannel>> channels_;
+  ChannelPool channels_;
 };
 
 /// Return the host for all objects. The objects can live longer than the

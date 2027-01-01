@@ -113,6 +113,24 @@ LRESULT WindowsChannel::answer(DWORD process, DWORD number, const std::function<
   return result;
 }
 
+std::optional<Bytes> ChannelPool::call(ByteView request) {
+  std::unique_ptr<WindowsChannel> channel;
+  {
+    const std::lock_guard lock(mutex_);
+    if (!channels_.empty()) {
+      channel = std::move(channels_.back());
+      channels_.pop_back();
+    }
+  }
+  if (!channel) {
+    channel = std::make_unique<WindowsChannel>();
+  }
+  auto out = channel->call(request);
+  const std::lock_guard lock(mutex_);
+  channels_.push_back(std::move(channel));
+  return out;
+}
+
 void wait_quietly(std::chrono::milliseconds time) {
   const DWORD start = GetTickCount();
   const DWORD length = static_cast<DWORD>(time.count());

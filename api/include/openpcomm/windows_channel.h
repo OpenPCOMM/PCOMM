@@ -14,8 +14,11 @@
 
 #include <chrono>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "openpcomm/bytes.h"
 
@@ -54,6 +57,18 @@ class WindowsChannel {
   DWORD number_ = 0;
 };
 
+/// Channels for a program that sends requests from many threads. A channel
+/// does one request at a time.
+class ChannelPool {
+ public:
+  /// Send a request with a channel that no other thread uses.
+  std::optional<Bytes> call(ByteView request);
+
+ private:
+  std::mutex mutex_;
+  std::vector<std::unique_ptr<WindowsChannel>> channels_;
+};
+
 /// Wait, but permit other programs to send messages to the windows of this
 /// thread.
 void wait_quietly(std::chrono::milliseconds time);
@@ -70,7 +85,8 @@ bool start_emulator(HMODULE module);
 inline bool is_emulator_active() { return FindWindowA(WindowsChannel::kWindowClass, nullptr) != nullptr; }
 
 /// Adds the functions of Windows to a transport.
-template <typename Base>
+/// @tparam Channel  WindowsChannel for one thread, or ChannelPool.
+template <typename Base, typename Channel = WindowsChannel>
 class OnWindows : public Base {
  public:
   std::optional<Bytes> call(const Bytes& request) override { return channel_.call(request); }
@@ -78,7 +94,7 @@ class OnWindows : public Base {
   typename Base::Clock::time_point now() override { return Base::Clock::now(); }
 
  private:
-  WindowsChannel channel_;
+  Channel channel_;
 };
 
 }  // namespace openpcomm

@@ -47,9 +47,6 @@ constexpr ScriptMember writable(std::string_view name) {
 std::u32string characters_of(std::string_view text);
 /// Return characters as UTF-8.
 std::string to_text(std::u32string_view characters);
-/// Return a position for a row and a column that start with 1.
-/// @return No value if they are not on the screen.
-std::optional<int> position_of(const ApiView& view, int row, int column);
 /// Return the error for a place that is not on the screen.
 inline HostAccessError bad_place() { return HostAccessError(ApiResult::BadPosition); }
 

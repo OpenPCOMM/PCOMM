@@ -102,7 +102,7 @@ class Field : public ScriptObject {
     const int first = std::min(field_.length, picture_->size() - field_.start);
     return to_text(text_of(*picture_, field_.start, first) + text_of(*picture_, 0, field_.length - first));
   }
-  ScriptValue set_text(ScriptCall& call) { return link_->write(call.text(0), field_.start), ScriptValue(); }
+  ScriptValue set_text(ScriptCall& call) { return link_->fill(characters_of(call.text(0)), field_.start, field_.length), ScriptValue(); }
 
   std::shared_ptr<ScriptLink> link_;
   Picture picture_;

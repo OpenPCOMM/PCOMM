@@ -12,10 +12,13 @@
 
 namespace openpcomm {
 
+/// Return the code page for the text of this program.
+const PcCodePage& program_code_page();
+
 /// The functions of Windows for EHLLAPI.
 class WindowsHllapi : public OnWindows<HllapiSystem> {
  public:
-  const PcCodePage& code_page() const override;
+  const PcCodePage& code_page() const override { return program_code_page(); }
   std::uint32_t message() override { return RegisterWindowMessageA("PCSHLL"); }
   Event make_event() override;
   void signal_event(std::uint32_t handle) override { SetEvent(handle_of(handle)); }

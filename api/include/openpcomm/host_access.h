@@ -52,6 +52,11 @@ struct HostArea {
   int top = 0, left = 0, bottom = 0, right = 0;
 };
 
+/// Return a position for a row and a column that start with 1. A negative
+/// number starts at the opposite side: the row -1 is the last one.
+/// @return No value if they are not on the screen.
+std::optional<int> position_of(const ApiView& view, int row, int column);
+
 /// Return characters of a screen. An empty position is a blank.
 /// @param start   The first position.
 /// @param length  The number of positions. The text ends at the end of the screen.
@@ -151,6 +156,9 @@ class HostLink {
   void point(int position);
   /// Write a text into fields. The cursor stays.
   void write(const std::string& text, int position);
+  /// Write a text into a field and erase the remaining part of the field.
+  /// @param length  The length of the field. The text ends there.
+  void fill(std::u32string_view text, int position, int length);
   /// Do keys. While the host works, the function waits.
   /// @param text  A text with the names of keys, for example `user[tab]`.
   void send_keys(const std::string& text);

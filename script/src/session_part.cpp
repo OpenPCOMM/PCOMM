@@ -22,11 +22,6 @@ std::string to_text(std::u32string_view characters) {
   return out;
 }
 
-std::optional<int> position_of(const ApiView& view, int row, int column) {
-  const bool good = row >= 1 && row <= view.rows() && column >= 1 && column <= view.columns();
-  return good ? std::optional((row - 1) * view.columns() + column - 1) : std::nullopt;
-}
-
 // ---------------------------------------------------------------------------
 // The members
 
