@@ -24,6 +24,27 @@ int check(int result) {
   return result;
 }
 
+/// Tell if Wine can examine the signature of a certificate. Wine 9.0 refuses
+/// a correct P-256 signature if one of its two numbers has less than 32 bytes.
+/// This occurs for approximately 1 of 130 signatures.
+/// @param certificate  The certificate, with an ECDSA signature at its end.
+/// @return true if the two numbers have 32 bytes, or if this is not Windows.
+bool is_usable([[maybe_unused]] const mbedtls_x509_crt& certificate) {
+#ifdef _WIN32
+  // SEQUENCE { INTEGER r, INTEGER s }, where each length has one byte.
+  const unsigned char* number = certificate.private_sig.p + 2;
+  for (int i = 0; i < 2; ++i) {
+    // A number with its highest bit set has an additional zero byte.
+    const int size = number[1];
+    if (size - (number[2] == 0 ? 1 : 0) < 32) {
+      return false;
+    }
+    number += 2 + size;
+  }
+#endif
+  return true;
+}
+
 }  // namespace
 
 Identity::Identity(const Options& options) : name_("CN=" + options.name + ",O=OpenPCOMM Test") {
@@ -43,11 +64,7 @@ Identity::Identity(const Options& options) : name_("CN=" + options.name + ",O=Op
   mbedtls_x509write_cert write;
   mbedtls_x509write_crt_init(&write);
   mbedtls_x509write_crt_set_version(&write, MBEDTLS_X509_CRT_VERSION_3);
-  std::uint8_t serial[8];
-  check(psa_generate_random(serial, sizeof serial));
-  serial[0] = static_cast<std::uint8_t>((serial[0] & 0x7f) | 1);
   const Identity& issuer = options.issuer != nullptr ? *options.issuer : *this;
-  check(mbedtls_x509write_crt_set_serial_raw(&write, serial, sizeof serial));
   check(mbedtls_x509write_crt_set_validity(&write, options.from.c_str(), options.to.c_str()));
   check(mbedtls_x509write_crt_set_subject_name(&write, name_.c_str()));
   check(mbedtls_x509write_crt_set_issuer_name(&write, issuer.name_.c_str()));
@@ -65,10 +82,19 @@ Identity::Identity(const Options& options) : name_("CN=" + options.name + ",O=Op
   if (!options.authority) {
     check(mbedtls_x509write_crt_set_subject_alternative_name(&write, &names));
   }
-  std::uint8_t buffer[4096];
-  const int size = check(mbedtls_x509write_crt_der(&write, buffer, sizeof buffer));
+  do {
+    // A new serial number gives a new signature.
+    std::uint8_t serial[8];
+    check(psa_generate_random(serial, sizeof serial));
+    serial[0] = static_cast<std::uint8_t>((serial[0] & 0x7f) | 1);
+    check(mbedtls_x509write_crt_set_serial_raw(&write, serial, sizeof serial));
+    std::uint8_t buffer[4096];
+    const int size = check(mbedtls_x509write_crt_der(&write, buffer, sizeof buffer));
+    mbedtls_x509_crt_free(&certificate_);
+    mbedtls_x509_crt_init(&certificate_);
+    check(mbedtls_x509_crt_parse_der(&certificate_, buffer + sizeof buffer - size, static_cast<std::size_t>(size)));
+  } while (!is_usable(certificate_));
   mbedtls_x509write_crt_free(&write);
-  check(mbedtls_x509_crt_parse_der(&certificate_, buffer + sizeof buffer - size, static_cast<std::size_t>(size)));
 }
 
 Identity::~Identity() {
