@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The window of one session.
+#pragma once
+
+#include <afxwin.h>
+#include <afxext.h>
+
+#include <memory>
+
+#include "openpcomm/connection.h"
+#include "openpcomm/ini_file.h"
+#include "openpcomm/profile.h"
+#include "terminal_view.h"
+
+namespace openpcomm {
+
+/// The frame of a session: the menu, the toolbar, the view and the status
+/// bar. It owns the connection.
+class SessionFrame : public CFrameWnd {
+ public:
+  /// @param letter   The short name of the session.
+  /// @param path     The profile, or an empty text for a new session.
+  /// @param file     The content of the profile.
+  /// @param profile  The settings.
+  SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile);
+
+  /// Make and show the window. Connect if the profile asks for it.
+  /// @return False if there is an error. Then the object is deleted.
+  bool open();
+
+  /// Return the short name of the session.
+  TCHAR letter() const { return letter_; }
+  /// Return the path of the profile. It is empty if the user did not save it.
+  const CString& path() const { return path_; }
+  /// Return one line about the session for the session manager.
+  CString summary() const;
+  /// Return the view.
+  TerminalView& view() { return view_; }
+  /// Save the profile. Ask for a name if it has none.
+  /// @return False if the user stops, or if there is an error.
+  bool save();
+
+ protected:
+  BOOL PreCreateWindow(CREATESTRUCT& create) override;
+  void PostNcDestroy() override { delete this; }
+  /// Return the text for a command. Without a command, show the state of the
+  /// connection.
+  void GetMessageString(UINT id, CString& text) const override;
+  void OnUpdateFrameTitle(BOOL) override { update_title(); }
+  afx_msg int OnCreate(LPCREATESTRUCT create);
+  afx_msg void OnDestroy();
+  afx_msg void OnClose();
+  afx_msg void OnTimer(UINT_PTR id);
+  afx_msg void OnSetFocus(CWnd* old);
+  afx_msg LRESULT OnNetwork(WPARAM wparam, LPARAM lparam);
+  afx_msg void OnFileClose() { PostMessage(WM_CLOSE); }
+  afx_msg void OnNew();
+  afx_msg void OnOpen();
+  afx_msg void OnSave() { save(); }
+  afx_msg void OnSaveAs() { save_as(); }
+  afx_msg void OnManager();
+  afx_msg void OnFont();
+  afx_msg void OnColors();
+  afx_msg void OnCursor();
+  afx_msg void OnTrace();
+  afx_msg void OnConfigure();
+  afx_msg void OnConnect();
+  afx_msg void OnDisconnect();
+  afx_msg void OnUpdateConnect(CCmdUI* command);
+  afx_msg void OnUpdateDisconnect(CCmdUI* command);
+  afx_msg void OnMenuKey(UINT id);
+  afx_msg void OnAbout();
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  void make_connection();
+  void run();
+  void update_title();
+  void update_status();
+  void edit_appearance(CDialog&& dialog);
+  void fit_window();
+  void read_window_state();
+  bool save_as();
+
+  TCHAR letter_;
+  CString path_;
+  IniFile file_;
+  Profile saved_;    ///< The settings in the file.
+  Profile profile_;  ///< The settings now.
+  std::unique_ptr<Connection> connection_;
+  TerminalView view_;
+  CToolBar toolbar_;
+  CStatusBar status_bar_;
+  CString title_;
+  CString status_;
+  bool running_ = false;
+};
+
+}  // namespace openpcomm

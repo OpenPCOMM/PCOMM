@@ -1,0 +1,59 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux",
+      "inherits": "base",
+      "displayName": "Libraries and tests on Linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "linux-asan",
+      "inherits": "linux",
+      "displayName": "Libraries and tests on Linux, with memory checks",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all"
+      }
+    },
+    {
+      "name": "windows",
+      "hidden": true,
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/clang-retro.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "CLANG_RETRO_ROOT": "$env{CLANG_RETRO}",
+        "OPENPCOMM_MFC_DIR": "$env{CLANG_RETRO}/mfc/${presetName}"
+      }
+    },
+    {
+      "name": "win7-x64",
+      "inherits": "windows",
+      "displayName": "64-bit Windows 7 and later",
+      "cacheVariables": { "CLANG_RETRO_TARGET": "win7-x64" }
+    },
+    {
+      "name": "win32-picolibc",
+      "inherits": "windows",
+      "displayName": "32-bit Windows 95 and later",
+      "cacheVariables": { "CLANG_RETRO_TARGET": "win32-picolibc" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "linux-asan", "configurePreset": "linux-asan" },
+    { "name": "win7-x64", "configurePreset": "win7-x64" },
+    { "name": "win32-picolibc", "configurePreset": "win32-picolibc" }
+  ],
+  "testPresets": [
+    { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } },
+    { "name": "linux-asan", "configurePreset": "linux-asan", "output": { "outputOnFailure": true } }
+  ]
+}

@@ -1,0 +1,18 @@
+# Builds and tests only the libraries that a pull request changes.
+name: Pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      base: ${{ github.event.pull_request.base.sha }}

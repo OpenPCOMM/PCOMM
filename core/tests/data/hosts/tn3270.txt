@@ -1,0 +1,27 @@
+# TN3270 (RFC 1576): the host asks for the terminal type and the options.
+host IAC DO TERMINAL-TYPE
+reply IAC WILL TERMINAL-TYPE
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3279-2-E' IAC SE
+host IAC DO END-OF-RECORD IAC WILL END-OF-RECORD
+reply IAC WILL END-OF-RECORD IAC DO END-OF-RECORD
+mode Nvt
+host IAC DO BINARY IAC WILL BINARY
+reply IAC WILL BINARY IAC DO BINARY
+mode Tn3270
+# Erase/Write, unlock the keyboard, a protected and an input field.
+host f5 c3 11 40 40 1d 60 "USER" 1d 40 13 IAC EOR
+screen 1 2 USER
+inhibit None
+type sydney
+key Enter
+# The AID, the cursor at position 12 and the modified field at position 6.
+reply 7d 40 4c 11 40 c6 "sydney" IAC EOR
+inhibit Wait
+# An X'FF' in the data comes two times in Telnet.
+host f1 c2 11 40 c1 IAC IAC "A" IAC EOR
+screen 1 2 ?AER
+inhibit None
+# This connection has no SYSREQ function. The key goes as Test Request.
+key SysReq
+reply 01 6c 61 02 11 40 c6 "sydney" IAC EOR

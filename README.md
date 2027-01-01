@@ -1,12 +1,16 @@
 # OpenPCOMM
 
-OpenPCOMM will be an open-source terminal emulator for Windows. It will
-connect to IBM mainframes (3270), IBM i systems (5250) and ASCII hosts
-(VT). The goal is the same set of features as IBM Personal
-Communications.
+OpenPCOMM is an open-source terminal emulator for Windows. The goal is
+the same set of features as IBM Personal Communications.
 
-There is no program to download yet. The [roadmap](docs/roadmap.md)
-shows what comes first.
+Today it connects to IBM mainframes (3270). You can save your sessions,
+start a group of sessions, and open the profiles that you already have.
+IBM i (5250), ASCII hosts (VT) and secure connections come next. The
+[roadmap](docs/roadmap.md) shows the order.
+
+There is no program to download yet. You can
+[build it](docs/building.md). Then read how to use
+[the session window](docs/session-window.md).
 
 OpenPCOMM is not an IBM product. IBM and Personal Communications are
 trademarks of International Business Machines Corporation.

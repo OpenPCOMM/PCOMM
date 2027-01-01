@@ -1,0 +1,24 @@
+name: Windows toolchain
+description: Installs clang-retro and its MFC for one target, from a cache if possible
+inputs:
+  target:
+    description: The target, for example win7-x64
+    required: true
+runs:
+  using: composite
+  steps:
+    # The project publishes a new compiler each night. The checksum file
+    # names the version, so a new compiler starts a new cache entry.
+    - id: version
+      shell: bash
+      run: |
+        sums=$(curl -fsSL --retry 5 https://github.com/clang-retro/toolchain/releases/download/nightly/SHA256SUMS | sha256sum | cut -c1-16)
+        echo "sums=$sums" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ~/clang-retro
+        key: clang-retro-${{ inputs.target }}-${{ steps.version.outputs.sums }}-${{ hashFiles('cmake/mfc-commit.txt', 'tools/setup-windows.sh') }}
+    - shell: bash
+      run: |
+        tools/setup-windows.sh ~/clang-retro ${{ inputs.target }}
+        echo "CLANG_RETRO=$HOME/clang-retro" >> "$GITHUB_ENV"

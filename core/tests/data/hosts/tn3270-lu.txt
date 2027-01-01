@@ -1,0 +1,13 @@
+# TN3270 with LU names. The host refuses the first name.
+lu LU01 POOL2
+host IAC DO TERMINAL-TYPE
+reply IAC WILL TERMINAL-TYPE
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3279-2-E@LU01' IAC SE
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3279-2-E@POOL2' IAC SE
+# The last name comes again. It tells the host that there are no more names.
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3279-2-E@POOL2' IAC SE
+lu-name POOL2
+mode Nvt

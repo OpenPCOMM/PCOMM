@@ -1,0 +1,30 @@
+# The SYSREQ key goes to the control point and back.
+host IAC DO TN3270E
+reply IAC WILL TN3270E
+host IAC SB TN3270E 08 02 IAC SE
+reply IAC SB TN3270E 02 07 'IBM-3278-2-E' IAC SE
+host IAC SB TN3270E 02 04 'IBM-3278-2-E' 01 'T1' IAC SE
+reply IAC SB TN3270E 03 07 00 02 04 05 IAC SE
+host IAC SB TN3270E 03 07 00 02 04 IAC SE
+reply IAC SB TN3270E 03 04 00 02 04 IAC SE
+# The control point shows a sign-on text before a session starts.
+host 07 00 00 00 00 "WELCOME" 15 "LOGON:" IAC EOR
+mode Sscp
+inhibit None
+screen 1 1 WELCOME
+screen 2 1 LOGON:
+type TSO
+key Enter
+reply 07 00 00 00 00 "TSO" IAC EOR
+inhibit Wait
+host 03 00 00 00 00 31 01 03 03 b1 90 30 80 00 87 f8 87 00 02 00 00 00 00 00 00 00 00 00 00 02 00 00 00 IAC EOR
+host 00 00 00 00 00 f5 c3 "READY" IAC EOR
+mode Bound
+screen 1 1 READY
+key SysReq
+reply IAC AO
+mode Sscp
+type LOGOFF
+key SysReq
+reply IAC AO
+mode Bound

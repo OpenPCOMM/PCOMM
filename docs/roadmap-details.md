@@ -32,7 +32,8 @@ For code and tests from other projects, refer to
 
 These base classes prevent duplicated code:
 
-- `Screen` holds the cells, the cursor, the size and the changed areas.
+- `Screen` holds the cells, the cursor and the size. `ScreenImage`
+  compares two pictures of a screen and finds the changed cells.
   `FieldScreen` adds fields, protection and insert mode. `Screen3270` and
   `Screen5250` inherit from `FieldScreen`. `ScreenVt` inherits from
   `Screen`.

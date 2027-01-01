@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The functions of the keyboard and the state that the OIA shows.
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+namespace openpcomm {
+
+/// The functions that a key can have.
+enum class Key : std::uint8_t {
+  Enter, Clear, Pa1, Pa2, Pa3,
+  Pf1, Pf2, Pf3, Pf4, Pf5, Pf6, Pf7, Pf8, Pf9, Pf10, Pf11, Pf12,
+  Pf13, Pf14, Pf15, Pf16, Pf17, Pf18, Pf19, Pf20, Pf21, Pf22, Pf23, Pf24,
+  Attention, SysReq, Reset,
+  Up, Down, Left, Right, Home, Tab, BackTab, NewLine,
+  Backspace, Delete, Insert, EraseEndOfField, EraseInput,
+  Duplicate, FieldMark, CursorSelect,
+};
+
+/// The causes of a locked keyboard.
+enum class Inhibit : std::uint8_t {
+  None,
+  NotConnected,    ///< There is no connection to a host.
+  Wait,            ///< The host works on the last request.
+  System,          ///< The host answered, but it did not unlock the keyboard.
+  ProtectedField,  ///< The user typed in a protected field.
+  NumericOnly,     ///< The user typed a letter in a numeric field.
+  FieldFull,       ///< There is no space to insert a character.
+  NotSupported,    ///< The key has no function here.
+};
+
+/// The information of the operator information area (OIA).
+struct OperatorInfo {
+  /// The owner of the screen.
+  enum class Owner : std::uint8_t { None, Text, Application, ControlPoint };
+
+  Inhibit inhibit = Inhibit::NotConnected;
+  Owner owner = Owner::None;
+  bool insert = false;
+  int row = 1;     ///< The row of the cursor, from 1.
+  int column = 1;  ///< The column of the cursor, from 1.
+  std::string lu_name;
+  bool enhanced = false;  ///< True if the connection uses TN3270E.
+
+  bool operator==(const OperatorInfo&) const = default;
+};
+
+}  // namespace openpcomm

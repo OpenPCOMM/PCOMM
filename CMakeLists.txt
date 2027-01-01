@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# OpenPCOMM: the top-level build file. Refer to docs/building.md.
+
+cmake_minimum_required(VERSION 3.24)
+project(OpenPCOMM VERSION 0.1.0 LANGUAGES CXX)
+
+option(OPENPCOMM_WERROR "Stop the build when the compiler gives a warning" OFF)
+set(OPENPCOMM_MFC_DIR "" CACHE PATH
+  "Directory that tools/build-mfc.sh made for this target (include and lib)")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# Options that every OpenPCOMM library and program uses.
+add_library(openpcomm_options INTERFACE)
+target_compile_options(openpcomm_options INTERFACE
+  $<$<COMPILE_LANGUAGE:CXX>:-Wall>
+  $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+  $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
+  $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
+  $<$<AND:$<BOOL:${OPENPCOMM_WERROR}>,$<COMPILE_LANGUAGE:CXX>>:-Werror>)
+target_link_options(openpcomm_options INTERFACE -Wl,--gc-sections)
+
+enable_testing()
+add_subdirectory(core)
+add_subdirectory(link)
+if(WIN32)
+  enable_language(RC)
+  add_subdirectory(app)
+endif()

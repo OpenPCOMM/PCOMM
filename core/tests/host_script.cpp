@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "host_script.h"
+
+#include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+#include "test.h"
+
+using namespace openpcomm;
+
+namespace test {
+
+namespace {
+
+/// The names that a script can use for a byte.
+const std::map<std::string, std::uint8_t> kNames = {
+    {"IAC", 255},       {"DONT", 254},     {"DO", 253},         {"WONT", 252},      {"WILL", 251},
+    {"SB", 250},        {"AO", 245},       {"IP", 244},         {"BREAK", 243},     {"NOP", 241},
+    {"SE", 240},        {"EOR", 239},      {"BINARY", 0},       {"ECHO", 1},        {"SGA", 3},
+    {"TIMING-MARK", 6}, {"TERMINAL-TYPE", 24}, {"END-OF-RECORD", 25}, {"NEW-ENVIRON", 39}, {"TN3270E", 40},
+};
+
+const std::map<std::string, Key> kKeys = {
+    {"Enter", Key::Enter},   {"Clear", Key::Clear}, {"Pa1", Key::Pa1},     {"Pf3", Key::Pf3},
+    {"Attention", Key::Attention}, {"SysReq", Key::SysReq}, {"Reset", Key::Reset}, {"Tab", Key::Tab},
+};
+
+const std::map<std::string, Inhibit> kInhibits = {
+    {"None", Inhibit::None}, {"Wait", Inhibit::Wait}, {"System", Inhibit::System}};
+
+const std::map<std::string, Tn3270e::Mode> kModes = {
+    {"Nvt", Tn3270e::Mode::Nvt},         {"Tn3270", Tn3270e::Mode::Tn3270}, {"Unbound", Tn3270e::Mode::Unbound},
+    {"Bound", Tn3270e::Mode::Bound},     {"Sscp", Tn3270e::Mode::Sscp}};
+
+/// Return the characters on a part of the screen, as ASCII.
+std::string screen_text(const Screen& screen, int row, int column, std::size_t length) {
+  std::vector<DisplayCell> cells(screen.size());
+  screen.render(cells);
+  std::string out;
+  for (std::size_t i = 0; i < length; ++i) {
+    const char32_t character = cells.at((row - 1) * screen.columns() + column - 1 + i).character;
+    out += character < 0x80 ? static_cast<char>(character) : '?';
+  }
+  return out;
+}
+
+}  // namespace
+
+std::optional<Bytes> parse_bytes(const std::string& text) {
+  Bytes out;
+  for (std::size_t i = 0; i < text.size();) {
+    if (text[i] == ' ') {
+      ++i;
+      continue;
+    }
+    if (text[i] == '\'' || text[i] == '"') {
+      const std::size_t end = text.find(text[i], i + 1);
+      if (end == std::string::npos) {
+        return std::nullopt;
+      }
+      const std::string part = text.substr(i + 1, end - i - 1);
+      append(out, text[i] == '"' ? CodePage::find(37)->encode(part) : Bytes(part.begin(), part.end()));
+      i = end + 1;
+      continue;
+    }
+    const std::string word = text.substr(i, text.find(' ', i) - i);
+    i += word.size();
+    if (const auto name = kNames.find(word); name != kNames.end()) {
+      out.push_back(name->second);
+    } else if (word.size() == 2 && std::isxdigit(word[0]) && std::isxdigit(word[1])) {
+      out.push_back(static_cast<std::uint8_t>(std::stoi(word, nullptr, 16)));
+    } else {
+      return std::nullopt;
+    }
+  }
+  return out;
+}
+
+Bytes bytes(const std::string& text) {
+  const auto out = parse_bytes(text);
+  CHECK_EQ(out ? "" : text, "");
+  return out.value_or(Bytes{});
+}
+
+HostScript HostScript::load(const std::string& path) {
+  HostScript script;
+  script.name = std::filesystem::path(path).filename().string();
+  std::ifstream file(path);
+  std::string line;
+  for (int number = 1; std::getline(file, line); ++number) {
+    const std::size_t space = line.find(' ');
+    Step step{number, line.substr(0, space), space == std::string::npos ? "" : line.substr(space + 1)};
+    if (step.command.empty() || step.command[0] == '#') {
+      continue;
+    }
+    if (step.command == "lu") {
+      std::istringstream names(step.argument);
+      for (std::string name; names >> name;) {
+        script.options.lu_names.push_back(name);
+      }
+    } else if (step.command == "model") {
+      script.options.terminal.alternate = model_size(std::stoi(step.argument));
+    } else if (step.command == "functions") {
+      script.options.functions = Tn3270e::Functions(std::stoul(step.argument, nullptr, 2));
+    } else {
+      script.steps.push_back(step);
+    }
+  }
+  return script;
+}
+
+void HostScript::play(bool byte_at_a_time) const {
+  Session3270 session(options);
+  const Session::Clock::time_point now{};
+  session.connected(now);
+  Bytes output;
+  for (const Step& step : steps) {
+    // The place of the step goes into each message.
+    const std::string place = name + ":" + std::to_string(step.line) + (byte_at_a_time ? " (bytes)" : "");
+    const auto check = [&](const auto& actual, const auto& expected) {
+      test::equal(actual, expected, step.command.c_str(), place.c_str(), step.line);
+    };
+    if (step.command == "host") {
+      const Bytes data = bytes(step.argument);
+      const std::size_t part = byte_at_a_time ? 1 : data.size();
+      for (std::size_t i = 0; i < data.size(); i += part) {
+        session.receive(ByteView(data).subspan(i, part), now);
+        append(output, session.take_output());
+      }
+    } else if (step.command == "reply") {
+      check(output, bytes(step.argument));
+      output.clear();
+    } else if (step.command == "key") {
+      check(kKeys.contains(step.argument), true);
+      session.key(kKeys.at(step.argument));
+      append(output, session.take_output());
+    } else if (step.command == "type") {
+      for (const char c : step.argument) {
+        session.type(static_cast<unsigned char>(c));
+      }
+      append(output, session.take_output());
+    } else if (step.command == "mode") {
+      check(session.protocol().mode() == kModes.at(step.argument), true);
+    } else if (step.command == "inhibit") {
+      check(session.info().inhibit == kInhibits.at(step.argument), true);
+    } else if (step.command == "lu-name") {
+      check(session.protocol().lu_name(), step.argument);
+    } else if (step.command == "size") {
+      const Screen& screen = session.screen();
+      check(std::to_string(screen.rows()) + "x" + std::to_string(screen.columns()), step.argument);
+    } else if (step.command == "screen") {
+      std::istringstream in(step.argument);
+      int row = 1, column = 1;
+      std::string text;
+      in >> row >> column;
+      in.get();
+      std::getline(in, text);
+      check(screen_text(session.screen(), row, column, text.size()), text);
+    } else {
+      check(step.command, "a command");
+    }
+  }
+  // Each answer must be in the script.
+  test::equal(output, Bytes{}, "the remaining output", name.c_str(), 0);
+}
+
+TEST(host_scripts) {
+  int count = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(OPENPCOMM_TEST_DATA "/hosts")) {
+    const HostScript script = HostScript::load(entry.path().string());
+    CHECK(!script.steps.empty());
+    script.play(false);
+    script.play(true);
+    ++count;
+  }
+  CHECK(count >= 10);
+}
+
+}  // namespace test

@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Find the libraries that a change has an effect on.
+#
+#   tools/ci-changes.sh BASE
+#
+#   BASE   The commit before the change. "all" selects everything.
+#
+# The output has the lines core=, link=, app= and build=, each with true or
+# false. A library is true if its files changed, or if a library that it
+# uses changed.
+set -eu
+core=false link=false app=false
+if [ "$1" = all ]; then
+  core=true link=true app=true
+else
+  for file in $(git diff --name-only "$1"...HEAD); do
+    case $file in
+    core/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true ;;
+    link/*) link=true app=true ;;
+    # A change of the workflows or tools needs a test of each job.
+    .github/* | tools/*) core=true link=true app=true ;;
+    app/* | cmake/*) app=true ;;
+    esac
+  done
+fi
+if $core || $link || $app; then build=true; else build=false; fi
+printf 'core=%s\nlink=%s\napp=%s\nbuild=%s\n' "$core" "$link" "$app" "$build"

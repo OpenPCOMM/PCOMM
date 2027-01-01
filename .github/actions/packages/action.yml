@@ -1,0 +1,30 @@
+name: Packages and compiler cache
+description: Installs Ubuntu packages and restores the object files, both from a cache
+inputs:
+  packages:
+    description: The packages, with spaces between them
+    required: true
+  name:
+    description: The name of the object file cache
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: echo "packages=$(echo '${{ inputs.packages }}' | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ~/packages
+        key: packages-${{ runner.os }}-${{ steps.key.outputs.packages }}
+    - shell: bash
+      run: tools/ci-packages.sh ~/packages ${{ inputs.packages }}
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/ccache
+        key: ccache-${{ inputs.name }}-${{ github.sha }}
+        restore-keys: ccache-${{ inputs.name }}-
+    - shell: bash
+      run: |
+        ccache --set-config=max_size=200M
+        echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
