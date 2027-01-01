@@ -68,6 +68,20 @@ The mouse wheel moves three rows. If the host asked for mouse codes, the
 session sends the mouse buttons and the wheel to the host. It does not send
 mouse movement.
 
+## Hosts that read lines
+
+A host without the Telnet options ECHO and SUPPRESS-GO-AHEAD reads
+complete lines. The 3215 and 1052 consoles of Hercules are examples. For
+such a host, the session does these steps:
+
+1. It shows the characters that you type and keeps them.
+2. Backspace removes the last character that you typed.
+3. Enter sends the line with CR LF at the end.
+
+A control character or a function key sends the line immediately, without
+CR LF. The session stops this mode when the host starts one of the two
+options.
+
 ## Keys
 
 A VT session uses these PC keys:

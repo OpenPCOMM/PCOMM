@@ -1,0 +1,31 @@
+# The start of a 3270 connection to Hercules. Hercules has no TN3270E. An LU
+# name is a device number or a group name. The data is written for this test.
+lu 0C0
+host IAC DO TERMINAL-TYPE
+reply IAC WILL TERMINAL-TYPE
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3279-2-E@0C0' IAC SE
+# Hercules sends the first screen immediately after the options. It does not
+# wait for the answers.
+host IAC WILL BINARY IAC DO BINARY IAC WILL END-OF-RECORD IAC DO END-OF-RECORD f5 c2 11 40 40 1d 60 "DEVICE 00C0" 11 c1 50 1d 40 13 IAC EOR
+reply IAC DO BINARY IAC WILL BINARY IAC DO END-OF-RECORD IAC WILL END-OF-RECORD
+mode Tn3270
+lu-name 0C0
+screen 1 2 DEVICE 00C0
+inhibit None
+type ipl
+key Enter
+reply 7d c1 d4 11 c1 d1 "ipl" IAC EOR
+# A Read Modified command that the operating system sends without a key. The
+# terminal must answer, because Hercules waits for the data.
+host f1 c2 IAC EOR f6 IAC EOR
+reply 60 c1 d4 11 c1 d1 "ipl" IAC EOR
+# A second write in one channel program starts where the first one stopped.
+# Hercules puts a Set Buffer Address order after the Write Control Character.
+host f1 40 11 c2 60 "ONE" IAC EOR f1 c2 11 c2 e3 "TWO" IAC EOR
+screen 3 1 ONETWO
+inhibit None
+# Erase All Unprotected comes without data.
+host 6f IAC EOR
+screen 2 2    
+inhibit None
