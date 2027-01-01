@@ -18,15 +18,49 @@ enum class LinkState {
   Failed,      ///< The connection ended with an error. Refer to error().
 };
 
+/// The condition of a connection and the text of its last error. It is the
+/// part that is the same for the connections that carry bytes and the ones
+/// that carry frames.
+class LinkStatus {
+ public:
+  virtual ~LinkStatus() = default;
+  LinkStatus() = default;
+  LinkStatus(const LinkStatus&) = delete;
+  LinkStatus& operator=(const LinkStatus&) = delete;
+
+  /// Ask for a window message when the network has news. The owner then
+  /// calls poll(). A link without this function does nothing, thus the
+  /// owner must also use a timer.
+  /// @param window   The HWND.
+  /// @param message  The number of the message.
+  virtual void set_window(void* window, unsigned message) {
+    static_cast<void>(window);
+    static_cast<void>(message);
+  }
+
+  /// Return the condition of the connection.
+  LinkState state() const { return state_; }
+  /// Return the text of the last error, for the user.
+  const std::string& error() const { return error_; }
+
+ protected:
+  /// Set the condition of the connection.
+  /// @param state  The new condition.
+  /// @param error  The cause, if the new condition is Failed.
+  void set_state(LinkState state, std::string error = {}) {
+    state_ = state;
+    error_ = std::move(error);
+  }
+
+ private:
+  LinkState state_ = LinkState::Closed;
+  std::string error_;
+};
+
 /// A connection that sends and receives bytes. Each connection type
 /// inherits from this class. No function waits for the host.
-class Link {
+class Link : public LinkStatus {
  public:
-  virtual ~Link() = default;
-  Link() = default;
-  Link(const Link&) = delete;
-  Link& operator=(const Link&) = delete;
-
   /// Start the connection.
   virtual void open() = 0;
   /// End the connection. The unsent data is lost.
@@ -50,36 +84,9 @@ class Link {
   /// same one. The new link has no TLS.
   /// @return nullptr if the link does not know the address.
   virtual std::unique_ptr<Link> other_port(int) const { return nullptr; }
-  /// Ask for a window message when the network has news. The owner then
-  /// calls poll(). A link without this function does nothing, thus the
-  /// owner must also use a timer.
-  /// @param window   The HWND.
-  /// @param message  The number of the message.
-  virtual void set_window(void* window, unsigned message) {
-    static_cast<void>(window);
-    static_cast<void>(message);
-  }
 
   /// Return false if a new try would have the same error.
   virtual bool can_retry() const { return true; }
-
-  /// Return the condition of the connection.
-  LinkState state() const { return state_; }
-  /// Return the text of the last error, for the user.
-  const std::string& error() const { return error_; }
-
- protected:
-  /// Set the condition of the connection.
-  /// @param state  The new condition.
-  /// @param error  The cause, if the new condition is Failed.
-  void set_state(LinkState state, std::string error = {}) {
-    state_ = state;
-    error_ = std::move(error);
-  }
-
- private:
-  LinkState state_ = LinkState::Closed;
-  std::string error_;
 };
 
 }  // namespace openpcomm

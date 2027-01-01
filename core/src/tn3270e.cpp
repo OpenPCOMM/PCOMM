@@ -3,22 +3,13 @@
 
 #include <algorithm>
 
+#include "openpcomm/tn3270e_codes.h"
+
 namespace openpcomm {
 
 namespace {
 
-// The codes in the TN3270E subnegotiation (RFC 2355, section 7).
-constexpr std::uint8_t kAssociate = 0, kConnect = 1, kDeviceType = 2, kFunctions = 3, kIs = 4, kReason = 5, kReject = 6,
-                       kRequest = 7, kSend = 8;
-
-// The data types in the header (RFC 2355, section 8.1).
-constexpr std::uint8_t kData3270 = 0, kDataScs = 1, kResponse = 2, kBindImage = 3, kUnbind = 4, kDataNvt = 5, kDataSscp = 7,
-                       kPrintEndOfJob = 8, kBid = 9;
-
-constexpr std::size_t kHeaderSize = 5;
-constexpr std::uint8_t kAlwaysResponse = 2;
-constexpr std::uint8_t kSendData = 1;  // The request flag of contention resolution.
-constexpr std::uint8_t kPositive = 0, kNegative = 1;
+using namespace tn3270e;
 
 // A record that is longer than this is an error of the host.
 constexpr std::size_t kMaxRecord = 1 << 20;
@@ -392,7 +383,7 @@ void Tn3270e::respond(ByteView header, CommandResult result) {
   }
   const int sequence = read16(header, 3);
   if (result == CommandResult::BadCommand || result == CommandResult::BadAddress) {
-    const std::uint8_t cause = result == CommandResult::BadCommand ? 0 : 2;
+    const std::uint8_t cause = result == CommandResult::BadCommand ? kCommandReject : kOperationCheck;
     send_enhanced(kResponse, kNegative, sequence, Bytes{cause});
   } else if (header[2] == kAlwaysResponse && result == CommandResult::Done) {
     // The reply data of a read command is its own positive response.
