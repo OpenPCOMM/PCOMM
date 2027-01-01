@@ -37,16 +37,17 @@ function(openpcomm_add_interface name)
   target_link_options(${name} PRIVATE $<$<CONFIG:MinSizeRel,Release>:-s>)
 endfunction()
 
-foreach(name pcshll32 ehlapi32 whlapi32 pcsapi32 pcseclvc)
+foreach(name pcshll32 ehlapi32 whlapi32 pcsapi32 pcseclvc pcssrp32)
   openpcomm_add_interface(${name})
 endforeach()
 
-# The library for the enhanced interface also has PCSAPI.
+# The library for the enhanced interface also has PCSAPI and SRPI.
 set(import_library ${CMAKE_CURRENT_BINARY_DIR}/pcscal32.lib)
 get_filename_component(tools "${CMAKE_CXX_COMPILER}" DIRECTORY)
 add_custom_command(OUTPUT ${import_library}
   COMMAND ${tools}/llvm-lib /nologo /out:${import_library} $<TARGET_LINKER_FILE:pcshll32> $<TARGET_LINKER_FILE:pcsapi32>
-  DEPENDS pcshll32 pcsapi32
+    $<TARGET_LINKER_FILE:pcssrp32>
+  DEPENDS pcshll32 pcsapi32 pcssrp32
   VERBATIM)
 add_custom_target(pcscal32 ALL DEPENDS ${import_library})
 

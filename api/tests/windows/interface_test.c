@@ -13,6 +13,7 @@
 
 #include "hapi_c.h"
 #include "pcsapi.h"
+#include "uuccprb.h"
 #include "whllapi.h"
 
 static int failures;
@@ -243,6 +244,29 @@ static void test_windows(void) {
   DestroyWindow(window);
 }
 
+/* SRPI: the codes for requests with errors, and for a host without ECF. */
+static void test_srpi(void) {
+  UERCPRB request;
+  char buffer[10];
+
+  CHECK_EQ(sizeof request, 22 + 5 * sizeof(char *));
+  memset(&request, 1, sizeof request);
+  init_send_req_parms(&request);
+  CHECK_EQ(request.uerqdatal, 0);
+  request.uerserver = "SERVER  ";
+  CHECK_EQ(send_request(&request), UERERRT1START);
+  CHECK_EQ(request.uerretcode, UERERRT1START);
+  request.uerqdatal = 5;
+  CHECK_EQ(send_request(&request), UERERRT1QDAD);
+  request.uerqdataad = buffer;
+  request.uerqparml = 32764;
+  CHECK_EQ(send_request(&request), UERERRT1QPLEN);
+  request.uerqparml = 0;
+  request.uerserver = "SER VER ";
+  CHECK_EQ(send_request(&request), UERERRT1SERV);
+  CHECK_EQ(send_request(NULL), UERERRT1INVCPRB);
+}
+
 int main(int argc, char **argv) {
   if (argc != 2) {
     printf("interface_test PROFILE\n");
@@ -257,6 +281,8 @@ int main(int argc, char **argv) {
   test_standard();
   printf("WinHLLAPI\n");
   test_windows();
+  printf("SRPI\n");
+  test_srpi();
   CHECK_EQ(pcsDisconnectSession('A'), TRUE);
   CHECK_EQ(pcsStopSession('A', PCS_NOSAVE_ON_EXIT), TRUE);
   CHECK_EQ(pcsQueryEmulatorStatus('A'), 0);

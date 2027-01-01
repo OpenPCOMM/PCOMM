@@ -1,0 +1,4 @@
+LIBRARY PCSSRP32.DLL
+EXPORTS
+  init_send_req_parms
+  send_request
