@@ -1,0 +1,30 @@
+# An editor: each row has a field for the line number and a field for the
+# text. Then a window with a field is on top of it.
+type-5250 3477-FC
+negotiate
+record 03 04 20 00 04 11 00 08 01 04 00 00 00 00 11 01 02 22 "Edit" 20 11 01 0D "SOURCE(ALPHA)" 11 02 01 1D 40 00 30 00 05 "00001" 11 02 08 1D 40 00 20 00 50 "first line" 11 03 01 1D 40 00 30 00 05 "00002" 11 03 08 1D 40 00 20 00 50 "second line" 11 04 01 1D 40 00 30 00 05 "00003" 11 04 08 1D 40 00 20 00 50 "third line" 13 02 09 04 52 00 00
+size 27x132
+screen 2 9 first line
+key Insert
+type THE 
+screen 2 9 THE first line
+# Reset ends the insert mode.
+key Reset
+key NewLine
+type IN
+key Tab
+type 2
+# The Field Exit key removes the characters from the cursor to the end.
+key Down
+key FieldExit
+key FieldExit
+key Enter
+inhibit Wait
+answer 02 09 F1 11 02 02 11 02 09 "THE first line" 11 03 02 "IN002" 11 03 09 "2econd line" 11 04 09 "t"
+# A window on top of the text. The fields under it have no function.
+record 03 04 50 04 11 00 08 11 03 0A 15 00 09 D9 51 80 00 00 03 14 11 04 0D "Find . . ." 20 11 04 17 1D 40 00 24 00 08 11 06 0D "F12=Cancel" 20 04 52 00 00
+screen 2 9 THE first line
+screen 4 13 Find . . .
+type text
+key Enter
+answer 04 1C F1 11 04 18 "text"

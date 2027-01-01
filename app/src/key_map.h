@@ -24,7 +24,13 @@ struct Modifiers {
 /// Return the function of a PC key.
 /// @param virtual_key  The code of Windows, for example VK_F1.
 /// @param modifiers    The keys that are down at the same time.
+/// @param keyboard     The type of keyboard that the session needs.
 /// @return No value if the key has no function.
-std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers);
+std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers, KeyboardType keyboard);
+
+/// Return the function of a Ctrl key that the user presses alone.
+/// @param right     True for the right Ctrl key.
+/// @param keyboard  The type of keyboard that the session needs.
+Key control_key(bool right, KeyboardType keyboard);
 
 }  // namespace openpcomm

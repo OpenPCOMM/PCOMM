@@ -253,7 +253,7 @@ void App::set_folder(const CString& folder) {
 int App::measure_paint(const CString& path, const CString& result) {
   const auto content = read_file(path);
   Profile profile = Profile::read(IniFile(content.value_or("")));
-  Session3270 session(profile.session_options());
+  Session3270 session(profile.options3270());
   CFrameWnd frame;
   TerminalView view;
   frame.Create(nullptr, _T("OpenPCOMM paint test"), WS_OVERLAPPEDWINDOW, CRect(0, 0, 1200, 700));

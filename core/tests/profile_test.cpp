@@ -58,7 +58,7 @@ TEST(profile_writes_all_settings) {
   IniFile file;
   profile.write(file);
   CHECK(Profile::read(IniFile(file.text())) == profile);
-  CHECK((profile.session_options().lu_names == std::vector<std::string>{"A", "B", "C"}));
+  CHECK((profile.options3270().lu_names == std::vector<std::string>{"A", "B", "C"}));
 }
 
 TEST(profile_refuses_bad_values) {
@@ -67,9 +67,47 @@ TEST(profile_refuses_bad_values) {
       "[OpenPCOMM]\nCursor=9\nWindow=1,2\nColor0=zz\n"));
   CHECK(profile == Profile{});
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=slan\n")).empty());
+  CHECK(!Profile::problem(IniFile("[Communication]\nSession=VT\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=5250\n")).empty());
+  CHECK(Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n")).empty());
+  CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nSecurity=Y\n")).empty());
   // The program must not send data without encryption if the user asked for it.
   CHECK(!Profile::problem(IniFile("[Telnet3270]\nSecurity=Y\n")).empty());
+}
+
+TEST(profile_for_5250) {
+  Profile profile;
+  profile.type = SessionType::Display5250;
+  profile.host = "host.example";
+  profile.screen_size = {27, 132};
+  profile.lu_names = "PC= PRT1";
+  profile.associated_printer = "PRT01";
+  profile.enhanced = false;
+  profile.sign_on = {"quser", "secret", SignOn::Method::Des, "QGPL", "MAIN", "*NONE"};
+  IniFile file;
+  profile.write(file);
+  CHECK_EQ(file.get("Telnet5250", "WorkStationID", ""), "PC= PRT1");
+  CHECK_EQ(file.get("5250", "ScreenSize", ""), "27x132");
+  // The password must not be in the file.
+  CHECK(file.text().find("secret") == std::string::npos);
+  const Profile copy = Profile::read(file);
+  CHECK(copy == profile);
+  CHECK_EQ(copy.sign_on.password, "");
+  CHECK(copy.wants_password());
+  const Session5250::Options options = copy.options5250();
+  CHECK_EQ(options.terminal.model.name, "3477-FC");
+  CHECK(!options.terminal.model.enhanced);
+  CHECK_EQ(options.connection.device_names.size(), 2u);
+  CHECK(copy.make_session()->keyboard() == KeyboardType::Keyboard5250);
+  // A 5250 display has only two sizes.
+  CHECK((Profile::read(IniFile("[Communication]\nSession=5250\n[5250]\nScreenSize=43x80\n")).screen_size == ScreenSize{}));
+  // The user can change the type of a session.
+  profile = copy;
+  profile.type = SessionType::Display3270;
+  profile.write(file);
+  CHECK_EQ(Profile::problem(file), "");
+  CHECK(Profile::read(file).type == SessionType::Display3270);
+  CHECK_EQ(Profile::read(file).host, "host.example");
 }
 
 TEST(ini_file_reads_utf16) {

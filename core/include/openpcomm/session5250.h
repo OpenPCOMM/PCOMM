@@ -26,6 +26,8 @@ class Session5250 : public TextSession, private Tn5250Receiver {
 
   void point(int position) override { mouse({.position = position}); }
   void mouse(const MouseEvent& event) override;
+  KeyboardType keyboard() const override { return KeyboardType::Keyboard5250; }
+  void set_password(const std::string& password) override { telnet_.set_password(password); }
   OperatorInfo info() const override;
   bool take_alarm() override { return terminal_.take_alarm(); }
 

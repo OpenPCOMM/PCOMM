@@ -3,7 +3,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace openpcomm {
 
@@ -19,6 +21,14 @@ enum class Key : std::uint8_t {
   // These keys are only on a 5250 keyboard.
   FieldExit, FieldPlus, FieldMinus, Help, Print, RollUp, RollDown, TestRequest,
 };
+
+/// Find a key from its name.
+/// @param name  The name in the type Key, for example Pf3 or FieldExit.
+/// @return No value if there is no key with this name.
+std::optional<Key> key_from_name(std::string_view name);
+
+/// The types of keyboards. Some keys have different functions on them.
+enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250 };
 
 /// An event of a mouse button on the screen.
 struct MouseEvent {

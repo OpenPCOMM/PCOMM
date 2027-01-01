@@ -73,7 +73,7 @@ void Session::type(char32_t character) {
 }
 
 void Session::mouse(const MouseEvent& event) {
-  if (event.button == MouseEvent::Button::Left && event.action == MouseEvent::Action::Press) {
+  if (event.button == MouseEvent::Button::Left && event.action != MouseEvent::Action::Release) {
     point(event.position);
   }
 }

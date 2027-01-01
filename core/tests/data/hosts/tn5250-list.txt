@@ -1,0 +1,27 @@
+# A list with an option field in each row, the Roll keys and a command line.
+# The command function keys 3 and 12 do not send the fields.
+type-5250 3179-2
+negotiate
+record 03 04 40 04 11 00 08 01 07 00 00 00 18 00 08 04 11 01 1E 22 "Work with Members" 20 11 03 02 "File  . . . . ." 11 03 12 "SOURCE" 11 05 02 3A "Type options, press Enter." 20 11 07 02 22 "Opt  Member      Type        Text" 20 11 08 01 1D 42 00 24 00 02 11 08 07 "ALPHA       RPGLE       First program" 11 09 01 1D 42 00 24 00 02 11 09 07 "BETA        CLLE        Start the job" 11 0A 01 1D 42 00 24 00 02 11 0A 07 "GAMMA       DSPF        The display" 11 0B 46 "More..." 11 14 02 "Command" 11 15 02 "===>" 1D 40 00 24 00 99 11 17 02 3A "F3=Exit   F12=Cancel" 20 04 52 00 00
+screen 1 31 Work with Members
+screen 11 70 More...
+type 2
+key FieldExit
+type 5
+key Enter
+answer 09 03 F1 11 08 02 "2" 11 09 02 "5"
+# The host changes only the rows of the list.
+record 03 04 23 01 08 0A 04 11 40 08 11 0A 01 1D 42 00 24 00 02 11 0A 07 "DELTA       CLLE        One more     " 04 52 00 00
+screen 8 7 BETA 
+screen 9 7 GAMMA
+screen 10 7 DELTA
+key RollUp
+answer 08 02 F5
+record 03 04 11 00 08 04 52 00 00
+key Pf12
+answer 08 02 3C
+# The command line continues on the next row.
+record 03 04 11 00 08 13 15 07 04 52 00 00
+type WRKACTJOB
+key Pf4
+answer 15 10 34 11 15 07 "WRKACTJOB"

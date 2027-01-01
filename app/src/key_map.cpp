@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "key_map.h"
 
+#include <span>
+
 namespace openpcomm {
 
 namespace {
@@ -43,6 +45,26 @@ constexpr Binding kBindings[] = {
     {VK_F3, kControl, Key::CursorSelect},
 };
 
+// These keys have a different function for a 5250 display.
+constexpr Binding kBindings5250[] = {
+    {VK_PRIOR, kPlain, Key::RollDown},
+    {VK_NEXT, kPlain, Key::RollUp},
+    {VK_ADD, kPlain, Key::FieldPlus},
+    {VK_SUBTRACT, kPlain, Key::FieldMinus},
+    {VK_F1, kAlt, Key::Help},
+    {'P', kControl, Key::Print},
+};
+
+/// Find the function of a key in one table.
+std::optional<Key> find_binding(std::span<const Binding> table, UINT virtual_key, Modifiers modifiers) {
+  for (const Binding& binding : table) {
+    if (binding.virtual_key == virtual_key && binding.modifiers == modifiers) {
+      return binding.key;
+    }
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 Modifiers Modifiers::now() {
@@ -50,17 +72,24 @@ Modifiers Modifiers::now() {
   return {.shift = down(VK_SHIFT), .control = down(VK_CONTROL), .alt = down(VK_MENU)};
 }
 
-std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers) {
+std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers, KeyboardType keyboard) {
   if (virtual_key >= VK_F1 && virtual_key <= VK_F12 && (modifiers == kPlain || modifiers == kShift)) {
     const int first = static_cast<int>(modifiers.shift ? Key::Pf13 : Key::Pf1);
     return static_cast<Key>(first + static_cast<int>(virtual_key - VK_F1));
   }
-  for (const Binding& binding : kBindings) {
-    if (binding.virtual_key == virtual_key && binding.modifiers == modifiers) {
-      return binding.key;
+  if (keyboard == KeyboardType::Keyboard5250) {
+    if (const auto key = find_binding(kBindings5250, virtual_key, modifiers)) {
+      return key;
     }
   }
-  return std::nullopt;
+  return find_binding(kBindings, virtual_key, modifiers);
+}
+
+Key control_key(bool right, KeyboardType keyboard) {
+  if (!right) {
+    return Key::Reset;
+  }
+  return keyboard == KeyboardType::Keyboard5250 ? Key::FieldExit : Key::Enter;
 }
 
 }  // namespace openpcomm

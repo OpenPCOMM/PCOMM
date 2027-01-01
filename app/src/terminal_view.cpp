@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "key_map.h"
+#include "symbols.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -14,28 +15,6 @@ namespace {
 constexpr UINT_PTR kBlinkTimer = 1;
 constexpr UINT kBlinkTime = 500;  // Milliseconds.
 constexpr int kMinFontHeight = 4;
-
-/// The lines from the center of a cell, for a box drawing character.
-enum LinePart : std::uint8_t { kNoLine = 0, kLeft = 1, kRight = 2, kUp = 4, kDown = 8 };
-
-/// Return the lines of a box drawing character, or 0 if the font must paint
-/// the character. Lines that the program paints have no spaces between rows.
-int line_parts(char32_t character) {
-  switch (character) {
-    case U'\u2500': return kLeft | kRight;
-    case U'\u2502': return kUp | kDown;
-    case U'\u250c': return kRight | kDown;
-    case U'\u2510': return kLeft | kDown;
-    case U'\u2514': return kRight | kUp;
-    case U'\u2518': return kLeft | kUp;
-    case U'\u251c': return kUp | kDown | kRight;
-    case U'\u2524': return kUp | kDown | kLeft;
-    case U'\u252c': return kLeft | kRight | kDown;
-    case U'\u2534': return kLeft | kRight | kUp;
-    case U'\u253c': return kLeft | kRight | kUp | kDown;
-    default: return kNoLine;
-  }
-}
 
 /// Return the OIA text for a locked keyboard.
 const char* inhibit_text(Inhibit inhibit) {
@@ -48,6 +27,7 @@ const char* inhibit_text(Inhibit inhibit) {
     case Inhibit::NumericOnly: return "X  Numbers only";
     case Inhibit::FieldFull: return "X  Field is full";
     case Inhibit::NotSupported: return "X  No function";
+    case Inhibit::OperatorError: return "X  Error ";
   }
   return "";
 }
@@ -66,6 +46,14 @@ BEGIN_MESSAGE_MAP(TerminalView, CWnd)
   ON_WM_SYSKEYDOWN()
   ON_WM_CHAR()
   ON_WM_LBUTTONDOWN()
+  ON_WM_LBUTTONUP()
+  ON_WM_LBUTTONDBLCLK()
+  ON_WM_RBUTTONDOWN()
+  ON_WM_RBUTTONUP()
+  ON_WM_RBUTTONDBLCLK()
+  ON_WM_MBUTTONDOWN()
+  ON_WM_MBUTTONUP()
+  ON_WM_MBUTTONDBLCLK()
   ON_WM_GETDLGCODE()
 END_MESSAGE_MAP()
 
@@ -255,12 +243,12 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     const DisplayCell& look = image_.at(row, column);
     const int start = column;
     text.clear();
-    bool has_lines = false;
+    bool has_symbols = false;
     for (; column < end && same_look(look, image_.at(row, column)); ++column) {
       const char32_t character = image_.at(row, column).character;
-      const bool line = line_parts(character) != kNoLine;
-      has_lines = has_lines || line;
-      text.push_back(line ? L' ' : static_cast<wchar_t>(character));
+      const bool symbol = is_symbol(character);
+      has_symbols = has_symbols || symbol;
+      text.push_back(symbol ? L' ' : static_cast<wchar_t>(character));
     }
     has_blink_ = has_blink_ || look.blink;
     COLORREF foreground = color(look.foreground);
@@ -282,30 +270,17 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     if (look.underline) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
     }
-    for (int at = start; has_lines && at < column; ++at) {
-      paint_line_character(dc, cell_rect(row, at), image_.at(row, at).character, foreground);
+    for (int at = start; (has_symbols || look.separator) && at < column; ++at) {
+      const CRect cell = cell_rect(row, at);
+      if (const char32_t character = image_.at(row, at).character; is_symbol(character)) {
+        paint_symbol(dc, cell, character, foreground, background);
+      }
+      if (look.separator) {
+        dc.FillSolidRect(cell.left, cell.bottom - cell_.cy / 4, 1, cell_.cy / 4, foreground);
+      }
     }
   }
   dc.SelectObject(old_font);
-}
-
-/// Paint a box drawing character.
-/// @param cell       The rectangle of the cell.
-/// @param character  The character.
-/// @param color      The color of the lines.
-void TerminalView::paint_line_character(CDC& dc, const CRect& cell, char32_t character, COLORREF color) {
-  const int parts = line_parts(character);
-  if (parts == kNoLine) {
-    return;
-  }
-  const int width = std::max<int>(cell_.cx / 8, 1);
-  const CPoint center(cell.left + (cell.Width() - width) / 2, cell.top + (cell.Height() - width) / 2);
-  const int left = (parts & kLeft) != 0 ? cell.left : center.x;
-  const int right = (parts & kRight) != 0 ? cell.right : center.x + width;
-  const int top = (parts & kUp) != 0 ? cell.top : center.y;
-  const int bottom = (parts & kDown) != 0 ? cell.bottom : center.y + width;
-  dc.FillSolidRect(left, center.y, right - left, width, color);
-  dc.FillSolidRect(center.x, top, width, bottom - top, color);
 }
 
 /// Return the text of the OIA, without the cursor position.
@@ -319,8 +294,15 @@ std::string TerminalView::oia_text() const {
   }
   out += "     ";
   out += inhibit_text(info_.inhibit);
+  if (info_.inhibit == Inhibit::OperatorError && info_.error_code != 0) {
+    out += std::to_string(info_.error_code);
+  }
   out.resize(std::max<std::size_t>(out.size() + 2, 32), ' ');
   out += info_.insert ? "Insert  " : "        ";
+  if (session_ != nullptr && session_->keyboard() == KeyboardType::Keyboard5250) {
+    out += info_.message_waiting ? "Message  " : "         ";
+    out += info_.system_request ? "SysReq  " : "        ";
+  }
   return out + info_.lu_name;
 }
 
@@ -445,7 +427,7 @@ void TerminalView::press(Key key) {
 /// Do the function of a PC key.
 /// @return False if the key has no function.
 bool TerminalView::handle_key(UINT key) {
-  const auto found = find_key(key, Modifiers::now());
+  const auto found = find_key(key, Modifiers::now(), keyboard());
   if (found) {
     press(*found);
   }
@@ -455,15 +437,16 @@ bool TerminalView::handle_key(UINT key) {
 void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
   constexpr UINT kExtended = 0x0100, kWasDown = 0x4000;
   if (key == VK_CONTROL) {
-    // The left Ctrl key is Reset and the right Ctrl key is Enter, if the
-    // user presses no other key at the same time.
+    // A Ctrl key has its own function if the user presses no other key at
+    // the same time.
     if ((flags & kWasDown) == 0) {
-      control_key_ = (flags & kExtended) != 0 ? Key::Enter : Key::Reset;
+      control_key_ = control_key((flags & kExtended) != 0, keyboard());
     }
     return;
   }
   control_key_.reset();
-  if (!handle_key(key)) {
+  skip_character_ = handle_key(key);
+  if (!skip_character_) {
     CWnd::OnKeyDown(key, repeat, flags);
   }
 }
@@ -479,13 +462,16 @@ void TerminalView::OnKeyUp(UINT key, UINT repeat, UINT flags) {
 void TerminalView::OnSysKeyDown(UINT key, UINT repeat, UINT flags) {
   // Windows sends F10 and the Alt keys here.
   control_key_.reset();
-  if (!handle_key(key)) {
+  skip_character_ = handle_key(key);
+  if (!skip_character_) {
     CWnd::OnSysKeyDown(key, repeat, flags);
   }
 }
 
 void TerminalView::OnChar(UINT character, UINT, UINT) {
-  if (character < 0x20 || character == 0x7f || session_ == nullptr) {
+  // Windows sends a character also for keys with a function, for example for
+  // the + key of the numeric keypad.
+  if (std::exchange(skip_character_, false) || character < 0x20 || character == 0x7f || session_ == nullptr) {
     return;
   }
 #ifdef UNICODE
@@ -502,15 +488,36 @@ void TerminalView::OnChar(UINT character, UINT, UINT) {
   refresh();
 }
 
-void TerminalView::OnLButtonDown(UINT flags, CPoint point) {
-  SetFocus();
-  const int column = (point.x - origin_.x) / cell_.cx, row = (point.y - origin_.y) / cell_.cy;
-  if (session_ != nullptr && point.x >= origin_.x && point.y >= origin_.y && column < image_.columns() &&
-      row < image_.rows()) {
-    session_->point(row * image_.columns() + column);
-    refresh();
+KeyboardType TerminalView::keyboard() const {
+  return session_ == nullptr ? KeyboardType::Keyboard3270 : session_->keyboard();
+}
+
+/// Send an event of the mouse to the session.
+/// @param button  The button.
+/// @param action  What the user did with it.
+/// @param flags   The keys that are down.
+/// @param point   The place in the window.
+void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point) {
+  const bool release = action == MouseEvent::Action::Release;
+  if (!release) {
+    SetFocus();
+  } else if (GetCapture() == this) {
+    ReleaseCapture();
   }
-  CWnd::OnLButtonDown(flags, point);
+  const CRect screen(origin_, CSize(image_.columns() * cell_.cx, image_.rows() * cell_.cy));
+  if (session_ == nullptr || screen.IsRectEmpty() || (!release && !screen.PtInRect(point))) {
+    return;
+  }
+  if (!release) {
+    SetCapture();  // Thus the release comes here also from a different window.
+  }
+  const int column = std::clamp<int>((point.x - origin_.x) / cell_.cx, 0, image_.columns() - 1);
+  const int row = std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1);
+  session_->mouse({button, action, (flags & MK_SHIFT) != 0, row * image_.columns() + column});
+  if (on_input_) {
+    on_input_();
+  }
+  refresh();
 }
 
 double TerminalView::measure_paint() {

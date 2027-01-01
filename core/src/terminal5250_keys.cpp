@@ -368,7 +368,11 @@ void Terminal5250::adjust(int index, int count, bool negative) {
     const std::uint8_t fill = field.adjust() == Adjust5250::RightZero ? kZero : kBlank;
     for (int i = length - 1; i >= 0; --i) {
       const int from = i - (length - count);
-      screen_.put_code(positions[i], from >= 0 ? screen_.code_at(positions[from]) : fill);
+      screen_.put_code(positions[i], from >= 0 ? screen_.code_at(positions[from]) : 0);
+    }
+    // The cursor can skip positions, so the characters can also start with nulls.
+    for (int i = 0; i < length && screen_.code_at(positions[i]) == 0; ++i) {
+      screen_.put_code(positions[i], fill);
     }
   }
   if (field.is_signed()) {
@@ -848,8 +852,12 @@ void Terminal5250::press(int position) {
 
 void Terminal5250::mouse(const MouseEvent& event) {
   constexpr int kActions = 3, kShifted = 9;
-  const auto number = static_cast<std::uint8_t>(static_cast<int>(event.button) * kActions + static_cast<int>(event.action) + 1 +
-                                                (event.shift ? kShifted : 0));
+  constexpr std::uint8_t kLeftDoubleClick = 3;
+  auto number = static_cast<std::uint8_t>(static_cast<int>(event.button) * kActions + static_cast<int>(event.action) + 1 +
+                                          (event.shift ? kShifted : 0));
+  if (number == kLeftDoubleClick && find_button(number) == nullptr) {
+    number = 1;  // Without its own function, it is one more press.
+  }
   if (event.position < 0 || event.position >= screen_.size() || state_ == State::SystemRequest ||
       state_ == State::ErrorHelp) {
     return;

@@ -24,13 +24,6 @@ const std::map<std::string, std::uint8_t> kNames = {
     {"TIMING-MARK", 6}, {"TERMINAL-TYPE", 24}, {"END-OF-RECORD", 25}, {"NEW-ENVIRON", 39}, {"TN3270E", 40},
 };
 
-const std::map<std::string, Key> kKeys = {
-    {"FieldExit", Key::FieldExit}, {"Help", Key::Help}, {"Print", Key::Print},
-    {"RollUp", Key::RollUp}, {"RollDown", Key::RollDown}, {"TestRequest", Key::TestRequest},
-    {"Enter", Key::Enter},   {"Clear", Key::Clear}, {"Pa1", Key::Pa1},     {"Pf3", Key::Pf3},
-    {"Attention", Key::Attention}, {"SysReq", Key::SysReq}, {"Reset", Key::Reset}, {"Tab", Key::Tab},
-};
-
 const std::map<std::string, Inhibit> kInhibits = {
     {"None", Inhibit::None}, {"Wait", Inhibit::Wait}, {"System", Inhibit::System},
     {"OperatorError", Inhibit::OperatorError}};
@@ -38,6 +31,23 @@ const std::map<std::string, Inhibit> kInhibits = {
 const std::map<std::string, Tn3270e::Mode> kModes = {
     {"Nvt", Tn3270e::Mode::Nvt},         {"Tn3270", Tn3270e::Mode::Tn3270}, {"Unbound", Tn3270e::Mode::Unbound},
     {"Bound", Tn3270e::Mode::Bound},     {"Sscp", Tn3270e::Mode::Sscp}};
+
+/// Make a 5250 record with its header (RFC 1205, section 3) and with the
+/// bytes that Telnet adds.
+/// @param text  The operation code, then the data.
+Bytes record5250(const std::string& text) {
+  const Bytes data = bytes(text);
+  Bytes record = bytes("00 00 12 A0 00 00 04 00 00");
+  append(record, data);
+  record[0] = static_cast<std::uint8_t>(record.size() >> 8);
+  record[1] = static_cast<std::uint8_t>(record.size());
+  Bytes out;
+  for (const std::uint8_t byte : record) {
+    out.insert(out.end(), byte == 0xff ? 2 : 1, byte);
+  }
+  append(out, bytes("IAC EOR"));
+  return out;
+}
 
 }  // namespace
 
@@ -156,19 +166,27 @@ void HostScript::play(bool byte_at_a_time) const {
     const auto check = [&](const auto& actual, const auto& expected) {
       test::equal(actual, expected, step.command.c_str(), place.c_str(), step.line);
     };
-    if (step.command == "host") {
-      const Bytes data = bytes(step.argument);
+    if (step.command == "host" || step.command == "record") {
+      const Bytes data = step.command == "host" ? bytes(step.argument) : record5250(step.argument);
       const std::size_t part = byte_at_a_time ? 1 : data.size();
       for (std::size_t i = 0; i < data.size(); i += part) {
         session.receive(ByteView(data).subspan(i, part), now);
         append(output, session.take_output());
       }
+    } else if (step.command == "negotiate") {
+      // The usual start of a host with records.
+      session.receive(bytes("IAC DO TERMINAL-TYPE IAC DO END-OF-RECORD IAC WILL END-OF-RECORD IAC DO BINARY IAC WILL BINARY"), now);
+      session.take_output();
     } else if (step.command == "reply") {
       check(output, bytes(step.argument));
       output.clear();
+    } else if (step.command == "answer") {
+      check(output, record5250("00 " + step.argument));
+      output.clear();
     } else if (step.command == "key") {
-      check(kKeys.contains(step.argument), true);
-      session.key(kKeys.at(step.argument));
+      const auto key = key_from_name(step.argument);
+      check(key.has_value(), true);
+      session.key(key.value_or(Key::Reset));
       append(output, session.take_output());
     } else if (step.command == "type") {
       for (const char c : step.argument) {
@@ -212,7 +230,7 @@ TEST(host_scripts) {
     script.play(true);
     ++count;
   }
-  CHECK(count >= 16);
+  CHECK(count >= 20);
 }
 
 }  // namespace test

@@ -89,12 +89,28 @@ void ProfileDialog::select_data(int id, int data) {
   }
 }
 
+CString ProfileDialog::trimmed_text(int id) {
+  CString text;
+  GetDlgItemText(id, text);
+  text.TrimLeft();
+  text.TrimRight();
+  return text;
+}
+
+void ProfileDialog::show_code_pages() {
+  for (const int number : CodePage::numbers()) {
+    add_item(IDC_CODE_PAGE, code_page_name(number), number);
+  }
+  select_data(IDC_CODE_PAGE, profile_.code_page);
+}
+
 // ---------------------------------------------------------------------------
 // SessionDialog
 
 BEGIN_MESSAGE_MAP(SessionDialog, CDialog)
   ON_BN_CLICKED(IDC_LINK_BUTTON, OnLink)
   ON_BN_CLICKED(IDC_PARAMETERS_BUTTON, OnParameters)
+  ON_CBN_SELCHANGE(IDC_HOST_TYPE, OnHostType)
 END_MESSAGE_MAP()
 
 SessionDialog::SessionDialog(Profile& profile, CWnd* parent)
@@ -102,12 +118,24 @@ SessionDialog::SessionDialog(Profile& profile, CWnd* parent)
 
 BOOL SessionDialog::OnInitDialog() {
   CDialog::OnInitDialog();
-  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"));
-  add_item(IDC_LINK_TYPE, _T("Telnet (TN3270 and TN3270E) over TCP/IP"));
-  select_data(IDC_HOST_TYPE, 0);
-  select_data(IDC_LINK_TYPE, 0);
-  show_summary();
+  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"), static_cast<int>(SessionType::Display3270));
+  add_item(IDC_HOST_TYPE, _T("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
+  select_data(IDC_HOST_TYPE, static_cast<int>(profile_.type));
+  OnHostType();
   return TRUE;
+}
+
+/// Use the selected type of host.
+void SessionDialog::OnHostType() {
+  profile_.type = static_cast<SessionType>(selected_data(IDC_HOST_TYPE));
+  const bool is_5250 = profile_.type == SessionType::Display5250;
+  static_cast<CComboBox*>(GetDlgItem(IDC_LINK_TYPE))->ResetContent();
+  add_item(IDC_LINK_TYPE, is_5250 ? _T("Telnet (TN5250 and TN5250E) over TCP/IP") : _T("Telnet (TN3270 and TN3270E) over TCP/IP"));
+  select_data(IDC_LINK_TYPE, 0);
+  if (is_5250 && std::ranges::count(Profile::sizes5250(), profile_.screen_size) == 0) {
+    profile_.screen_size = {};
+  }
+  show_summary();
 }
 
 /// Show the most important parameters next to the buttons.
@@ -130,7 +158,11 @@ void SessionDialog::OnLink() {
 }
 
 void SessionDialog::OnParameters() {
-  ParametersDialog(profile_, this).DoModal();
+  if (profile_.type == SessionType::Display5250) {
+    Parameters5250Dialog(profile_, this).DoModal();
+  } else {
+    ParametersDialog(profile_, this).DoModal();
+  }
   show_summary();
 }
 
@@ -166,10 +198,7 @@ BOOL LinkDialog::OnInitDialog() {
 }
 
 void LinkDialog::OnOK() {
-  CString host;
-  GetDlgItemText(IDC_HOST, host);
-  host.TrimLeft();
-  host.TrimRight();
+  const CString host = trimmed_text(IDC_HOST);
   const UINT port = GetDlgItemInt(IDC_PORT, nullptr, FALSE);
   const UINT seconds = GetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, nullptr, FALSE);
   const auto refuse = [this](int id, const TCHAR* message) {
@@ -207,10 +236,7 @@ BOOL ParametersDialog::OnInitDialog() {
   CString size;
   size.Format(_T("%dx%d"), profile_.screen_size.rows, profile_.screen_size.columns);
   SetDlgItemText(IDC_SCREEN_SIZE, size);
-  for (const int number : CodePage::numbers()) {
-    add_item(IDC_CODE_PAGE, code_page_name(number), number);
-  }
-  select_data(IDC_CODE_PAGE, profile_.code_page);
+  show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
   return TRUE;
@@ -235,11 +261,76 @@ void ParametersDialog::OnOK() {
   }
   profile_.screen_size = size;
   profile_.code_page = selected_data(IDC_CODE_PAGE);
-  GetDlgItemText(IDC_LU_NAMES, text);
-  text.TrimLeft();
-  text.TrimRight();
-  profile_.lu_names = from_window(text);
+  profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// Parameters5250Dialog
+
+Parameters5250Dialog::Parameters5250Dialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_PARAMETERS_5250, profile, parent) {}
+
+BOOL Parameters5250Dialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  for (const ScreenSize size : Profile::sizes5250()) {
+    CString text;
+    text.Format(_T("%dx%d"), size.rows, size.columns);
+    add_item(IDC_SCREEN_SIZE, text, size.columns);
+  }
+  select_data(IDC_SCREEN_SIZE, profile_.screen_size.columns);
+  show_code_pages();
+  SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
+  SetDlgItemText(IDC_PRINTER, to_window(profile_.associated_printer));
+  CheckDlgButton(IDC_ENHANCED, profile_.enhanced);
+  SetDlgItemText(IDC_USER, to_window(profile_.sign_on.user));
+  add_item(IDC_METHOD, _T("SHA-1 (password level 2 or 3)"), static_cast<int>(SignOn::Method::Sha1));
+  add_item(IDC_METHOD, _T("DES (password level 0 or 1)"), static_cast<int>(SignOn::Method::Des));
+  select_data(IDC_METHOD, static_cast<int>(profile_.sign_on.method));
+  return TRUE;
+}
+
+void Parameters5250Dialog::OnOK() {
+  constexpr int kMaxName = 10;
+  for (const int id : {IDC_PRINTER, IDC_USER}) {
+    if (trimmed_text(id).GetLength() > kMaxName) {
+      MessageBox(_T("A name on this host has up to 10 characters."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      GetDlgItem(id)->SetFocus();
+      return;
+    }
+  }
+  const auto sizes = Profile::sizes5250();
+  profile_.screen_size = *std::ranges::find(sizes, selected_data(IDC_SCREEN_SIZE), &ScreenSize::columns);
+  profile_.code_page = selected_data(IDC_CODE_PAGE);
+  profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
+  profile_.associated_printer = from_window(trimmed_text(IDC_PRINTER));
+  profile_.enhanced = IsDlgButtonChecked(IDC_ENHANCED) != 0;
+  profile_.sign_on.user = from_window(trimmed_text(IDC_USER));
+  profile_.sign_on.method = static_cast<SignOn::Method>(selected_data(IDC_METHOD));
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// PasswordDialog
+
+PasswordDialog::PasswordDialog(const Profile& profile, CWnd* parent) : CDialog(IDD_PASSWORD, parent), profile_(profile) {}
+
+BOOL PasswordDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  CString text;
+  text.Format(_T("User %s on %s"), static_cast<LPCTSTR>(to_window(profile_.sign_on.user)),
+              static_cast<LPCTSTR>(to_window(profile_.host)));
+  SetDlgItemText(IDC_USER, text);
+  return TRUE;
+}
+
+void PasswordDialog::OnOK() {
+  CString text;
+  GetDlgItemText(IDC_PASSWORD, text);
+  for (int i = 0; i < text.GetLength(); ++i) {
+    password_ += static_cast<char>(text[i]);
+  }
   CDialog::OnOK();
 }
 

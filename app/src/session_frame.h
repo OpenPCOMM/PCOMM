@@ -74,6 +74,7 @@ class SessionFrame : public CFrameWnd {
 
  private:
   void make_connection();
+  void show_keys_menu();
   void run();
   void update_title();
   void update_status();

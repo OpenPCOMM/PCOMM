@@ -541,6 +541,15 @@ TEST(field_exit_5250) {
   }
 }
 
+TEST(right_adjust_fills_skipped_positions_5250) {
+  Tester5250 t;
+  t.host(kNewScreen + "1D 40 05 20 00 05" + kReadModified);
+  t.press(Key::Right);
+  t.type("7");
+  t.press(Key::FieldExit);
+  CHECK_EQ(t.text(1, 2, 5), "00007");
+}
+
 TEST(field_minus_errors_5250) {
   Tester5250 t;
   t.host(kNewScreen + "1D 40 00 20 00 05 11 02 01 1D 43 06 20 00 05");

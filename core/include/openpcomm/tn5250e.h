@@ -133,6 +133,9 @@ class Tn5250e : public Telnet {
   /// Return the device name from the host, or the name that this side asks for.
   const std::string& device_name() const { return device_name_; }
 
+  /// Use a password for the automatic sign-on of the next connections.
+  void set_password(const std::string& password);
+
   /// Send a record to the host.
   void send(const Record5250& record);
   /// Send text in a connection without records.
@@ -158,6 +161,7 @@ class Tn5250e : public Telnet {
   std::vector<std::string> names_;  ///< The device names without the = character.
   std::size_t name_index_ = 0;
   bool name_sent_ = false;
+  bool sign_on_refused_ = false;
   std::string device_name_;
   Block8 server_seed_{};
   Bytes record_;

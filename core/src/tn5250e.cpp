@@ -19,7 +19,7 @@ constexpr std::uint8_t kVariableHeader = 4;
 // The second part of the header for other types of records (RFC 4777,
 // sections 10 and 11).
 constexpr int kStartup = 0x8000, kPrinterIn = 0x0101, kPrinterOut = 0x0102;
-constexpr std::uint8_t kFirstOfChain = 0x10, kLastOfChain = 0x08, kPrint = 1;
+constexpr std::uint8_t kLastOfChain = 0x08, kPrint = 1;
 
 constexpr const char* kPrinterType = "IBM-3812-1";
 const std::string kSeedName = "IBMRSEED", kDeviceName = "DEVNAME", kSendResponse = "IBMSENDCONFREC";
@@ -159,6 +159,13 @@ bool Tn5250e::accept_remote(std::uint8_t opt) const {
 
 std::string Tn5250e::next_terminal_type() { return options_.printer ? kPrinterType : options_.terminal_type; }
 
+void Tn5250e::set_password(const std::string& password) {
+  if (options_.sign_on) {
+    options_.sign_on->password = password;
+  }
+  sign_on_refused_ = false;
+}
+
 // ---------------------------------------------------------------------------
 // The environment variables
 
@@ -215,7 +222,8 @@ void Tn5250e::add_printer(std::vector<EnvironmentVariable>& out) const {
 /// Make the list of variables for the next answer.
 void Tn5250e::make_environment() {
   std::vector<EnvironmentVariable> list;
-  if (options_.sign_on && !options_.sign_on->user.empty()) {
+  // Without a password, the host shows its sign-on screen.
+  if (options_.sign_on && !options_.sign_on->password.empty() && !sign_on_refused_) {
     add_sign_on(list);
   }
   if (!names_.empty()) {
@@ -306,6 +314,9 @@ void Tn5250e::on_startup_record(ByteView record) {
   if (response.success() && !response.device.empty()) {
     device_name_ = response.device;
   }
+  // The program must not try a wrong password again. The host disables the
+  // user after some errors.
+  sign_on_refused_ = sign_on_refused_ || response.code.starts_with("000") || response.code == "8937";
   receiver_.on_startup(response);
 }
 

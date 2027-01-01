@@ -4,6 +4,8 @@
 // RFC 4777, sections 9 to 11.
 #include "openpcomm/tn5250e.h"
 
+#include <algorithm>
+
 #include "host_script.h"
 #include "test.h"
 
@@ -119,6 +121,26 @@ TEST(damaged_5250_records) {
   }
   CHECK_EQ(c.recorder.records.size(), 0u);
   CHECK_EQ(c.recorder.responses.size(), 0u);
+}
+
+TEST(wrong_password_is_not_used_again) {
+  Tn5250e::Options options;
+  options.sign_on = SignOn{};
+  options.sign_on->user = "QUSER";
+  options.sign_on->password = "WRONG";
+  Connection c(options);
+  const std::string ask = "IAC SB NEW-ENVIRON 01 03 'IBMRSEED' 05 06 07 08 09 0A 0B 0C 03 'IBMSUBSPW' 00 03 IAC SE";
+  const auto sends_password = [&] {
+    c.telnet.reset();
+    c.start();
+    const Bytes reply = c.host(ask);
+    return !std::ranges::search(reply, bytes("'IBMSUBSPW'")).empty();
+  };
+  CHECK(sends_password());
+  c.host("00 49 12 A0 90 00 05 60 06 00 20 C0 00 3D 00 00 \"0004\" \"TARGET  \" \"          \" IAC EOR");
+  CHECK(!sends_password());
+  c.telnet.set_password("RIGHT");
+  CHECK(sends_password());
 }
 
 TEST(startup_messages) {

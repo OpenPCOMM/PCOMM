@@ -262,7 +262,7 @@ constexpr std::uint8_t kDeselectOnUnlock = 0x80;
 constexpr std::uint8_t kMenuBar = 0x01, kButtons = 0x41, kButtonsInMenu = 0x51;
 
 // The types of indicators for a display with pictures.
-constexpr std::uint8_t kIndicatorLeft = 0x0, kButtonBox = 0x2, kButtonCharacters = 0x3, kTightButtonBox = 0x4,
+constexpr std::uint8_t kIndicatorLeft = 0x0, kButtonBox = 0x2, kTightButtonBox = 0x4,
                        kTightButtonCharacters = 0x5, kPlainButtonBox = 0x6, kNoIndicator = 0xf;
 constexpr std::uint8_t kUnderlineMnemonic = 1, kNoMnemonic = 7;
 

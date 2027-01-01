@@ -6,15 +6,45 @@
 #include <cstdio>
 #include <optional>
 #include <sstream>
+#include <tuple>
 
 namespace openpcomm {
 
 namespace {
 
-constexpr const char* kTelnet = "Telnet3270";
 constexpr const char* kCommunication = "Communication";
-constexpr const char* kDisplay = "3270";
 constexpr const char* kOwn = "OpenPCOMM";
+
+/// The names in the file that are different for each type of session.
+struct TypeNames {
+  const char* link;     ///< The value of Link.
+  const char* session;  ///< The value of Session and the section of the display.
+  const char* telnet;   ///< The section of the connection.
+  const char* device;   ///< The key of the device names.
+};
+
+/// Return the names for a type of session.
+const TypeNames& names_of(SessionType type) {
+  static constexpr TypeNames k3270 = {"telnet3270", "3270", "Telnet3270", "LUName"};
+  static constexpr TypeNames k5250 = {"telnet5250", "5250", "Telnet5250", "WorkStationID"};
+  return type == SessionType::Display5250 ? k5250 : k3270;
+}
+
+/// Read the type of session from a file.
+SessionType type_of(const IniFile& file) {
+  return file.get(kCommunication, "Session", "") == "5250" ? SessionType::Display5250 : SessionType::Display3270;
+}
+
+/// Divide a list of names.
+std::vector<std::string> split_names(std::string names) {
+  std::ranges::replace(names, ',', ' ');
+  std::istringstream in(names);
+  std::vector<std::string> out;
+  for (std::string name; in >> name;) {
+    out.push_back(name);
+  }
+  return out;
+}
 
 /// Read a number at the start of a text.
 /// @param text      The text.
@@ -76,7 +106,12 @@ Appearance::Colors Appearance::default_colors() {
 }
 
 bool Profile::operator==(const Profile& other) const {
-  return host == other.host && port == other.port && auto_connect == other.auto_connect &&
+  const auto sign_on_of = [](const Profile& profile) {
+    const SignOn& item = profile.sign_on;
+    return std::tie(item.user, item.method, item.current_library, item.initial_menu, item.initial_program);
+  };
+  return type == other.type && associated_printer == other.associated_printer && enhanced == other.enhanced &&
+         sign_on_of(*this) == sign_on_of(other) && host == other.host && port == other.port && auto_connect == other.auto_connect &&
          auto_reconnect == other.auto_reconnect && keep_alive.method == other.keep_alive.method &&
          keep_alive.interval == other.keep_alive.interval && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
@@ -86,13 +121,15 @@ bool Profile::operator==(const Profile& other) const {
 std::string Profile::problem(const IniFile& file) {
   const std::string link = file.get(kCommunication, "Link", "telnet3270");
   const std::string session = file.get(kCommunication, "Session", "3270");
-  if (link != "telnet3270") {
-    return "This version connects only with Telnet to a 3270 host. The profile uses the link \"" + link + "\".";
+  const TypeNames& names = names_of(type_of(file));
+  if (session != names.session) {
+    return "This version has only 3270 and 5250 displays. The profile has a session of the type \"" + session + "\".";
   }
-  if (session != "3270") {
-    return "This version has only 3270 displays. The profile has a session of the type \"" + session + "\".";
+  if (link != names.link) {
+    return "This version connects a " + session + " display only with Telnet. The profile uses the link \"" + link +
+           "\".";
   }
-  if (flag(file.get(kTelnet, "Security", ""), false)) {
+  if (flag(file.get(names.telnet, "Security", ""), false)) {
     return "The profile uses a secure connection (TLS). This version does not have TLS.";
   }
   return {};
@@ -100,17 +137,29 @@ std::string Profile::problem(const IniFile& file) {
 
 Profile Profile::read(const IniFile& file) {
   Profile out;
-  out.host = file.get(kTelnet, "HostName", "");
-  out.port = number(file.get(kTelnet, "HostPortNumber", ""), 1, 65535, 23);
-  out.lu_names = file.get(kTelnet, "LUName", "");
-  out.auto_reconnect = flag(file.get(kTelnet, "AutoReconnect", ""), out.auto_reconnect);
+  out.type = type_of(file);
+  const TypeNames& names = names_of(out.type);
+  out.host = file.get(names.telnet, "HostName", "");
+  out.port = number(file.get(names.telnet, "HostPortNumber", ""), 1, 65535, 23);
+  out.lu_names = file.get(names.telnet, names.device, "");
+  out.auto_reconnect = flag(file.get(names.telnet, "AutoReconnect", ""), out.auto_reconnect);
   out.auto_connect = flag(file.get(kCommunication, "AutoConnect", ""), out.auto_connect);
-  out.screen_size = read_size(file.get(kDisplay, "ScreenSize", ""));
+  out.screen_size = read_size(file.get(names.session, "ScreenSize", ""));
+  if (out.type == SessionType::Display5250 && std::ranges::count(sizes5250(), out.screen_size) == 0) {
+    out.screen_size = {};
+  }
   // The value can have a letter after the number, for example 037-U.
-  out.code_page = number(file.get(kDisplay, "HostCodePage", ""), 1, 65535, 37);
+  out.code_page = number(file.get(names.session, "HostCodePage", ""), 1, 65535, 37);
 
   const auto own = [&](const std::string& key) { return file.get(kOwn, key, ""); };
   out.tn3270e = flag(own("TN3270E"), out.tn3270e);
+  out.associated_printer = own("AssociatedPrinter");
+  out.enhanced = flag(own("Enhanced5250"), out.enhanced);
+  out.sign_on.user = own("SignOnUser");
+  out.sign_on.method = own("SignOnMethod") == "DES" ? SignOn::Method::Des : SignOn::Method::Sha1;
+  out.sign_on.current_library = own("SignOnLibrary");
+  out.sign_on.initial_menu = own("SignOnMenu");
+  out.sign_on.initial_program = own("SignOnProgram");
   out.keep_alive.method = static_cast<KeepAlive::Method>(number(own("KeepAlive"), 0, 2, 0));
   out.keep_alive.interval = std::chrono::seconds(number(own("KeepAliveSeconds"), 5, 86400, 60));
 
@@ -133,6 +182,16 @@ Profile Profile::read(const IniFile& file) {
 }
 
 void Profile::write(IniFile& file) const {
+  // The sections of the other type stay in the file, but have no function.
+  const TypeNames& names = names_of(type);
+  if (!file.get("Profile", "ID")) {
+    file.set("Profile", "ID", "WS");
+    file.set("Profile", "Version", "9");
+  }
+  if (!file.get(kCommunication, "Session") || type_of(file) != type) {
+    file.set(kCommunication, "Link", names.link);
+    file.set(kCommunication, "Session", names.session);
+  }
   const Profile old = read(file);
   // A value that did not change keeps its text. Thus the file stays correct
   // for the program that made it.
@@ -141,23 +200,25 @@ void Profile::write(IniFile& file) const {
       file.set(section, key, value);
     }
   };
-  if (!file.get("Profile", "ID")) {
-    file.set("Profile", "ID", "WS");
-    file.set("Profile", "Version", "9");
-    file.set(kCommunication, "Link", "telnet3270");
-    file.set(kCommunication, "Session", "3270");
-  }
-  set(kTelnet, "HostName", host != old.host, host);
-  set(kTelnet, "HostPortNumber", port != old.port, std::to_string(port));
-  set(kTelnet, "LUName", lu_names != old.lu_names, lu_names);
-  set(kTelnet, "AutoReconnect", auto_reconnect != old.auto_reconnect, flag_text(auto_reconnect));
+  set(names.telnet, "HostName", host != old.host, host);
+  set(names.telnet, "HostPortNumber", port != old.port, std::to_string(port));
+  set(names.telnet, names.device, lu_names != old.lu_names, lu_names);
+  set(names.telnet, "AutoReconnect", auto_reconnect != old.auto_reconnect, flag_text(auto_reconnect));
   set(kCommunication, "AutoConnect", auto_connect != old.auto_connect, flag_text(auto_connect));
-  set(kDisplay, "ScreenSize", screen_size != old.screen_size, size_text(screen_size));
+  set(names.session, "ScreenSize", screen_size != old.screen_size, size_text(screen_size));
   char page[16];
   std::snprintf(page, sizeof page, "%03d", code_page);
-  set(kDisplay, "HostCodePage", code_page != old.code_page, page);
+  set(names.session, "HostCodePage", code_page != old.code_page, page);
 
   set(kOwn, "TN3270E", tn3270e != old.tn3270e, flag_text(tn3270e));
+  set(kOwn, "AssociatedPrinter", associated_printer != old.associated_printer, associated_printer);
+  set(kOwn, "Enhanced5250", enhanced != old.enhanced, flag_text(enhanced));
+  set(kOwn, "SignOnUser", sign_on.user != old.sign_on.user, sign_on.user);
+  set(kOwn, "SignOnMethod", sign_on.method != old.sign_on.method,
+      sign_on.method == SignOn::Method::Des ? "DES" : "SHA");
+  set(kOwn, "SignOnLibrary", sign_on.current_library != old.sign_on.current_library, sign_on.current_library);
+  set(kOwn, "SignOnMenu", sign_on.initial_menu != old.sign_on.initial_menu, sign_on.initial_menu);
+  set(kOwn, "SignOnProgram", sign_on.initial_program != old.sign_on.initial_program, sign_on.initial_program);
   set(kOwn, "KeepAlive", keep_alive.method != old.keep_alive.method,
       std::to_string(static_cast<int>(keep_alive.method)));
   set(kOwn, "KeepAliveSeconds", keep_alive.interval != old.keep_alive.interval,
@@ -184,20 +245,39 @@ void Profile::write(IniFile& file) const {
           std::to_string(place[3]));
 }
 
-Session3270::Options Profile::session_options() const {
+std::vector<ScreenSize> Profile::sizes5250() { return {{24, 80}, {27, 132}}; }
+
+Session3270::Options Profile::options3270() const {
   Session3270::Options out;
   out.terminal.alternate = screen_size;
   if (const CodePage* page = CodePage::find(code_page)) {
     out.terminal.codepage = page;
   }
   out.tn3270e = tn3270e;
-  std::string names = lu_names;
-  std::ranges::replace(names, ',', ' ');
-  std::istringstream in(names);
-  for (std::string name; in >> name;) {
-    out.lu_names.push_back(name);
+  out.lu_names = split_names(lu_names);
+  return out;
+}
+
+Session5250::Options Profile::options5250() const {
+  Session5250::Options out;
+  out.terminal.model = *Model5250::find(screen_size.columns == 132 ? "3477-FC" : "3179-2");
+  out.terminal.model.enhanced = enhanced;
+  if (const CodePage* page = CodePage::find(code_page)) {
+    out.terminal.codepage = page;
+  }
+  out.connection.device_names = split_names(lu_names);
+  out.connection.associated_printer = associated_printer;
+  if (!sign_on.user.empty()) {
+    out.connection.sign_on = sign_on;
   }
   return out;
+}
+
+std::unique_ptr<Session> Profile::make_session() const {
+  if (type == SessionType::Display5250) {
+    return std::make_unique<Session5250>(options5250());
+  }
+  return std::make_unique<Session3270>(options3270());
 }
 
 SessionGroup SessionGroup::read(const IniFile& file) {
