@@ -25,3 +25,5 @@ Version 0.1 is steps 1 to 4. Version 0.5 is steps 1 to 10. Version 1.0
 is all of the steps.
 
 For the tasks in each step, refer to [Roadmap details](roadmap-details.md).
+For code and tests from other projects, refer to
+[Code and tests to use again](reuse.md).

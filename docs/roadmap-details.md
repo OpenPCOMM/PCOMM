@@ -2,6 +2,8 @@
 
 This document gives the tasks for each step of the [roadmap](roadmap.md).
 A step is complete when its "Done when" check passes.
+For code and tests from other projects, refer to
+[Code and tests to use again](reuse.md).
 
 ## Rules for all steps
 
@@ -42,7 +44,8 @@ These base classes prevent duplicated code:
 
 ## 1. Foundation
 
-1. Select a license and add the `LICENSE` file.
+1. Select a license and add the `LICENSE` file. The selection controls
+   [which code you can use again](reuse.md#license-condition).
 2. Add the CMake project and the clang-retro toolchain file.
 3. Make the `core`, `link` and `app` libraries and an empty MFC window.
 4. Add a test program for `core` that operates on Linux.
@@ -64,7 +67,7 @@ Done when: CI makes an `.exe` file, and the window opens in Wine.
    from a public source with a clear license.
 5. A trace of the sent and received data, with a viewer for the log.
 6. A scripted host for the tests. It plays recorded bytes and compares
-   the answers.
+   the answers. Use the traces of x3270 as the first recordings.
 
 Done when: the scripted host completes each negotiation, also when the
 data arrives one byte at a time.
@@ -114,7 +117,8 @@ again. This is version 0.1.
    to Display, Write Error Code, Roll, Save Screen, Restore Screen and
    all of the read commands.
 2. Parse each command by its length. A byte with the value X'04' in the
-   data must not start a new command.
+   data must not start a new command. For example, the address of row 4
+   contains this byte.
 3. Field format words: shift types, right adjust, mandatory enter,
    mandatory fill, auto enter, field exit required, monocase and dup
    enable.
@@ -133,6 +137,9 @@ Done when: all of the 5250 tests pass, and sign-on, PDM and SEU screens
 are correct on a public IBM i system.
 
 ## 6. VT display
+
+Start with the VT code of D-Modem/gui, if the license permits it. Then
+do the tasks that it does not do.
 
 1. A parser for 7-bit and 8-bit controls. It keeps its state when a
    sequence or a UTF-8 character arrives in two parts.
@@ -202,7 +209,9 @@ Done when: saved print jobs give the same pages as the approved examples.
 2. Transfer types, translation tables, file lists, a time-out, and
    transfers in the background.
 3. IBM i data transfer with SQL selection and the usual file types.
-4. XMODEM, XMODEM-1K, YMODEM and YMODEM-G for VT sessions.
+4. XMODEM, XMODEM-1K, YMODEM and YMODEM-G for VT sessions. Use the code
+   of D-Modem/gui, if the license permits it. It also gives ZMODEM and
+   Kermit.
 5. An FTP client with TLS.
 
 Done when: text and binary files are the same after a transfer in both
@@ -264,11 +273,12 @@ profiles and do the same work. This is version 1.0.
 | Host type | Test system | Limit |
 | --- | --- | --- |
 | 3270 | Hercules with a public operating system | It does not have current z/OS functions |
+| 3270 and 5250 | [go-ibmterm](https://github.com/D-Modem/go-ibmterm) and [D-Modem/bbs](https://github.com/D-Modem/bbs), on the same computer | They do not send all of the 5250 commands |
 | 5250 | [PUB400](https://pub400.com/), a public IBM i system | Follow its rules of use |
 | VT | A Linux system with [vttest](https://invisible-island.net/vttest/) | It does not test block mode fully |
 | SNA | None at this time | Steps 9 and 13 need a real host for the last check |
 
-Tests in CI use only the scripted host.
+Tests in CI use only the scripted host and the go-ibmterm test programs.
 
 ## Sources
 
