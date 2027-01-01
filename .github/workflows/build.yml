@@ -20,6 +20,7 @@ jobs:
       core: ${{ steps.find.outputs.core }}
       link: ${{ steps.find.outputs.link }}
       tls: ${{ steps.find.outputs.tls }}
+      script: ${{ steps.find.outputs.script }}
       app: ${{ steps.find.outputs.app }}
       dos: ${{ steps.find.outputs.dos }}
       web: ${{ steps.find.outputs.web }}
@@ -36,7 +37,7 @@ jobs:
   linux:
     name: Tests on Linux
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.dos == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.dos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -51,12 +52,14 @@ jobs:
           CORE: ${{ needs.changes.outputs.core }}
           LINK: ${{ needs.changes.outputs.link }}
           TLS: ${{ needs.changes.outputs.tls }}
+          SCRIPT: ${{ needs.changes.outputs.script }}
           DOS: ${{ needs.changes.outputs.dos }}
         run: |
           tests=
           if [ "$CORE" = true ]; then tests="$tests core_tests"; fi
           if [ "$LINK" = true ]; then tests="$tests link_tests"; fi
           if [ "$TLS" = true ]; then tests="$tests tls_tests"; fi
+          if [ "$SCRIPT" = true ]; then tests="$tests script_tests"; fi
           if [ "$DOS" = true ]; then tests="$tests dos_tests"; fi
           echo "TESTS=${tests# }" >> "$GITHUB_ENV"
       - name: Build
@@ -150,6 +153,9 @@ jobs:
           test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
           cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
           cp build/${{ matrix.target }}/third_party/mbedtls/mbedtls-*/LICENSE licenses/mbedTLS-license.txt
+          # Lua has its license at the end of this file.
+          sed -n '/^\* Copyright/,/^\* SOFTWARE/p' build/${{ matrix.target }}/third_party/lua/lua-*/src/lua.h > licenses/Lua-license.txt
+          test -s licenses/Lua-license.txt
           cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()

@@ -37,4 +37,6 @@ folder.
 
 Before a macro starts a program on your computer, you must permit it.
 
+A macro can also be a [script](scripts.md) in Lua or VBScript.
+
 [Macro details](macros-details.md) has all the steps.

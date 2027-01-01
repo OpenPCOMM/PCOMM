@@ -77,8 +77,7 @@ parameters.
 
 On the logon screen, type `)USR.ID(` as the user name and `)PSS.WD(` as the
 password. The host replaces these texts with your user name and with a
-password for one use. Step 8 of the [roadmap](roadmap.md) adds macros that
-do this.
+password for one use. A [macro](macros-details.md#express-logon) can do this.
 
 ## Passwords
 

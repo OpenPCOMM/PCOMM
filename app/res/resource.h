@@ -179,6 +179,7 @@
 #define IDC_MACRO_TEXT 1180
 #define IDC_MACRO_INSERT 1181
 #define IDC_PASSWORD_LABEL 1182
+#define IDC_MACRO_LANGUAGE 1183
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

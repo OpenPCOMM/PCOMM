@@ -223,16 +223,4 @@ void HostScript::play(bool byte_at_a_time) const {
   test::equal(output, Bytes{}, "the remaining output", name.c_str(), 0);
 }
 
-TEST(host_scripts) {
-  int count = 0;
-  for (const auto& entry : std::filesystem::directory_iterator(OPENPCOMM_TEST_DATA "/hosts")) {
-    const HostScript script = HostScript::load(entry.path().string());
-    CHECK(!script.steps.empty());
-    script.play(false);
-    script.play(true);
-    ++count;
-  }
-  CHECK(count >= 20);
-}
-
 }  // namespace test

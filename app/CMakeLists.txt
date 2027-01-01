@@ -8,7 +8,7 @@ endif()
 
 file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
 add_executable(openpcomm WIN32 ${sources} res/openpcomm.rc)
-target_link_libraries(openpcomm PRIVATE core link tls openpcomm_options)
+target_link_libraries(openpcomm PRIVATE core link tls script openpcomm_options ole32 oleaut32 uuid)
 target_include_directories(openpcomm PRIVATE src)
 # SYSTEM hides the warnings of the MFC headers.
 target_include_directories(openpcomm SYSTEM PRIVATE "${OPENPCOMM_MFC_DIR}/include")
