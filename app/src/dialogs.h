@@ -28,6 +28,10 @@ class ProfileDialog : public CDialog {
   int selected_data(int id);
   /// Select the item with a number in a combo box.
   void select_data(int id, int data);
+  /// Return the text of a control without the spaces at its ends.
+  CString trimmed_text(int id);
+  /// Fill the combo box of the code pages and select the one of the profile.
+  void show_code_pages();
 
   Profile& profile_;
 };
@@ -42,6 +46,7 @@ class SessionDialog : public ProfileDialog {
   void OnOK() override;
   afx_msg void OnLink();
   afx_msg void OnParameters();
+  afx_msg void OnHostType();
   DECLARE_MESSAGE_MAP()
 
  private:
@@ -68,6 +73,35 @@ class ParametersDialog : public ProfileDialog {
  protected:
   BOOL OnInitDialog() override;
   void OnOK() override;
+};
+
+/// The parameters of the 5250 display.
+class Parameters5250Dialog : public ProfileDialog {
+ public:
+  Parameters5250Dialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// Asks for the password of the automatic sign-on.
+class PasswordDialog : public CDialog {
+ public:
+  /// @param profile  The settings with the host and the user.
+  /// @param parent   The owner window.
+  PasswordDialog(const Profile& profile, CWnd* parent);
+
+  /// Return the password in ISO 8859-1.
+  const std::string& password() const { return password_; }
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+
+ private:
+  const Profile& profile_;
+  std::string password_;
 };
 
 /// The font.

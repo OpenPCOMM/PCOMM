@@ -14,13 +14,6 @@
 
 namespace openpcomm {
 
-/// A size in rows and columns.
-struct ScreenSize {
-  int rows = 24;
-  int columns = 80;
-  bool operator==(const ScreenSize&) const = default;
-};
-
 /// Return the size of a 3270 model.
 /// @param model  A number from 2 to 5. A different number gives model 2.
 ScreenSize model_size(int model);

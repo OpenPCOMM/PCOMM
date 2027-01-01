@@ -31,36 +31,25 @@ std::string Session3270::terminal_type(ScreenSize size, bool extended) {
 Session3270::Session3270(Options options)
     : options_(std::move(options)),
       terminal_(options_.terminal),
-      telnet_(protocol_options(options_), *this),
-      text_(24, 80) {}
+      telnet_(protocol_options(options_), *this) {}
 
 void Session3270::on_connected() {
   telnet_.reset();
   terminal_.reset();
   terminal_.set_inhibit(Inhibit::None);
-  text_.clear();
-  connected_ = text_shown_ = send_permitted_ = true;
+  TextSession::on_connected();
+  send_permitted_ = true;
 }
 
 void Session3270::on_disconnected() {
-  connected_ = false;
+  TextSession::on_disconnected();
   terminal_.set_inhibit(Inhibit::NotConnected);
-}
-
-const Screen& Session3270::screen() const {
-  if (text_shown_) {
-    return text_;
-  }
-  return terminal_;
 }
 
 OperatorInfo Session3270::info() const {
   using Mode = Tn3270e::Mode;
-  OperatorInfo out;
-  const Screen& shown = screen();
-  out.row = shown.cursor() / shown.columns() + 1;
-  out.column = shown.cursor() % shown.columns() + 1;
-  if (!connected_) {
+  OperatorInfo out = TextSession::info();
+  if (!is_connected()) {
     return out;
   }
   out.inhibit = text_mode() ? Inhibit::None : terminal_.inhibit();
@@ -88,13 +77,13 @@ bool Session3270::must_wait() const {
 // The keyboard
 
 void Session3270::point(int position) {
-  if (!text_shown_) {
+  if (!text_shown()) {
     terminal_.point(position);
   }
 }
 
 void Session3270::do_key(Key key) {
-  if (!connected_) {
+  if (!is_connected()) {
     return;
   }
   if (key == Key::Attention) {
@@ -113,13 +102,11 @@ void Session3270::do_key(Key key) {
 }
 
 void Session3270::do_type(char32_t character) {
-  if (!connected_) {
+  if (!is_connected()) {
     return;
   }
   if (text_mode()) {
-    if (character < 0x100) {
-      send_text(std::string(1, static_cast<char>(character)));
-    }
+    text_type(character);
   } else {
     terminal_.type(character);
   }
@@ -132,51 +119,24 @@ void Session3270::send_records() {
   }
 }
 
-/// Do a key on the text screen.
-void Session3270::text_key(Key key) {
-  switch (key) {
-    case Key::Enter: send_text("\r\n"); break;
-    case Key::Backspace: send_text("\b"); break;
-    case Key::Tab: send_text("\t"); break;
-    default: break;
-  }
-}
-
-/// Send text, and show it if the host does not.
-void Session3270::send_text(const std::string& text) {
-  const ByteView bytes(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
-  telnet_.send_text(bytes);
-  if (!telnet_.remote_enabled(option::kEcho)) {
-    text_.write(bytes);
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Data from the host
 
 CommandResult Session3270::on_3270(ByteView record) {
-  text_shown_ = false;
+  show_terminal();
   const CommandResult result = terminal_.receive(record);
   send_records();
   return result;
 }
 
 void Session3270::on_sscp(ByteView text) {
-  text_shown_ = false;
+  show_terminal();
   terminal_.receive_text(text);
-}
-
-void Session3270::on_nvt(ByteView text) {
-  if (!text_shown_) {
-    text_.clear();
-    text_shown_ = true;
-  }
-  text_.write(text);
 }
 
 void Session3270::on_mode_changed() {
   if (telnet_.in_3270() || telnet_.mode() == Tn3270e::Mode::Unbound) {
-    text_shown_ = false;
+    show_terminal();
   }
 }
 

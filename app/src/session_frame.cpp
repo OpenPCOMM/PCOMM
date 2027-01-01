@@ -23,7 +23,9 @@ constexpr UINT kRunTime = 100;
 /// The functions of the Keys menu, from ID_KEY_FIRST.
 constexpr Key kMenuKeys[] = {
     Key::Enter, Key::Clear,           Key::Reset,      Key::Attention, Key::SysReq,    Key::Pa1,         Key::Pa2,
-    Key::Pa3,   Key::EraseEndOfField, Key::EraseInput, Key::Duplicate, Key::FieldMark, Key::CursorSelect};
+    Key::Pa3,   Key::EraseEndOfField, Key::EraseInput, Key::Duplicate, Key::FieldMark, Key::CursorSelect,
+    Key::FieldExit, Key::FieldPlus,    Key::FieldMinus, Key::Help,      Key::Print,     Key::RollUp,      Key::RollDown,
+    Key::TestRequest};
 static_assert(std::size(kMenuKeys) == ID_KEY_LAST - ID_KEY_FIRST + 1);
 
 /// Return the place of a window when it is not minimized or maximized.
@@ -116,13 +118,28 @@ void SessionFrame::make_connection() {
   view_.set_session(nullptr);
   auto link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   link->set_window(m_hWnd, kNetworkMessage);
-  auto session = std::make_unique<Session3270>(profile_.session_options());
+  auto session = profile_.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);
   view_.set_session(&connection_->session());
+  show_keys_menu();
   update_title();
   update_status();
+}
+
+/// Show the keys of the type of session in the Keys menu.
+void SessionFrame::show_keys_menu() {
+  constexpr int kKeysPopup = 3;
+  const bool is_5250 = profile_.type == SessionType::Display5250;
+  const int place = is_5250 ? 0 : kKeysPopup;
+  CMenu source;
+  source.LoadMenu(is_5250 ? IDR_KEYS_5250 : IDR_SESSION);
+  // The popup must not be in two menus, because each one deletes it.
+  const HMENU popup = source.GetSubMenu(place)->m_hMenu;
+  source.RemoveMenu(place, MF_BYPOSITION);
+  GetMenu()->ModifyMenu(kKeysPopup, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup), _T("&Keys"));
+  DrawMenuBar();
 }
 
 /// Move the data that is ready, and paint the result.
@@ -342,6 +359,11 @@ void SessionFrame::OnConnect() {
   if (profile_.host.empty()) {
     OnConfigure();
     return;
+  }
+  if (profile_.wants_password()) {
+    // Without a password, the host shows its sign-on screen.
+    PasswordDialog dialog(profile_, this);
+    connection_->session().set_password(dialog.DoModal() == IDOK ? dialog.password() : "");
   }
   connection_->connect();
   view_.refresh();

@@ -51,7 +51,33 @@ class TerminalView : public CWnd {
   afx_msg void OnKeyUp(UINT key, UINT repeat, UINT flags);
   afx_msg void OnSysKeyDown(UINT key, UINT repeat, UINT flags);
   afx_msg void OnChar(UINT character, UINT repeat, UINT flags);
-  afx_msg void OnLButtonDown(UINT flags, CPoint point);
+  afx_msg void OnLButtonDown(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Left, MouseEvent::Action::Press, flags, point);
+  }
+  afx_msg void OnLButtonUp(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Left, MouseEvent::Action::Release, flags, point);
+  }
+  afx_msg void OnLButtonDblClk(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Left, MouseEvent::Action::DoubleClick, flags, point);
+  }
+  afx_msg void OnRButtonDown(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Right, MouseEvent::Action::Press, flags, point);
+  }
+  afx_msg void OnRButtonUp(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Right, MouseEvent::Action::Release, flags, point);
+  }
+  afx_msg void OnRButtonDblClk(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Right, MouseEvent::Action::DoubleClick, flags, point);
+  }
+  afx_msg void OnMButtonDown(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Middle, MouseEvent::Action::Press, flags, point);
+  }
+  afx_msg void OnMButtonUp(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Middle, MouseEvent::Action::Release, flags, point);
+  }
+  afx_msg void OnMButtonDblClk(UINT flags, CPoint point) {
+    send_mouse(MouseEvent::Button::Middle, MouseEvent::Action::DoubleClick, flags, point);
+  }
   afx_msg UINT OnGetDlgCode() { return DLGC_WANTALLKEYS; }
   DECLARE_MESSAGE_MAP()
 
@@ -65,13 +91,14 @@ class TerminalView : public CWnd {
 
   void paint_all(CDC& dc, const CRect& area);
   void paint_cells(CDC& dc, int row, int column, int length);
-  void paint_line_character(CDC& dc, const CRect& cell, char32_t character, COLORREF color);
   void paint_oia(CDC& dc);
   std::string oia_text() const;
   void invert_overlay(CDC& dc);
   void show_overlay(CDC& dc);
   void hide_overlay(CDC& dc);
   bool handle_key(UINT key);
+  KeyboardType keyboard() const;
+  void send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point);
 
   Session* session_ = nullptr;
   Appearance appearance_;
@@ -89,6 +116,7 @@ class TerminalView : public CWnd {
   CPoint overlay_;             ///< The cell of the cursor: column and row.
   /// The function of a Ctrl key that is down while no other key came.
   std::optional<Key> control_key_;
+  bool skip_character_ = false;  ///< The last key had a function, thus its character has none.
 };
 
 }  // namespace openpcomm

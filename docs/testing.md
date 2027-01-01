@@ -39,6 +39,47 @@ The notation for bytes has these parts, with spaces between them:
 At the end of the script, each byte that the session sent must be in a
 `reply`.
 
+### Scripts for 5250
+
+Put `type-5250 MODEL` first, for example `type-5250 3477-FC`. The command
+`record` adds the 5250 header and the Telnet bytes, so that a script has
+only the operation code and the data of the manual.
+
+| Command | Function |
+| --- | --- |
+| `device NAME...` | Set the device names |
+| `user NAME PASSWORD DES` or `SHA` | Set the automatic sign-on |
+| `seed HEX` | Set the random number of the terminal |
+| `negotiate` | Do the usual start of a connection |
+| `record OPCODE BYTES` | Give a record to the session |
+| `answer BYTES` | Compare the data of the record that the session sent |
+| `error NUMBER` | Compare the number of the operator error |
+
+To see the screens of a script in the program, start this host. Then
+connect a 5250 session to `localhost`, port 2324. The host sends the next
+record after each answer.
+
+    tools/host5250.py core/tests/data/hosts/tn5250-controls.txt
+
+## Damaged data
+
+A host can send wrong data. The test `damaged_records_5250` changes random
+bytes in the records of the scripts and gives them to the terminal. The
+preset `linux-asan` stops if the terminal uses wrong memory. A longer run
+of January 2027 used more than 900 000 records.
+
+## Replay
+
+`core/replay` reads from its standard input:
+
+- `--input bytes`, the usual mode, reads all bytes from the host. Then it
+  writes the state one time.
+- `--input steps` reads the lines `host HEX`, `key NAME` and `type TEXT`.
+  It writes the state after each line.
+
+The state is the size, the cursor, the bytes for the host and the rows. `--display 5250` selects a 5250 display. `--model 2` is 24x80
+and `--model 5` is 27x132.
+
 ## Compare with s3270
 
 `tools/compare-s3270.py` gives the host bytes of x3270 trace files to
@@ -62,6 +103,30 @@ These are the causes of the other differences:
 | A field with the APL character set | The text output of s3270 does not use the set. The x3270 window does, as this project does |
 | A no-break space | This project shows a space |
 
+## Compare with tn5250
+
+`tools/compare-tn5250.py` gives the records and the keys of the 5250 host
+scripts to `replay` and to the program tn5250. It compares the characters,
+the cursor and the data for the host after each step. It needs the Python
+package `pyte`.
+
+    tools/compare-tn5250.py build/linux/core/replay tn5250 core/tests/data/hosts/tn5250-*.txt
+
+The comparison of January 2027 used these scripts and eight scripts with
+random screens and keys, approximately 500 steps in total. It found one
+error in this project: Field Exit did not fill a position that the user
+skipped. These are the causes of the other differences:
+
+| Difference | Cause |
+| --- | --- |
+| The operation code of an answer | tn5250 sends X'03'. RFC 1205 shows X'00' |
+| Operator errors | tn5250 sends the error to the host immediately. This project shows it, and sends it only if the user presses Help |
+| Enter in a right-adjust field | tn5250 sends the data. The manual needs Field Exit first |
+| Field Minus in an empty number field | tn5250 accepts it. The manual gives an error |
+| Insert mode after Reset | tn5250 stays in insert mode |
+| Roll | tn5250 moves the area one row too low |
+| Windows | The text version of tn5250 stops when it gets a window |
+
 ## Measurements
 
 `core/bench` makes its own screens. These times are from a Linux
@@ -76,3 +141,14 @@ computer with one 27x132 screen of 297 fields:
 To find the changed cells, `ScreenImage` compares the new picture with
 the last one. The comparison is simple, and its time is small. A list of
 changed areas in each order of the data stream is not necessary.
+
+A 5250 screen with 9 input fields in each of its 27 rows has these times:
+
+| Work | Time |
+| --- | --- |
+| Write all cells | 40 µs |
+| Make the picture | 11 µs |
+| Make the reply of the Enter key | 40 µs |
+| Tab | 1 µs |
+
+No part is slow when you compare it with the paint time of the window.

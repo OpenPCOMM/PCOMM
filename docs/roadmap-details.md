@@ -169,6 +169,9 @@ again. This is version 0.1.
 Done when: all of the 5250 tests pass, and sign-on, PDM and SEU screens
 are correct on a public IBM i system.
 
+The tasks are complete. The test on a public IBM i system is not done. For
+the details, refer to [The 5250 display](5250.md).
+
 ## 6. VT display
 
 Start with the VT code of D-Modem/gui. Then do the tasks that it does

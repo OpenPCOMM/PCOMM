@@ -5,15 +5,14 @@
 #include <string>
 #include <vector>
 
-#include "openpcomm/screen_text.h"
-#include "openpcomm/session.h"
 #include "openpcomm/terminal3270.h"
+#include "openpcomm/text_session.h"
 #include "openpcomm/tn3270e.h"
 
 namespace openpcomm {
 
 /// A 3270 display session.
-class Session3270 : public Session, private Tn3270Receiver {
+class Session3270 : public TextSession, private Tn3270Receiver {
  public:
   /// The settings of the session.
   struct Options {
@@ -27,15 +26,11 @@ class Session3270 : public Session, private Tn3270Receiver {
   explicit Session3270(Options options);
 
   void point(int position) override;
-  const Screen& screen() const override;
   OperatorInfo info() const override;
   bool take_alarm() override { return terminal_.take_alarm(); }
 
   /// Return the terminal, for tests and for the programming interfaces.
   Terminal3270& terminal() { return terminal_; }
-  /// Show the terminal, also if the host sent no 3270 data. Use it only for
-  /// tests and measurements.
-  void show_terminal() { text_shown_ = false; }
   /// Return the protocol object.
   const Tn3270e& protocol() const { return telnet_; }
 
@@ -46,6 +41,9 @@ class Session3270 : public Session, private Tn3270Receiver {
 
  private:
   Telnet& telnet() override { return telnet_; }
+  const Screen& terminal_screen() const override { return terminal_; }
+  bool text_mode() const override { return telnet_.mode() == Tn3270e::Mode::Nvt; }
+  void send_text(ByteView text) override { telnet_.send_text(text); }
   void on_connected() override;
   void on_disconnected() override;
   void do_key(Key key) override;
@@ -54,7 +52,7 @@ class Session3270 : public Session, private Tn3270Receiver {
 
   CommandResult on_3270(ByteView record) override;
   void on_sscp(ByteView text) override;
-  void on_nvt(ByteView text) override;
+  void on_nvt(ByteView text) override { show_text(text); }
   void on_mode_changed() override;
   void on_bind(const BindImage& bind) override;
   void on_unbind() override;
@@ -62,16 +60,10 @@ class Session3270 : public Session, private Tn3270Receiver {
   bool on_bid() override;
 
   void send_records();
-  void text_key(Key key);
-  void send_text(const std::string& text);
-  bool text_mode() const { return telnet_.mode() == Tn3270e::Mode::Nvt; }
 
   Options options_;
   Terminal3270 terminal_;
   Tn3270e telnet_;
-  ScreenText text_;
-  bool connected_ = false;
-  bool text_shown_ = true;  ///< True while the text screen is on the display.
   bool send_permitted_ = true;
 };
 

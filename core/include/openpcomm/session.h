@@ -57,6 +57,14 @@ class Session {
   void type(char32_t character);
   /// Move the cursor to a position.
   virtual void point(int position) = 0;
+  /// Do the function of a mouse button. In most sessions, only the left
+  /// button has a function: it moves the cursor.
+  virtual void mouse(const MouseEvent& event);
+  /// Return the type of keyboard that the session needs.
+  virtual KeyboardType keyboard() const { return KeyboardType::Keyboard3270; }
+  /// Use a password when the next connection starts. Only some sessions
+  /// have an automatic sign-on.
+  virtual void set_password(const std::string& password) { static_cast<void>(password); }
 
   /// Return the screen to paint. The object can change after each event.
   virtual const Screen& screen() const = 0;

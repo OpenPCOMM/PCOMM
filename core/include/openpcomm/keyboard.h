@@ -3,7 +3,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace openpcomm {
 
@@ -16,6 +18,27 @@ enum class Key : std::uint8_t {
   Up, Down, Left, Right, Home, Tab, BackTab, NewLine,
   Backspace, Delete, Insert, EraseEndOfField, EraseInput,
   Duplicate, FieldMark, CursorSelect,
+  // These keys are only on a 5250 keyboard.
+  FieldExit, FieldPlus, FieldMinus, Help, Print, RollUp, RollDown, TestRequest,
+};
+
+/// Find a key from its name.
+/// @param name  The name in the type Key, for example Pf3 or FieldExit.
+/// @return No value if there is no key with this name.
+std::optional<Key> key_from_name(std::string_view name);
+
+/// The types of keyboards. Some keys have different functions on them.
+enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250 };
+
+/// An event of a mouse button on the screen.
+struct MouseEvent {
+  enum class Button : std::uint8_t { Left, Right, Middle };
+  enum class Action : std::uint8_t { Press, Release, DoubleClick };
+
+  Button button = Button::Left;
+  Action action = Action::Press;
+  bool shift = false;
+  int position = 0;  ///< The position on the screen, from 0.
 };
 
 /// The causes of a locked keyboard.
@@ -28,6 +51,7 @@ enum class Inhibit : std::uint8_t {
   NumericOnly,     ///< The user typed a letter in a numeric field.
   FieldFull,       ///< There is no space to insert a character.
   NotSupported,    ///< The key has no function here.
+  OperatorError,   ///< The screen shows a line with an error.
 };
 
 /// The information of the operator information area (OIA).
@@ -42,6 +66,9 @@ struct OperatorInfo {
   int column = 1;  ///< The column of the cursor, from 1.
   std::string lu_name;
   bool enhanced = false;  ///< True if the connection uses TN3270E.
+  int error_code = 0;     ///< The number of the operator error, or 0.
+  bool message_waiting = false;  ///< True if the host has a message for the user.
+  bool system_request = false;   ///< True while the system request line is open.
 
   bool operator==(const OperatorInfo&) const = default;
 };

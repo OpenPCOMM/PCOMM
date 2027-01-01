@@ -1,0 +1,27 @@
+# A sign-on screen: a field that does not show its text, an error from the
+# host, and the line that comes back after the Reset key.
+type-5250 3179-2
+negotiate
+record 03 04 40 04 11 00 18 01 07 00 00 00 18 00 00 00 11 01 21 22 "Sign On to Host" 20 11 02 30 "System . . . :" 11 02 47 "TEST01" 11 06 11 "User  . . . . . . . . . . ." 1D 60 20 24 00 0A 11 07 11 "Password  . . . . . . . . ." 1D 40 00 27 00 0A 11 08 11 "Program . . . . . . . . . ." 1D 60 20 24 00 0A 11 18 02 "Last row" 13 06 2D 04 52 00 00
+screen 1 34 Sign On to Host
+# The first field is a bypass field, thus the cursor is in the password.
+type secret
+screen 7 45           
+key Reset
+# The host sends the screen again with an input field for the user.
+record 03 04 40 04 11 00 18 01 07 00 00 00 18 00 00 00 11 01 21 22 "Sign On to Host" 20 11 06 11 "User  . . . . . . . . . . ." 1D 40 20 24 00 0A 11 07 11 "Password  . . . . . . . . ." 1D 40 00 27 00 0A 11 08 11 "Program . . . . . . . . . ." 1D 40 20 24 00 0A 11 18 02 "Last row" 13 06 2D 04 52 00 00
+type quser
+key Tab
+type secret
+key Enter
+answer 07 33 F1 11 06 2D "QUSER" 11 07 2D "secret"
+inhibit Wait
+record 03 04 21 13 07 2D 22 "0107 The password is not correct for the user." 04 52 00 00
+inhibit OperatorError
+screen 24 2 0107 The password is not correct for the user.
+key Reset
+screen 24 2 Last row
+key FieldExit
+screen 8 45           
+key Pf3
+answer 08 2D 33 11 06 2D "QUSER" 11 07 2D

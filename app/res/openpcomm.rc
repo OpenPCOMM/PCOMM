@@ -80,6 +80,37 @@ BEGIN
   END
 END
 
+// This popup replaces the Keys popup for a 5250 display.
+IDR_KEYS_5250 MENU
+BEGIN
+  POPUP "&Keys"
+  BEGIN
+    MENUITEM "&Enter\tEnter", ID_KEY_ENTER
+    MENUITEM "&Clear\tPause", ID_KEY_CLEAR
+    MENUITEM "&Reset\tLeft Ctrl", ID_KEY_RESET
+    MENUITEM "&Attention\tEsc", ID_KEY_ATTENTION
+    MENUITEM "&System Request\tShift+Esc", ID_KEY_SYSREQ
+    MENUITEM "&Test Request", ID_KEY_TEST_REQUEST
+    MENUITEM "&Help\tAlt+F1", ID_KEY_HELP
+    MENUITEM "&Print\tCtrl+P", ID_KEY_PRINT
+    MENUITEM SEPARATOR
+    MENUITEM "Roll &Up\tPage Down", ID_KEY_ROLL_UP
+    MENUITEM "Roll Do&wn\tPage Up", ID_KEY_ROLL_DOWN
+    MENUITEM "PA&1\tAlt+Insert", ID_KEY_PA1
+    MENUITEM "PA&2\tAlt+Home", ID_KEY_PA2
+    MENUITEM "PA&3\tAlt+Page Up", ID_KEY_PA3
+    MENUITEM SEPARATOR
+    MENUITEM "&Field Exit\tRight Ctrl", ID_KEY_FIELD_EXIT
+    MENUITEM "Field P&lus\tKeypad +", ID_KEY_FIELD_PLUS
+    MENUITEM "Field &Minus\tKeypad -", ID_KEY_FIELD_MINUS
+    MENUITEM "&Duplicate\tShift+Insert", ID_KEY_DUP
+    MENUITEM "Field Mar&k\tShift+Home", ID_KEY_FIELD_MARK
+    MENUITEM "Erase to End of Fiel&d\tEnd", ID_KEY_ERASE_EOF
+    MENUITEM "Erase &Input\tAlt+End", ID_KEY_ERASE_INPUT
+    MENUITEM "Cursor Selec&t\tCtrl+F3", ID_KEY_CURSOR_SELECT
+  END
+END
+
 IDD_MANAGER DIALOG 0, 0, 340, 190
 STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
 CAPTION "OpenPCOMM Session Manager"
@@ -152,6 +183,42 @@ BEGIN
   AUTOCHECKBOX "Use &TN3270E if the host has it", IDC_TN3270E, 7, 62, 236, 10
   DEFPUSHBUTTON "OK", IDOK, 139, 79, 50, 14
   PUSHBUTTON "Cancel", IDCANCEL, 193, 79, 50, 14
+END
+
+IDD_PARAMETERS_5250 DIALOG 0, 0, 250, 176
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Session Parameters - 5250 Display"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Screen size (rows x columns):", -1, 7, 9, 100, 8
+  COMBOBOX IDC_SCREEN_SIZE, 110, 7, 60, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+  LTEXT "Host &code page:", -1, 7, 26, 100, 8
+  COMBOBOX IDC_CODE_PAGE, 110, 24, 133, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "&Device names:", -1, 7, 43, 100, 8
+  EDITTEXT IDC_LU_NAMES, 110, 41, 133, 13, ES_AUTOHSCROLL
+  LTEXT "&Printer device:", -1, 7, 60, 100, 8
+  EDITTEXT IDC_PRINTER, 110, 58, 133, 13, ES_AUTOHSCROLL
+  AUTOCHECKBOX "Use &windows and controls from the host", IDC_ENHANCED, 7, 77, 236, 10
+  GROUPBOX "Automatic sign-on", -1, 7, 92, 236, 58
+  LTEXT "&User name:", -1, 14, 105, 90, 8
+  EDITTEXT IDC_USER, 110, 103, 126, 13, ES_AUTOHSCROLL
+  LTEXT "Password &method:", -1, 14, 122, 90, 8
+  COMBOBOX IDC_METHOD, 110, 120, 126, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+  LTEXT "The program asks for the password. It does not save it.", -1, 14, 138, 222, 8
+  DEFPUSHBUTTON "OK", IDOK, 139, 155, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 155, 50, 14
+END
+
+IDD_PASSWORD DIALOG 0, 0, 220, 74
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Automatic Sign-On"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "", IDC_USER, 7, 9, 206, 8, SS_NOPREFIX
+  LTEXT "&Password:", -1, 7, 26, 50, 8
+  EDITTEXT IDC_PASSWORD, 60, 24, 153, 13, ES_PASSWORD | ES_AUTOHSCROLL
+  DEFPUSHBUTTON "OK", IDOK, 77, 53, 50, 14
+  PUSHBUTTON "Use the Screen", IDCANCEL, 131, 53, 82, 14
 END
 
 IDD_FONT DIALOG 0, 0, 200, 92

@@ -3,8 +3,6 @@
 
 namespace openpcomm {
 
-/// Return the field of the cursor if the user can type there. A screen
-/// without fields is one large input field.
 std::optional<Field> FieldScreen::input_field() const {
   if (is_attribute(cursor())) {
     return std::nullopt;
@@ -16,14 +14,18 @@ std::optional<Field> FieldScreen::input_field() const {
   return field->is_protected ? std::nullopt : field;
 }
 
-/// Return the last position that insert and delete can change. This is the
-/// end of the field, or the end of the row on a screen without fields.
 int FieldScreen::last_position() const {
   const auto field = field_at(cursor());
   if (!field) {
     return (cursor() / columns() + 1) * columns() - 1;
   }
-  return wrap(field->start + field->length - 1);
+  return last_in_field(*field);
+}
+
+void FieldScreen::shift_right(int empty) {
+  for (int to = empty; to != cursor(); to = previous_in_field(to)) {
+    copy_cell(to, previous_in_field(to));
+  }
 }
 
 EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
@@ -42,11 +44,9 @@ EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
       if (empty == last) {
         return EditResult::FieldFull;
       }
-      empty = next(empty);
+      empty = next_in_field(empty);
     }
-    for (int to = empty; to != cursor(); to = previous(to)) {
-      copy_cell(to, previous(to));
-    }
+    shift_right(empty);
   }
   put_code(cursor(), code);
   set_modified(cursor(), true);
@@ -76,8 +76,8 @@ EditResult FieldScreen::delete_character() {
     return EditResult::ProtectedField;
   }
   const int last = last_position();
-  for (int to = cursor(); to != last; to = next(to)) {
-    copy_cell(to, next(to));
+  for (int to = cursor(); to != last; to = next_in_field(to)) {
+    copy_cell(to, next_in_field(to));
   }
   put_code(last, 0);
   set_modified(cursor(), true);
@@ -92,7 +92,7 @@ EditResult FieldScreen::backspace() {
   if (cursor() == field->start) {
     return EditResult::Done;
   }
-  set_cursor(previous(cursor()));
+  set_cursor(previous_in_field(cursor()));
   return delete_character();
 }
 
@@ -101,12 +101,11 @@ EditResult FieldScreen::erase_to_end_of_field() {
   if (!field) {
     return EditResult::ProtectedField;
   }
-  const int end = wrap(field->start + field->length);
-  int position = cursor();
-  do {
+  const int last = last_in_field(*field);
+  for (int position = cursor(); position != last; position = next_in_field(position)) {
     put_code(position, 0);
-    position = next(position);
-  } while (position != end);
+  }
+  put_code(last, 0);
   set_modified(cursor(), true);
   return EditResult::Done;
 }
@@ -146,20 +145,21 @@ std::optional<int> FieldScreen::next_input_field(int position) const {
 
 void FieldScreen::tab() { set_cursor(next_input_field(cursor()).value_or(0)); }
 
-void FieldScreen::back_tab() {
+std::optional<int> FieldScreen::previous_input_field(int position) const {
   // Start two positions back, thus the key also leaves the start of a field.
-  int position = previous(cursor());
+  position = previous(position);
   if (is_attribute(position)) {
     position = previous(position);
   }
   for (int count = 0; count < size(); ++count, position = previous(position)) {
     if (is_attribute(position) && !is_attribute(next(position)) && !field_at(position)->is_protected) {
-      set_cursor(next(position));
-      return;
+      return next(position);
     }
   }
-  set_cursor(0);
+  return std::nullopt;
 }
+
+void FieldScreen::back_tab() { set_cursor(previous_input_field(cursor()).value_or(0)); }
 
 void FieldScreen::home() {
   // Start at the last position. Its attribute can control position 0.

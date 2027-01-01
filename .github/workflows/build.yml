@@ -94,6 +94,14 @@ jobs:
           printf '[Telnet3270]\r\nHostName=localhost\r\n[3270]\r\nScreenSize=27x132\r\n' > paint.ws
           timeout 60 xvfb-run -a wine build/${{ matrix.target }}/app/openpcomm.exe /measure-paint paint.ws paint.txt
           cat paint.txt
+      - name: Get the licenses of the runtime libraries
+        run: |
+          # The configuration of the target names its sysroot, which has the texts.
+          sysroot=$(sed -n 's|^--sysroot=<CFGDIR>/||p' ~/clang-retro/bin/${{ matrix.target }}.cfg)
+          cp -r ~/clang-retro/bin/"$sysroot"/share/licenses licenses
+          # Each package must have this text.
+          test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
+          cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -103,4 +111,5 @@ jobs:
             window.png
             LICENSE
             THIRD-PARTY.md
-            ~/clang-retro/BRANCHES.txt
+            licenses
+            BRANCHES.txt
