@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <type_traits>
 #include <vector>
 
@@ -87,6 +88,11 @@ class Archive {
     list(items, [this](T& item) { value(item); });
   }
 
+  /// Save or restore a text.
+  void text(std::string& item) { block(item); }
+  /// Save or restore bytes.
+  void bytes(Bytes& item) { block(item); }
+
   /// Save or restore one byte of each cell. Groups of the same byte use
   /// only two bytes.
   /// @param count  The number of cells.
@@ -117,6 +123,21 @@ class Archive {
   }
 
  private:
+  /// Save or restore a list of bytes that can have any size.
+  template <typename T>
+  void block(T& item) {
+    std::uint32_t count = static_cast<std::uint32_t>(item.size());
+    value(count);
+    if (!loading_) {
+      out_.insert(out_.end(), item.begin(), item.end());
+    } else if (ok_ && count <= in_.size() - at_) {
+      const auto start = in_.begin() + static_cast<std::ptrdiff_t>(at_);
+      item.assign(start, start + static_cast<std::ptrdiff_t>(count));
+      at_ += count;
+    } else {
+      fail();
+    }
+  }
   std::uint8_t read() {
     if (at_ >= in_.size()) {
       ok_ = false;

@@ -41,6 +41,12 @@ class Session3270 : public TextSession, private Tn3270Receiver {
 
   /// Return the terminal, for tests and for the programming interfaces.
   Terminal3270& terminal() { return terminal_; }
+  /// Send the structured fields of a device to the host.
+  /// @param id  The ID of the device. Refer to AuxiliaryDevices.
+  void send_fields(int id, ByteView fields) {
+    terminal_.send_fields(id, fields);
+    send_records();
+  }
   /// Return the protocol object.
   const Tn3270e& protocol() const { return telnet_; }
 

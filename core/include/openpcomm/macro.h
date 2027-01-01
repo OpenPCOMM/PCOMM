@@ -135,6 +135,11 @@ class MacroPlayer {
   /// @param session  The session.
   /// @return False if there is an error. Refer to error().
   bool start(const std::string& name, Session& session);
+  /// Start a macro from its content.
+  /// @param name  The name for the user.
+  /// @param text  The content of a macro file.
+  /// @return False if there is an error.
+  bool start_text(const std::string& name, const std::string& text, Session& session);
   /// Start the keys of a text. Refer to Macro::from_keys().
   /// @return False if there is an error.
   bool start_keys(std::string_view text);
@@ -166,6 +171,7 @@ class MacroPlayer {
   enum class Result : std::uint8_t { Done, Wait, Stopped };
 
   bool open(const std::string& name, Session& session);
+  bool open_text(const std::string& name, const std::string& text, Session& session);
   void fail(const std::string& reason);
   Result step(Session& session, Clock::time_point now);
   Result wait(const WaitStep& step, const Session& session, Clock::time_point now);

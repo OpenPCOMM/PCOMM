@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "app.h"
 #include "macro_dialogs.h"
 #include "text.h"
 
@@ -122,15 +123,33 @@ void MacroController::play(const std::string& name) {
   if (session_ == nullptr || script_.running()) {
     return;
   }
+  quiet_ = false;
   if (const auto content = load_macro(name); content && is_script(*content)) {
     player_.stop();
     if (Script script = Script::read(*content); permits(script, utf8_to_window(name))) {
       script_.start(std::move(script), name);
     }
   } else if (!player_.start(name, *session_)) {
-    window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
+    show_error();
   }
   update();
+}
+
+bool MacroController::play_text(const std::string& text) {
+  if (session_ == nullptr || playing()) {
+    return false;
+  }
+  quiet_ = true;
+  const bool good = player_.start_text("of a different program", text, *session_);
+  update();
+  return good;
+}
+
+/// Tell the user why the macro stopped, if there is an error.
+void MacroController::show_error() {
+  if (failed() && !quiet_) {
+    window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
+  }
 }
 
 void MacroController::connected() {
@@ -162,6 +181,10 @@ void MacroController::script_ended() {
   }
 }
 
+ApiReply MacroController::answer_script(const ApiRequest& request) {
+  return app().programs().service().answer(request, true);
+}
+
 std::optional<std::string> MacroController::ask_script(const std::string& prompt, bool hidden) {
   return ask_text(utf8_to_window(prompt), hidden);
 }
@@ -181,9 +204,7 @@ bool MacroController::run() {
   player_.run(*session_, MacroPlayer::Clock::now());
   if (!player_.playing()) {
     update();
-    if (!player_.error().empty()) {
-      window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
-    }
+    show_error();
   }
   return true;
 }

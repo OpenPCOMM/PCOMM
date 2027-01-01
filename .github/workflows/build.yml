@@ -24,6 +24,7 @@ jobs:
       core: ${{ steps.find.outputs.core }}
       link: ${{ steps.find.outputs.link }}
       tls: ${{ steps.find.outputs.tls }}
+      api: ${{ steps.find.outputs.api }}
       script: ${{ steps.find.outputs.script }}
       modem: ${{ steps.find.outputs.modem }}
       sql: ${{ steps.find.outputs.sql }}
@@ -44,7 +45,7 @@ jobs:
   linux:
     name: Tests on Linux
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.sql == 'true' || needs.changes.outputs.ftp == 'true' || needs.changes.outputs.dos == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.sql == 'true' || needs.changes.outputs.ftp == 'true' || needs.changes.outputs.dos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -59,6 +60,7 @@ jobs:
           CORE: ${{ needs.changes.outputs.core }}
           LINK: ${{ needs.changes.outputs.link }}
           TLS: ${{ needs.changes.outputs.tls }}
+          API: ${{ needs.changes.outputs.api }}
           SCRIPT: ${{ needs.changes.outputs.script }}
           MODEM: ${{ needs.changes.outputs.modem }}
           SQL: ${{ needs.changes.outputs.sql }}
@@ -69,6 +71,7 @@ jobs:
           if [ "$CORE" = true ]; then tests="$tests core_tests"; fi
           if [ "$LINK" = true ]; then tests="$tests link_tests"; fi
           if [ "$TLS" = true ]; then tests="$tests tls_tests"; fi
+          if [ "$API" = true ]; then tests="$tests api_tests"; fi
           if [ "$SCRIPT" = true ]; then tests="$tests script_tests"; fi
           if [ "$MODEM" = true ]; then tests="$tests modem_tests"; fi
           if [ "$SQL" = true ]; then tests="$tests sql_tests"; fi
@@ -149,6 +152,9 @@ jobs:
         run: |
           cmake --build --preset ${{ matrix.target }} --target tls_tests
           timeout 120 xvfb-run -a wine build/${{ matrix.target }}/tls/tls_tests.exe
+      - name: Test the programming interfaces in Wine
+        if: needs.changes.outputs.api == 'true' || needs.changes.outputs.script == 'true'
+        run: tools/interface-smoke.sh build/${{ matrix.target }} interfaces
       - name: Measure the paint time in Wine
         run: |
           # Stop the Wine server that uses the display of the step before.
@@ -164,12 +170,19 @@ jobs:
           tools/collect-licenses.sh ${{ matrix.target }} ~/clang-retro/bin/"$sysroot"/share/licenses
           # Each package must have this text.
           test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
+      - name: Collect the files for programmers
+        run: |
+          mkdir programming
+          cp build/${{ matrix.target }}/api/*.lib api/sdk/*.h api/sdk/*.hpp api/examples/* programming
+          cp build/${{ matrix.target }}/api/*.dll .
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: openpcomm-${{ matrix.target }}
           path: |
             build/${{ matrix.target }}/app/openpcomm.exe
+            *.dll
+            programming
             window.png
             printers
             LICENSE

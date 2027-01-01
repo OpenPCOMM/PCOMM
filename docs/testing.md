@@ -8,6 +8,8 @@ Refer to [Build and test](building.md) to build the programs.
 | `link/link_tests` | Tests of the TCP link and of the reconnect function |
 | `tls/tls_tests` | Tests of secure connections, with a TLS host in the same program. Refer to [Secure connections](security.md#tests) |
 | `tls/tls_bench` | Measures the start of TLS and the speed of the data |
+| `api/api_tests` | Tests of the programming interfaces for other programs. Refer to [their details](interfaces-details.md#tests) |
+| `api/api_bench` | Measures the requests of other programs |
 | `script/script_tests` | Tests of the script objects with Lua. Refer to [Script details](scripts-details.md#tests) |
 | `modem/modem_tests` | Tests of XMODEM, YMODEM, ZMODEM and Kermit: two transfers that operate together, through Telnet |
 | `sql/sql_tests` | Tests of the data transfer with IBM i. Refer to [Data transfer details](transfer-data-details.md#tests) |

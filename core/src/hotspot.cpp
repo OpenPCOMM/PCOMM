@@ -5,7 +5,7 @@
 #include <iterator>
 #include <utility>
 
-#include "ascii.h"
+#include "openpcomm/ascii.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {

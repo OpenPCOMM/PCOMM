@@ -4,12 +4,13 @@
 #include <utility>
 
 #include "active_script.h"
+#include "automation_server.h"
 #include "text.h"
 
 namespace openpcomm {
 
-ScriptRunner::ScriptRunner(CWnd& window, UINT call, UINT ended, ScriptOwner& owner, std::string session)
-    : window_(window), call_message_(call), ended_message_(ended), owner_(owner), session_(std::move(session)) {}
+ScriptRunner::ScriptRunner(CWnd& window, UINT call, UINT ended, ScriptOwner& owner, char session)
+    : window_(window), call_message_(call), ended_message_(ended), owner_(owner), letter_(session) {}
 
 ScriptRunner::~ScriptRunner() { finish(); }
 
@@ -21,6 +22,8 @@ void ScriptRunner::start(Script script, std::string name) {
   engine_ = script_.language == "LUA" ? nullptr : make_active_script(window_);
   handle_ = window_.m_hWnd;
   stopped_ = false;
+  // The user permitted the other languages before the start.
+  permits_files_ = engine_ ? std::optional(true) : std::nullopt;
   stop_event_.ResetEvent();
   thread_ = AfxBeginThread(start_thread, this, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED);
   if (thread_ == nullptr) {
@@ -92,7 +95,7 @@ bool ScriptRunner::in_window(const std::function<void()>& use) {
   return !stopped_ && ::SendMessage(handle_, call_message_, 0, reinterpret_cast<LPARAM>(&use)) != 0;
 }
 
-LRESULT ScriptRunner::call(LPARAM parameter) {
+LRESULT ScriptRunner::do_call(LPARAM parameter) {
   if (stopped_ || !running()) {
     return 0;
   }
@@ -110,12 +113,28 @@ bool ScriptRunner::with_session(const std::function<void(Session&)>& use) {
   }) && used;
 }
 
-bool ScriptRunner::sleep(std::chrono::milliseconds time) {
-  return WaitForSingleObject(stop_event_.m_hObject, static_cast<DWORD>(time.count())) == WAIT_TIMEOUT;
+std::optional<Bytes> ScriptRunner::call(const Bytes& request) {
+  std::optional<Bytes> out;
+  const auto wanted = from_bytes<ApiRequest>(request);
+  in_window([&] { out = to_bytes(owner_.answer_script(*wanted)); });
+  return out;
 }
 
-bool ScriptRunner::set_connected(bool connected) {
-  return in_window([&] { owner_.connect_script(connected); });
+void ScriptRunner::sleep(std::chrono::milliseconds time) {
+  WaitForSingleObject(stop_event_.m_hObject, static_cast<DWORD>(time.count()));
+}
+
+std::uint64_t ScriptRunner::new_client() { return next_client(); }
+
+bool ScriptRunner::permits_files() {
+  if (!permits_files_) {
+    in_window([&] {
+      permits_files_ = window_.MessageBox(_T("This script wants to start a session or to move files between this computer ")
+                                          _T("and the host. Do you permit it?"),
+                                          utf8_to_window(name_), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+    });
+  }
+  return permits_files_.value_or(false);
 }
 
 void ScriptRunner::show_message(const std::string& text) {

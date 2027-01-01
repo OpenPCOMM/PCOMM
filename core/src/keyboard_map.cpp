@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "ascii.h"
+#include "openpcomm/ascii.h"
 
 namespace openpcomm {
 

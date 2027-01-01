@@ -107,6 +107,12 @@ BOOL App::InitInstance() {
     measure_paint(paths[1], paths[2]);
     return FALSE;
   }
+  // A program that needs the emulator starts it without a window.
+  // Windows adds a second option for an automation object.
+  const bool quiet = !paths.empty() && paths[0] == _T("/api");
+  if (quiet) {
+    paths.clear();
+  }
   std::ranges::transform(paths, paths.begin(), full_path);
   if (send_to_running_program(paths)) {
     return FALSE;
@@ -115,13 +121,19 @@ BOOL App::InitInstance() {
     return FALSE;
   }
   m_pMainWnd = &manager_;
+  programs_.start(quiet);
   for (const CString& path : paths) {
     start(path, &manager_);
   }
-  if (sessions_.empty()) {
+  if (sessions_.empty() && !quiet) {
     show_manager();
   }
   return TRUE;
+}
+
+int App::ExitInstance() {
+  programs_.stop();
+  return CWinApp::ExitInstance();
 }
 
 BOOL App::OnIdle(LONG count) {
@@ -157,6 +169,19 @@ bool App::send_to_running_program(const std::vector<CString>& paths) {
 // ---------------------------------------------------------------------------
 // The sessions
 
+/// Return the letter for a new session.
+/// @param wanted  The only letter to use, or 0.
+/// @return 0 if no letter is free.
+TCHAR App::free_letter(TCHAR wanted) const {
+  static constexpr TCHAR kLetters[] = _T("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+  static_assert(std::size(kLetters) == kMaxSessions + 1);
+  const auto found = std::find_if(kLetters, kLetters + kMaxSessions, [&](TCHAR letter) {
+    return (wanted == 0 || letter == wanted) &&
+           std::ranges::none_of(sessions_, [&](const SessionFrame* item) { return item->letter() == letter; });
+  });
+  return *found;
+}
+
 /// Make the window of a session.
 /// @param path     The profile, or an empty text.
 /// @param file     The content of the profile.
@@ -165,24 +190,40 @@ bool App::send_to_running_program(const std::vector<CString>& paths) {
 /// @param active   True if the keyboard input goes to the new window.
 /// @return The session, or nullptr if there is an error.
 SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active) {
-  static constexpr TCHAR kLetters[] = _T("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
-  static_assert(std::size(kLetters) == kMaxSessions + 1);
-  const auto is_free = [this](TCHAR letter) {
-    return std::ranges::none_of(sessions_, [&](const SessionFrame* item) { return item->letter() == letter; });
-  };
-  const auto letter = std::find_if(kLetters, kLetters + kMaxSessions, is_free);
-  if (letter == kLetters + kMaxSessions) {
+  const TCHAR letter = free_letter();
+  if (letter == 0) {
     parent->MessageBox(_T("52 sessions are active. Close one before you start the next."), _T("OpenPCOMM"),
                        MB_ICONEXCLAMATION);
     return nullptr;
   }
-  auto* session = new SessionFrame(*letter, path, file, profile);
+  auto* session = new SessionFrame(letter, path, file, profile);
   sessions_.push_back(session);
   if (!session->open(active)) {
     return nullptr;
   }
   sessions_changed();
   return session;
+}
+
+ApiResult App::start_for_program(const CString& path, char& letter, ApiShow show) {
+  const auto content = read_file(path);
+  const IniFile file(content.value_or(""));
+  if (!content || !Profile::problem(file).empty() || has_extension(path, _T(".opg"))) {
+    return ApiResult::NotFound;
+  }
+  const TCHAR free = free_letter(static_cast<TCHAR>(letter));
+  if (free == 0) {
+    return letter == 0 || (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z') ? ApiResult::InUse
+                                                                                             : ApiResult::BadParameter;
+  }
+  auto* const session = new SessionFrame(free, path, file, Profile::read(file));
+  sessions_.push_back(session);
+  if (!session->open_for_program(show)) {
+    return ApiResult::Failed;
+  }
+  letter = static_cast<char>(free);
+  sessions_changed();
+  return ApiResult::Ok;
 }
 
 SessionFrame* App::start(const CString& path, CWnd* parent) {
@@ -257,6 +298,7 @@ void App::open_session(CWnd* parent) {
 
 void App::remove_session(SessionFrame* session) {
   std::erase(sessions_, session);
+  programs_.service().closed(static_cast<char>(session->letter()));
   sessions_changed();
 }
 
@@ -264,7 +306,7 @@ void App::sessions_changed() {
   if (manager_.GetSafeHwnd() == nullptr) {
     return;
   }
-  if (sessions_.empty() && !manager_.IsWindowVisible()) {
+  if (sessions_.empty() && !manager_.IsWindowVisible() && !programs_.is_used()) {
     manager_.DestroyWindow();
     PostQuitMessage(0);
     return;

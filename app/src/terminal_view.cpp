@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "terminal_view.h"
 
+#include "openpcomm/api_types.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -240,6 +242,9 @@ void TerminalView::refresh() {
   const auto runs = image_.update(screen);
   if (session_->take_alarm()) {
     MessageBeep(MB_OK);
+    if (on_alarm_) {
+      on_alarm_();
+    }
   }
   const OperatorInfo info = session_->info();
   const bool info_changed = info != info_;
@@ -674,7 +679,7 @@ void TerminalView::OnKillFocus(CWnd* next) {
 }
 
 void TerminalView::press(Key key) {
-  if (session_ != nullptr) {
+  if (session_ != nullptr && !(key_filter_ && key_filter_(api_key(key)))) {
     session_->key(key);
     if (on_input_) {
       on_input_();
@@ -685,6 +690,9 @@ void TerminalView::press(Key key) {
 
 /// Type a character in the session.
 void TerminalView::type(char32_t character) {
+  if (key_filter_ && key_filter_(character)) {
+    return;
+  }
   session_->type(character);
   if (on_input_) {
     on_input_();
@@ -842,6 +850,10 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
   }
   // Shift marks a block also if the host gets the mouse events.
   const bool shift = (flags & MK_SHIFT) != 0;
+  const MouseClick click{button, action == MouseEvent::Action::DoubleClick, shift, (flags & MK_CONTROL) != 0};
+  if (release ? std::exchange(filtered_, false) : filtered_ = filter_click_ && filter_click_(click, position_at(point))) {
+    return;
+  }
   if (button == MouseEvent::Button::Left) {
     if (action == MouseEvent::Action::Press && (shift || !session_->wants_mouse())) {
       drag_ = Drag::Press;
@@ -856,7 +868,6 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
     }
   }
   // The host gets the clicks if it asked for them.
-  const MouseClick click{button, action == MouseEvent::Action::DoubleClick, shift, (flags & MK_CONTROL) != 0};
   if (!release && !session_->wants_mouse() && on_click_ && on_click_(click, position_at(point))) {
     return;
   }

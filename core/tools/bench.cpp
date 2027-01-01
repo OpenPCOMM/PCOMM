@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <string>
 
+#include "measure.h"
 #include "openpcomm/hotspot.h"
 #include "openpcomm/pdf_output.h"
 #include "openpcomm/printer3270.h"
@@ -16,23 +17,6 @@
 using namespace openpcomm;
 
 namespace {
-
-/// Run a function many times and write the time for one run.
-/// @param name      The name of the measurement.
-/// @param function  The function to measure.
-template <typename Function>
-void measure(const char* name, Function function) {
-  using Clock = std::chrono::steady_clock;
-  const auto start = Clock::now();
-  long runs = 0;
-  while (Clock::now() - start < std::chrono::milliseconds(300)) {
-    for (int i = 0; i < 10; ++i, ++runs) {
-      function();
-    }
-  }
-  const std::chrono::duration<double, std::micro> time = Clock::now() - start;
-  std::printf("%-48s %9.2f us\n", name, time.count() / static_cast<double>(runs));
-}
 
 /// Make an Erase/Write Alternate that fills the screen.
 /// @param size          The number of positions.

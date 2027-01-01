@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/api_types.h"
 #include "openpcomm/data_request.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/transfer_queue.h"
@@ -115,7 +116,20 @@ class TransferController {
   /// Return true if there is a transfer to show.
   bool has_status() const { return queue_ != nullptr; }
   /// Continue the work. Call it some times each second.
-  void run();
+  /// @param host_changed  True if the host changed the screen.
+  void run(bool host_changed = false);
+
+  /// Start a transfer for a program. No window shows.
+  /// @param send     True to send.
+  /// @param text     The names of the files and the options. Refer to
+  ///                 TransferCommand.
+  /// @param timeout  The longest wait for the host in seconds, or 0 for the
+  ///                 time in the settings.
+  ApiResult start_command(bool send, const std::string& text, int timeout);
+  /// Return the state of the last transfer for a program.
+  ApiProgress progress() const;
+  /// Stop the transfer of a program.
+  void cancel();
 
   void types_setup();
   void settings_setup();
@@ -136,6 +150,8 @@ class TransferController {
   CString local_folder() const;
   bool may_replace(const std::vector<TransferItem>& items) const;
   std::unique_ptr<FileTransfer> make(const TransferItem& item, std::string& cause) const;
+  std::unique_ptr<FileTransfer> open(const IndFileTransfer::Options& options, const std::string& local,
+                                     std::string& cause) const;
 
   CFrameWnd& frame_;
   Profile& profile_;
@@ -148,6 +164,9 @@ class TransferController {
   bool asked_ = false;  ///< True while the user answers a question about a transfer.
   TransferStatusDialog status_;
   bool send_ = true;  ///< The direction of the queue.
+  bool canceled_ = false;  ///< A program stopped its transfer.
+  bool host_ready_ = false;     ///< The host sent its screen after the last transfer.
+  TransferJob::Clock::time_point ended_;  ///< When the last transfer ended.
   DWORD shown_ = 0;   ///< When the status window got its last text.
 };
 

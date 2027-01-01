@@ -26,6 +26,19 @@ TEST(action_names_are_unique_and_go_both_ways) {
   }
 }
 
+TEST(short_names_of_keys_go_both_ways) {
+  for (const NamedAction& item : named_actions()) {
+    if (const Key* key = std::get_if<Key>(&item.function)) {
+      const std::string name = short_key_name(*key);
+      CHECK(parse_action(name) == Action(*key));
+    }
+  }
+  CHECK_EQ(short_key_name(Key::Tab), "[tab]");
+  CHECK_EQ(short_key_name(Key::Enter), "[enter]");
+  CHECK_EQ(short_key_name(Key::Insert), "[insert]");
+  CHECK_EQ(short_key_name(Key::RollUp), "[pagedn]");
+}
+
 TEST(action_names_of_other_programs) {
   CHECK_EQ(parse_action("[Field -]") == Action(Key::FieldMinus), true);
   CHECK_EQ(parse_action("[edit copy]") == Action(Command::Copy), true);

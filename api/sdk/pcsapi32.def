@@ -1,0 +1,11 @@
+LIBRARY PCSAPI32.DLL
+EXPORTS
+  pcsConnectSession
+  pcsDisconnectSession
+  pcsQueryConnectionInfo
+  pcsQueryEmulatorStatus
+  pcsQuerySessionList
+  pcsQueryWorkstationProfile
+  pcsSetLinkTimeout
+  pcsStartSession
+  pcsStopSession

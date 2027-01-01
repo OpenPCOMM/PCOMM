@@ -68,11 +68,13 @@ ScriptValue value_at(lua_State* lua, int index) {
 }
 
 /// Use a member of an object.
-/// @param first  The place of the first argument on the stack.
+/// @param first    The place of the first argument on the stack.
+/// @param assigns  True to change a property.
 /// @return The number of results: the value, then the arguments that the
 ///         member changed.
-int use_member(lua_State* lua, ScriptObject& object, const ScriptMember& member, int first) {
+int use_member(lua_State* lua, ScriptObject& object, const ScriptMember& member, int first, bool assigns = false) {
   ScriptCall call;
+  call.assigns = assigns;
   for (int i = first; i <= lua_gettop(lua); ++i) {
     call.arguments.push_back(value_at(lua, i));
   }
@@ -121,7 +123,24 @@ int object_index(lua_State* lua) {
   const int count = read_member(lua, 1, name);
   return count != 0 ? count : luaL_error(lua, "There is no member with the name %s.", name);
 }
-int object_set(lua_State* lua) { return luaL_error(lua, "A script cannot change %s.", luaL_checkstring(lua, 2)); }
+/// Change a property. The values on the stack are the object, the name and
+/// the new value.
+int object_set(lua_State* lua) {
+  const char* name = luaL_checkstring(lua, 2);
+  const ObjectPointer object = *static_cast<ObjectPointer*>(lua_touserdata(lua, 1));
+  const auto index = object->find(name);
+  if (!index || !object->members()[*index].is_writable) {
+    return luaL_error(lua, "A script cannot change %s.", name);
+  }
+  return use_member(lua, *object, object->members()[*index], 3, true);
+}
+/// Return an element of a list: a call of the object is a call of its member
+/// Item.
+int object_call(lua_State* lua) {
+  const ObjectPointer object = *static_cast<ObjectPointer*>(lua_touserdata(lua, 1));
+  const auto index = object->find("Item");
+  return index ? use_member(lua, *object, object->members()[*index], 2) : luaL_error(lua, "This object is not a list.");
+}
 int object_delete(lua_State* lua) {
   static_cast<ObjectPointer*>(lua_touserdata(lua, 1))->~ObjectPointer();
   return 0;
@@ -134,13 +153,24 @@ int global_index(lua_State* lua) {
 
 /// Show a message. VBScript has a function with the same name.
 int message_box(lua_State* lua) {
-  host_of(lua).show_message(luaL_tolstring(lua, 1, nullptr));
+  host_of(lua).own_session()->show_message(luaL_tolstring(lua, 1, nullptr));
   return 0;
 }
 /// Ask the user for a text. The result is nil if the user does not answer.
 int input_box(lua_State* lua) {
-  const auto text = host_of(lua).ask(luaL_checkstring(lua, 1), lua_toboolean(lua, 2) != 0);
+  const auto text = host_of(lua).own_session()->ask(luaL_checkstring(lua, 1), lua_toboolean(lua, 2) != 0);
   push(lua, text ? ScriptValue(*text) : ScriptValue());
+  return 1;
+}
+
+/// Make an object from the name of its class.
+int create_object(lua_State* lua) {
+  const char* name = luaL_checkstring(lua, 1);
+  ObjectPointer object = make_script_object(host_of(lua), name);
+  if (!object) {
+    return luaL_error(lua, "There is no class with the name %s.", name);
+  }
+  push(lua, std::move(object));
   return 1;
 }
 
@@ -165,9 +195,10 @@ int run_protected(lua_State* lua) {
   lua_register(lua, "MsgBox", message_box);
   lua_register(lua, "InputBox", input_box);
   lua_register(lua, "print", message_box);
+  lua_register(lua, "CreateObject", create_object);
 
   constexpr luaL_Reg kObject[] = {
-      {"__index", object_index}, {"__newindex", object_set}, {"__gc", object_delete}, {nullptr, nullptr}};
+      {"__index", object_index}, {"__newindex", object_set}, {"__call", object_call}, {"__gc", object_delete}, {nullptr, nullptr}};
   luaL_newmetatable(lua, kObjectType);
   luaL_setfuncs(lua, kObject, 0);
   lua_pushboolean(lua, 0);

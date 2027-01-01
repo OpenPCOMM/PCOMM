@@ -483,6 +483,8 @@
 #define ID_PRINT_SETUP 32992
 #define ID_PRINT_PAGE_SETUP 32993
 #define ID_PRINT_PICTURE_SETUP 32994
+#define ID_SAVE_ON_EXIT 32995
+#define ID_PERMIT_PROGRAMS 32996
 // The buttons of the user on the toolbar, one for each item.
 #define ID_TOOLBAR_ACTION_FIRST 33000
 #define ID_TOOLBAR_ACTION_LAST 33063
@@ -500,11 +502,13 @@
 #define ID_TRANSFER_CICS 33078
 #define ID_TRANSFER_FTP 33079
 
+// The commands that other programs add to the menus with DDE.
+#define ID_PROGRAM_MENU_FIRST 33100
+#define ID_PROGRAM_MENU_LAST 33355
+
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.
 #define ID_LATER_FIRST 32910
-#define ID_LATER_SAVE_ON_EXIT 32917
-#define ID_LATER_API 32922
 #define ID_LATER_IMPORT 32931
 #define ID_LATER_IDP_FILE 32935
 #define ID_LATER_WINDOW_SETUP 32939

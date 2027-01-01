@@ -9,6 +9,7 @@
 #include "data_job.h"
 #include "dialogs.h"
 #include "modem_dialogs.h"
+#include "openpcomm/transfer_command.h"
 #include "security_dialogs.h"
 #include "text.h"
 #include "transfer_dialogs.h"
@@ -203,12 +204,87 @@ std::unique_ptr<FileTransfer> TransferController::make(const TransferItem& item,
     cause = "The transfer type is not known.";
     return nullptr;
   }
+  return open(*options, item.local, cause);
+}
+
+/// Open a file on this computer and make its transfer.
+/// @param local  The path.
+/// @param cause  Gets the cause of an error.
+std::unique_ptr<FileTransfer> TransferController::open(const IndFileTransfer::Options& options, const std::string& local,
+                                                       std::string& cause) const {
+  auto local_options = options;
 #ifndef _WIN32
-  options->text.local_line_feed = true;
+  local_options.text.local_line_feed = true;
 #endif
-  const auto mode = send_ ? LocalFile::Mode::Read : options->file.append ? LocalFile::Mode::Append : LocalFile::Mode::Replace;
-  auto file = LocalFile::open(with_folder(to_window(item.local), local_folder()), mode, cause);
-  return file == nullptr ? nullptr : std::make_unique<IndFileTransfer>(*options, std::move(file));
+  const auto mode = options.send ? LocalFile::Mode::Read : options.file.append ? LocalFile::Mode::Append : LocalFile::Mode::Replace;
+  auto file = LocalFile::open(with_folder(to_window(local), local_folder()), mode, cause);
+  return file == nullptr ? nullptr : std::make_unique<IndFileTransfer>(local_options, std::move(file));
+}
+
+ApiResult TransferController::start_command(bool send, const std::string& text, int timeout) {
+  if (!has_types()) {
+    return ApiResult::NotSupported;
+  }
+  const auto command = TransferCommand::parse(text);
+  if (session_ == nullptr || !command) {
+    return session_ == nullptr ? ApiResult::NoSession : ApiResult::BadParameter;
+  }
+  if (active()) {
+    return ApiResult::Busy;
+  }
+  if (send && ::GetFileAttributes(with_folder(to_window(command->local), local_folder())) == INVALID_FILE_ATTRIBUTES) {
+    return ApiResult::NotFound;
+  }
+  // Use the settings of the session, but the options of the command.
+  const TransferItem item{command->local, command->host, profile_.transfer.types.empty() ? "" : profile_.transfer.types.front().name};
+  auto options = profile_.transfer.options(send, item, profile_.code_page);
+  if (!options) {
+    return ApiResult::Failed;
+  }
+  const IndFileOptions::Host host = options->file.host;
+  options->file = command->options;
+  options->file.host = host;
+  options->text.lines = command->options.lines;
+  options->clear = command->clear.value_or(options->clear);
+  if (const int seconds = command->timeout > 0 ? command->timeout : timeout; seconds > 0) {
+    options->timeout = std::chrono::seconds(seconds);
+  }
+  send_ = send;
+  canceled_ = false;
+  queue_ = std::make_unique<TransferQueue>(
+      *session_, std::vector{item},
+      [this, options = *options](const TransferItem& file, std::string& cause) { return open(options, file.local, cause); },
+      std::chrono::milliseconds(0));
+  data_ = nullptr;
+  if (status_.m_hWnd != nullptr) {
+    status_.create(&frame_, [this] { cancel(); });
+  }
+  run();
+  return ApiResult::Ok;
+}
+
+ApiProgress TransferController::progress() const {
+  using State = ApiProgress::State;
+  if (queue_ == nullptr) {
+    return {};
+  }
+  const TransferJob::Entry& entry = queue_->entries().back();
+  // The program can send the next command at once, thus wait for the screen
+  // that the host sends after the transfer.
+  constexpr std::chrono::seconds kLongest{1};
+  const bool ready = host_ready_ || TransferJob::Clock::now() - ended_ > kLongest;
+  return {!queue_->finished() || !ready                   ? State::Running
+          : canceled_                                     ? State::Cancelled
+          : entry.state == TransferJob::State::Complete   ? State::Complete
+                                                          : State::Failed,
+          entry.bytes, entry.message};
+}
+
+void TransferController::cancel() {
+  if (active()) {
+    canceled_ = true;
+    queue_->stop();
+  }
 }
 
 /// Ask for the files of a 3270 session.
@@ -354,11 +430,14 @@ void TransferController::show_status() {
   }
 }
 
-void TransferController::run() {
+void TransferController::run(bool host_changed) {
   constexpr DWORD kRefresh = 200;  // In milliseconds.
   if (queue_ == nullptr || queue_->finished()) {
+    host_ready_ = host_ready_ || host_changed;
     return;
   }
+  host_ready_ = false;
+  ended_ = TransferJob::Clock::now();
   const bool changed = queue_->tick(TransferJob::Clock::now());
   if (const DWORD now = ::GetTickCount(); status_.m_hWnd != nullptr && (changed || now - shown_ >= kRefresh)) {
     shown_ = now;

@@ -8,7 +8,7 @@
 #include <charconv>
 #include <utility>
 
-#include "ascii.h"
+#include "openpcomm/ascii.h"
 #include "file_text.h"
 #include "openpcomm/utf8.h"
 
@@ -259,7 +259,9 @@ Macro Macro::from_keys(std::string_view text) {
       continue;
     }
     const std::string_view name = text.substr(1, end - 1);
-    if (const auto function = function_from_name(name)) {
+    if (ascii::same(name, "space")) {
+      typed += ' ';
+    } else if (const auto function = function_from_name(name)) {
       end_text();
       add(std::visit([](auto value) { return Action(value); }, *function));
     } else {
@@ -368,6 +370,12 @@ bool MacroPlayer::start(const std::string& name, Session& session) {
   return open(name, session);
 }
 
+bool MacroPlayer::start_text(const std::string& name, const std::string& text, Session& session) {
+  stop();
+  error_.clear();
+  return open_text(name, text, session);
+}
+
 bool MacroPlayer::start_keys(std::string_view text) {
   stop();
   Macro macro = Macro::from_keys(text);
@@ -400,11 +408,17 @@ bool MacroPlayer::open(const std::string& name, Session& session) {
     fail("There is no macro with the name " + name + ".");
     return false;
   }
-  if (is_script(*text)) {
+  return open_text(name, *text, session);
+}
+
+/// Play the content of a macro file next.
+/// @return False if there is an error. Then no macro plays.
+bool MacroPlayer::open_text(const std::string& name, const std::string& text, Session& session) {
+  if (is_script(text)) {
     fail("The file " + name + " is a script and not a macro.");
     return false;
   }
-  Macro macro = Macro::read(*text, session.keyboard() == KeyboardType::KeyboardVt);
+  Macro macro = Macro::read(text, session.keyboard() == KeyboardType::KeyboardVt);
   name_ = name;
   if (!macro.error().empty()) {
     const std::string error = macro.error();

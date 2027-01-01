@@ -42,12 +42,27 @@ class TerminalView : public CWnd {
   /// @param handler  Gets the position from 0. It returns true if the click
   ///                 had a function.
   void set_click_handler(std::function<bool(const MouseClick&, int)> handler) { on_click_ = std::move(handler); }
+  /// Set the function that gets each click before the other functions. If it
+  /// returns true, the click has no other effect.
+  void set_click_filter(std::function<bool(const MouseClick&, int)> filter) { filter_click_ = std::move(filter); }
   /// Show places as buttons.
   /// @param source  Returns the places after each change of the screen, or an
   ///                empty function.
   void set_hotspots(std::function<std::vector<CellRun>()> source);
   /// Set the function to call after the user pressed a key.
   void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
+
+  /// Set the function that gets each key of the user before the session.
+  /// @param filter  Gets the code of the key for programs. It returns true if
+  ///                the session must not do the key.
+  void set_key_filter(std::function<bool(std::uint32_t)> filter) { key_filter_ = std::move(filter); }
+  /// Set the function to call after the host sounded the alarm.
+  void set_alarm_handler(std::function<void()> handler) { on_alarm_ = std::move(handler); }
+
+  /// Return the size of one character.
+  CSize cell_size() const { return cell_; }
+  /// Return the rectangle of the characters, without the information area.
+  CRect screen_rect() const { return {origin_, CSize(image_.columns() * cell_.cx, image_.rows() * cell_.cy)}; }
 
   /// Paint the parts that changed after the last call.
   void refresh();
@@ -151,6 +166,10 @@ class TerminalView : public CWnd {
   std::function<void(const Action&)> on_action_;
   std::function<void(const Action&)> on_command_;
   std::function<void()> on_mark_;
+  std::function<bool(const MouseClick&, int)> filter_click_;
+  bool filtered_ = false;  ///< The filter took the last click, thus also its release.
+  std::function<void()> on_alarm_;
+  std::function<bool(std::uint32_t)> key_filter_;
   std::function<bool(const MouseClick&, int)> on_click_;
   std::function<std::vector<CellRun>()> hotspot_source_;
   std::vector<CellRun> hotspots_;  ///< The places that show as buttons.

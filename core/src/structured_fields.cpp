@@ -46,7 +46,16 @@ std::optional<CommandResult> StructuredFields::answer_query(ByteView data) {
     return CommandResult::BadCommand;
   }
   const ByteView wanted = request == kList ? data.subspan(3) : ByteView();
-  const Bytes supported = query_codes();
+  Bytes supported = query_codes();
+  const std::size_t own = supported.size();
+  const std::vector<ByteView> others = other_replies();
+  for (const ByteView other : others) {
+    const std::uint8_t code = other[3];
+    if (std::ranges::count(supported, code) == 0) {
+      supported.push_back(code);  // The summary has each type one time.
+    }
+  }
+  const auto is_wanted = [&](std::uint8_t code) { return wanted.empty() || std::ranges::count(wanted, code) > 0; };
   Bytes fields;
   const auto add = [&](std::uint8_t code) {
     Bytes reply{kQueryReply, code};
@@ -58,9 +67,14 @@ std::optional<CommandResult> StructuredFields::answer_query(ByteView data) {
     append16(fields, static_cast<int>(reply.size()) + 2);
     append(fields, reply);
   };
-  for (const std::uint8_t code : supported) {
-    if (wanted.empty() || std::ranges::find(wanted, code) != wanted.end()) {
+  for (const std::uint8_t code : ByteView(supported).first(own)) {
+    if (is_wanted(code)) {
       add(code);
+    }
+  }
+  for (const ByteView other : others) {
+    if (is_wanted(other[3])) {
+      append(fields, other);
     }
   }
   if (fields.empty()) {

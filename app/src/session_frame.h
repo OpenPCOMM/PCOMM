@@ -12,10 +12,12 @@
 #include "ftp_dialog.h"
 #include "macros.h"
 #include "openpcomm/connection.h"
+#include "openpcomm/idle_limit.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/response_time.h"
+#include "openpcomm/session_service.h"
 #include "openpcomm/tls_link.h"
 #include "pointer.h"
 #include "printing.h"
@@ -27,7 +29,7 @@ namespace openpcomm {
 
 /// The frame of a session: the menu, the toolbar, the view and the status
 /// bar. It owns the connection.
-class SessionFrame : public CFrameWnd {
+class SessionFrame : public CFrameWnd, public ServiceSession {
  public:
   /// @param letter   The short name of the session.
   /// @param path     The profile, or an empty text for a new session.
@@ -39,6 +41,33 @@ class SessionFrame : public CFrameWnd {
   /// @param active  True if the keyboard input goes to the new window.
   /// @return False if there is an error. Then the object is deleted.
   bool open(bool active = true);
+
+  /// Make and show the window for a program.
+  /// @return False if there is an error. Then the object is deleted.
+  bool open_for_program(ApiShow show);
+  /// Close the window after this message. The user gets no question.
+  ApiResult stop_for_program(ApiSave save);
+
+  // The functions of ServiceSession, in session_frame_api.cpp.
+  ApiSession describe() const override;
+  Session& session() override { return connection_->session(); }
+  void flush() override;
+  void beep() override;
+  ApiResult connect(bool connect) override;
+  void limit_idle(std::chrono::minutes time) override { idle_limit_.set(time); }
+  ApiResult play(const std::string& name) override;
+  ApiResult play_text(const std::string& text) override;
+  std::optional<Block> mark() const override { return view_.mark(); }
+  ApiResult perform(ApiCommand command) override;
+  ApiResult transfer(bool send, const std::string& command, int timeout) override;
+  ApiProgress progress() override { return transfers_.progress(); }
+  void cancel_transfer() override { transfers_.cancel(); }
+  ApiWindow window() override;
+  ApiResult set_window(const ApiWindow& window) override;
+  ApiResult rename(ApiName name, const std::string& text) override;
+
+  /// Set the function that gets the commands which a program added to the menu.
+  void set_program_menu_handler(std::function<void(UINT)> handler) { on_program_menu_ = std::move(handler); }
 
   /// Return the short name of the session.
   TCHAR letter() const { return letter_; }
@@ -116,6 +145,13 @@ class SessionFrame : public CFrameWnd {
   afx_msg LRESULT OnScriptCall(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnStartPrinter(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnScriptEnded(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnProgramRequest(WPARAM work, LPARAM);
+  afx_msg void OnPermitPrograms() { profile_.permits_programs = !profile_.permits_programs; }
+  afx_msg void OnUpdatePermitPrograms(CCmdUI* command) { command->SetCheck(profile_.permits_programs); }
+  afx_msg void OnSaveOnExit() { profile_.save_on_exit = !profile_.save_on_exit; }
+  afx_msg void OnUpdateSaveOnExit(CCmdUI* command) { command->SetCheck(profile_.save_on_exit); }
+  afx_msg void OnProgramMenu(UINT id);
+  afx_msg void OnUpdateProgramMenu(CCmdUI* command);
   afx_msg void OnActionNow();
   afx_msg void OnShowKeypad() { pointer_.toggle_keypad(); }
   afx_msg void OnUpdateShowKeypad(CCmdUI* command) { command->SetCheck(pointer_.has_keypad()); }
@@ -143,6 +179,12 @@ class SessionFrame : public CFrameWnd {
   DECLARE_MESSAGE_MAP()
 
  private:
+  /// What a program wants after it got its answer.
+  enum ProgramWork : WPARAM { kConnect, kPlay, kSaveAndStop, kStop };
+  static constexpr UINT kProgramMessage = WM_APP + 12;
+
+  bool make_window();
+  bool take_click(const MouseClick& click, int position);
   void make_connection();
   void OnConnect();
   void OnDisconnect();
@@ -185,10 +227,15 @@ class SessionFrame : public CFrameWnd {
   TransferController transfers_;
   FtpDialog ftp_;
   ResponseTime response_time_;
+  IdleLimit idle_limit_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;
   CStatusBar status_bar_;
+  HMENU assist_menu_ = nullptr;
   CString title_;
+  CString program_title_;      ///< The name that a program gave to the window.
+  std::function<void(UINT)> on_program_menu_;
+  std::string program_macro_;  ///< The macro that a program wants to play.
   CString status_;
   CString security_;
   CString sign_on_error_;  ///< The cause if Windows gave no Kerberos ticket.

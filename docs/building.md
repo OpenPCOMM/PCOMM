@@ -1,6 +1,6 @@
 # Build and test
 
-The project has ten parts. `core`, `link`, `tls`, `script`, `modem`, `sql` and `ftp`
+The project has eleven parts. `core`, `link`, `tls`, `api`, `script`, `modem`, `sql` and `ftp`
 are libraries without MFC.
 `app` is the program with windows, for Windows, macOS and Linux. `dos` is the DOS program, and `web` is the
 web page. You build all parts on Linux.
@@ -33,7 +33,9 @@ directory.
        cmake --preset win7-x64
        cmake --build --preset win7-x64
 
-The program is `build/win7-x64/app/openpcomm.exe`.
+The program is `build/win7-x64/app/openpcomm.exe`. The DLLs for other programs are
+in `build/win7-x64/api`. Refer to
+[the programming interfaces](interfaces-details.md).
 
 | Preset | Operates on | Functions |
 | --- | --- | --- |

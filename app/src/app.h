@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "api_server.h"
 #include "manager_dialog.h"
 
 namespace openpcomm {
@@ -25,6 +26,7 @@ class App : public CWinApp {
   BOOL InitInstance() override;
   /// Set the state of the toolbar buttons of all sessions. MFC does this
   /// only for the main window, which is the session manager.
+  int ExitInstance() override;
   BOOL OnIdle(LONG count) override;
 
   /// Start the sessions of a profile or of a group.
@@ -54,6 +56,15 @@ class App : public CWinApp {
   /// Close all sessions. The user can stop this.
   void close_all();
 
+  /// Start a session for a program. No message box shows.
+  /// @param path    The profile.
+  /// @param letter  The letter, or 0 for the next free one. It gets the letter
+  ///                of the new session.
+  ApiResult start_for_program(const CString& path, char& letter, ApiShow show);
+  /// Return the part that answers other programs.
+  ApiServer& programs() { return programs_; }
+  ManagerDialog& manager() { return manager_; }
+
   /// Return the active sessions, in the order of their start.
   const std::vector<SessionFrame*>& sessions() const { return sessions_; }
   /// Remove a session that closes.
@@ -69,10 +80,12 @@ class App : public CWinApp {
 
  private:
   SessionFrame* add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active = true);
+  TCHAR free_letter(TCHAR wanted = 0) const;
   bool send_to_running_program(const std::vector<CString>& paths);
   int measure_paint(const CString& path, const CString& result);
 
   ManagerDialog manager_;
+  ApiServer programs_;
   std::vector<SessionFrame*> sessions_;
   CString folder_;
 };

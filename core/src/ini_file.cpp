@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-#include "ascii.h"
+#include "openpcomm/ascii.h"
 #include "file_text.h"
 
 namespace openpcomm {

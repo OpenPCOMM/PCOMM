@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-#include "archive.h"
+#include "openpcomm/archive.h"
 
 namespace openpcomm {
 

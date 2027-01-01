@@ -148,6 +148,10 @@ struct Profile {
   std::string display_lu;
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
+  /// True if other programs can use the session with the programming
+  /// interfaces.
+  bool permits_programs = true;
+  bool save_on_exit = false;  ///< Save the changes without a question.
 
   bool operator==(const Profile& other) const;
 
