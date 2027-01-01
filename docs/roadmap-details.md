@@ -292,6 +292,11 @@ Apache Derby.
 Done when: the EHLLAPI examples in the public manual operate without
 changes.
 
+The tasks are complete, but SRPI cannot send a request, because the public
+manuals do not describe its data. [The details](interfaces-details.md) have the
+limits and the tests. A test with Office, with real Windows and with programs of
+other companies is not done.
+
 ## 12. Graphics and languages
 
 1. 3270 programmed symbols.

@@ -40,3 +40,4 @@ end
 Do not write a password in a script.
 
 [Script details](scripts-details.md) has all the objects.
+[Other programs](interfaces.md) can use the same objects.

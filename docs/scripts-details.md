@@ -18,18 +18,32 @@ a script has an error, the message shows the number of the line in the file.
 ## The objects
 
 The names of the objects come from the public manual of the Host Access Class
-Library. VBScript and Lua use the same objects. In
-the names of the members, upper case and lower case letters are the same.
+Library. VBScript, Lua and [other programs](interfaces-details.md#automation-objects)
+use the same objects. In the names of the members, upper case and lower case
+letters are the same.
+
+A script has these names:
 
 | Name | Function |
 | --- | --- |
 | `autECLSession` | The session that plays the script |
 | `ThisSessionName` | The letter of the session |
 | `autECLMacro(NAME)` | Play a macro and wait for its end |
+| `CreateObject(CLASS)` | Make a different object, for example `PCOMM.autECLConnList` |
 
-`autECLSession` has the objects `autECLPS` for the screen and `autECLOIA` for
-the information line. All three have the properties of the connection, for
-example `Name`, `Ready` and `CommStarted`, and the methods
+| Object | Function |
+| --- | --- |
+| `autECLSession` | A session, with the objects `autECLPS`, `autECLOIA`, `autECLWinMetrics` and `autECLXfer` |
+| `autECLPS` | The screen, with the list `autECLFieldList` |
+| `autECLOIA` | The information line |
+| `autECLWinMetrics` | The window |
+| `autECLXfer` | File transfer |
+| `autECLConnList`, `autECLConnMgr` | The list of the sessions. Start and stop a session |
+| `autECLScreenDesc`, `autECLScreenReco` | Describe a screen, and find it |
+
+A new object needs `SetConnectionByName(LETTER)` or `SetConnectionByHandle(NUMBER)`
+before you use its session. The objects with a session have the properties of
+the connection, for example `Name`, `Ready` and `CommStarted`, and the methods
 `StartCommunication` and `StopCommunication`.
 
 ### autECLPS, the screen
@@ -49,7 +63,7 @@ example `Name`, `Ready` and `CommStarted`, and the methods
 | `WaitForCursor`, `WaitWhileCursor` `(ROW, COLUMN, TIME)` | Wait for the cursor |
 | `WaitForString`, `WaitWhileString` `(TEXT, ROW, COLUMN, TIME, WAIT_FOR_INPUT, CASE)` | Wait for a text. Without a row and a column, it can be at each place |
 | `WaitForStringInRect`, `WaitWhileStringInRect` `(TEXT, ROW, COLUMN, LAST_ROW, LAST_COLUMN, TIME, WAIT_FOR_INPUT, CASE)` | Wait for a text in a rectangle |
-| `WaitForAttrib`, `WaitWhileAttrib` `(ROW, COLUMN, VALUE, MASK, PLANE, TIME, WAIT_FOR_INPUT)` | Wait for a 3270 field attribute. This version knows only plane 3 |
+| `WaitForAttrib`, `WaitWhileAttrib` `(ROW, COLUMN, VALUE, MASK, PLANE, TIME, WAIT_FOR_INPUT)` | Wait for an attribute. The plane is 1 for the text, 2 for the color, 3 for the field attribute or 4 for the extended attribute |
 
 ### autECLOIA, the information line
 
@@ -66,12 +80,11 @@ Rows and columns start with 1. All times are in milliseconds. A wait method
 returns false if its time ends first. Without a time, it waits until the
 script stops.
 
-These parts are not in this version:
+The events, for example `RegisterKeyEvent`, are only for other programs. A
+script in the emulator has no events in this version.
 
-- A script can use only its own session.
-- The events, for example `RegisterKeyEvent`.
-- The objects for file transfer and windows, and the use of the objects from
-  other programs. Step 9 of the [roadmap](roadmap.md) adds them.
+Before a Lua script starts a session or transfers a file, the program asks the
+user for permission.
 
 ## Differences in Lua
 
@@ -102,11 +115,13 @@ it. Thus, the program needs a language that does not come from Windows.
 
 | Class | Function |
 | --- | --- |
-| `ScriptObject` | An object with a list of members. The languages know only this class |
+| `ScriptObject` | An object with a list of members and events. The languages know only this class |
+| `ScriptLink` and `SessionPart` | The common members of the objects that have a session |
 | `ScriptHost` | The functions that the objects need from the program |
 | `run_lua` | Connects the objects to Lua |
-| `Dispatch`, in `app` | Connects the objects to COM for the languages of Windows |
-| `ScriptRunner`, in `app` | The `ScriptHost` of the Windows program |
+| `Dispatch`, in `app` | Connects the objects to COM for the languages of Windows and for other programs |
+| `ScriptRunner`, in `app` | The `ScriptHost` of the Windows program for one script |
+| `AutomationServer`, in `app` | Gives the objects to other programs |
 
 A script has its own thread. Only the thread of the window uses the session:
 each use is a message to the window. Thus, the window operates while a script
@@ -125,7 +140,11 @@ code from a file can damage the memory of the program.
 `script/script_tests` plays Lua scripts with a 3270 session and compares the
 bytes for the host. It does not use the network or the time of the computer.
 
-The VBScript part has no automatic test. We tested it in Wine: a sign-on, the
+`app/tests/automation_test.cpp` tests the objects and the events from a different
+program, in Wine. Refer to
+[the programming interfaces](interfaces-details.md#tests).
+
+The VBScript part in the emulator has no automatic test. We tested it in Wine: a sign-on, the
 changed arguments of `SearchText`, an error with its line, and `Quit`. In Wine,
 `Quit` cannot interrupt a loop without objects, because Wine does not have this
 function.

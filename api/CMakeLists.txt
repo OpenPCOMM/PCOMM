@@ -16,6 +16,11 @@ if(NOT CMAKE_CROSSCOMPILING)
   # functions with the same name.
   set_source_files_properties(tests/ecl_test.cpp PROPERTIES COMPILE_OPTIONS -Wno-overloaded-virtual)
   add_test(NAME api_tests COMMAND api_tests)
+
+  add_executable(api_bench tools/bench.cpp tests/api_host.cpp
+    ${PROJECT_SOURCE_DIR}/core/tests/host_script.cpp)
+  target_link_libraries(api_bench PRIVATE api openpcomm_options)
+  target_include_directories(api_bench PRIVATE tests ${PROJECT_SOURCE_DIR}/core/tests ${PROJECT_SOURCE_DIR}/core/tools)
 endif()
 
 if(NOT WIN32)
