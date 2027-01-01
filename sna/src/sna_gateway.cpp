@@ -22,40 +22,43 @@ std::uint32_t sense_of(std::uint8_t cause) {
   }
 }
 
-/// Return the name of a unit for the status line, for example LU002.
-std::string unit_name(std::uint8_t address) {
-  const std::string digits = std::to_string(address);
-  return "LU" + std::string(3 - digits.size(), '0') + digits;
-}
-
 }  // namespace
 
-Gateway3270::Gateway3270(DependentLu& unit) : unit_(unit) {}
+Gateway::~Gateway() { stop(); }
 
-Gateway3270::~Gateway3270() { stop(); }
-
-void Gateway3270::start() {
+void Gateway::start() {
   stop();
   Telnet::reset();
   record_.clear();
-  functions_.reset();
   printer_ = false;
-  request_remote(option::kTn3270e, true);
 }
 
-void Gateway3270::stop() {
+void Gateway::stop() {
   open_.clear();
   unit_.set_user(nullptr);
+}
+
+bool Gateway::accept_local(std::uint8_t opt) const {
+  return opt == option::kBinary || opt == option::kEndOfRecord || opt == option::kSuppressGoAhead;
+}
+
+std::string Gateway::unit_name() const {
+  const std::string digits = std::to_string(unit_.address() % PathControl3::kFirstUnit);
+  return "LU" + std::string(3 - digits.size(), '0') + digits;
 }
 
 // ---------------------------------------------------------------------------
 // The negotiation
 
-bool Gateway3270::accept_local(std::uint8_t opt) const {
-  return opt == option::kBinary || opt == option::kEndOfRecord || opt == option::kSuppressGoAhead;
+void Gateway3270::start() {
+  Gateway::start();
+  functions_.reset();
+  request_remote(option::kTn3270e, true);
 }
 
-bool Gateway3270::accept_remote(std::uint8_t opt) const { return accept_local(opt) || opt == option::kTn3270e; }
+bool Gateway3270::accept_remote(std::uint8_t opt) const {
+  return Gateway::accept_remote(opt) || opt == option::kTn3270e;
+}
 
 void Gateway3270::on_option_changed(std::uint8_t opt) {
   if (opt == option::kTn3270e && remote_enabled(opt)) {
@@ -77,7 +80,7 @@ void Gateway3270::on_subnegotiation(std::uint8_t opt, ByteView data) {
     Bytes answer{kDeviceType, kIs};
     answer.insert(answer.end(), name.begin(), name.end());
     answer.push_back(kConnect);
-    for (const char c : unit_name(unit_.address())) {
+    for (const char c : unit_name()) {
       answer.push_back(static_cast<std::uint8_t>(c));
     }
     send_subnegotiation(opt, answer);
@@ -91,7 +94,7 @@ void Gateway3270::on_subnegotiation(std::uint8_t opt, ByteView data) {
       }
     }
     send_subnegotiation(opt, answer);
-    unit_.set_user(this);
+    connect();
   }
 }
 
@@ -110,12 +113,11 @@ void Gateway3270::on_command(std::uint8_t command) {
   }
 }
 
-void Gateway3270::on_record_end() {
-  const Bytes record = std::exchange(record_, {});
+void Gateway3270::on_record(ByteView record) {
   if (record.size() < kHeaderSize) {
     return;
   }
-  const ByteView data = ByteView(record).subspan(kHeaderSize);
+  const ByteView data = record.subspan(kHeaderSize);
   HalfSession* const session = unit_.session();
   switch (record[0]) {
     case kData3270:
@@ -222,7 +224,11 @@ void SnaLink::open() {
     return;
   }
   node_->open();
-  gateway_ = std::make_unique<Gateway3270>(unit_);
+  if (node_->type() == NodeType::Type1) {
+    gateway_ = std::make_unique<Gateway5250>(unit_);
+  } else {
+    gateway_ = std::make_unique<Gateway3270>(unit_);
+  }
   set_state(LinkState::Connecting);
 }
 

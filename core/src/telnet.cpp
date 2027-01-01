@@ -237,6 +237,8 @@ void Telnet::on_suboption() {
       answer.insert(answer.end(), name.begin(), name.end());
       send_subnegotiation(suboption_, answer);
       on_option_changed(suboption_);
+    } else if (remote_enabled(suboption_)) {
+      on_subnegotiation(suboption_, subdata_);
     }
   } else if (suboption_ == option::kNewEnviron) {
     if (!subdata_.empty() && subdata_[0] == kSend && local_enabled(suboption_)) {

@@ -15,11 +15,6 @@ std::uint32_t service_code(ByteView data) {
   return data.size() < 3 ? 0 : static_cast<std::uint32_t>(data[0] << 16 | data[1] << 8 | data[2]);
 }
 
-/// Start a request of a network service.
-Bytes service(std::uint32_t code) {
-  return {static_cast<std::uint8_t>(code >> 16), static_cast<std::uint8_t>(code >> 8), static_cast<std::uint8_t>(code)};
-}
-
 /// Return the name of the application from a BIND, in EBCDIC.
 Bytes application_name(ByteView request) {
   constexpr std::size_t kCryptography = 26;
@@ -61,37 +56,50 @@ void DependentLu::set_user(LuUser* user) {
   if (was_on != has_user()) {
     notify();
   }
-  if (!has_user() && session_) {
-    // Ask the control point to end the session of the application, in active,
-    // starting and waiting condition, and for the two roles of this unit.
-    Bytes data = service(code::kTerminateSelf);
-    append(data, Bytes{0x44, 0xf3, 0x00});
-    send_service(std::move(data), true);
-  }
   if (has_user()) {
     user_->on_active(true);
   }
 }
 
-/// Tell the control point if this unit has a user.
+Bytes DependentLu::capabilities() const {
+  // The largest request has 256 bytes, and the host can send text at each
+  // time. Then follows the condition of the secondary unit.
+  return {0x00, 0x85, 0x80, 0x00, 0x00, 0x0c, 0x06, static_cast<std::uint8_t>(has_user() ? 0x03 : 0x01),
+          0x00, 0x01, 0x00, 0x00, 0x00};
+}
+
 void DependentLu::notify() {
-  Bytes data = service(code::kNotify);
-  append(data, Bytes{0x0c, 0x06, static_cast<std::uint8_t>(has_user() ? 0x03 : 0x01), 0x00, 0x01, 0x00,
-                     static_cast<std::uint8_t>(session_ ? 1 : 0), 0x00});
-  send_service(std::move(data), true);
+  send_service(code::kNotify, Bytes{0x0c, 0x06, static_cast<std::uint8_t>(has_user() ? 0x03 : 0x01), 0x00, 0x01, 0x00,
+                                    static_cast<std::uint8_t>(session_ ? 1 : 0), 0x00});
+  if (!has_user() && session_) {
+    // Ask the control point to end the session of the application, in active,
+    // starting and waiting condition, and for the two roles of this unit.
+    send_service(code::kTerminateSelf, Bytes{0x44, 0xf3, 0x00});
+  }
+}
+
+std::uint32_t DependentLu::text_cause() const {
+  return !has_user() ? kDisconnectedWillNotify : session_ && !held_ ? kLuBusy : kNoSense;
 }
 
 void DependentLu::send_control_text(ByteView text) {
   if (active_) {
-    send_service({text.begin(), text.end()}, false);
+    send_control(Category::Data, {text.begin(), text.end()}, false);
   }
 }
 
-/// Send a request on the session with the control point.
-/// @param data       The request.
-/// @param formatted  True for a network service, and false for text.
-void DependentLu::send_service(Bytes data, bool formatted) {
-  Unit unit = make_request({address(), 0}, Category::Data, std::move(data));
+void DependentLu::send_service(std::uint32_t code, ByteView data) {
+  Bytes request{static_cast<std::uint8_t>(code >> 16), static_cast<std::uint8_t>(code >> 8),
+                static_cast<std::uint8_t>(code)};
+  append(request, data);
+  send_control(Category::Data, std::move(request), true);
+}
+
+void DependentLu::send_control(Category category, Bytes data, bool formatted) {
+  if (!active_) {
+    return;
+  }
+  Unit unit = make_request({address(), 0}, category, std::move(data));
   unit.formatted = formatted;
   unit.sequence = ++control_number_;
   send_unit(std::move(unit));
@@ -153,13 +161,11 @@ void DependentLu::on_control_session(const Unit& unit) {
       end_session(kControlPointGone);
       active_ = true;
       control_number_ = 0;
-      // The largest request has 256 bytes, and the host can send text at each
-      // time. Then follows the condition of the secondary unit.
       Unit response = unit.make_response();
       const std::uint8_t type = unit.data.size() > 1 ? unit.data[1] : 1;
       const std::uint8_t profiles = unit.data.size() > 2 ? unit.data[2] : 1;
-      response.data = {code::kActivateLu, type, profiles, 0x00, 0x85, 0x80, 0x00, 0x00, 0x0c, 0x06,
-                       static_cast<std::uint8_t>(has_user() ? 0x03 : 0x01), 0x00, 0x01, 0x00, 0x00, 0x00};
+      response.data = {code::kActivateLu, type, profiles};
+      append(response.data, capabilities());
       send_unit(std::move(response));
       if (has_user()) {
         user_->on_active(true);
@@ -176,10 +182,8 @@ void DependentLu::on_control_session(const Unit& unit) {
     answer(unit, kNotSupported);
   } else if (unit.formatted) {
     on_service(unit);
-  } else if (!has_user()) {
-    answer(unit, kDisconnectedWillNotify);
-  } else if (session_ && !held_) {
-    answer(unit, kLuBusy);
+  } else if (const std::uint32_t cause = text_cause(); cause != kNoSense) {
+    answer(unit, cause);
   } else {
     answer(unit);
     user_->on_control_text(unit.data);
@@ -202,7 +206,7 @@ void DependentLu::on_bind(const Unit& unit) {
   if (!active_) {
     cause = kLuNotActive;
   } else if (!has_user()) {
-    cause = kDisconnectedWillNotify;
+    cause = no_user_cause();
   } else if (session_) {
     cause = unit.address == session_address_ ? kFunctionActive : kSessionLimit;
   } else {
@@ -263,9 +267,34 @@ void DependentLu::on_refused(std::uint32_t sense) {
 }
 
 // ---------------------------------------------------------------------------
+// The unit for a 5250 device
+
+Bytes DependentLu5250::capabilities() const {
+  // The largest request has 128 bytes. The host can send text to a display,
+  // but not to a printer. The bit X'20' tells that the device is off.
+  const int text = has_user() && user()->is_printer() ? 0x00 : 0x80;
+  return {0x00, 0x84, static_cast<std::uint8_t>(text | (has_user() ? 0x00 : 0x20)), 0x00, 0x00};
+}
+
+void DependentLu5250::notify() {
+  if (!has_user() && session() != nullptr) {
+    session()->request_shutdown();
+  }
+  Bytes status{code::kUnitStatus};
+  append32(status, has_user() ? code::kAvailable : code::kUnavailable);
+  send_control(Category::DataFlow, std::move(status), true);
+}
+
+// ---------------------------------------------------------------------------
 // The node
 
-Node::Node(std::unique_ptr<DataLink> link) : link_(std::move(link)) {}
+Node::Node(std::unique_ptr<DataLink> link, NodeType type) : link_(std::move(link)), type_(type) {
+  if (type == NodeType::Type1) {
+    path_ = std::make_unique<PathControl3>();
+  } else {
+    path_ = std::make_unique<PathControl2>();
+  }
+}
 
 Node::~Node() { link_->close(); }
 
@@ -283,7 +312,7 @@ void Node::close() {
 DependentLu& Node::unit(std::uint8_t address) {
   std::unique_ptr<DependentLu>& unit = units_[address];
   if (!unit) {
-    unit = std::make_unique<DependentLu>(address);
+    unit = type_ == NodeType::Type1 ? std::make_unique<DependentLu5250>(address) : std::make_unique<DependentLu>(address);
     unit->node_ = this;
   }
   return *unit;
@@ -292,7 +321,7 @@ DependentLu& Node::unit(std::uint8_t address) {
 /// Go to the state before the activation.
 void Node::reset() {
   active_ = false;
-  path_.reset();
+  path_->reset();
   for (const auto& [address, unit] : units_) {
     unit->reset();
   }
@@ -304,7 +333,7 @@ void Node::run() {
     if (trace_) {
       trace_(false, part);
     }
-    const PathControl::Received received = path_.join(part);
+    const PathControl::Received received = path_->join(part);
     if (received.unit) {
       receive(*received.unit);
     }
@@ -315,7 +344,7 @@ void Node::run() {
 }
 
 void Node::send(const Unit& unit) {
-  for (Bytes& part : PathControl::split(unit, link_->maximum())) {
+  for (Bytes& part : path_->split(unit, link_->maximum())) {
     if (trace_) {
       trace_(true, part);
     }

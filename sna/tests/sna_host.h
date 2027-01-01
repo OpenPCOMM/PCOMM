@@ -8,6 +8,7 @@
 #include <string>
 
 #include "host_script.h"
+#include "openpcomm/connection.h"
 #include "openpcomm/sna_gateway.h"
 #include "openpcomm/sna_node.h"
 #include "test.h"
@@ -38,10 +39,11 @@ class MemoryLink : public sna::DataLink {
 
 /// A node with a host of the tests.
 struct SnaHost {
-  SnaHost() {
+  /// @param type  The type of the node.
+  explicit SnaHost(sna::NodeType type = sna::NodeType::Type2) {
     auto memory = std::make_unique<MemoryLink>();
     link = memory.get();
-    node = std::make_shared<sna::Node>(std::move(memory));
+    node = std::make_shared<sna::Node>(std::move(memory), type);
   }
 
   /// Send a part of a message and let the node work.
@@ -68,6 +70,36 @@ struct SnaHost {
 
   MemoryLink* link;
   std::shared_ptr<sna::Node> node;
+};
+
+/// A session of the program on a unit of the node.
+struct SnaTerminal {
+  /// @param host     The host.
+  /// @param address  The address of the unit in the node.
+  /// @param session  The session.
+  SnaTerminal(SnaHost& host, std::uint8_t address, std::unique_ptr<Session> session)
+      : host(host), connection(std::make_unique<sna::SnaLink>(host.node, address), std::move(session), false) {
+    connection.connect();
+    run();
+  }
+  /// Let the two sides work until there is no more data.
+  void run() {
+    for (int i = 0; i < 6; ++i) {
+      connection.run(Connection::Clock::now());
+    }
+  }
+  /// Send a message of the host and let the session use it.
+  void receive(const std::string& text) {
+    host.link->input.push_back(bytes(text));
+    run();
+  }
+  /// Return the text of a row.
+  std::string row(int number, std::size_t length) {
+    return screen_text(connection.session().screen(), number, 1, length);
+  }
+
+  SnaHost& host;
+  Connection connection;
 };
 
 }  // namespace test

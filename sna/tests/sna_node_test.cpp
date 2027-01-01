@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Tests for the node, its units and the sessions of the program on them. The
 // requests have the form of the public manual GA27-3136, chapters 4 and 5.
-#include "openpcomm/connection.h"
 #include "sna_host.h"
 
 using namespace openpcomm;
@@ -23,37 +22,13 @@ std::string printer_bind(const std::string& type) {
 }
 
 /// A session of the program on the unit 2.
-struct Terminal {
-  /// @param host     The host.
-  /// @param session  The session.
-  Terminal(SnaHost& host, std::unique_ptr<Session> session)
-      : host(host), connection(std::make_unique<SnaLink>(host.node, 2), std::move(session), false) {
-    connection.connect();
-    run();
-  }
-  /// Let the two sides work until there is no more data.
-  void run() {
-    for (int i = 0; i < 6; ++i) {
-      connection.run(Connection::Clock::now());
-    }
-  }
-  /// Send a message of the host and let the session use it.
-  void receive(const std::string& text) {
-    host.link->input.push_back(bytes(text));
-    run();
-  }
+struct Terminal : test::SnaTerminal {
+  Terminal(SnaHost& host, std::unique_ptr<Session> session) : SnaTerminal(host, 2, std::move(session)) {}
   /// Start a session with an application, and start the data traffic.
   void bind(const std::string& request = kBind) {
     receive("2D 00 02 01 00 01  6B 80 00 " + request);
     receive("2D 00 02 01 00 02  6B 80 00 A0");
   }
-  /// Return the text of a row.
-  std::string row(int number, std::size_t length) {
-    return test::screen_text(connection.session().screen(), number, 1, length);
-  }
-
-  SnaHost& host;
-  Connection connection;
 };
 
 /// A host and a display that is on.
@@ -295,7 +270,7 @@ TEST(sna_session_does_the_other_control_requests) {
   // The host asks for the direction, and for all responses.
   t.terminal.receive("2D 00 02 01 00 03  4B 80 00 C9 00 01 00 00");
   t.expect("2D 00 01 02 00 03 CB 80 00 C9");
-  t.expect("2C 00 01 02 00 01 03 90 20");
+  t.expect("2C 00 01 02 00 01 4B 80 20 04 00 06 00 00");
   t.terminal.receive("2C 00 02 01 00 03  4B 80 00 84");
   t.expect("2C 00 01 02 00 03 CB 80 00 84");
   // The host stops the session in order.

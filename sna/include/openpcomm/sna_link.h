@@ -9,10 +9,18 @@
 
 namespace openpcomm::sna {
 
+/// The types of a node (PU) that a host controls.
+enum class NodeType : std::uint8_t {
+  Type1 = 1,  ///< A controller for 5250 displays and printers.
+  Type2 = 2,  ///< A controller for 3270 displays and printers (PU 2.0).
+};
+
 /// The number that tells the host which node calls.
 struct NodeIdentity {
+  NodeType type = NodeType::Type2;
   /// The block number (12 bits) tells the type of the product. X'05D' is the
-  /// usual value for a program on a personal computer.
+  /// usual value for a program on a personal computer, and X'045' is a
+  /// controller for 5250 devices.
   std::uint16_t block = 0x05d;
   std::uint32_t number = 0;  ///< The identification number (20 bits). The operator of the host gives it.
 

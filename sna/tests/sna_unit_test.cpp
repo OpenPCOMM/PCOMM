@@ -13,7 +13,7 @@ namespace {
 /// Return the parts of a message in the notation of the scripts.
 std::string parts(const Unit& unit, std::size_t maximum) {
   std::string out;
-  for (const Bytes& part : PathControl::split(unit, maximum)) {
+  for (const Bytes& part : PathControl2().split(unit, maximum)) {
     out += (out.empty() ? "" : " | ") + words(part);
   }
   return out;
@@ -68,7 +68,7 @@ TEST(sna_long_message_goes_in_parts) {
   unit.sequence = 5;
   unit.data = Bytes(20, 0xc1);
   // 23 bytes of header and data, in parts of 10 bytes.
-  const std::vector<Bytes> list = PathControl::split(unit, 16);
+  const std::vector<Bytes> list = PathControl2().split(unit, 16);
   CHECK_EQ(list.size(), std::size_t{3});
   CHECK_EQ(words(list[0]), words(bytes("2A 00 01 02 00 05 03 00 00 C1 C1 C1 C1 C1 C1 C1")));
   CHECK_EQ(words(list[1]), words(bytes("22 00 01 02 00 05 C1 C1 C1 C1 C1 C1 C1 C1 C1 C1")));
@@ -76,7 +76,7 @@ TEST(sna_long_message_goes_in_parts) {
 }
 
 TEST(sna_parts_join_to_one_message) {
-  PathControl path;
+  PathControl2 path;
   CHECK(!path.join(bytes("28 00 02 01 00 05 03 80 00 C1")).unit);
   // An expedited message can arrive between the parts.
   const PathControl::Received signal = path.join(bytes("2D 00 02 01 00 01 4B 80 00 C9 00 01 00 01"));
@@ -91,7 +91,7 @@ TEST(sna_parts_join_to_one_message) {
 }
 
 TEST(sna_parts_with_errors_have_a_cause) {
-  PathControl path;
+  PathControl2 path;
   CHECK_EQ(path.join(bytes("2C 00 02")).error, 0x800b0000u);
   CHECK_EQ(path.join(bytes("3C 00 02 01 00 05 03 80 00")).error, +kInvalidFormatId);
   CHECK_EQ(path.join(bytes("24 00 02 01 00 05 C4")).error, +kSegmentError);

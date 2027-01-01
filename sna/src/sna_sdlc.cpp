@@ -223,6 +223,21 @@ void SdlcLink::receive(ByteView frame, std::vector<Bytes>& parts) {
   }
 }
 
+/// Return the data that identifies this node (XID).
+Bytes SdlcLink::exchange_id() const {
+  const bool controller = options_.identity.type == NodeType::Type1;
+  // A node of type 2 sends a fixed format. A 5250 controller sends its
+  // length, the longest frame, and that it does not use segments.
+  Bytes out = controller ? Bytes{0x11, 0x14} : Bytes{0x02, 0x00};
+  append32(out, options_.identity.value());
+  if (controller) {
+    append(out, Bytes{0x00, 0x00, 0x00, 0x30});
+    append16(out, static_cast<int>(options_.maximum));
+    out.resize(out[1]);
+  }
+  return out;
+}
+
 /// Use a command without a number.
 /// @param command  The control field without the poll bit.
 /// @param poll     True if the host waits for the answer.
@@ -240,14 +255,7 @@ void SdlcLink::on_unnumbered(std::uint8_t command, bool poll, ByteView data) {
       reset_counts();
       set_state(LinkState::Connecting);
       break;
-    case kExchangeId: {
-      // A fixed format from a node of type 2.
-      Bytes answer{0x02, 0x00};
-      append16(answer, static_cast<int>(options_.identity.value() >> 16));
-      append16(answer, static_cast<int>(options_.identity.value() & 0xffff));
-      send_frame(kExchangeId | final, answer);
-      break;
-    }
+    case kExchangeId: send_frame(kExchangeId | final, exchange_id()); break;
     case kTest: send_frame(kTest | final, data); break;
     default: reject(command, kBadCommand); break;
   }

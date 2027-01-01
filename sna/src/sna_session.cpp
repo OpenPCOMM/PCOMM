@@ -20,6 +20,16 @@ constexpr std::size_t kFormat = 1, kFmProfile = 2, kTsProfile = 3, kSecondaryPro
 /// Return true if a byte has a bit.
 constexpr bool has(std::uint8_t byte, int bit) { return (byte & bit) != 0; }
 
+/// Return true if this program has the type of unit with this profile.
+/// @param profile  The FM profile, which is also the TS profile.
+/// @param type     The type of the unit.
+constexpr bool is_supported(int profile, int type) {
+  return profile == 3 ? type >= 1 && type <= 3 : profile == 7 && (type == 4 || type == 7);
+}
+
+// A 5250 printer must have pacing. This is the largest permitted window.
+constexpr std::uint8_t kPrinterWindow = 7;
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -35,10 +45,15 @@ std::uint32_t BindParameters::read(ByteView request) {
   }
   const std::uint8_t form = request[kFormat];
   const std::uint8_t kind = request[kLuTypeAt];
-  if (form > 1 || request[kFmProfile] != 3 || request[kTsProfile] != 3 || kind < 1 || kind > 3) {
+  if (form > 1 || request[kFmProfile] != request[kTsProfile] || !is_supported(request[kFmProfile], kind)) {
     return kInvalidSessionParameters;
   }
   type = static_cast<LuType>(kind);
+  simple_flow = request[kFmProfile] == 7;
+  // A 5250 display has no pacing for the data from the host.
+  if (type == LuType::Display5250 && has(request[kReceiveWindow], 0x3f)) {
+    return kInvalidSessionParameters;
+  }
   negotiable = form == 0;
   extended = has(request[kCommon2], 0x02);
 
@@ -65,6 +80,9 @@ Bytes BindParameters::answer(ByteView request) const {
   Bytes out(request.begin(), request.end());
   // Use pacing with a fixed window, and no compression.
   out[kReceiveWindow] &= 0x3f;
+  if (type == LuType::Printer5250 && (out[kReceiveWindow] == 0 || out[kReceiveWindow] > kPrinterWindow)) {
+    out[kReceiveWindow] = kPrinterWindow;
+  }
   if (out.size() > kCompression) {
     out[kCompression] &= 0xfc;
   }
@@ -81,7 +99,8 @@ HalfSession::HalfSession(SessionAddress address, const BindParameters& parameter
 
 /// Go to the state after a BIND or a CLEAR.
 void HalfSession::reset_traffic() {
-  active_ = in_bracket_ = bid_accepted_ = purge_ = in_chain_ = started_bracket_ = false;
+  active_ = parameters_.simple_flow;
+  in_bracket_ = bid_accepted_ = purge_ = in_chain_ = started_bracket_ = false;
   const bool takes_turns = parameters_.flip_flop && !parameters_.brackets;
   direction_ = !takes_turns ? Direction::Contention : parameters_.sends_first ? Direction::Send : Direction::Receive;
   receive_number_ = send_number_ = 0;
@@ -112,7 +131,7 @@ void HalfSession::receive(const Unit& unit) {
     return;
   }
   if (!unit.expedited) {
-    if (active_) {
+    if (active_ && !parameters_.simple_flow) {
       if (unit.sequence != static_cast<std::uint16_t>(receive_number_ + 1)) {
         respond(unit, kSequenceError);
         return;
@@ -181,10 +200,13 @@ void HalfSession::on_data_flow(const Unit& unit) {
     case code::kChase: respond_in_order(unit); break;
     case code::kSignal: {
       respond(unit);
-      // The host asks for the direction. An element without data gives it.
-      const bool wants_turn = unit.data.size() >= 3 && read16(unit.data, 1) == 1;
-      if (wants_turn && in_bracket_ && parameters_.flip_flop && direction_ == Direction::Send) {
-        send_chain({});
+      // The host asks for the direction. A status without a meaning gives it.
+      if (unit.data.size() < 5) {
+        break;
+      }
+      const std::uint32_t signal = read32(unit.data, 1);
+      if (!user_.on_signal(signal) && signal >> 16 == kWantsTurn >> 16 && in_bracket_ && parameters_.flip_flop && direction_ == Direction::Send) {
+        send_status(code::kNoOperation);
       }
       break;
     }
@@ -394,24 +416,27 @@ void HalfSession::send_chain(ByteView data) {
   }
 }
 
-void HalfSession::signal() {
+void HalfSession::signal(std::uint32_t signal) {
   if (active_) {
-    send_expedited({code::kSignal, 0x00, 0x01, 0x00, 0x00});
+    Bytes data{code::kSignal};
+    append32(data, signal);
+    send_expedited(std::move(data));
   }
 }
+
+void HalfSession::request_shutdown() { send_expedited({code::kRequestShutdown}); }
 
 void HalfSession::send_status(std::uint32_t status) {
   if (!may_send()) {
     return;
   }
   Bytes data{code::kUnitStatus};
-  append16(data, static_cast<int>(status >> 16));
-  append16(data, static_cast<int>(status & 0xffff));
+  append32(data, status);
   Unit unit = make_request(address_, Category::DataFlow, std::move(data));
   // The status does not start a unit of work.
-  const bool inside = parameters_.brackets && in_bracket_;
-  unit.begin_bracket = unit.end_bracket = parameters_.brackets && !inside;
-  if (inside && parameters_.flip_flop) {
+  const bool alone = parameters_.brackets && !in_bracket_;
+  unit.begin_bracket = unit.end_bracket = alone;
+  if (!alone && parameters_.flip_flop) {
     unit.change_direction = true;
     direction_ = Direction::Receive;
   }

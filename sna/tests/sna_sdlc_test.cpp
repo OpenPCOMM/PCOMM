@@ -28,7 +28,7 @@ class MemoryLine : public Link {
 /// Return the settings of the tests.
 SdlcLink::Options station_options() {
   SdlcLink::Options options;
-  options.identity = {0x05d, 0x12345};
+  options.identity.number = 0x12345;
   return options;
 }
 
@@ -196,4 +196,14 @@ TEST(sdlc_carries_a_session_to_the_control_point) {
   const std::vector<Bytes> answer = command("C1 11");
   CHECK_EQ(answer.size(), std::size_t{1});
   CHECK_EQ(words(answer[0]), words(bytes("C1 30 2D 00 00 00 00 01 EB 80 00 11 01 40 40 40 40 40 40 40 40")));
+}
+
+TEST(sdlc_station_for_5250_devices_has_its_own_identification) {
+  SdlcLink::Options options;
+  options.identity = {NodeType::Type1, 0x045, 0xc1};
+  options.maximum = 261;
+  StationTest t(options);
+  // SA21-9247, section 2: the type 1, 20 bytes, no segments, and 261 bytes
+  // as the longest information field.
+  t.expect("C1 BF", "C1 BF 11 14 04 50 00 C1 00 00 00 30 01 05 00 00 00 00 00 00 00 00");
 }

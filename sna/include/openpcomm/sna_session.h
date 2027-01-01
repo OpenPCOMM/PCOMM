@@ -16,6 +16,8 @@ enum class LuType : std::uint8_t {
   CharacterPrinter = 1,  ///< LU 1: a printer with the SNA character string.
   Display = 2,           ///< LU 2: a 3270 display.
   DataStreamPrinter = 3, ///< LU 3: a printer with the 3270 data stream.
+  Printer5250 = 4,       ///< LU 4: a 5250 printer.
+  Display5250 = 7,       ///< LU 7: a 5250 display.
 };
 
 /// The session parameters that the program uses from a BIND.
@@ -27,6 +29,9 @@ class BindParameters {
   std::uint32_t read(ByteView request);
 
   LuType type = LuType::Display;
+  /// True for FM and TS profile 7 of the 5250 devices. The data can start
+  /// immediately after the BIND, and the requests have no numbers.
+  bool simple_flow = false;
   bool negotiable = false;       ///< The answer must have the parameters.
   bool extended = false;         ///< There are control vectors, also in the answer.
   bool definite = false;         ///< This side must ask for a response to each chain.
@@ -68,15 +73,22 @@ class HalfSessionUser {
   /// The host wants to start to send.
   /// @return False to refuse.
   virtual bool on_bid() = 0;
+  /// Use a signal of the host.
+  /// @param signal  The code and its extension.
+  /// @return False if the half-session must do the usual work.
+  virtual bool on_signal(std::uint32_t signal) = 0;
   /// The host did not accept the last data.
   /// @param sense  The cause.
   virtual void on_refused(std::uint32_t sense) = 0;
 };
 
-/// The secondary side of a session with a host application (FM profile 3
-/// and TS profile 3).
+/// The secondary side of a session with a host application (FM and TS
+/// profile 3, or 7 for the 5250 devices).
 class HalfSession {
  public:
+  /// The signal of a partner that wants to send.
+  static constexpr std::uint32_t kWantsTurn = 0x00010000;
+
   /// @param address     The session.
   /// @param parameters  The parameters of the BIND.
   /// @param user        The owner. It must live longer than this object.
@@ -92,7 +104,10 @@ class HalfSession {
   /// @param cause  The sense data of an error, or kNoSense.
   void answer(int id, std::uint32_t cause = kNoSense);
   /// Ask the host for its attention (SIGNAL).
-  void signal();
+  /// @param signal  The code and its extension.
+  void signal(std::uint32_t signal = kWantsTurn);
+  /// Ask the host to end the session, because the device does not operate.
+  void request_shutdown();
   /// Tell the host the condition of this unit (LUSTAT).
   /// @param status  The status and its extension.
   void send_status(std::uint32_t status);

@@ -86,6 +86,7 @@ class SdlcLink : public DataLink {
 
  private:
   void receive(ByteView frame, std::vector<Bytes>& parts);
+  Bytes exchange_id() const;
   void on_unnumbered(std::uint8_t command, bool poll, ByteView data);
   void acknowledge(int next);
   void answer_poll();

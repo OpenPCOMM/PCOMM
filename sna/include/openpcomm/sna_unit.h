@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The message units of SNA: the transmission header of a peripheral node
-// (FID2), the request and response header, and the segments.
+// The message units of SNA: the transmission headers of a peripheral node
+// (FID2 and FID3), the request and response header, and the segments.
 // Refer to the public manual GA27-3136, "SNA Formats", chapters 3 and 4.
 #pragma once
 
@@ -25,6 +25,7 @@ enum class Category : std::uint8_t {
 enum Sense : std::uint32_t {
   kNoSense = 0,
   kInterventionRequired = 0x08020000,
+  kUnavailableResource = 0x08010000,
   kSessionLimit = 0x08050000,
   kBracketBidReject = 0x08130000,
   kFunctionActive = 0x08150000,
@@ -111,16 +112,17 @@ struct Unit {
 Unit make_request(SessionAddress address, Category category, Bytes data);
 
 /// Path control: change the messages to the parts that go on a link, and
-/// join the parts that arrive.
+/// join the parts that arrive. A derived class has the form of the
+/// transmission header.
 class PathControl {
  public:
-  static constexpr std::size_t kHeaderSize = 6;
+  virtual ~PathControl() = default;
 
   /// Write a message with its transmission header.
   /// @param unit     The message.
   /// @param maximum  The longest part that the link accepts.
   /// @return One or more parts, in their order.
-  static std::vector<Bytes> split(const Unit& unit, std::size_t maximum);
+  std::vector<Bytes> split(const Unit& unit, std::size_t maximum) const;
 
   /// The result of a part.
   struct Received {
@@ -133,6 +135,18 @@ class PathControl {
   /// Forget the incomplete messages.
   void reset() { waiting_.clear(); }
 
+ protected:
+  /// @param format  The number of the format (FID), in the high four bits.
+  /// @param size    The length of the header.
+  PathControl(std::uint8_t format, std::size_t size) : format_(format), size_(size) {}
+
+  /// Write the part of the header after byte 0.
+  virtual void write_address(const Unit& unit, Bytes& out) const = 0;
+  /// Read the address and the sequence number of a header.
+  /// @param header  The complete header.
+  /// @param unit    Gets the values.
+  virtual void read_address(ByteView header, Unit& unit) const = 0;
+
  private:
   /// The flow of a message. The expedited messages can arrive between the
   /// parts of a normal one.
@@ -141,7 +155,34 @@ class PathControl {
     std::uint16_t sequence = 0;
     Bytes data;
   };
+  std::uint8_t format_;
+  std::size_t size_;
   std::map<Flow, Waiting> waiting_;
+};
+
+/// The header of a node of type 2: one byte for each address, and a
+/// sequence number.
+class PathControl2 : public PathControl {
+ public:
+  PathControl2() : PathControl(0x20, 6) {}
+
+ protected:
+  void write_address(const Unit& unit, Bytes& out) const override;
+  void read_address(ByteView header, Unit& unit) const override;
+};
+
+/// The header of a node of type 1: one byte for the session, and no number.
+/// Each unit can have one session with an application.
+class PathControl3 : public PathControl {
+ public:
+  /// The addresses of the units start here, and the node has the address 0.
+  static constexpr std::uint8_t kFirstUnit = 0x40;
+
+  PathControl3() : PathControl(0x30, 2) {}
+
+ protected:
+  void write_address(const Unit& unit, Bytes& out) const override;
+  void read_address(ByteView header, Unit& unit) const override;
 };
 
 }  // namespace openpcomm::sna

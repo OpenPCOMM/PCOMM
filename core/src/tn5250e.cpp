@@ -370,7 +370,7 @@ void Tn5250e::on_record_end() {
     on_print_record(record, header_end);
   } else {
     Record5250 out;
-    out.flags = record[8];
+    out.flags = record[7];
     out.opcode = static_cast<Opcode5250>(record[9]);
     out.data.assign(record.begin() + static_cast<std::ptrdiff_t>(header_end), record.end());
     receiver_.on_5250(out);
