@@ -7,6 +7,7 @@
 
 #include <deque>
 
+#include "openpcomm/sna_pacing.h"
 #include "openpcomm/sna_unit.h"
 
 namespace openpcomm::sna {
@@ -160,8 +161,7 @@ class HalfSession {
   std::deque<Pending> pending_;
   std::deque<Bytes> held_;        ///< The chains that wait for the direction.
   std::deque<Unit> output_;       ///< The requests that wait for pacing.
-  int credit_ = 0;                ///< The number of requests that can go before a pacing response.
-  int window_position_ = 0;       ///< The number of requests since the start of the window.
+  Pacer pacer_;
 };
 
 }  // namespace openpcomm::sna

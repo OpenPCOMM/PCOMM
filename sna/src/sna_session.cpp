@@ -108,8 +108,7 @@ void HalfSession::reset_traffic() {
   pending_.clear();
   held_.clear();
   output_.clear();
-  credit_ = parameters_.send_window;
-  window_position_ = 0;
+  pacer_.start(false, parameters_.send_window, 0);
 }
 
 bool HalfSession::may_send() const {
@@ -139,12 +138,7 @@ void HalfSession::receive(const Unit& unit) {
       receive_number_ = unit.sequence;
     }
     if (unit.pacing) {
-      // The program uses each request at once, thus the window is always open.
-      Unit pacing;
-      pacing.address = address_;
-      pacing.sequence = unit.sequence;
-      pacing.response = pacing.pacing = true;
-      user_.transmit(std::move(pacing));
+      user_.transmit(pacer_.permit(unit));
     }
   }
   switch (unit.category) {
@@ -333,7 +327,7 @@ void HalfSession::answer(int id, std::uint32_t cause) {
 /// Use the response to a request of this side.
 void HalfSession::on_response(const Unit& unit) {
   if (unit.pacing) {
-    credit_ += parameters_.send_window;
+    pacer_.on_response(unit);
     flush();
   }
   if (unit.exception && unit.category == Category::Data) {
@@ -460,15 +454,10 @@ void HalfSession::queue(Unit unit) {
 
 /// Send the requests that the pacing permits.
 void HalfSession::flush() {
-  const bool paced = parameters_.send_window != 0;
-  while (!output_.empty() && (!paced || credit_ > 0)) {
+  while (!output_.empty() && pacer_.may_send()) {
     Unit unit = std::move(output_.front());
     output_.pop_front();
-    if (paced) {
-      unit.pacing = window_position_ == 0;
-      window_position_ = (window_position_ + 1) % parameters_.send_window;
-      --credit_;
-    }
+    pacer_.on_send(unit);
     user_.transmit(std::move(unit));
   }
 }

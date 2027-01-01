@@ -49,6 +49,8 @@ class LogicalUnit {
  protected:
   /// Send a message. It is lost if the node has no connection.
   void send_unit(Unit unit);
+  /// Return the link of the node if the node is active, or nullptr.
+  DataLink* link() const;
 
  private:
   friend class Node;
@@ -109,6 +111,8 @@ class DependentLu : public LogicalUnit, private HalfSessionUser {
   void send_service(std::uint32_t code, ByteView data);
   /// Return the user, or nullptr.
   const LuUser* user() const { return user_; }
+  /// Tell the link that the unit is on or off.
+  void tell_link();
   /// Return the session with the application, or nullptr.
   HalfSession* session() { return session_ ? &*session_ : nullptr; }
   /// Keep the application away while the user works with the control point.

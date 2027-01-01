@@ -40,6 +40,8 @@ void LogicalUnit::send_unit(Unit unit) {
   }
 }
 
+DataLink* LogicalUnit::link() const { return node_ != nullptr && node_->active() ? &node_->link() : nullptr; }
+
 // ---------------------------------------------------------------------------
 // The dependent unit
 
@@ -49,6 +51,9 @@ void DependentLu::set_user(LuUser* user) {
   }
   const bool was_on = user_ != nullptr;
   user_ = user;
+  if (was_on != has_user()) {
+    tell_link();
+  }
   if (!active_) {
     return;
   }
@@ -57,6 +62,13 @@ void DependentLu::set_user(LuUser* user) {
   }
   if (has_user()) {
     user_->on_active(true);
+  }
+}
+
+/// Tell the link that the unit is on or off. Some links tell it to the host.
+void DependentLu::tell_link() {
+  if (DataLink* const link = this->link()) {
+    link->on_unit(address(), has_user(), has_user() && user_->is_printer());
   }
 }
 
@@ -329,6 +341,14 @@ void Node::reset() {
 
 void Node::run() {
   const bool was_open = link_->state() == LinkState::Open;
+  if (was_open && !active_ && !link_->activates_node()) {
+    active_ = true;
+    for (const auto& [address, unit] : units_) {
+      if (unit->has_user()) {
+        unit->tell_link();
+      }
+    }
+  }
   for (const Bytes& part : link_->poll()) {
     if (trace_) {
       trace_(false, part);

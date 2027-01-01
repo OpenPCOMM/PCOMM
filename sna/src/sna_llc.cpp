@@ -229,7 +229,14 @@ void LlcLink::on_unnumbered(const Frame& frame) {
       break;
     case kExchangeId:
       if (!frame.response) {
-        answer(kExchangeId, options_.identity.exchange_id(options_.maximum));
+        answer(kExchangeId, options_.identity.exchange_id(options_.maximum, frame.data));
+      } else if (step_ == Step::Identify && options_.identity.is_peer() && !frame.data.empty() &&
+                 tries_ < options_.attempts) {
+        // Two nodes of type 2.1 need more than one exchange. The host starts
+        // the connection when it has all data.
+        ++tries_;
+        send_frame(options_.host_service, false, unnumbered(kExchangeId, true),
+                   options_.identity.exchange_id(options_.maximum, frame.data));
       }
       if (step_ == Step::Identify) {
         // The host is at work. Give it more time to connect.

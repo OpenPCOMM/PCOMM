@@ -33,6 +33,7 @@ enum Sense : std::uint32_t {
   kInvalidSessionParameters = 0x08210000,
   kPresentationSpaceLost = 0x082b0000,
   kLuBusy = 0x082d0000,
+  kUnknownLu = 0x08060000,
   kComponentDisconnected = 0x08310000,
   kInvalidParameterAt = 0x08350000,
   kDisconnectedWillNotify = 0x08450000,

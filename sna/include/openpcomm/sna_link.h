@@ -2,6 +2,7 @@
 // The base class of each link that carries SNA messages.
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "openpcomm/bytes.h"
@@ -26,10 +27,28 @@ struct NodeIdentity {
 
   /// Return the four bytes of the two numbers.
   std::uint32_t value() const { return static_cast<std::uint32_t>(block & 0xfff) << 20 | (number & 0xfffff); }
+  /// The complete name of the node, for example NET.NAME. A node with a name
+  /// is of type 2.1, and its units can have sessions with each other node.
+  std::string control_point{};
+  /// True for an end node of an APPN network. It has sessions with the
+  /// control point of its network node.
+  bool end_node = false;
+  bool balanced = false;  ///< The link is not SDLC: the two sides can always send.
+
+  /// Return true if the node is of type 2.1.
+  bool is_peer() const { return !control_point.empty(); }
   /// Return the data that identifies the node on a link (XID).
-  /// @param maximum  The longest part of a message that the node accepts.
-  Bytes exchange_id(std::size_t maximum) const;
+  /// @param maximum   The longest part of a message that the node accepts.
+  /// @param received  The identification of the host, or nothing. A node of
+  ///                  type 2.1 does one more step for each one.
+  Bytes exchange_id(std::size_t maximum, ByteView received = {}) const;
+
+ private:
+  Bytes exchange_peer_id(std::size_t maximum, ByteView received) const;
 };
+
+/// Return the vector that tells the name of this program.
+Bytes product_identifier();
 
 /// A connection of a data link control, for example SDLC. It carries
 /// complete parts of messages, in their order and without loss.
@@ -46,6 +65,16 @@ class DataLink : public LinkStatus {
   virtual void send(Bytes part) = 0;
   /// Return the longest part that the link can send.
   virtual std::size_t maximum() const = 0;
+  /// Return true if the host activates the node with a message. If not, the
+  /// node is active when the link is open.
+  virtual bool activates_node() const { return true; }
+  /// Learn that a unit has a user now, or has none.
+  /// @param address  The local address of the unit.
+  virtual void on_unit(std::uint8_t address, bool on, bool printer) {
+    static_cast<void>(address);
+    static_cast<void>(on);
+    static_cast<void>(printer);
+  }
 };
 
 }  // namespace openpcomm::sna
