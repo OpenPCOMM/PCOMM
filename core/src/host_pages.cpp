@@ -62,8 +62,12 @@ bool is_better_in_landscape(const std::vector<PrintPage>& pages, const PageSetup
 }
 
 std::vector<PrintPage> fit_pages(const std::vector<PrintPage>& pages, const PageSetup& setup, PaperSize paper) {
+  if (paper.continuous) {
+    return pages;
+  }
   const PrintPage empty = PrintGrid::make(setup, paper, 0, 0).page();
-  const auto [width, height] = used_area(pages);
+  const PaperSize area = used_area(pages);
+  const int width = area.width, height = area.height;
   const int wide = std::min(paper.width - 2 * empty.left, width), high = std::min(paper.height - 2 * empty.top, height);
   const auto across = [&](int value) { return static_cast<int>(static_cast<std::int64_t>(value) * wide / width); };
   const auto down = [&](int value) { return static_cast<int>(static_cast<std::int64_t>(value) * high / height); };

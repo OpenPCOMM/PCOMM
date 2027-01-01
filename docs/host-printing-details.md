@@ -155,7 +155,8 @@ screen` in the page setup.
 ## Transparent data
 
 `PrintPage` keeps transparent data at its place between the characters. A
-Windows printer, a PDF file and a text file do not use this data. If a job has
+printer with a [printer definition file](printer-definition-details.md) gets
+it there. A Windows printer, a PDF file and a text file do not use this data. If a job has
 only transparent data, it is already in the language of a printer. Then the
 program sends it to the printer without a change, or writes a file with the
 extension `.prn`.

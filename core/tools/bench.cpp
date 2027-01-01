@@ -7,6 +7,7 @@
 #include "openpcomm/hotspot.h"
 #include "openpcomm/pdf_output.h"
 #include "openpcomm/printer3270.h"
+#include "openpcomm/printer_definition.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/screen_vt.h"
@@ -173,6 +174,8 @@ void measure_print_job() {
   const HostJob pages = job();
   measure("  fit the pages on the paper", [&] { fit_pages(pages.pages, {}, {}); });
   measure("  write the PDF file", [&] { PdfOutput(Bytes()).write({"", pages.pages}); });
+  const PrinterDefinition printer_file("FORWARD_HORIZONTAL_SKIP=1B 5C word-value(LH)\nHORIZONTAL_PEL=180\n");
+  measure("  write the codes of a printer definition", [&] { DefinitionOutput(printer_file).write({"", pages.pages}); });
   measure("  write the text file", [&] { TextOutput().write({"", pages.pages}); });
 }
 

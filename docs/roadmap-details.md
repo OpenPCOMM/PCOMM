@@ -253,6 +253,12 @@ real Windows and the use of Paste Link with Office are not done.
 
 Done when: saved print jobs give the same pages as the approved examples.
 
+The tasks are complete. [Print details](printing-details.md),
+[host print details](host-printing-details.md) and
+[printer definition details](printer-definition-details.md) have the files and
+the tests. A test with a real mainframe, a real IBM i, real Windows and a real
+printer is not done.
+
 ## 10. File transfer
 
 1. IND$FILE for TSO, CMS and CICS, with structured fields and with the

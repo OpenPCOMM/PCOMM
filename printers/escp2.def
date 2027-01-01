@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: AGPL-3.0-only                                    */
+/* A printer definition file for 24-pin printers with Epson ESC/P 2.         */
+/* You can change a copy of this file for your printer.                      */
+BEGIN_MACROS
+ESC EQU 1B                          /* The start of each code                */
+RES EQU 1B @                        /* Reset the printer                     */
+P85 EQU 1B ( t 03 00 01 03 00 1B t 01 /* The characters of code page 850       */
+LQM EQU 1B x 1                      /* Letter quality                        */
+NRM EQU 12                          /* No condensed characters               */
+CON EQU 0F                          /* Condensed characters                  */
+END_MACROS
+
+START_JOB=RES P85 LQM
+END_JOB=RES
+
+CARRIAGE_RETURN=0D
+LINE_FEED=0A
+FORM_FEED=0C
+
+/* The length of the page, in lines.                                         */
+PAGE_LENGTH_TYPE?=LINE
+SET_PAGE_LENGTH=ESC C value
+
+/* The distance between two lines, in 1/180 inch.                            */
+LINE_SPACING_RATIO=180
+SET_VARIABLE_LINE_DENSITY=ESC 3 value
+
+SET_10_CHARACTERS_PER_INCH=NRM ESC P
+SET_12_CHARACTERS_PER_INCH=NRM ESC M
+SET_15_CHARACTERS_PER_INCH=NRM ESC g
+SET_17_CHARACTERS_PER_INCH=ESC P CON
+SET_20_CHARACTERS_PER_INCH=ESC M CON
+
+/* Small steps, in 1/180 inch.                                               */
+HORIZONTAL_PEL=180
+VERTICAL_PEL=180
+FORWARD_HORIZONTAL_SKIP=ESC \ word-value(LH)
+FORWARD_VERTICAL_STEP_FEED=ESC J byte-value
+
+START_HIGHLIGHT_INTENSE=ESC E
+END_HIGHLIGHT_INTENSE=ESC F
+START_HIGHLIGHT_UNDERLINE=ESC - 1
+END_HIGHLIGHT_UNDERLINE=ESC - 0
+START_DOUBLE_WIDTH_CHARACTER=ESC W 1
+END_DOUBLE_WIDTH_CHARACTER=ESC W 0
+
+SELECT_DRAWER1=ESC 19 1
+SELECT_DRAWER2=ESC 19 2
