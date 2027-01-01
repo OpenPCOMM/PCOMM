@@ -390,6 +390,33 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 193, 173, 50, 14
 END
 
+IDD_PARAMETERS_PRINTER DIALOG 0, 0, 250, 244
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Session Parameters - 3270 Printer"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "Host &code page:", -1, 7, 9, 100, 8
+  COMBOBOX IDC_CODE_PAGE, 110, 7, 133, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "&LU or pool names:", -1, 7, 26, 100, 8
+  EDITTEXT IDC_LU_NAMES, 110, 24, 133, 13, ES_AUTOHSCROLL
+  AUTOCHECKBOX "Use &TN3270E if the host has it", IDC_TN3270E, 7, 42, 236, 10
+  GROUPBOX "3270 data (LU type 3)", -1, 7, 57, 236, 76
+  AUTOCHECKBOX "Do not print lines &without data", IDC_HOST_SKIP_NULL_LINES, 14, 69, 222, 10
+  AUTOCHECKBOX "Print em&pty positions as spaces at the end of a line", IDC_HOST_NULLS, 14, 81, 222, 10
+  AUTOCHECKBOX "&Form feed at each position, not only at the start of a line", IDC_HOST_FORM_FEED, 14, 93, 222, 10
+  AUTOCHECKBOX "Form feed prints as a &space", IDC_HOST_FORM_FEED_SPACE, 14, 105, 222, 10
+  AUTOCHECKBOX "A &new line after a full line makes an empty line", IDC_HOST_NEW_LINE, 14, 117, 222, 10
+  GROUPBOX "All print jobs", -1, 7, 137, 236, 80
+  AUTOCHECKBOX "&Ignore a form feed at the start of a job", IDC_HOST_FIRST_FORM_FEED, 14, 149, 222, 10
+  AUTOCHECKBOX "T&ransparent data has codes for the printer", IDC_HOST_TRANSPARENT, 14, 161, 222, 10
+  LTEXT "&End a job after a pause (seconds, 0 is automatic):", -1, 14, 180, 180, 8
+  EDITTEXT IDC_HOST_END_TIME, 200, 178, 36, 13, ES_NUMBER
+  LTEXT "&Join jobs with a shorter pause (seconds, 0 is never):", -1, 14, 197, 180, 8
+  EDITTEXT IDC_HOST_JOIN_TIME, 200, 195, 36, 13, ES_NUMBER
+  DEFPUSHBUTTON "OK", IDOK, 139, 223, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 223, 50, 14
+END
+
 IDD_PASSWORD DIALOG 0, 0, 220, 74
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Automatic Sign-On"

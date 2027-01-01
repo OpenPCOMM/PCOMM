@@ -110,6 +110,16 @@ class ParametersVtDialog : public ProfileDialog {
   void OnOK() override;
 };
 
+/// The parameters of a printer session.
+class ParametersPrinterDialog : public ProfileDialog {
+ public:
+  ParametersPrinterDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
 /// Asks for a password. The program does not save it.
 class PasswordDialog : public CDialog {
  public:

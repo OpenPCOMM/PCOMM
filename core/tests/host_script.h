@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/printer_session.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 
@@ -39,8 +40,10 @@ struct HostScript {
   };
   std::string name;
   bool is_5250 = false;
+  bool is_printer = false;
   openpcomm::Session3270::Options options3270;
   openpcomm::Session5250::Options options5250;
+  openpcomm::PrinterSession3270::Options options_printer;
   std::vector<Step> steps;
 
   /// Read a script.

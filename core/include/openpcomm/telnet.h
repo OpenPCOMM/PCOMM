@@ -90,6 +90,9 @@ class Telnet {
   virtual void on_data(ByteView data) = 0;
   /// Use the end of a record (EOR).
   virtual void on_record_end() {}
+  /// Use a command without data that is not the end of a record.
+  /// @param command  A value from the namespace tn.
+  virtual void on_command(std::uint8_t command) { static_cast<void>(command); }
   /// Learn that the state of an option changed.
   /// @param opt  The option.
   virtual void on_option_changed(std::uint8_t opt) { static_cast<void>(opt); }

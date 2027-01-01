@@ -1,0 +1,13 @@
+# Set Line Density with 8 lines in one inch, and Set Print Density with 15
+# characters in one inch. Then the initial values again.
+scs "A" 15 2b c6 02 09 "B" 15 2b d2 04 29 00 0f "CD" 15 2b c6 01 2b d2 02 29 "E"
+# A new pitch in the line starts after the last character.
+scs 15 "AB" 2b d2 04 29 00 05 "CD"
+job
+page 19008 15840
+run 0 0 144 240 |A
+run 0 240 144 180 |B
+run 0 420 96 180 |CD
+run 0 600 144 240 |E
+run 0 840 144 240 |AB
+run 288 840 288 240 |CD

@@ -11,6 +11,7 @@
 
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen3270.h"
+#include "openpcomm/structured_fields.h"
 
 namespace openpcomm {
 
@@ -24,7 +25,7 @@ ScreenSize model_size(int model);
 /// Usually, the terminal has one screen. A host program can divide the
 /// display into partitions. Each partition has its own screen and a window
 /// on the display, and one of them has the cursor.
-class Terminal3270 : public Screen {
+class Terminal3270 : public Screen, private StructuredFields {
  public:
   /// The settings of the terminal.
   struct Options {
@@ -103,14 +104,14 @@ class Terminal3270 : public Screen {
   CommandResult write(Partition& partition, std::uint8_t command, ByteView data);
   CommandResult read(const Partition& partition, int pid, std::uint8_t command, std::uint8_t aid);
   void erase(Partition& partition, bool alternate);
-  CommandResult structured_fields(ByteView data);
-  CommandResult structured_field(std::uint8_t id, ByteView data);
+  CommandResult structured_field(std::uint8_t id, ByteView data) override;
   CommandResult read_partition(ByteView data);
   CommandResult create_partition(ByteView data);
   CommandResult outbound_3270(ByteView data);
   CommandResult set_reply_mode(ByteView data);
-  void send_query_reply(ByteView codes);
-  void append_query_reply(Bytes& out, std::uint8_t code) const;
+  Bytes query_codes() const override;
+  void append_query_reply(Bytes& out, std::uint8_t code) const override;
+  void send_query_reply(Bytes fields) override;
 
   Partition& active() { return partitions_.at(active_id_); }
   const Partition& active() const { return partitions_.at(active_id_); }

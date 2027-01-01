@@ -1,0 +1,10 @@
+# A control code that starts in one record and ends in the next one.
+scs "A" 2b
+scs c6 02
+scs 09 "B" 34 c4
+scs 03 "C"
+job
+page 19008 15840
+run 0 0 144 240 |A
+run 144 0 144 180 |B
+run 288 360 144 180 |C

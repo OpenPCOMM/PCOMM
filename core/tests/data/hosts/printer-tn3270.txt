@@ -1,0 +1,40 @@
+# A printer session with TN3270 (RFC 1646). After each record, the printer
+# sends its status.
+printer
+lu PRT1
+host IAC DO TERMINAL-TYPE
+reply IAC WILL TERMINAL-TYPE
+host IAC SB TERMINAL-TYPE 01 IAC SE
+reply IAC SB TERMINAL-TYPE 00 'IBM-3287-1@PRT1' IAC SE
+host IAC DO END-OF-RECORD IAC WILL END-OF-RECORD IAC DO BINARY IAC WILL BINARY
+reply IAC WILL END-OF-RECORD IAC DO END-OF-RECORD IAC WILL BINARY IAC DO BINARY
+# LU 1: X'00' is before the SCS data.
+host 00 "HELLO" 15 IAC EOR
+reply 01 6c d9 02 00 IAC EOR
+# LU 3: a command and its data.
+host f5 4b "FORM" 15 19 IAC EOR
+reply 01 6c d9 02 00 IAC EOR
+# A wrong command and a wrong address.
+host 99 IAC EOR
+reply 01 6c d9 04 20 IAC EOR
+host f1 4b 11 7f 7f "X" IAC EOR
+reply 01 6c d9 04 01 IAC EOR
+# The host does not tell the end of the job. After 10 seconds without data,
+# the job ends.
+job
+wait 9
+job
+wait 1
+job HELLO/FORM
+# The host tells the end of the job with Abort Output. Then there is no
+# time limit.
+host 00 "TWO" IAC EOR IAC f5
+reply 01 6c d9 02 00 IAC EOR
+job TWO
+host 00 "THREE" IAC EOR
+reply 01 6c d9 02 00 IAC EOR
+job
+wait 60
+job
+host IAC f5
+job THREE

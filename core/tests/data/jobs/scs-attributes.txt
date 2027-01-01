@@ -1,0 +1,10 @@
+# Set Attribute: underline, intensify, reverse, a color, APL and the reset.
+scs 28 41 f4 "U" 28 41 f8 "B" 28 41 f2 "R" 28 41 00 28 42 f2 "RED" 28 00 00 "N"
+scs 28 43 f1 ad 28 43 00 08 bd 41 ca e1 "Z"
+job
+page 19008 15840
+run 0 0 144 240 underline |U
+run 144 0 144 240 bold |B
+run 288 0 144 240 reverse |R
+run 432 0 144 240 color d00000 |RED
+run 864 0 144 240 |N[] -÷Z

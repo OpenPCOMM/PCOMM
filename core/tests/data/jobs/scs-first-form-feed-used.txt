@@ -1,0 +1,6 @@
+set PRTOPT5=N
+scs 0c "A"
+job
+page 19008 15840
+page 19008 15840
+run 0 0 144 240 |A

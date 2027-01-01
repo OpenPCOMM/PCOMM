@@ -14,48 +14,7 @@ using namespace ds3270;
 
 namespace {
 
-/// The commands, with the codes that SNA hosts use.
-enum Command : std::uint8_t {
-  kWrite = 0xf1,
-  kEraseWrite = 0xf5,
-  kEraseWriteAlternate = 0x7e,
-  kReadBuffer = 0xf2,
-  kReadModified = 0xf6,
-  kReadModifiedAll = 0x6e,
-  kEraseAllUnprotected = 0x6f,
-  kWriteStructuredField = 0xf3,
-  kNoOperation = 0x03,
-  kUnknown = 0x00,
-};
-
-/// The structured fields from the host.
-enum StructuredField : std::uint8_t {
-  kResetPartition = 0x00,
-  kReadPartitionField = 0x01,
-  kEraseReset = 0x03,
-  kSetReplyMode = 0x09,
-  kSetWindowOrigin = 0x0b,
-  kCreatePartition = 0x0c,
-  kDestroyPartition = 0x0d,
-  kActivatePartition = 0x0e,
-  kOutbound3270 = 0x40,
-};
-
-/// The types of query replies.
-enum QueryCode : std::uint8_t {
-  kSummary = 0x80,
-  kUsableArea = 0x81,
-  kAlphanumericPartitions = 0x84,
-  kCharacterSets = 0x85,
-  kColor = 0x86,
-  kHighlighting = 0x87,
-  kReplyModes = 0x88,
-  kImplicitPartition = 0xa6,
-  kNullReply = 0xff,
-};
-
-constexpr std::uint8_t kInbound3270 = 0x80, kQueryReply = 0x81;
-constexpr int kAllPartitions = 0xff;
+constexpr std::uint8_t kInbound3270 = 0x80;
 constexpr int kMaxSize = 16383;
 constexpr int kMaxPartitions = 16;
 
@@ -63,30 +22,6 @@ constexpr int kMaxPartitions = 16;
 // between the points, in millimeters as a fraction.
 constexpr int kCellWidth = 9, kCellHeight = 12;
 constexpr std::uint8_t kPointDistance[] = {0x00, 0x0a, 0x02, 0xe5, 0x00, 0x02, 0x00, 0x6f};
-
-/// Change a channel command code to the SNA code of the same command.
-std::uint8_t normalize(std::uint8_t command) {
-  switch (command) {
-    case 0x01: return kWrite;
-    case 0x05: return kEraseWrite;
-    case 0x0d: return kEraseWriteAlternate;
-    case 0x02: return kReadBuffer;
-    case 0x06: return kReadModified;
-    case 0x0e: return kReadModifiedAll;
-    case 0x0f: return kEraseAllUnprotected;
-    case 0x11: return kWriteStructuredField;
-    case kWrite:
-    case kEraseWrite:
-    case kEraseWriteAlternate:
-    case kReadBuffer:
-    case kReadModified:
-    case kReadModifiedAll:
-    case kEraseAllUnprotected:
-    case kWriteStructuredField:
-    case kNoOperation: return command;
-    default: return kUnknown;
-  }
-}
 
 /// Return the AID of a key, or 0 if the key does not send data.
 std::uint8_t aid_of(Key key) {
@@ -399,31 +334,6 @@ std::optional<Bytes> Terminal3270::take_output() {
 // ---------------------------------------------------------------------------
 // Structured fields
 
-/// Do all structured fields of one command.
-/// @param data  The fields. Each has a length, an ID and data.
-CommandResult Terminal3270::structured_fields(ByteView data) {
-  CommandResult result = CommandResult::Done;
-  while (!data.empty()) {
-    if (data.size() < 3) {
-      return CommandResult::BadCommand;
-    }
-    // The length 0 is for a last field that has all of the remaining data.
-    const std::size_t length = read16(data, 0) == 0 ? data.size() : read16(data, 0);
-    if (length < 3 || length > data.size()) {
-      return CommandResult::BadCommand;
-    }
-    const CommandResult one = structured_field(data[2], data.subspan(3, length - 3));
-    if (one == CommandResult::BadCommand || one == CommandResult::BadAddress) {
-      return one;
-    }
-    if (one == CommandResult::Replied) {
-      result = one;
-    }
-    data = data.subspan(length);
-  }
-  return result;
-}
-
 /// Do one structured field.
 /// @param id    The type of the field.
 /// @param data  The data after the type.
@@ -507,26 +417,14 @@ CommandResult Terminal3270::outbound_3270(ByteView data) {
 /// Do Read Partition: a query, or a read command for one partition.
 /// @param data  The partition number, the type and its data.
 CommandResult Terminal3270::read_partition(ByteView data) {
-  constexpr std::uint8_t kQuery = 0x02, kQueryList = 0x03, kList = 0x00, kEquivalent = 0x40, kAll = 0x80;
   if (data.size() < 2) {
     return CommandResult::BadCommand;
   }
+  if (const auto result = answer_query(data)) {
+    return *result;
+  }
   const int pid = data[0];
   const std::uint8_t type = data[1];
-  if (type == kQuery || type == kQueryList) {
-    if (pid != kAllPartitions || (type == kQueryList && data.size() < 3)) {
-      return CommandResult::BadCommand;
-    }
-    const std::uint8_t request = type == kQuery ? kAll : data[2];
-    if (request == kList) {
-      send_query_reply(data.subspan(3));
-    } else if (request == kAll || request == kEquivalent) {
-      send_query_reply({});
-    } else {
-      return CommandResult::BadCommand;
-    }
-    return CommandResult::Replied;
-  }
   const Partition* partition = find_partition(pid);
   if (partition == nullptr || (type != kReadBuffer && type != kReadModified && type != kReadModifiedAll)) {
     return CommandResult::BadCommand;
@@ -534,37 +432,18 @@ CommandResult Terminal3270::read_partition(ByteView data) {
   return read(*partition, pid, type, kReadPartition);
 }
 
-/// Send the query replies.
-/// @param codes  The replies that the host asks for. Empty for all.
-void Terminal3270::send_query_reply(ByteView codes) {
-  Bytes supported{kSummary, kUsableArea, kAlphanumericPartitions, kCharacterSets};
+Bytes Terminal3270::query_codes() const {
+  Bytes out{kSummary, kUsableArea, kAlphanumericPartitions, kCharacterSets};
   if (options_.extended) {
-    append(supported, Bytes{kColor, kHighlighting});
+    append(out, Bytes{kColor, kHighlighting});
   }
-  append(supported, Bytes{kReplyModes, kImplicitPartition});
+  append(out, Bytes{kReplyModes, kImplicitPartition});
+  return out;
+}
 
-  Bytes record{kStructuredField};
-  const auto add = [&](std::uint8_t code) {
-    Bytes reply{kQueryReply, code};
-    if (code == kSummary) {
-      append(reply, supported);
-    } else {
-      append_query_reply(reply, code);
-    }
-    append16(record, static_cast<int>(reply.size()) + 2);
-    append(record, reply);
-  };
-  bool any = false;
-  for (const std::uint8_t code : supported) {
-    if (codes.empty() || std::ranges::find(codes, code) != codes.end()) {
-      add(code);
-      any = true;
-    }
-  }
-  if (!any) {
-    add(kNullReply);
-  }
-  output_.push_back(std::move(record));
+void Terminal3270::send_query_reply(Bytes fields) {
+  fields.insert(fields.begin(), kStructuredField);
+  output_.push_back(std::move(fields));
 }
 
 /// Add the data of one query reply.
@@ -589,15 +468,10 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       append16(out, options_.offer_partitions ? kMaxSize : size.rows * size.columns);
       add({0x00});
       break;
-    case kCharacterSets: {
-      add({0x82, 0x00, kCellWidth, kCellHeight, 0, 0, 0, 0, 7});  // Graphic Escape, and 7 bytes for each set.
-      const std::uint32_t id = options_.codepage->charset_id();
-      add({0x00, 0x10, 0x00});
-      append16(out, static_cast<int>(id >> 16));
-      append16(out, static_cast<int>(id & 0xffff));
-      add({0x01, 0x00, kAplSet, 0x03, 0xc3, 0x01, 0x36});  // Character set 963, code page 310.
+    case kCharacterSets:
+      add({0x82, 0x00, kCellWidth, kCellHeight});
+      append_character_sets(out, options_.codepage->charset_id());
       break;
-    }
     case kColor:
       add({0x00, 16, 0x00, 0xf4});  // 16 colors. The default color is green.
       for (int color = 0xf1; color <= 0xff; ++color) {

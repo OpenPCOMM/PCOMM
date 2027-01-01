@@ -129,7 +129,7 @@ class SessionFrame : public CFrameWnd {
   void record(const Action& action);
   void open_document(const CString& name);
   void run();
-  void print_host_text(bool end);
+  bool print_host_data(bool end);
   void update_title();
   void update_status();
   void update_security();

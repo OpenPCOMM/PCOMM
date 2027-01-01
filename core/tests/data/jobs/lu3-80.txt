@@ -1,0 +1,9 @@
+# The format with 80 characters in a line. A line with only nulls uses no
+# paper, and a line with a space does.
+lu3 f5 7b 11 40 40 "LINE 1" 11 c3 f0 40 11 c5 50 1d 60 "LINE 5"
+job
+page 19008 15840
+run 0 0 144 240 |LINE
+run 720 0 144 240 |1
+run 2448 480 144 240 |LINE
+run 3168 480 144 240 |5

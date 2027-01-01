@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The TN3270 (RFC 1576) and TN3270E (RFC 2355) protocols.
+// The TN3270 (RFC 1576, and RFC 1646 for printers) and TN3270E (RFC 2355)
+// protocols.
 #pragma once
 
 #include <bitset>
@@ -35,6 +36,13 @@ class Tn3270Receiver {
   /// Do a 3270 command.
   /// @param record  The command and its data.
   virtual CommandResult on_3270(ByteView record) = 0;
+  /// Use a part of a print job that is an SNA character string (LU 1).
+  virtual CommandResult on_scs(ByteView data) {
+    static_cast<void>(data);
+    return CommandResult::BadCommand;
+  }
+  /// Learn that the host completed a print job.
+  virtual void on_end_of_job() {}
   /// Show text from the SNA control point.
   virtual void on_sscp(ByteView text) = 0;
   /// Show text from a host program that does not use 3270 data.
@@ -88,13 +96,19 @@ class Tn3270e : public Telnet {
     std::string express_application = {};
     /// False to use only TN3270.
     bool tn3270e = true;
-    /// The functions to ask for. The class can also use ScsControlCodes and
-    /// DataStreamControl, which are for printers.
+    /// The functions to ask for.
     Functions functions = default_functions();
+    /// True for a printer session.
+    bool printer = false;
+    /// The LU name of a display session. The host then gives the printer of
+    /// this display, and the list of LU names has no function.
+    std::string display_lu = {};
   };
 
   /// Return the functions for a display session.
   static Functions default_functions();
+  /// Return the functions for a printer session.
+  static Functions printer_functions();
 
   /// @param options   The settings.
   /// @param receiver  The object that gets the data. It must live longer
@@ -120,6 +134,11 @@ class Tn3270e : public Telnet {
   /// Send 3270 data or text for the control point, as the mode tells.
   /// @param record  The data without a header.
   void send(ByteView record);
+  /// Send a record for the SNA character string of a printer session.
+  /// @param record  The data without a header.
+  void send_scs(ByteView record);
+  /// Return true if the host tells the end of each print job.
+  bool host_ends_jobs() const { return host_ends_jobs_ || functions_[ScsControlCodes] || functions_[DataStreamControl]; }
   /// Send text in the Nvt mode.
   void send_text(ByteView text);
   /// Send the ATTN key.
@@ -134,6 +153,7 @@ class Tn3270e : public Telnet {
   bool accept_remote(std::uint8_t opt) const override;
   void on_data(ByteView data) override;
   void on_record_end() override;
+  void on_command(std::uint8_t command) override;
   void on_option_changed(std::uint8_t opt) override;
   void on_subnegotiation(std::uint8_t opt, ByteView data) override;
   std::string next_terminal_type() override;
@@ -146,6 +166,8 @@ class Tn3270e : public Telnet {
   void on_device_type(ByteView data);
   void on_functions(ByteView data);
   void on_enhanced_record();
+  void on_printer_record();
+  void send_data_record(std::uint8_t type, ByteView record);
   void send_enhanced(std::uint8_t type, std::uint8_t response, int sequence, ByteView data);
   void respond(ByteView header, CommandResult result);
 
@@ -158,6 +180,7 @@ class Tn3270e : public Telnet {
   bool refused_ = false;          ///< TN3270E failed. Use TN3270.
   bool terminal_type_sent_ = false;
   bool bound_ = false;
+  bool host_ends_jobs_ = false;   ///< A TN3270 host told the end of a print job.
   std::size_t lu_index_ = 0;
   int sequence_ = 0;
   std::string lu_name_;

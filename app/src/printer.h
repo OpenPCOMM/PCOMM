@@ -46,6 +46,13 @@ class WindowsPrinter {
   CDC dc_;
 };
 
+/// Send data to a printer without a change. The printer driver does not use it.
+/// @param settings  The name of the printer.
+/// @param title     The name of the job.
+/// @param data      The data, in the language of the printer.
+/// @return False if there is an error.
+bool send_to_printer(const PrintSettings& settings, const CString& title, const Bytes& data);
+
 /// Return the file of a font of Windows for a PDF file.
 /// @param name  The name of the font.
 /// @return No bytes if the font is not a TrueType font.

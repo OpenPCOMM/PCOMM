@@ -39,6 +39,7 @@ const TypeNames& names_of(SessionType type) {
   // The public documents do not give the names for a VT display, thus these
   // names are our own.
   static constexpr TypeNames kVt = {"telnetvt", "VT", "TelnetVT", "DeviceName"};
+  // A printer session has the names of the display for the same host.
   switch (type) {
     case SessionType::Display5250: return k5250;
     case SessionType::DisplayVt: return kVt;
@@ -46,8 +47,15 @@ const TypeNames& names_of(SessionType type) {
   }
 }
 
+// The key for the type of session in our section. The public documents do not
+// tell how other programs mark a printer session.
+constexpr const char* kSessionType = "SessionType";
+
 /// Read the type of session from a file.
 SessionType type_of(const IniFile& file) {
+  if (file.get(kOwn, kSessionType, "") == "Printer") {
+    return SessionType::Printer3270;
+  }
   const std::string name = file.get(kCommunication, "Session", "");
   for (const SessionType type : {SessionType::Display5250, SessionType::DisplayVt}) {
     if (name == names_of(type).session) {
@@ -161,7 +169,8 @@ bool Profile::operator==(const Profile& other) const {
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
-         pointer == other.pointer && print == other.print && start_macro == other.start_macro;
+         pointer == other.pointer && print == other.print &&
+         host_print == other.host_print && start_macro == other.start_macro;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -169,11 +178,14 @@ std::string Profile::problem(const IniFile& file, const ProgramFeatures& feature
   const std::string session = file.get(kCommunication, "Session", "3270");
   const TypeNames& names = names_of(type_of(file));
   if (session != names.session) {
-    return "This version has only 3270, 5250 and VT displays. The profile has a session of the type \"" + session + "\".";
+    return "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"" + session + "\".";
   }
   if (link != names.link) {
-    return "This version connects a " + session + " display only with Telnet. The profile uses the link \"" + link +
+    return "This version connects a " + session + " session only with Telnet. The profile uses the link \"" + link +
            "\".";
+  }
+  if (!features.printer && is_printer(type_of(file))) {
+    return "This program does not have printer sessions. The Windows program has them.";
   }
   if (!features.vt && type_of(file) == SessionType::DisplayVt) {
     return "This program does not have a VT display. The Windows program has it.";
@@ -230,6 +242,7 @@ Profile Profile::read(const IniFile& file) {
   out.keep_alive.interval = std::chrono::seconds(number(own("KeepAliveSeconds"), 5, 86400, 60));
 
   out.print = PrintSettings::read(file, kOwn);
+  out.host_print = read_host_print(file);
 
   Appearance& look = out.appearance;
   look.font = file.get(kOwn, "Font", look.font);
@@ -289,6 +302,9 @@ void Profile::write(IniFile& file) const {
   if (!file.get(kCommunication, "Session") || type_of(file) != type) {
     file.set(kCommunication, "Link", names.link);
     file.set(kCommunication, "Session", names.session);
+    if (is_printer(type) || is_printer(type_of(file))) {
+      file.set(kOwn, kSessionType, is_printer(type) ? "Printer" : "Display");
+    }
   }
   const Profile old = read(file);
   // A value that did not change keeps its text. Thus the file stays correct
@@ -343,6 +359,7 @@ void Profile::write(IniFile& file) const {
       std::to_string(static_cast<long>(keep_alive.interval.count())));
 
   print.write(file, kOwn);
+  write_host_print(host_print, file);
 
   const Appearance& look = appearance;
   const Appearance& before = old.appearance;
@@ -433,6 +450,27 @@ Session5250::Options Profile::options5250() const {
   return out;
 }
 
+HostPrintOptions Profile::host_print_options() const {
+  HostPrintOptions out = host_print;
+  const auto use = [](int& value, int page_value) { value = page_value > 0 ? page_value : value; };
+  use(out.columns, print.page.columns);
+  use(out.lines, print.page.lines);
+  use(out.characters_per_inch, print.page.characters_per_inch);
+  use(out.lines_per_inch, print.page.lines_per_inch);
+  return out;
+}
+
+PrinterSession3270::Options Profile::options_printer3270() const {
+  PrinterSession3270::Options out;
+  out.printer.print = host_print_options();
+  if (const CodePage* page = CodePage::find(code_page)) {
+    out.printer.codepage = page;
+  }
+  out.connection.tn3270e = tn3270e;
+  out.connection.lu_names = split_names(lu_names);
+  return out;
+}
+
 SessionVt::Options Profile::options_vt() const {
   SessionVt::Options out = vt;
   out.terminal.size = screen_size;
@@ -443,6 +481,7 @@ std::unique_ptr<Session> Profile::make_session() const {
   switch (type) {
     case SessionType::Display5250: return std::make_unique<Session5250>(options5250());
     case SessionType::DisplayVt: return std::make_unique<SessionVt>(options_vt());
+    case SessionType::Printer3270: return std::make_unique<PrinterSession3270>(options_printer3270());
     default: return std::make_unique<Session3270>(options3270());
   }
 }
