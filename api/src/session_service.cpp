@@ -76,7 +76,7 @@ bool SessionService::is_locked(const State& state, ApiLock lock, Client client) 
   return !line.empty() && line.front() != client;
 }
 
-ApiReply SessionService::answer(const ApiRequest& request) {
+ApiReply SessionService::answer(const ApiRequest& request, bool own) {
   switch (request.operation) {
     case ApiOperation::List: {
       Archive archive;
@@ -102,7 +102,7 @@ ApiReply SessionService::answer(const ApiRequest& request) {
     }
     return request.operation == ApiOperation::Events ? events(request, known->second, false) : ApiReply{ApiResult::Closed};
   }
-  if (!session->describe().permitted && !is_control(request.operation)) {
+  if (!own && !session->describe().permitted && !is_control(request.operation)) {
     return {ApiResult::NoSession};
   }
   State& state = states_[request.session];

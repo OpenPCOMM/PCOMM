@@ -4,6 +4,7 @@
 #include <array>
 
 #include "hllapi_data.h"
+#include "openpcomm/host_access.h"
 #include "openpcomm/oia.h"
 #include "openpcomm/utf8.h"
 
@@ -15,17 +16,6 @@ namespace {
 
 /// Return true if a position, from 1, is on the screen.
 bool is_on_screen(const ApiView& view, int position) { return position >= 1 && position <= view.size(); }
-
-/// Return a color of the 3270 as a color of a PC.
-/// @param bright  True for the bright form.
-std::uint8_t pc_color(std::uint8_t color, bool bright) {
-  // The colors from 0 to 15: neutral, blue, red, pink, green, turquoise,
-  // yellow, white, black, deep blue, orange, purple, pale green, pale
-  // turquoise, grey and bright white.
-  static constexpr std::array<std::uint8_t, 16> kColors = {7, 9, 12, 13, 10, 11, 14, 15, 0, 1, 6, 5, 2, 3, 8, 15};
-  const std::uint8_t out = kColors[color & 15];
-  return bright && out != 0 ? out | 8 : out;
-}
 
 /// Change an ASCII character to the code of the character buffer of a 3270
 /// control unit, which programs expect for the information area.
@@ -69,27 +59,7 @@ char Hllapi::byte_of(const ApiCell& cell) const {
 
 /// Return the extended attribute byte of a cell.
 std::uint8_t Hllapi::extended_of(const ApiView& view, const ApiCell& cell) const {
-  if (options_.translate) {
-    std::uint8_t text = pc_color(cell.foreground, cell.is(ApiCell::kBright));
-    std::uint8_t back = cell.background == 0 ? 0 : pc_color(cell.background, false);
-    if (cell.is(ApiCell::kReverse)) {
-      std::swap(text, back);
-    }
-    return static_cast<std::uint8_t>((back & 7) << 4 | text);
-  }
-  const auto bit = [&cell](std::uint8_t look, int value) { return cell.is(look) ? value : 0; };
-  switch (view.keyboard) {
-    case KeyboardType::Keyboard5250:
-      return static_cast<std::uint8_t>(bit(ApiCell::kReverse, 0x80) | bit(ApiCell::kUnderline, 0x40) |
-                                       bit(ApiCell::kBlink, 0x20) | bit(ApiCell::kSeparator, 0x10));
-    case KeyboardType::KeyboardVt:
-      return static_cast<std::uint8_t>(bit(ApiCell::kBright, 0x08) | bit(ApiCell::kUnderline, 0x04) |
-                                       bit(ApiCell::kBlink, 0x02) | bit(ApiCell::kReverse, 0x01));
-    default: break;
-  }
-  const int highlight = cell.is(ApiCell::kUnderline) ? 0xc0 : cell.is(ApiCell::kReverse) ? 0x80 : bit(ApiCell::kBlink, 0x40);
-  const int color = cell.has_color && cell.foreground < 8 ? cell.foreground << 3 : 0;
-  return static_cast<std::uint8_t>(highlight | color);
+  return options_.translate ? color_code(cell) : extended_code(view, cell);
 }
 
 /// Copy positions to the program. With the option EAB, an attribute comes

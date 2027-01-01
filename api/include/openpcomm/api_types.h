@@ -142,6 +142,8 @@ struct ApiSession {
   bool connected = false;   ///< There is a connection to the host.
   bool wanted = false;      ///< The session connects or has a connection.
   bool color = true;
+  bool playing = false;     ///< A macro or a script plays.
+  std::uint8_t key_locks = 0;  ///< The states of the keyboard: 1 for Caps Lock, 2 for Num Lock and 4 for Shift.
   bool permitted = true;    ///< The user permits programs to use the screen and the keyboard.
   std::string host = {};
   int port = 23;
@@ -222,6 +224,7 @@ struct ApiWindow {
   int x = 0, y = 0, width = 0, height = 0;  ///< In pixels from the upper left corner of the display.
   std::uint64_t behind = 0;                 ///< The window that is before this one.
   std::uint64_t window = 0;
+  std::string title = {};
   int font_width = 0, font_height = 0;
   int first_row = 1, first_column = 1;      ///< The first position that shows, from 1.
   int screen_x = 0, screen_y = 0, screen_width = 0, screen_height = 0;  ///< The rectangle of the characters.

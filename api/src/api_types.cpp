@@ -51,9 +51,10 @@ void ApiSession::archive(Archive& archive) {
   archive.value(rows);
   archive.value(columns);
   archive.value(code_page);
-  for (bool* flag : {&connected, &wanted, &color, &permitted, &secure}) {
+  for (bool* flag : {&connected, &wanted, &color, &permitted, &secure, &playing}) {
     archive.value(*flag);
   }
+  archive.value(key_locks);
   archive.text(host);
   archive.value(port);
   archive.text(lu_name);
@@ -126,6 +127,7 @@ void ApiWindow::archive(Archive& archive) {
   }
   archive.value(behind);
   archive.value(window);
+  archive.text(title);
 }
 
 void ApiProgress::archive(Archive& archive) {

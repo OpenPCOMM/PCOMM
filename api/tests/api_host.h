@@ -66,6 +66,9 @@ class TestSession : public openpcomm::ServiceSession {
   /// @return True if the host sent data.
   bool run();
 
+  /// Permit programs to use the session, or not.
+  void permit(bool permitted) { data_.permitted = permitted; }
+
   std::deque<std::string> screens;  ///< The answers of the host.
   openpcomm::Bytes sent;            ///< The bytes that the host received.
   int beeps = 0;

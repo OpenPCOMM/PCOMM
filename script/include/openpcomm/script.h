@@ -13,6 +13,7 @@
 #include <variant>
 #include <vector>
 
+#include "openpcomm/api_client.h"
 #include "openpcomm/macro.h"
 #include "openpcomm/session.h"
 
@@ -21,14 +22,15 @@ namespace openpcomm {
 class ScriptObject;
 
 /// A value of a script. std::monostate is no value, or an argument that the
-/// script does not give.
+/// script does not give. A null pointer is no object.
 using ScriptValue = std::variant<std::monostate, bool, int, double, std::string, std::shared_ptr<ScriptObject>>;
 
 /// The arguments of a member.
 struct ScriptCall {
   std::vector<ScriptValue> arguments;
   /// The numbers of the arguments that the member changed.
-  std::vector<std::size_t> outputs;
+  std::vector<std::size_t> outputs = {};
+  bool assigns = false;  ///< The script writes the first argument to a property.
 
   /// Return true if the script gives an argument.
   bool has(std::size_t index) const {
@@ -53,43 +55,48 @@ struct ScriptResult {
 struct ScriptMember {
   std::string_view name;
   bool is_property = false;
+  bool is_writable = false;
   ScriptResult (*use)(ScriptObject& self, ScriptCall& call) = nullptr;
+};
+
+/// An event of an object.
+struct ScriptEvent {
+  std::string_view name;
+  ScriptCall call = {};
 };
 
 /// The base class of each object.
 class ScriptObject {
  public:
   virtual ~ScriptObject() = default;
-  /// Return all members. Their order does not change.
+  /// Return the name of the class, for example autECLPS.
+  virtual std::string_view name() const = 0;
+  /// Return all members. Their order does not change. The member Item of a
+  /// list returns an element.
   virtual std::span<const ScriptMember> members() const = 0;
+  /// Return the names of all events. Their order does not change.
+  virtual std::span<const std::string_view> events() const { return {}; }
+  /// Look for events. The program calls this again and again, and it can use
+  /// its own thread.
+  /// @param fire  Gives an event to the script. It can change the arguments.
+  virtual void poll(const std::function<void(ScriptEvent&)>& fire) { static_cast<void>(fire); }
   /// Find a member. The case of the name has no effect.
   /// @return Its number, or no value.
   std::optional<std::size_t> find(std::string_view name) const;
 };
 
-/// The program, as a script sees it. A script can operate in its own thread.
-class ScriptHost {
+/// The session that plays a script.
+class ScriptSession {
  public:
-  using Clock = Session::Clock;
-
-  virtual ~ScriptHost() = default;
+  virtual ~ScriptSession() = default;
+  /// Return the letter of the session.
+  virtual char letter() const = 0;
   /// Use the session in the thread of its window.
   /// @return False if the script must stop. Then the function did not operate.
   virtual bool with_session(const std::function<void(Session&)>& use) = 0;
-  /// Wait for a short time.
-  /// @return False if the script must stop.
-  virtual bool sleep(std::chrono::milliseconds time) = 0;
-  /// Return true if the script must stop.
-  virtual bool stopped() const = 0;
-  /// Return the time.
-  virtual Clock::time_point now() const { return Clock::now(); }
-  /// Return the short name of the session, for example A.
-  virtual std::string session_name() const = 0;
   /// Return the functions for the macros that the script plays. The player
   /// calls them in with_session().
   virtual MacroPlayer::Owner& macro_owner() = 0;
-  /// Connect to the host, or end the connection.
-  virtual bool set_connected(bool connected) = 0;
   /// Show a message and wait until the user closes it.
   virtual void show_message(const std::string& text) = 0;
   /// Ask the user for a text.
@@ -99,8 +106,30 @@ class ScriptHost {
   virtual std::optional<std::string> ask(const std::string& prompt, bool hidden) = 0;
 };
 
-/// Return the object with the global names of a script.
+/// The program, as the objects see it. Each object can operate in a different
+/// thread. The function stopped() tells an object that the script must stop.
+class ScriptHost : public ApiTransport {
+ public:
+  /// Return a new number for ApiRequest::client.
+  virtual std::uint64_t new_client() = 0;
+  /// Return the session that plays the script, or a null pointer if a
+  /// different program uses the objects.
+  virtual ScriptSession* own_session() { return nullptr; }
+  /// Return true if the script can read and write files of the user.
+  virtual bool permits_files() { return true; }
+};
+
+/// The names of the classes that make_script_object() knows.
+std::span<const std::string_view> script_class_names();
+/// Make an object.
 /// @param host  The program. It must live longer than the object.
+/// @param name  The name, for example PCOMM.autECLPS or autECLPS.
+/// @return A null pointer if there is no such class.
+std::shared_ptr<ScriptObject> make_script_object(ScriptHost& host, std::string_view name);
+
+/// Return the object with the global names of a script.
+/// @param host  The program. It must live longer than the object, and it must
+///              have a session.
 std::shared_ptr<ScriptObject> make_script_globals(ScriptHost& host);
 
 /// A script file. It has two sections: one for the header and one for the
@@ -120,7 +149,7 @@ struct Script {
 
 /// Run a Lua script until it ends.
 /// @param script  The script.
-/// @param host    The program.
+/// @param host    The program. It must have a session.
 /// @return The error for the user, or an empty text.
 std::string run_lua(const Script& script, ScriptHost& host);
 

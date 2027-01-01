@@ -90,7 +90,8 @@ class SessionService {
   explicit SessionService(ServiceHost& host) : host_(host) {}
 
   /// Do a request.
-  ApiReply answer(const ApiRequest& request);
+  /// @param own  True for a request of the emulator, which can use each session.
+  ApiReply answer(const ApiRequest& request, bool own = false);
 
   /// Learn that a session received data or did a key. Call it often: it
   /// does nothing if no program waits for an event.

@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "hllapi_data.h"
+#include "openpcomm/host_access.h"
 #include "openpcomm/mnemonics.h"
 #include "openpcomm/utf8.h"
 
@@ -647,18 +648,6 @@ int Hllapi::lock(Call& call, ApiLock lock) {
 int Hllapi::lock_screen(Call& call) { return lock(call, ApiLock::Screen); }
 int Hllapi::lock_window(Call& call) { return lock(call, ApiLock::Window); }
 
-/// Return the code for a message of the transfer program of the host, for
-/// example 3 for TRANS03 and 101 for INW0001.
-static int code_of_message(const std::string& message) {
-  for (const auto& [name, first] : {std::pair<const char*, int>{"TRANS", 0}, {"INW", 100}}) {
-    if (const std::size_t place = message.find(name); place != std::string::npos) {
-      const int number = std::atoi(message.c_str() + place + std::char_traits<char>::length(name));
-      return number > 0 ? first + number : 0;
-    }
-  }
-  return 0;
-}
-
 /// Move a file and wait for the end.
 int Hllapi::transfer(Call& call, bool send) {
   const auto text = text_of(call);
@@ -693,16 +682,7 @@ int Hllapi::transfer(Call& call, bool send) {
     progress = client_.progress(session);
     return progress.state != ApiProgress::State::Running;
   });
-  // The number in the message of the host is the return code.
-  const int host_code = code_of_message(progress.message);
-  switch (progress.state) {
-    case ApiProgress::State::Complete: return host_code != 0 ? host_code : kTransferComplete;
-    case ApiProgress::State::Failed: return host_code > kTransferComplete ? host_code : kSystemError;
-    case ApiProgress::State::NoFile: return kInhibited;
-    case ApiProgress::State::Cancelled: return kCancelled;
-    case ApiProgress::State::None: return kSessionStopped;
-    default: return kSystemError;
-  }
+  return transfer_code(progress);
 }
 
 int Hllapi::send_file(Call& call) { return transfer(call, true); }
