@@ -88,6 +88,16 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_PRINT_SETUP, OnPrintSetup)
   ON_COMMAND(ID_PRINT_PAGE_SETUP, OnPrintPageSetup)
   ON_COMMAND(ID_PRINT_PICTURE_SETUP, OnPrintPictureSetup)
+  ON_COMMAND_RANGE(ID_TRANSFER_SEND, ID_TRANSFER_RECEIVE, OnTransfer)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_SEND, ID_TRANSFER_RECEIVE, OnUpdateTransfer)
+  ON_COMMAND(ID_TRANSFER_STATUS, OnTransferStatus)
+  ON_UPDATE_COMMAND_UI(ID_TRANSFER_STATUS, OnUpdateTransferStatus)
+  ON_COMMAND(ID_TRANSFER_TYPES, OnTransferTypes)
+  ON_COMMAND(ID_TRANSFER_SETTINGS, OnTransferSettings)
+  ON_COMMAND(ID_TRANSFER_TABLE, OnTransferTable)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_TYPES, ID_TRANSFER_TABLE, OnUpdateTransfer)
+  ON_COMMAND_RANGE(ID_TRANSFER_TSO, ID_TRANSFER_CICS, OnTransferHost)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_TSO, ID_TRANSFER_CICS, OnUpdateTransferHost)
   ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
   ON_UPDATE_COMMAND_UI_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnUpdateEdit)
   ON_COMMAND(ID_EDIT_OPTIONS, OnEditOptions)
@@ -128,7 +138,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
-      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), toolbar_(*this, profile_) {}
+      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open(bool active) {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -183,6 +193,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   macros_.set_folder([this] { return folder(); });
   pointer_.set_folder([this] { return folder(); });
   printing_.set_folder([this] { return folder(); });
+  transfers_.set_folder([this] { return folder(); });
   printing_.set_title([this] { return title_; });
   pointer_.set_text_handler([this](const CString& text) { SetMessageText(text); });
   macros_.set_connect_handler([this](bool connect) {
@@ -204,6 +215,7 @@ void SessionFrame::make_connection() {
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);
+  transfers_.set_session(nullptr);
   view_.set_session(nullptr);
   std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   tls_ = nullptr;
@@ -228,6 +240,7 @@ void SessionFrame::make_connection() {
   editor_.set_session(&connection_->session());
   macros_.set_session(&connection_->session());
   pointer_.set_session(&connection_->session());
+  transfers_.set_session(&connection_->session());
   response_time_ = {};
   pointer_.use_settings();
   use_keyboard();
@@ -338,6 +351,7 @@ void SessionFrame::run() {
   measure_response();
   bool changed = connection_->run(Connection::Clock::now());
   changed = print_host_data(false) || changed;
+  transfers_.run();
   if (macros_.run()) {
     // Send the input of the macro now.
     connection_->run(Connection::Clock::now());
@@ -457,6 +471,17 @@ bool SessionFrame::print_host_data(bool end) {
     SetMessageText(error);
   }
   return true;
+}
+
+// The commands have the order of IndFileOptions::Host.
+
+void SessionFrame::OnTransferHost(UINT id) {
+  transfers_.use_host(static_cast<IndFileOptions::Host>(id - ID_TRANSFER_TSO));
+}
+
+void SessionFrame::OnUpdateTransferHost(CCmdUI* command) {
+  command->Enable(transfers_.available());
+  command->SetRadio(command->m_nID == ID_TRANSFER_TSO + static_cast<UINT>(transfers_.host()));
 }
 
 LRESULT SessionFrame::OnNetwork(WPARAM, LPARAM) {
@@ -632,6 +657,10 @@ bool SessionFrame::save_as() {
 }
 
 void SessionFrame::OnClose() {
+  if (transfers_.active() && MessageBox(_T("Files move now. Do you want to stop the transfer?"), title_,
+                                        MB_YESNO | MB_ICONQUESTION) != IDYES) {
+    return;
+  }
   // The place of the window is not a reason to ask.
   const auto place = profile_.appearance.window;
   read_window_state();
@@ -653,6 +682,7 @@ void SessionFrame::OnDestroy() {
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);
+  transfers_.set_session(nullptr);
   view_.set_session(nullptr);
   tls_ = nullptr;
   connection_.reset();

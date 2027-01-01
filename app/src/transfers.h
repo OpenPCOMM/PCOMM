@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The file transfer of a session window.
+#pragma once
+
+#include <afxwin.h>
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "openpcomm/profile.h"
+#include "openpcomm/transfer_queue.h"
+
+namespace openpcomm {
+
+/// A file on this computer that a transfer reads or writes. A file that the
+/// host sends has a different name until it is complete, thus an error does
+/// not destroy the old file.
+class LocalFile final : public TransferFile {
+ public:
+  /// How to open the file.
+  enum class Mode { Read, Replace, Append };
+
+  /// @param path   The path.
+  /// @param mode   The mode.
+  /// @param cause  Gets the cause of an error, in UTF-8.
+  /// @return A null pointer if there is an error.
+  static std::unique_ptr<LocalFile> open(const CString& path, Mode mode, std::string& cause);
+
+  std::optional<Bytes> read(std::size_t size) override;
+  bool write(ByteView data) override;
+  bool close(bool good) override;
+
+ private:
+  LocalFile(CString path, Mode mode) : path_(std::move(path)), mode_(mode) {}
+  CString work_path() const { return mode_ == Mode::Replace ? path_ + _T(".part") : path_; }
+
+  CString path_;
+  Mode mode_;
+  CFile file_;
+  ULONGLONG old_length_ = 0;  ///< The length of a file before the program adds data.
+};
+
+/// Shows the progress and the results of a list of files. The transfer also
+/// continues when this window is not open.
+class TransferStatusDialog : public CDialog {
+ public:
+  /// Make the window.
+  /// @param parent  The session window.
+  /// @param stop    The function of the button Stop.
+  bool create(CWnd* parent, std::function<void()> stop);
+  /// Show the state of the queue.
+  /// @param queue  The queue.
+  /// @param send   True if the files go to the host.
+  void update(const TransferQueue& queue, bool send);
+
+ protected:
+  void OnOK() override { ShowWindow(SW_HIDE); }
+  void OnCancel() override { ShowWindow(SW_HIDE); }
+  afx_msg void OnStop() { stop_(); }
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  void set_text(int id, const CString& text);
+
+  std::function<void()> stop_;
+  std::size_t shown_ = 0;  ///< The number of results in the list.
+};
+
+/// Does the commands of the menu Transfer.
+class TransferController {
+ public:
+  /// @param frame    The window of the session.
+  /// @param profile  The settings of the session.
+  TransferController(CFrameWnd& frame, Profile& profile) : frame_(frame), profile_(profile) {}
+
+  /// Set the function that gives the folder of the profile.
+  void set_folder(std::function<CString()> folder) { folder_ = std::move(folder); }
+  /// Use a different session. This ends the transfers of the old one.
+  void set_session(Session* session);
+
+  /// Return true if this type of session has file transfer.
+  bool available() const { return profile_.type == SessionType::Display3270; }
+  /// Return true while files move.
+  bool active() const { return queue_ != nullptr && !queue_->finished(); }
+  /// Ask for files and transfer them. During a transfer, show its state.
+  /// @param send  True to send.
+  void transfer(bool send);
+  /// Show the window with the state of the last transfer.
+  void show_status();
+  /// Return true if there is a transfer to show.
+  bool has_status() const { return queue_ != nullptr; }
+  /// Continue the work. Call it some times each second.
+  void run();
+
+  void types_setup();
+  void settings_setup();
+  void table_setup();
+  /// Select the type of host.
+  void use_host(IndFileOptions::Host host) { profile_.transfer.host = host; }
+  IndFileOptions::Host host() const { return profile_.transfer.host; }
+
+ private:
+  CString local_folder() const;
+  bool may_replace(const std::vector<TransferItem>& items) const;
+  std::unique_ptr<FileTransfer> make(const TransferItem& item, std::string& cause) const;
+
+  CFrameWnd& frame_;
+  Profile& profile_;
+  std::function<CString()> folder_;
+  Session* session_ = nullptr;
+  std::unique_ptr<TransferQueue> queue_;
+  TransferStatusDialog status_;
+  bool send_ = true;  ///< The direction of the queue.
+  DWORD shown_ = 0;   ///< When the status window got its last text.
+};
+
+}  // namespace openpcomm

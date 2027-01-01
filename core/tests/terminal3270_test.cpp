@@ -342,11 +342,11 @@ TEST(query_replies) {
   }
   CHECK_EQ(at, all.size());
   CHECK_EQ(codes, summary);
-  CHECK_EQ(codes, bytes("80 81 84 85 86 87 88 a6"));
+  CHECK_EQ(codes, bytes("80 81 84 85 86 87 88 95 a6"));
   // A list with one known reply, one unknown reply, and only an unknown one.
-  CHECK(t.host("f3 00 08 01 ff 03 00 81 95") == CommandResult::Replied);
+  CHECK(t.host("f3 00 08 01 ff 03 00 81 96") == CommandResult::Replied);
   CHECK_EQ(t.reply(), bytes("88 00 17 81 81 01 00 00 84 00 1b 01 00 0a 02 e5 00 02 00 6f 09 0c 0d ec"));
-  CHECK(t.host("f3 00 07 01 ff 03 00 95") == CommandResult::Replied);
+  CHECK(t.host("f3 00 07 01 ff 03 00 96") == CommandResult::Replied);
   CHECK_EQ(t.reply(), bytes("88 00 04 81 ff"));
   CHECK(t.host("f3 00 06 01 ff 03 80") == CommandResult::Replied);
   CHECK_EQ(t.reply(), all);

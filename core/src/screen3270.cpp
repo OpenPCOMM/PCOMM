@@ -106,6 +106,23 @@ void Screen3270::put_code(int position, std::uint8_t code) {
   cells_[position].code = code;
 }
 
+void Screen3270::put_codes(int position, ByteView codes) {
+  set_modified(position, true);
+  for (const std::uint8_t code : codes) {
+    // An attribute that the host did not expect here stays.
+    if (position < size() && !cells_[position].is_attribute) {
+      put_code(position, code);
+    }
+    ++position;
+  }
+}
+
+void Screen3270::hide_field(int position) {
+  if (cells_[position].is_attribute) {
+    cells_[position].field.bits |= FieldAttribute::kHidden;
+  }
+}
+
 void Screen3270::set_modified(int position, bool modified) {
   if (const auto attribute = find_attribute(position)) {
     std::uint8_t& bits = cells_[*attribute].field.bits;

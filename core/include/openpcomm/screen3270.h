@@ -95,6 +95,15 @@ class Screen3270 : public FieldScreen {
   ///         No value if the position is not in a field for the pen.
   std::optional<std::uint8_t> select(int position);
 
+  /// Write codes over the characters of a field, also if it is protected.
+  /// The field then has the Modified sign.
+  /// @param position  The position of the first code.
+  /// @param codes     The host codes. They must end before the next attribute.
+  void put_codes(int position, ByteView codes);
+  /// Do not show the characters of a field.
+  /// @param position  The position of the attribute.
+  void hide_field(int position);
+
   /// Write text from the SNA control point at the cursor. NL starts a row.
   /// After the last row, the screen moves up.
   void write_text(ByteView text);

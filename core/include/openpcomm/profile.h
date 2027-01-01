@@ -23,6 +23,7 @@
 #include "openpcomm/table.h"
 #include "openpcomm/tls_settings.h"
 #include "openpcomm/toolbar_layout.h"
+#include "openpcomm/transfer_settings.h"
 
 namespace openpcomm {
 
@@ -133,6 +134,7 @@ struct Profile {
   EditSettings edit;
   PointerSettings pointer;
   PrintSettings print;
+  TransferSettings transfer;
   /// How a printer session makes pages from the jobs of the host.
   HostPrintOptions host_print;
   /// The device of a 5250 printer session.

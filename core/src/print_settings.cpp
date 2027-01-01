@@ -2,8 +2,9 @@
 #include "openpcomm/print_settings.h"
 
 #include <algorithm>
-#include <charconv>
 #include <iterator>
+
+#include "ini_keys.h"
 
 namespace openpcomm {
 
@@ -26,21 +27,6 @@ constexpr Paper kPapers[] = {{"Letter", {kInch * 17 / 2, kInch * 11}},
                              {"Listing", {kInch * 119 / 8, kInch * 11}}};
 
 constexpr const char* kTargets[] = {"Printer", "PDF", "Text"};
-
-/// A setting that is a number. It has a key in the file and two limits.
-template <typename Owner>
-struct NumberKey {
-  const char* key;
-  int Owner::*value;
-  int low, high;
-};
-/// A setting that is Y or N.
-template <typename Owner>
-struct FlagKey {
-  const char* key;
-  bool Owner::*value;
-  bool inverse = false;  ///< Y is the value false.
-};
 
 constexpr NumberKey<PageSetup> kPageNumbers[] = {{"PrintMargin", &PageSetup::margin, 0, 3000},
                                                  {"PrintCPI", &PageSetup::characters_per_inch, 0, 40},
@@ -71,60 +57,6 @@ constexpr FlagKey<HostPrintOptions> kHostFlags[] = {{"PRTOPT1", &HostPrintOption
                                                     {"ATRN", &HostPrintOptions::ascii_transparent},
                                                     {"AutoOrient", &HostPrintOptions::auto_orient}};
 
-/// Reads the keys of one section.
-struct Reader {
-  const IniFile& file;
-  const std::string& section;
-
-  std::string text(const char* key, const std::string& usual) const { return file.get(section, key, usual); }
-
-  /// Read numbers. A value that is not in its limits has no function.
-  template <typename Owner>
-  void read(std::span<const NumberKey<Owner>> keys, Owner& out) const {
-    for (const auto& item : keys) {
-      const std::string value = text(item.key, "");
-      int number = 0;
-      const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
-      if (result.ec == std::errc{} && number >= item.low && number <= item.high) {
-        out.*item.value = number;
-      }
-    }
-  }
-  /// Read Y or N values.
-  template <typename Owner>
-  void read(std::span<const FlagKey<Owner>> keys, Owner& out) const {
-    for (const auto& item : keys) {
-      if (const std::string value = text(item.key, ""); !value.empty()) {
-        out.*item.value = (value[0] == 'Y' || value[0] == 'y' || value[0] == '1') != item.inverse;
-      }
-    }
-  }
-};
-
-/// Writes the keys that changed to one section.
-struct Writer {
-  IniFile& file;
-  const std::string& section;
-
-  void text(const char* key, const std::string& value, const std::string& old) const {
-    if (value != old) {
-      file.set(section, key, value);
-    }
-  }
-  template <typename Owner>
-  void write(std::span<const NumberKey<Owner>> keys, const Owner& now, const Owner& old) const {
-    for (const auto& item : keys) {
-      text(item.key, std::to_string(now.*item.value), std::to_string(old.*item.value));
-    }
-  }
-  template <typename Owner>
-  void write(std::span<const FlagKey<Owner>> keys, const Owner& now, const Owner& old) const {
-    for (const auto& item : keys) {
-      text(item.key, now.*item.value != item.inverse ? "Y" : "N", old.*item.value != item.inverse ? "Y" : "N");
-    }
-  }
-};
-
 }  // namespace
 
 std::span<const Paper> Paper::all() { return kPapers; }
@@ -142,10 +74,7 @@ std::string Paper::name_of(PaperSize size) {
 PrintSettings PrintSettings::read(const IniFile& file, const std::string& section) {
   const Reader in{file, section};
   PrintSettings out;
-  const auto target = std::ranges::find(kTargets, in.text("PrintTo", ""));
-  if (target != std::end(kTargets)) {
-    out.target = static_cast<Target>(target - std::begin(kTargets));
-  }
+  out.target = in.name("PrintTo", kTargets, out.target);
   out.printer = in.text("Printer", "");
   out.file = in.text("PrintFile", "");
   out.definition = in.text("PrintDefinition", "");
@@ -161,7 +90,7 @@ PrintSettings PrintSettings::read(const IniFile& file, const std::string& sectio
 void PrintSettings::write(IniFile& file, const std::string& section) const {
   const PrintSettings old = read(file, section);
   const Writer out{file, section};
-  out.text("PrintTo", kTargets[static_cast<int>(target)], kTargets[static_cast<int>(old.target)]);
+  out.name("PrintTo", kTargets, target, old.target);
   out.text("Printer", printer, old.printer);
   out.text("PrintFile", this->file, old.file);
   out.text("PrintDefinition", definition, old.definition);

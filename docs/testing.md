@@ -104,6 +104,17 @@ use TN3270E. With `--tn5250`, the host is for a 5250 printer session.
     tools/host-printer.py core/tests/data/jobs/report.txt
     tools/host-printer.py --tn5250 core/tests/data/jobs/5250-setup.txt
 
+## File transfer
+
+`core/tests/transfer_host.cpp` is a host with IND$FILE for the tests. To
+transfer files with the program, start this host and connect a 3270 session to
+`localhost`, port 3289. The host keeps the files in the folder. With `--screen`,
+it uses the method with the screen. With `--delay 0.1`, it is slow.
+
+    tools/host-files.py /tmp/host-files
+
+Type `LIST` on the host screen to see the files.
+
 ## Damaged data
 
 A host can send wrong data. The test `damaged_records_5250` changes random

@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -17,6 +18,7 @@
 #include "openpcomm/screen.h"
 #include "openpcomm/telnet.h"
 #include "openpcomm/trace.h"
+#include "openpcomm/transfer.h"
 
 namespace openpcomm {
 
@@ -150,6 +152,19 @@ class Session {
   /// Return the text that the host sent to the printer, and forget it.
   virtual std::string take_printed() { return {}; }
 
+  /// Start a file transfer. While it operates, the input of the user has no
+  /// function.
+  /// @param transfer  The transfer. The session owns it.
+  /// @return False if the session cannot do this type of transfer now.
+  bool start_transfer(std::unique_ptr<FileTransfer> transfer);
+  /// Return the transfer that start_transfer() started, or nullptr.
+  FileTransfer* transfer() const { return transfer_.get(); }
+  /// Return true while a transfer operates.
+  bool is_transferring() const { return transfer_ != nullptr && !transfer_->finished(); }
+  /// Forget a transfer that is complete or has an error.
+  /// @return The transfer, or nullptr if there is none.
+  std::unique_ptr<FileTransfer> take_transfer();
+
   /// Return the next print job of a printer session.
   /// @param now  The time. A job can end when no more data comes.
   /// @return No value if no job is complete.
@@ -165,6 +180,19 @@ class Session {
   bool host_wants_tls() { return telnet().tls_refused(); }
 
  protected:
+  /// Connect a transfer to the protocol.
+  /// @return False if the session cannot do this type of transfer now.
+  virtual bool attach(FileTransfer& transfer) {
+    static_cast<void>(transfer);
+    return false;
+  }
+  /// Remove the transfer from the protocol.
+  virtual void detach() {}
+  /// Type the command that starts a transfer. Parts of it can wait for the
+  /// host.
+  /// @param command  The command, in ASCII.
+  /// @param clear    True to press Clear first.
+  void type_command(std::string_view command, bool clear);
   /// Return the protocol object of the derived class.
   virtual Telnet& telnet() = 0;
   /// Start the protocol with an empty state.
@@ -206,6 +234,7 @@ class Session {
   void use_key(Key key);
   void use_character(char32_t character);
   void do_waiting_keys();
+  void check_command();
   bool type_at(int position, char32_t character);
   std::size_t paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules, const Block& area,
                          int first_column);
@@ -220,6 +249,7 @@ class Session {
   Trace trace_;
   std::optional<Undo> undo_;
   SessionListener* listener_ = nullptr;
+  std::unique_ptr<FileTransfer> transfer_;
 };
 
 }  // namespace openpcomm

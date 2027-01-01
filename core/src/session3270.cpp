@@ -124,6 +124,17 @@ void Session3270::do_type(char32_t character) {
   }
 }
 
+bool Session3270::attach(FileTransfer& transfer) {
+  auto* const screen_transfer = dynamic_cast<ScreenTransfer*>(&transfer);
+  if (screen_transfer == nullptr || !is_connected() || text_mode() || text_shown()) {
+    return false;
+  }
+  terminal_.set_transfer(screen_transfer);
+  terminal_.key(Key::Reset);
+  type_command(screen_transfer->command(), screen_transfer->clears_screen());
+  return true;
+}
+
 /// Send the records that a key or a command made.
 void Session3270::send_records() {
   while (const auto record = terminal_.take_output()) {

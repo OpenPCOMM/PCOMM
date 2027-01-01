@@ -7,6 +7,7 @@
 #include "openpcomm/hotspot.h"
 #include "openpcomm/pdf_output.h"
 #include "openpcomm/printer3270.h"
+#include "openpcomm/ind_file.h"
 #include "openpcomm/printer_definition.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
@@ -179,9 +180,32 @@ void measure_print_job() {
   measure("  write the text file", [&] { TextOutput().write({"", pages.pages}); });
 }
 
+/// Measure the changes to the data of a file transfer, for 1 MB.
+void measure_transfer() {
+  std::puts("File transfer, 1 MB");
+  constexpr int kSize = 1 << 20;
+  Bytes text, binary;
+  for (int i = 0; i < kSize; ++i) {
+    text.push_back(static_cast<std::uint8_t>(i % 60 == 59 ? '\n' : 'A' + i % 53));
+    binary.push_back(static_cast<std::uint8_t>(i * 7 + i / 256));
+  }
+  measure("  text for the host", [&] { TransferText({}).to_host(text, true); });
+  measure("  text from the host", [&] { TransferText({}).to_local(text); });
+  Bytes codes;
+  measure("  data for the screen method", [&] {
+    codes.clear();
+    CutCode code;
+    for (const std::uint8_t byte : binary) {
+      code.encode(codes, byte);
+    }
+  });
+  measure("  data from the screen method", [&] { CutCode().decode(codes); });
+}
+
 }  // namespace
 
 int main() {
+  measure_transfer();
   measure_print_job();
   measure_screen_vt("lines", repeat([](int i) { return "The line " + std::to_string(i) + " of a log file, with some words in it.\r\n"; }));
   measure_screen_vt("colors and positions", repeat([](int i) {

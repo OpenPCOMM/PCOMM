@@ -22,7 +22,7 @@ struct PartButton {
 // The order is the one of ToolbarPart and of the pictures.
 constexpr PartButton kParts[] = {
     {ID_SCREEN_PRINT, _T("PrtScrn")}, {ID_BLOCK_COPY, _T("Copy")},     {ID_BLOCK_PASTE, _T("Paste")},
-    {ID_LATER_SEND, _T("Send")},      {ID_LATER_RECEIVE, _T("Recv")},  {ID_VIEW_CURSOR, _T("Display")},
+    {ID_TRANSFER_SEND, _T("Send")},      {ID_TRANSFER_RECEIVE, _T("Recv")},  {ID_VIEW_CURSOR, _T("Display")},
     {ID_VIEW_COLORS, _T("Color")},    {ID_KEYBOARD_SETUP, _T("Map")},  {ID_MACRO_RECORD, _T("Record")},
     {ID_MACRO_STOP, _T("Stop")},      {ID_MACRO_PLAY, _T("Play")},     {ID_MACRO_QUIT, _T("Quit")},
     {ID_CLIPBOARD_VIEW, _T("Clipbrd")}, {ID_HELP_INDEX, _T("Index")},  {ID_SEPARATOR, _T("(Separator)")},

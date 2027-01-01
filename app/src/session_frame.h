@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "../res/resource.h"
 #include "editor.h"
 #include "macros.h"
 #include "openpcomm/connection.h"
@@ -19,6 +20,7 @@
 #include "printing.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
+#include "transfers.h"
 
 namespace openpcomm {
 
@@ -91,6 +93,15 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnPrintSetup() { printing_.printer_setup(); }
   afx_msg void OnPrintPageSetup() { printing_.page_setup(); }
   afx_msg void OnPrintPictureSetup() { printing_.picture_setup(); }
+  afx_msg void OnTransfer(UINT id) { transfers_.transfer(id == ID_TRANSFER_SEND); }
+  afx_msg void OnUpdateTransfer(CCmdUI* command) { command->Enable(transfers_.available()); }
+  afx_msg void OnTransferStatus() { transfers_.show_status(); }
+  afx_msg void OnUpdateTransferStatus(CCmdUI* command) { command->Enable(transfers_.has_status()); }
+  afx_msg void OnTransferTypes() { transfers_.types_setup(); }
+  afx_msg void OnTransferSettings() { transfers_.settings_setup(); }
+  afx_msg void OnTransferTable() { transfers_.table_setup(); }
+  afx_msg void OnTransferHost(UINT id);
+  afx_msg void OnUpdateTransferHost(CCmdUI* command);
   afx_msg void OnEdit(UINT id);
   afx_msg void OnUpdateEdit(CCmdUI* command);
   afx_msg void OnEditOptions();
@@ -166,6 +177,7 @@ class SessionFrame : public CFrameWnd {
   MacroController macros_;
   PointerController pointer_;
   PrintController printing_;
+  TransferController transfers_;
   ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;

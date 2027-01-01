@@ -20,6 +20,9 @@ void Session::disconnected() {
   undo_.reset();
   waiting_.clear();
   trace_.add("The connection ended.");
+  if (is_transferring()) {
+    transfer_->lose("The connection ended.");
+  }
   on_disconnected();
 }
 
@@ -29,6 +32,7 @@ void Session::receive(ByteView data, Clock::time_point now) {
   trace_.add(TraceEntry::Kind::Received, data);
   telnet().receive(data);
   do_waiting_keys();
+  check_command();
 }
 
 Bytes Session::take_output() {
@@ -49,6 +53,9 @@ void Session::hide_passwords(const FieldScreen& screen) {
 }
 
 bool Session::tick(Clock::time_point now) {
+  if (is_transferring()) {
+    transfer_->tick(now);
+  }
   if (keep_alive_.method == KeepAlive::Method::None ||
       now - std::max(last_traffic_, last_probe_) < keep_alive_.interval) {
     return true;
@@ -66,6 +73,9 @@ bool Session::tick(Clock::time_point now) {
 }
 
 void Session::key(Key key) {
+  if (is_transferring()) {
+    return;
+  }
   // Reset and the interrupt keys must operate while the host works.
   if (key == Key::Reset) {
     waiting_.clear();
@@ -80,6 +90,9 @@ void Session::key(Key key) {
 }
 
 void Session::type(char32_t character) {
+  if (is_transferring()) {
+    return;
+  }
   if (!must_wait()) {
     use_character(character);
   } else {
@@ -89,23 +102,26 @@ void Session::type(char32_t character) {
 
 /// Do a key and tell the listener.
 void Session::use_key(Key key) {
-  if (listener_ != nullptr) {
-    listener_->before_key(*this, key);
+  // The command of a transfer is not the input of the user.
+  SessionListener* const listener = is_transferring() ? nullptr : listener_;
+  if (listener != nullptr) {
+    listener->before_key(*this, key);
   }
   do_key(key);
-  if (listener_ != nullptr) {
-    listener_->after_input(*this);
+  if (listener != nullptr) {
+    listener->after_input(*this);
   }
 }
 
 /// Type a character and tell the listener.
 void Session::use_character(char32_t character) {
-  if (listener_ != nullptr) {
-    listener_->before_type(*this, character);
+  SessionListener* const listener = is_transferring() ? nullptr : listener_;
+  if (listener != nullptr) {
+    listener->before_type(*this, character);
   }
   do_type(character);
-  if (listener_ != nullptr) {
-    listener_->after_input(*this);
+  if (listener != nullptr) {
+    listener->after_input(*this);
   }
 }
 
@@ -113,6 +129,56 @@ void Session::use_character(char32_t character) {
 void Session::keep(std::variant<Key, char32_t> item) {
   if (keeps_keys() && waiting_.size() < kMaxWaitingKeys) {
     waiting_.push_back(item);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// File transfer
+
+bool Session::start_transfer(std::unique_ptr<FileTransfer> transfer) {
+  if (is_transferring()) {
+    return false;
+  }
+  take_transfer();
+  undo_.reset();
+  waiting_.clear();
+  transfer_ = std::move(transfer);
+  if (!attach(*transfer_)) {
+    transfer_.reset();
+    return false;
+  }
+  return true;
+}
+
+std::unique_ptr<FileTransfer> Session::take_transfer() {
+  if (transfer_ == nullptr || is_transferring()) {
+    return nullptr;
+  }
+  detach();
+  return std::move(transfer_);
+}
+
+void Session::type_command(std::string_view command, bool clear) {
+  // Text that is after the cursor must not become a part of the command.
+  waiting_.push_back(clear ? Key::Clear : Key::EraseEndOfField);
+  for (const char character : command) {
+    waiting_.push_back(static_cast<char32_t>(static_cast<unsigned char>(character)));
+  }
+  waiting_.push_back(Key::Enter);
+  do_waiting_keys();
+  check_command();
+}
+
+/// End the transfer if the screen did not accept its command.
+void Session::check_command() {
+  if (!is_transferring() || transfer_->state() != FileTransfer::State::Waiting) {
+    return;
+  }
+  const Inhibit inhibit = info().inhibit;
+  if (inhibit == Inhibit::ProtectedField || inhibit == Inhibit::NumericOnly || inhibit == Inhibit::FieldFull ||
+      inhibit == Inhibit::NotSupported) {
+    waiting_.clear();
+    transfer_->lose("The command for the transfer does not fit at the cursor. Go to the command line of the host.");
   }
 }
 
@@ -140,6 +206,9 @@ char32_t take_pasted(std::string_view& text) {
 }  // namespace
 
 std::size_t Session::paste(std::string_view text, const PasteRules& rules, const std::optional<Block>& area) {
+  if (is_transferring()) {
+    return 0;
+  }
   const std::size_t size = text.size();
   // The last end of a line is not one more line.
   if (text.ends_with('\n')) {
@@ -282,7 +351,7 @@ std::size_t Session::paste_fields(FieldScreen& screen, std::string_view text) {
 
 bool Session::erase(const Block& block) {
   FieldScreen* const screen = editable_screen();
-  if (screen == nullptr) {
+  if (screen == nullptr || is_transferring()) {
     return false;
   }
   Undo before{screen->codes(), screen->cursor()};
@@ -295,7 +364,7 @@ bool Session::erase(const Block& block) {
 
 void Session::undo() {
   FieldScreen* const screen = editable_screen();
-  if (undo_ && screen != nullptr) {
+  if (undo_ && screen != nullptr && !is_transferring()) {
     screen->restore(undo_->codes);
     move_to(undo_->cursor);
     undo_.reset();
@@ -303,6 +372,9 @@ void Session::undo() {
 }
 
 void Session::mouse(const MouseEvent& event) {
+  if (is_transferring()) {
+    return;
+  }
   const int cursor = screen().cursor();
   do_mouse(event);
   if (listener_ != nullptr) {
