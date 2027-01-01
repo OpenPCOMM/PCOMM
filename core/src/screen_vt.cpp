@@ -22,7 +22,8 @@ constexpr VtMachine kMachines[] = {
     {"VT102", "vt102", VtKeyboard::Level::Vt100}, {"VT220", "vt220", VtKeyboard::Level::Vt200},
     {"VT320", "vt320", VtKeyboard::Level::Vt200}, {"VT340", "vt340", VtKeyboard::Level::Vt200},
     {"VT420", "vt420", VtKeyboard::Level::Vt200}, {"VT525", "vt525", VtKeyboard::Level::Vt200},
-    {"xterm", "xterm", VtKeyboard::Level::Vt200},
+    {"xterm", "xterm", VtKeyboard::Level::Vt200, true},
+    {"ANSI", "ansi-bbs", VtKeyboard::Level::Vt200, true, true},
 };
 
 /// Change a color of the VT code.
@@ -90,7 +91,8 @@ void ScreenVt::reset() {
 // Data from the host
 
 void ScreenVt::write(ByteView data) {
-  if (options_.encoding != VtEncoding::Latin1 && options_.encoding != VtEncoding::Latin9) {
+  const bool iso = options_.encoding == VtEncoding::Latin1 || options_.encoding == VtEncoding::Latin9;
+  if (!iso || machine_.own_characters) {
     feed(data);
     return;
   }
@@ -195,21 +197,58 @@ VtKeyboard::Modes ScreenVt::key_modes() const {
   out.application_cursor = modes.application_cursor;
   out.application_keypad = modes.application_keypad;
   out.new_line = modes.new_line;
-  out.encoding = options_.encoding;
   return out;
 }
 
-Bytes ScreenVt::user_key(int number) const {
-  constexpr int kKeys[] = {DMC_KEY_F6,  DMC_KEY_F7,  DMC_KEY_F8,  DMC_KEY_F9,  DMC_KEY_F10,
-                           DMC_KEY_F11, DMC_KEY_F12, DMC_KEY_F13, DMC_KEY_F14, DMC_KEY_F15,
-                           DMC_KEY_F16, DMC_KEY_F17, DMC_KEY_F18, DMC_KEY_F19, DMC_KEY_F20};
-  if (number < 6 || number > 20 || key_modes().level != VtKeyboard::Level::Vt200) {
+Bytes ScreenVt::key(Key key) const {
+  struct Item {
+    Key key;
+    int code;
+  };
+  static constexpr Item kOwnKeys[] = {
+      {Key::Up, DMC_KEY_UP},           {Key::Down, DMC_KEY_DOWN},           {Key::Right, DMC_KEY_RIGHT},
+      {Key::Left, DMC_KEY_LEFT},       {Key::Find, DMC_KEY_HOME},           {Key::Select, DMC_KEY_END},
+      {Key::Insert, DMC_KEY_INSERT},   {Key::PreviousScreen, DMC_KEY_PGUP}, {Key::NextScreen, DMC_KEY_PGDN},
+      {Key::Delete, DMC_KEY_DELETE},   {Key::BackTab, DMC_KEY_BACKTAB},     {Key::KeypadPf1, DMC_KEY_F1},
+      {Key::KeypadPf2, DMC_KEY_F2},    {Key::KeypadPf3, DMC_KEY_F3},        {Key::KeypadPf4, DMC_KEY_F4},
+  };
+  static constexpr int kFunctionKeys[] = {
+      DMC_KEY_F1,  DMC_KEY_F2,  DMC_KEY_F3,  DMC_KEY_F4,  DMC_KEY_F5,  DMC_KEY_F6,  DMC_KEY_F7,
+      DMC_KEY_F8,  DMC_KEY_F9,  DMC_KEY_F10, DMC_KEY_F11, DMC_KEY_F12, DMC_KEY_F13, DMC_KEY_F14,
+      DMC_KEY_F15, DMC_KEY_F16, DMC_KEY_F17, DMC_KEY_F18, DMC_KEY_F19, DMC_KEY_F20};
+  const auto from = [key](Key first) { return static_cast<int>(key) - static_cast<int>(first); };
+
+  int code = 0, modifiers = 0;
+  if (key >= Key::UserF1 && key <= Key::UserF20) {
+    // Only a VT220 and later terminals have texts for the keys from F6.
+    const int place = from(Key::UserF1);
+    if (place >= 5 && key_modes().level == VtKeyboard::Level::Vt200) {
+      code = kFunctionKeys[place];
+      modifiers = DMC_MOD_SHIFT;
+    }
+  } else if (machine_.own_keys) {
+    if (key >= Key::F1 && key <= Key::F20) {
+      code = kFunctionKeys[from(Key::F1)];
+    } else if (const auto found = std::ranges::find(kOwnKeys, key, &Item::key); found != std::end(kOwnKeys)) {
+      code = found->code;
+    }
+  }
+  if (code == 0) {
     return {};
   }
   // The text of one key has a maximum of 256 bytes.
   char buffer[256];
-  const int count = dmc_vt_key_mods(vt_.get(), kKeys[number - 6], DMC_MOD_SHIFT, buffer, sizeof buffer);
+  const int count = dmc_vt_key_mods(vt_.get(), code, modifiers, buffer, sizeof buffer);
   return Bytes(buffer, buffer + std::max(count, 0));
+}
+
+std::optional<Bytes> ScreenVt::character(char32_t character) const {
+  if (!machine_.own_characters) {
+    return vt_encode(options_.encoding, character);
+  }
+  char buffer[16];
+  const int count = dmc_vt_char_bytes(vt_.get(), character, 0, buffer, sizeof buffer);
+  return count > 0 ? std::optional(Bytes(buffer, buffer + count)) : std::nullopt;
 }
 
 Bytes ScreenVt::mouse(const MouseEvent& event) const {

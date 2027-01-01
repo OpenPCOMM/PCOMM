@@ -17,6 +17,8 @@ class SessionVt : public Session {
   struct Options {
     ScreenVt::Options terminal;
     bool backspace_is_delete = true;  ///< False if Backspace sends BS.
+
+    bool operator==(const Options&) const = default;
   };
 
   /// @param options  The settings.

@@ -68,6 +68,7 @@ TEST(profile_refuses_bad_values) {
   CHECK(profile == Profile{});
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=slan\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=VT\n")).empty());
+  CHECK(Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=5250\n")).empty());
   CHECK(Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nSecurity=Y\n")).empty());
@@ -108,6 +109,27 @@ TEST(profile_for_5250) {
   CHECK_EQ(Profile::problem(file), "");
   CHECK(Profile::read(file).type == SessionType::Display3270);
   CHECK_EQ(Profile::read(file).host, "host.example");
+}
+
+TEST(profile_for_vt) {
+  Profile profile;
+  profile.type = SessionType::DisplayVt;
+  profile.host = "host.example";
+  profile.screen_size = {144, 132};
+  profile.vt.terminal = {"VT340", VtEncoding::Latin9, {}, 500, "answer"};
+  profile.vt.backspace_is_delete = false;
+  IniFile file;
+  profile.write(file);
+  CHECK_EQ(file.get("TelnetVT", "HostName", ""), "host.example");
+  CHECK_EQ(file.get("OpenPCOMM", "VTCharacterSet", ""), "ISO8859-15");
+  const Profile copy = Profile::read(file);
+  CHECK(copy == profile);
+  CHECK(!copy.wants_password());
+  const auto session = copy.make_session();
+  CHECK(session->keyboard() == KeyboardType::KeyboardVt);
+  CHECK_EQ(session->screen().rows(), 144);
+  // A wrong value gives the default.
+  CHECK(Profile::read(IniFile("[OpenPCOMM]\nVTMachine=x\nVTCharacterSet=x\nVTHistory=-1\n")) == Profile{});
 }
 
 TEST(ini_file_reads_utf16) {

@@ -27,12 +27,25 @@ struct TypeNames {
 const TypeNames& names_of(SessionType type) {
   static constexpr TypeNames k3270 = {"telnet3270", "3270", "Telnet3270", "LUName"};
   static constexpr TypeNames k5250 = {"telnet5250", "5250", "Telnet5250", "WorkStationID"};
-  return type == SessionType::Display5250 ? k5250 : k3270;
+  // The public documents do not give the names for a VT display, thus these
+  // names are our own.
+  static constexpr TypeNames kVt = {"telnetvt", "VT", "TelnetVT", "DeviceName"};
+  switch (type) {
+    case SessionType::Display5250: return k5250;
+    case SessionType::DisplayVt: return kVt;
+    default: return k3270;
+  }
 }
 
 /// Read the type of session from a file.
 SessionType type_of(const IniFile& file) {
-  return file.get(kCommunication, "Session", "") == "5250" ? SessionType::Display5250 : SessionType::Display3270;
+  const std::string name = file.get(kCommunication, "Session", "");
+  for (const SessionType type : {SessionType::Display5250, SessionType::DisplayVt}) {
+    if (name == names_of(type).session) {
+      return type;
+    }
+  }
+  return SessionType::Display3270;
 }
 
 /// Divide a list of names.
@@ -76,14 +89,25 @@ std::vector<int> number_list(const std::string& text) {
 
 std::string size_text(ScreenSize size) { return std::to_string(size.rows) + "x" + std::to_string(size.columns); }
 
+/// The names of the sets of characters, in the order of VtEncoding.
+constexpr const char* kEncodings[] = {"ASCII", "DEC", "ISO8859-1", "ISO8859-15", "UTF-8"};
+
+/// Read the name of a set of characters.
+VtEncoding read_encoding(const std::string& text, VtEncoding fallback) {
+  const auto found = std::ranges::find(kEncodings, text);
+  return found == std::end(kEncodings) ? fallback : static_cast<VtEncoding>(found - std::begin(kEncodings));
+}
+
 /// Read a screen size, for example 24x80.
-ScreenSize read_size(const std::string& text) {
+/// @param text  The text.
+/// @param max   The largest number of positions.
+ScreenSize read_size(const std::string& text, int max) {
   const std::size_t x = text.find_first_of("xX");
   if (x == std::string::npos) {
     return {};
   }
   const ScreenSize size = {number(text, 24, 255, 0), number(text.substr(x + 1), 80, 255, 0)};
-  return size.rows == 0 || size.columns == 0 || size.rows * size.columns > 16383 ? ScreenSize{} : size;
+  return size.rows == 0 || size.columns == 0 || size.rows * size.columns > max ? ScreenSize{} : size;
 }
 
 /// Read a color, for example 00FF00.
@@ -115,7 +139,7 @@ bool Profile::operator==(const Profile& other) const {
          auto_reconnect == other.auto_reconnect && keep_alive.method == other.keep_alive.method &&
          keep_alive.interval == other.keep_alive.interval && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
-         appearance == other.appearance;
+         vt == other.vt && appearance == other.appearance;
 }
 
 std::string Profile::problem(const IniFile& file) {
@@ -123,7 +147,7 @@ std::string Profile::problem(const IniFile& file) {
   const std::string session = file.get(kCommunication, "Session", "3270");
   const TypeNames& names = names_of(type_of(file));
   if (session != names.session) {
-    return "This version has only 3270 and 5250 displays. The profile has a session of the type \"" + session + "\".";
+    return "This version has only 3270, 5250 and VT displays. The profile has a session of the type \"" + session + "\".";
   }
   if (link != names.link) {
     return "This version connects a " + session + " display only with Telnet. The profile uses the link \"" + link +
@@ -144,7 +168,7 @@ Profile Profile::read(const IniFile& file) {
   out.lu_names = file.get(names.telnet, names.device, "");
   out.auto_reconnect = flag(file.get(names.telnet, "AutoReconnect", ""), out.auto_reconnect);
   out.auto_connect = flag(file.get(kCommunication, "AutoConnect", ""), out.auto_connect);
-  out.screen_size = read_size(file.get(names.session, "ScreenSize", ""));
+  out.screen_size = read_size(file.get(names.session, "ScreenSize", ""), max_positions(out.type));
   if (out.type == SessionType::Display5250 && std::ranges::count(sizes5250(), out.screen_size) == 0) {
     out.screen_size = {};
   }
@@ -160,6 +184,11 @@ Profile Profile::read(const IniFile& file) {
   out.sign_on.current_library = own("SignOnLibrary");
   out.sign_on.initial_menu = own("SignOnMenu");
   out.sign_on.initial_program = own("SignOnProgram");
+  out.vt.terminal.machine = VtMachine::find(own("VTMachine")).name;
+  out.vt.terminal.encoding = read_encoding(own("VTCharacterSet"), out.vt.terminal.encoding);
+  out.vt.terminal.history = number(own("VTHistory"), 0, kMaxHistory, out.vt.terminal.history);
+  out.vt.terminal.answerback = own("VTAnswerback");
+  out.vt.backspace_is_delete = flag(own("VTBackspaceDelete"), out.vt.backspace_is_delete);
   out.keep_alive.method = static_cast<KeepAlive::Method>(number(own("KeepAlive"), 0, 2, 0));
   out.keep_alive.interval = std::chrono::seconds(number(own("KeepAliveSeconds"), 5, 86400, 60));
 
@@ -219,6 +248,14 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "SignOnLibrary", sign_on.current_library != old.sign_on.current_library, sign_on.current_library);
   set(kOwn, "SignOnMenu", sign_on.initial_menu != old.sign_on.initial_menu, sign_on.initial_menu);
   set(kOwn, "SignOnProgram", sign_on.initial_program != old.sign_on.initial_program, sign_on.initial_program);
+  const ScreenVt::Options &terminal = vt.terminal, &old_terminal = old.vt.terminal;
+  set(kOwn, "VTMachine", terminal.machine != old_terminal.machine, terminal.machine);
+  set(kOwn, "VTCharacterSet", terminal.encoding != old_terminal.encoding,
+      kEncodings[static_cast<int>(terminal.encoding)]);
+  set(kOwn, "VTHistory", terminal.history != old_terminal.history, std::to_string(terminal.history));
+  set(kOwn, "VTAnswerback", terminal.answerback != old_terminal.answerback, terminal.answerback);
+  set(kOwn, "VTBackspaceDelete", vt.backspace_is_delete != old.vt.backspace_is_delete,
+      flag_text(vt.backspace_is_delete));
   set(kOwn, "KeepAlive", keep_alive.method != old.keep_alive.method,
       std::to_string(static_cast<int>(keep_alive.method)));
   set(kOwn, "KeepAliveSeconds", keep_alive.interval != old.keep_alive.interval,
@@ -247,6 +284,11 @@ void Profile::write(IniFile& file) const {
 
 std::vector<ScreenSize> Profile::sizes5250() { return {{24, 80}, {27, 132}}; }
 
+int Profile::max_positions(SessionType type) {
+  // A 3270 display has no addresses for more positions.
+  return type == SessionType::DisplayVt ? 255 * 255 : 16383;
+}
+
 Session3270::Options Profile::options3270() const {
   Session3270::Options out;
   out.terminal.alternate = screen_size;
@@ -273,11 +315,18 @@ Session5250::Options Profile::options5250() const {
   return out;
 }
 
+SessionVt::Options Profile::options_vt() const {
+  SessionVt::Options out = vt;
+  out.terminal.size = screen_size;
+  return out;
+}
+
 std::unique_ptr<Session> Profile::make_session() const {
-  if (type == SessionType::Display5250) {
-    return std::make_unique<Session5250>(options5250());
+  switch (type) {
+    case SessionType::Display5250: return std::make_unique<Session5250>(options5250());
+    case SessionType::DisplayVt: return std::make_unique<SessionVt>(options_vt());
+    default: return std::make_unique<Session3270>(options3270());
   }
-  return std::make_unique<Session3270>(options3270());
 }
 
 SessionGroup SessionGroup::read(const IniFile& file) {

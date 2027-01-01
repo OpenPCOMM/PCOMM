@@ -82,11 +82,11 @@ void SessionVt::on_text(ByteView text) {
 void SessionVt::show(ByteView text) {
   const ScreenSize before = screen_.screen_size();
   screen_.write(text);
-  if (const Bytes reply = screen_.take_replies(); !reply.empty() && connected_) {
-    telnet_.send(reply);
-  }
   if (screen_.screen_size() != before) {
     telnet_.resize(screen_.screen_size());
+  }
+  if (const Bytes reply = screen_.take_replies(); !reply.empty() && connected_) {
+    telnet_.send(reply);
   }
 }
 
@@ -116,6 +116,9 @@ VtKeyboard SessionVt::keys() const {
 
 /// Send the bytes of a key. Show them if the host does not.
 void SessionVt::send(ByteView data) {
+  if (data.empty()) {
+    return;
+  }
   screen_.scroll_to_end();
   telnet_.send(data);
   if (telnet_.local_echo()) {
@@ -133,16 +136,18 @@ void SessionVt::do_key(Key key) {
     return;
   }
   compose_.cancel();
-  if (key >= Key::UserF1 && key <= Key::UserF20) {
-    send(screen_.user_key(static_cast<int>(key) - static_cast<int>(Key::UserF1) + 1));
-  } else if (key == Key::Break) {
+  if (key == Key::Break) {
     telnet_.send_command(tn::kBreak);
   } else if (key == Key::HoldScreen) {
     toggle_hold();
   } else if (key == Key::Answerback) {
     const std::string& text = options_.terminal.answerback;
     send(Bytes(text.begin(), text.end()));
-  } else if (const Bytes data = keys().key(key); !data.empty()) {
+  } else {
+    Bytes data = screen_.key(key);
+    if (data.empty()) {
+      data = keys().key(key);
+    }
     send(data);
   }
 }
@@ -159,7 +164,7 @@ void SessionVt::do_type(char32_t character) {
     character = *result;
   }
   // There is no character if the sequence or the set of the host has none.
-  if (const auto data = keys().character(character)) {
+  if (const auto data = screen_.character(character)) {
     send(*data);
   } else {
     alarm_ = true;

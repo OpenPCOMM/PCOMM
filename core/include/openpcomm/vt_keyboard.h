@@ -76,7 +76,6 @@ class VtKeyboard {
     bool application_keypad = false;  ///< DECKPAM
     bool new_line = false;            ///< LNM: Return sends CR LF.
     bool backspace_is_delete = true;  ///< DECBKM reset: Backspace sends DEL.
-    VtEncoding encoding = VtEncoding::DecMultinational;
   };
 
   Modes modes;
@@ -85,9 +84,6 @@ class VtKeyboard {
   /// nothing at this level. The screen has the texts for the keys UserF1 to
   /// UserF20, because the host loads them.
   Bytes key(Key key) const;
-  /// Return the bytes of a character.
-  /// @return No value if the host cannot get the character.
-  std::optional<Bytes> character(char32_t character) const { return vt_encode(modes.encoding, character); }
 
  private:
   Bytes control(char introducer, std::string_view rest) const;

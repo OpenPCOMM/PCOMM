@@ -4,6 +4,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -21,6 +22,12 @@ struct VtMachine {
   const char* name;       ///< The name in a profile, for example VT220.
   const char* engine_id;  ///< The name in the VT code.
   VtKeyboard::Level level;
+  /// True for a terminal that is not from DEC. The VT code has the codes of
+  /// its keys.
+  bool own_keys = false;
+  /// True if the terminal has only one set of characters. It does not use the
+  /// encoding of the session.
+  bool own_characters = false;
 
   /// Return all machines.
   static std::span<const VtMachine> all();
@@ -36,9 +43,11 @@ class ScreenVt : public Screen {
   struct Options {
     std::string machine = "VT220";  ///< A name from VtMachine.
     VtEncoding encoding = VtEncoding::Utf8;
-    ScreenSize size;
+    ScreenSize size = {};
     int history = 1000;      ///< The maximum number of old rows.
-    std::string answerback;  ///< The answer to ENQ.
+    std::string answerback = {};  ///< The answer to ENQ.
+
+    bool operator==(const Options&) const = default;
   };
 
   /// @param options  The settings.
@@ -67,10 +76,13 @@ class ScreenVt : public Screen {
 
   /// Return the modes for the keyboard.
   VtKeyboard::Modes key_modes() const;
-  /// Return the bytes of a function key with Shift. It is the text of the
-  /// host, or the code of xterm if the host loaded no text.
-  /// @param number  The number of the key, 6 to 20.
-  Bytes user_key(int number) const;
+  /// Return the bytes of a key that VtKeyboard does not have: a key with a
+  /// text from the host, and the keys of a terminal that is not from DEC.
+  /// @return No bytes if VtKeyboard has the key.
+  Bytes key(Key key) const;
+  /// Return the bytes of a character for the host.
+  /// @return No value if the host cannot get the character.
+  std::optional<Bytes> character(char32_t character) const;
   /// Return the bytes for a mouse event, if the host asked for them.
   Bytes mouse(const MouseEvent& event) const;
 
