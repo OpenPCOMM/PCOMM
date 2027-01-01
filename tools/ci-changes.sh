@@ -7,23 +7,25 @@
 #
 #   BASE   The commit before the change. "all" selects everything.
 #
-# The output has the lines core=, link=, app= and build=, each with true or
+# The output has the lines core=, link=, app=, web= and build=, each with true or
 # false. A library is true if its files changed, or if a library that it
 # uses changed.
 set -eu
-core=false link=false app=false
+core=false link=false app=false web=false
 if [ "$1" = all ]; then
-  core=true link=true app=true
+  core=true link=true app=true web=true
 else
   for file in $(git diff --name-only "$1"...HEAD); do
     case $file in
-    core/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true ;;
-    link/*) link=true app=true ;;
+    core/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true web=true ;;
+    link/*) link=true app=true web=true ;;
     # A change of the workflows or tools needs a test of each job.
-    .github/* | tools/*) core=true link=true app=true ;;
+    .github/* | tools/*) core=true link=true app=true web=true ;;
     app/* | cmake/*) app=true ;;
+    # The page has this file.
+    web/* | THIRD-PARTY.md) web=true ;;
     esac
   done
 fi
-if $core || $link || $app; then build=true; else build=false; fi
-printf 'core=%s\nlink=%s\napp=%s\nbuild=%s\n' "$core" "$link" "$app" "$build"
+if $core || $link || $app || $web; then build=true; else build=false; fi
+printf 'core=%s\nlink=%s\napp=%s\nweb=%s\nbuild=%s\n' "$core" "$link" "$app" "$web" "$build"

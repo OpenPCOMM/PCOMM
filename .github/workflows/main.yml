@@ -14,3 +14,34 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       base: all
+
+  # A new number in web/VERSION gives a new release. The website and the
+  # gateway use the file of the release.
+  release-web:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          tag=web-v$(cat web/VERSION)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.version.outputs.new == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: openpcomm-web
+          path: page
+      - if: steps.version.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          (cd page && zip -qr ../openpcomm-web.zip .)
+          sha256sum openpcomm-web.zip > openpcomm-web.zip.sha256
+          gh release create "$TAG" openpcomm-web.zip openpcomm-web.zip.sha256 --prerelease \
+            --target "$GITHUB_SHA" --title "Web page ${TAG#web-v}" \
+            --notes "The files of the web page. To use the page, refer to docs/web.md."
