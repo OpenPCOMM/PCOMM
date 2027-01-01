@@ -50,6 +50,9 @@
 #define IDD_TRANSFER_TYPES 238
 #define IDD_TRANSFER_SETTINGS 239
 #define IDD_TRANSLATION 240
+#define IDD_MODEM_SEND 241
+#define IDD_MODEM_RECEIVE 242
+#define IDD_MODEM_SETTINGS 243
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -319,6 +322,19 @@
 #define IDC_TABLE_CODE 1301
 #define IDC_TABLE_ADD 1302
 #define IDC_TABLE_REMOVE 1303
+// The dialogs for XMODEM, YMODEM, ZMODEM and Kermit.
+#define IDC_MODEM_PROTOCOL 1304
+#define IDC_MODEM_FILES 1305
+#define IDC_MODEM_ADD 1306
+#define IDC_MODEM_REMOVE 1307
+#define IDC_MODEM_FOLDER 1308
+#define IDC_MODEM_BROWSE 1309
+#define IDC_MODEM_NAME 1310
+#define IDC_MODEM_HOST 1311
+#define IDC_MODEM_START 1312
+#define IDC_MODEM_COMMAND 1313
+#define IDC_MODEM_RESUME 1314
+#define IDC_MODEM_ASK 1315
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

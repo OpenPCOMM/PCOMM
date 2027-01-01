@@ -37,6 +37,7 @@ class TlsLink : public Link {
   void close() override;
   std::vector<std::uint8_t> poll() override;
   void send(std::span<const std::uint8_t> data) override;
+  std::size_t unsent() const override { return link_->unsent(); }
   void set_window(void* window, unsigned message) override { link_->set_window(window, message); }
   /// A problem with the certificate or the settings stays until the user
   /// changes something.

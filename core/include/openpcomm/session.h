@@ -16,6 +16,7 @@
 #include "openpcomm/host_pages.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
+#include "openpcomm/stream_transfer.h"
 #include "openpcomm/telnet.h"
 #include "openpcomm/trace.h"
 #include "openpcomm/transfer.h"
@@ -164,6 +165,15 @@ class Session {
   /// Forget a transfer that is complete or has an error.
   /// @return The transfer, or nullptr if there is none.
   std::unique_ptr<FileTransfer> take_transfer();
+  /// Move data of a transfer to the output, if the transfer makes it itself.
+  /// The owner calls it only if the network accepts more data.
+  /// @param size  The largest number of bytes.
+  virtual void send_transfer_data(std::size_t size) { static_cast<void>(size); }
+  /// Return the transfer that the host asks for. The screen stops until the
+  /// owner calls start_transfer() or refuse_transfer().
+  virtual ZmodemDetector::Request transfer_request() const { return ZmodemDetector::Request::None; }
+  /// Refuse the transfer that the host asks for.
+  virtual void refuse_transfer() {}
 
   /// Return the next print job of a printer session.
   /// @param now  The time. A job can end when no more data comes.

@@ -13,6 +13,15 @@
 
 namespace openpcomm {
 
+/// Ask the user for files to send.
+/// @param folder  The folder that the dialog shows first.
+/// @param parent  The owner window.
+/// @return The paths. The list is empty if the user canceled the dialog.
+std::vector<std::string> ask_for_files(const CString& folder, CWnd* parent);
+
+/// Return the last part of a path.
+CString file_name_of(const CString& path);
+
 /// The base class of the dialogs with a list of file pairs: each item has a
 /// local name, a host name and a type. The template has the three controls
 /// for them, the list, and the buttons Add, Update and Remove.

@@ -41,12 +41,13 @@ add_subdirectory(third_party/dmodem-vt)
 add_subdirectory(core)
 add_subdirectory(link)
 # The DOS program and the web page do not have TLS of their own, and they do
-# not have scripts.
+# not have scripts and threads.
 if(NOT OPENPCOMM_DOS AND NOT EMSCRIPTEN)
   add_subdirectory(third_party/mbedtls)
   add_subdirectory(tls)
   add_subdirectory(third_party/lua)
   add_subdirectory(script)
+  add_subdirectory(modem)
 endif()
 if(WIN32)
   enable_language(RC)

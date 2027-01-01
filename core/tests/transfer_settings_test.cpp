@@ -161,6 +161,18 @@ struct QueueTester {
 
 }  // namespace
 
+TEST(modem_settings_in_profile) {
+  TransferSettings settings;
+  settings.modem = {ModemProtocol::YmodemG, true, true, false};
+  IniFile file;
+  settings.write(file);
+  CHECK_EQ(file.text(), "[OpenPCOMM.Transfer]\r\nProtocol=YMODEM-G\r\nStartHost=Y\r\nResume=Y\r\nAskForZmodem=N\r\n");
+  CHECK(TransferSettings::read(file) == settings);
+  IniFile usual;
+  TransferSettings{}.write(usual);
+  CHECK_EQ(usual.text(), "");
+}
+
 TEST(transfer_queue_does_all_files) {
   QueueTester t;
   CHECK(t.queue.tick(t.now));

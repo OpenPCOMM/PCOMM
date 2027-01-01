@@ -1,7 +1,8 @@
 # Transfer details
 
 This page is for developers. It tells how file transfer operates. The user page
-is [Transfer files](transfer.md).
+is [Transfer files](transfer.md), and [Transfer files with a VT
+session](transfer-vt.md).
 
 ## Parts
 
@@ -14,12 +15,17 @@ is [Transfer files](transfer.md).
 | `IndFileOptions` | The options of the host command |
 | `TransferText` | Changes the characters of a text file |
 | `TransferSettings`, `TransferType`, `TransferList` | The settings in a profile, and the list files |
+| `StreamTransfer` | A transfer that uses the line of a VT session and that can move many files |
+| `ModemTransfer` in `modem` | XMODEM, YMODEM, ZMODEM and Kermit, with the code of D-Modem |
+| `ZmodemDetector` | Finds the start of a ZMODEM transfer in the text of a host |
+| `TransferJob` | The base class for the work of one command: the files and their states |
 | `TransferQueue` | Transfers one file after the other |
+| `TransferBatch` | Transfers all files with one `StreamTransfer` |
 | `TransferController` in `app/src/transfers.cpp` | Does the commands of the menu |
 
 No part waits. `Session::start_transfer()` gives a transfer to the session.
 Then the data of the host starts each step. The window calls
-`TransferQueue::tick()` 10 times each second for the time-out and for the next
+`TransferJob::tick()` 10 times each second for the time-out and for the next
 file. Thus each session transfers its files in the background.
 
 While a transfer operates, `Session` refuses keys, text, paste and mouse input,
@@ -89,6 +95,31 @@ numeric attribute there. The first character is the type of the screen.
 Each byte becomes one of 77 characters. Four tables have the 256 bytes, and a
 special character selects the table. The class `CutCode` does this.
 
+## Protocols for VT sessions
+
+The library `modem` has XMODEM, XMODEM-1K, YMODEM, YMODEM-G, ZMODEM and Kermit.
+The code of the protocols is that of D-Modem, in `third_party/dmodem-vt`. Each
+transfer has a thread, which reads and writes the files. `ModemTransfer` moves
+the data between the thread and the session.
+
+- `SessionVt` gives the bytes of the host to the transfer and not to the screen. At
+  the end, it shows the bytes that came after the transfer.
+- `Connection` asks the session for more data only when the network accepted
+  the last part. Thus the progress is correct, and `Stop` operates immediately.
+- The thread calls a function when it has data. The window gets a message
+  then, thus the transfer does not wait for the timer.
+- Without the binary mode of Telnet, each CR of a file gets a NUL. Some hosts
+  change CR LF to one byte.
+- The name that a host gives has no function as a path. The program removes the folders,
+  and it does not use a name of a device.
+
+If `AskForZmodem` is `Y`, `SessionVt` examines the text of the host. The
+first message of a ZMODEM program stops the screen, and the window asks the user.
+If the user cancels, the host gets CAN characters, which stop its program.
+
+The program for DOS and the web page do not have these protocols, because they
+have no threads.
+
 ## Text
 
 IND$FILE changes ASCII to EBCDIC with a fixed table. It does not know the code
@@ -146,6 +177,22 @@ the calculated time for 10 MB is 31 s with the packet size 16384, and 15 s with
 
 The files were the same after each transfer: 10 MB of random bytes, and 20 000
 lines of UTF-8 text.
+
+`tools/host-telnet.py sh` was the host for the protocols of VT sessions, with the
+programs `lrzsz` 0.12 and C-Kermit on the same computer. The files were the same
+after each transfer. XMODEM adds bytes to the end of the last block.
+
+| Protocol | File | Send | Receive |
+| --- | --- | --- | --- |
+| ZMODEM | 10 MB | 0.9 s | 0.2 s |
+| YMODEM | 300 KB | 2.4 s | 3.1 s |
+| YMODEM-G | 300 KB | not measured | 0.1 s |
+| XMODEM-1K | 300 KB | 1.4 s | not measured |
+| XMODEM | 300 KB | 3.9 s | 3.0 s |
+| Kermit | 300 KB | 0.2 s | 1.2 s |
+
+`rb` does not always answer the end of a YMODEM transfer. Then the program
+waits 9 seconds more. The files are complete before this time.
 
 ## Compare with s3270
 

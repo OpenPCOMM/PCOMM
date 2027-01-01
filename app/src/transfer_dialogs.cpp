@@ -16,10 +16,40 @@ namespace {
 
 const TCHAR* const kListFilter = _T("Transfer lists (*.srl)|*.srl|All files (*.*)|*.*||");
 
-/// Return the last part of a path.
-CString name_in(const CString& path) { return path.Mid(std::max(path.ReverseFind(_T('\\')), path.ReverseFind(_T('/'))) + 1); }
+/// Ask for one or more file names.
+/// @param open    True to select files that are there.
+/// @param name    The name that the dialog shows first.
+/// @param folder  The folder that the dialog shows first.
+std::vector<std::string> ask_for_names(bool open, const CString& name, const CString& folder, CWnd* parent) {
+  constexpr DWORD kSize = 32768;  // Windows needs space for the names of all files.
+  CFileDialog dialog(open, nullptr, name, OFN_HIDEREADONLY | (open ? OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT : 0),
+                     _T("All files (*.*)|*.*||"), parent);
+  std::vector<TCHAR> buffer(kSize);
+  std::copy_n(static_cast<LPCTSTR>(name), name.GetLength(), buffer.begin());
+  dialog.m_ofn.lpstrFile = buffer.data();
+  dialog.m_ofn.nMaxFile = kSize;
+  dialog.m_ofn.lpstrInitialDir = folder;
+  std::vector<std::string> names;
+  if (dialog.DoModal() == IDOK) {
+    if (!open) {
+      return {from_window(dialog.GetPathName())};
+    }
+    for (POSITION position = dialog.GetStartPosition(); position != nullptr;) {
+      names.push_back(from_window(dialog.GetNextPathName(position)));
+    }
+  }
+  return names;
+}
 
 }  // namespace
+
+CString file_name_of(const CString& path) {
+  return path.Mid(std::max(path.ReverseFind(_T('\\')), path.ReverseFind(_T('/'))) + 1);
+}
+
+std::vector<std::string> ask_for_files(const CString& folder, CWnd* parent) {
+  return ask_for_names(true, {}, folder, parent);
+}
 
 // ---------------------------------------------------------------------------
 // TransferItemsDialog
@@ -47,7 +77,7 @@ BOOL TransferItemsDialog::OnInitDialog() {
 void TransferItemsDialog::show_items(int selected) {
   list().ResetContent();
   for (const TransferItem& item : items_) {
-    list().AddString(name_in(to_window(item.local)) + _T("\t") + to_window(item.host) + _T("\t") + to_window(item.type));
+    list().AddString(file_name_of(to_window(item.local)) + _T("\t") + to_window(item.host) + _T("\t") + to_window(item.type));
   }
   list().SetCurSel(selected);
   for (const int id : {IDC_TRANSFER_UPDATE, IDC_TRANSFER_REMOVE}) {
@@ -162,27 +192,13 @@ void TransferDialog::add_all(const std::vector<std::string>& names) {
 }
 
 void TransferDialog::OnBrowse() {
-  constexpr DWORD kSize = 32768;  // Windows needs space for the names of all files.
-  const CString name = send_ ? CString() : name_in(to_window(current().local));
-  CFileDialog dialog(send_, nullptr, name, OFN_HIDEREADONLY | (send_ ? OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT : 0),
-                     _T("All files (*.*)|*.*||"), this);
-  std::vector<TCHAR> buffer(kSize);
-  std::copy_n(static_cast<LPCTSTR>(name), name.GetLength(), buffer.begin());
-  dialog.m_ofn.lpstrFile = buffer.data();
-  dialog.m_ofn.nMaxFile = kSize;
-  dialog.m_ofn.lpstrInitialDir = folder_;
-  if (dialog.DoModal() != IDOK) {
-    return;
+  const std::vector<std::string> names =
+      ask_for_names(send_, send_ ? CString() : file_name_of(to_window(current().local)), folder_, this);
+  if (send_) {
+    add_all(names);
+  } else if (!names.empty()) {
+    SetDlgItemText(IDC_TRANSFER_LOCAL, to_window(names[0]));
   }
-  if (!send_) {
-    SetDlgItemText(IDC_TRANSFER_LOCAL, dialog.GetPathName());
-    return;
-  }
-  std::vector<std::string> names;
-  for (POSITION position = dialog.GetStartPosition(); position != nullptr;) {
-    names.push_back(from_window(dialog.GetNextPathName(position)));
-  }
-  add_all(names);
 }
 
 /// Use each line of the clipboard as the name of a host file.

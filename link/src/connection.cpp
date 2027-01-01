@@ -37,6 +37,28 @@ void Connection::on_lost(Clock::time_point now, std::string error) {
   wait_ = std::min(wait_ * 2, kLongestWait);
 }
 
+/// Send the output of the session. A file transfer makes more output while
+/// the network accepts it.
+/// @return True if there was output.
+bool Connection::send() {
+  // The limit of the parts keeps the window active.
+  constexpr int kParts = 16;
+  constexpr std::size_t kPart = 16 * 1024;
+  bool sent = false;
+  for (int i = 0; i < kParts; ++i) {
+    if (link_->unsent() == 0) {
+      session_->send_transfer_data(kPart);
+    }
+    const Bytes output = session_->take_output();
+    if (output.empty()) {
+      break;
+    }
+    link_->send(output);
+    sent = true;
+  }
+  return sent;
+}
+
 bool Connection::run(Clock::time_point now) {
   if (!wanted_) {
     return false;
@@ -66,10 +88,7 @@ bool Connection::run(Clock::time_point now) {
   }
   if (state == LinkState::Open) {
     const bool alive = session_->tick(now);
-    if (const Bytes output = session_->take_output(); !output.empty()) {
-      link_->send(output);
-      changed = true;
-    }
+    changed = send() || changed;
     last_state_ = state;
     if (!alive) {
       link_->close();

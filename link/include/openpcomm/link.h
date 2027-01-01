@@ -36,6 +36,8 @@ class Link {
   /// Put data in the send queue. poll() sends the data that remains.
   /// @param data  The bytes to send.
   virtual void send(std::span<const std::uint8_t> data) = 0;
+  /// Return the number of bytes that the network did not accept yet.
+  virtual std::size_t unsent() const { return 0; }
   /// Ask for a window message when the network has news. The owner then
   /// calls poll(). A link without this function does nothing, thus the
   /// owner must also use a timer.

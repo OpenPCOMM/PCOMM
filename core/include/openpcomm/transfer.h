@@ -70,10 +70,11 @@ class FileTransfer {
   bool lost() const { return lost_; }
   /// Examine the time.
   /// @param now  The time.
-  void tick(Clock::time_point now);
+  virtual void tick(Clock::time_point now);
 
  protected:
-  /// @param file     The file on this computer.
+  /// @param file     The file on this computer, or nullptr if the derived
+  ///                 class opens the files.
   /// @param timeout  The longest time without an answer. 0 is no limit.
   FileTransfer(std::unique_ptr<TransferFile> file, std::chrono::seconds timeout)
       : file_(std::move(file)), timeout_(timeout) {}
@@ -89,6 +90,8 @@ class FileTransfer {
   std::optional<Bytes> read(std::size_t size);
   /// Write to the file, and count the bytes.
   bool write(ByteView data);
+  /// Set the number of bytes that moved, if the derived class counts them.
+  void set_bytes(std::uint64_t bytes) { bytes_ = bytes; }
 
  private:
   void end(State state, const std::string& message);

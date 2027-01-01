@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "../res/resource.h"
+#include "modem_dialogs.h"
 #include "text.h"
 #include "transfer_dialogs.h"
 
@@ -95,7 +96,7 @@ CString size_text(std::uint64_t bytes) {
 }
 
 /// Return the size and the speed of a transfer.
-CString progress_text(const TransferQueue::Entry& entry) {
+CString progress_text(const TransferJob::Entry& entry) {
   const auto time = std::max<std::uint64_t>(1, static_cast<std::uint64_t>(entry.time.count()));
   CString seconds;
   seconds.Format(_T("%u.%u s"), static_cast<unsigned>(time / 1000), static_cast<unsigned>(time % 1000 / 100));
@@ -127,12 +128,12 @@ void TransferStatusDialog::set_text(int id, const CString& text) {
   }
 }
 
-void TransferStatusDialog::update(const TransferQueue& queue, bool send) {
-  using State = TransferQueue::State;
+void TransferStatusDialog::update(const TransferJob& queue, bool send) {
+  using State = TransferJob::State;
   const auto& entries = queue.entries();
   auto& results = *static_cast<CListBox*>(GetDlgItem(IDC_TRANSFER_RESULTS));
   for (; shown_ < queue.current(); ++shown_) {
-    const TransferQueue::Entry& entry = entries[shown_];
+    const TransferJob::Entry& entry = entries[shown_];
     const CString name = to_window(send ? entry.item.local : entry.item.host);
     const bool good = entry.state == State::Complete;
     results.AddString((good ? _T("OK: ") : _T("Error: ")) + name + _T(": ") +
@@ -147,7 +148,7 @@ void TransferStatusDialog::update(const TransferQueue& queue, bool send) {
   } else {
     title.Format(_T("File %u of %u"), static_cast<unsigned>(queue.current() + 1), static_cast<unsigned>(entries.size()));
   }
-  const TransferQueue::Entry& entry = entries[std::min(queue.current(), entries.size() - 1)];
+  const TransferJob::Entry& entry = entries[std::min(queue.current(), entries.size() - 1)];
   SetWindowText(send ? _T("Send File Status") : _T("Receive File Status"));
   set_text(IDC_TRANSFER_COUNT, title);
   set_text(IDC_TRANSFER_LOCAL, to_window(entry.item.local));
@@ -211,19 +212,63 @@ std::unique_ptr<FileTransfer> TransferController::make(const TransferItem& item,
   return file == nullptr ? nullptr : std::make_unique<IndFileTransfer>(*options, std::move(file));
 }
 
+/// Ask for the files of a 3270 session.
+/// @return No object if there is nothing to do.
+std::unique_ptr<TransferJob> TransferController::ask(bool send) {
+  TransferDialog dialog(profile_, send, local_folder(), &frame_);
+  if (dialog.DoModal() != IDOK || session_ == nullptr || (!send && !may_replace(dialog.items()))) {
+    return nullptr;
+  }
+  return std::make_unique<TransferQueue>(
+      *session_, dialog.items(), [this](const TransferItem& item, std::string& cause) { return make(item, cause); },
+      std::chrono::milliseconds(profile_.transfer.pause));
+}
+
+/// Ask for the files of a VT session.
+/// @param requested  True if the host waits for the transfer.
+/// @return No object if there is nothing to do.
+std::unique_ptr<TransferJob> TransferController::ask_modem(bool send, bool requested) {
+  std::unique_ptr<ModemStartDialog> dialog;
+  if (send) {
+    dialog = std::make_unique<ModemSendDialog>(profile_, local_folder(), requested, &frame_);
+  } else {
+    dialog = std::make_unique<ModemReceiveDialog>(profile_, local_folder(), requested, &frame_);
+  }
+  if (dialog->DoModal() != IDOK || session_ == nullptr) {
+    return nullptr;
+  }
+  std::vector<TransferItem> items;
+  for (const std::string& file : dialog->options().files) {
+    items.push_back({file, from_window(file_name_of(to_window(file))), {}});
+  }
+  if (!send) {
+    items.push_back({dialog->options().folder, {}, {}});
+  }
+  // The thread of the transfer wakes the window when it has data.
+  const HWND window = frame_.m_hWnd;
+  return std::make_unique<TransferBatch>(
+      *session_, items, std::make_unique<ModemTransfer>(dialog->options(), [window, message = wake_message_] {
+        ::PostMessage(window, message, 0, 0);
+      }));
+}
+
 void TransferController::transfer(bool send) {
   if (active()) {
     show_status();
-    return;
+  } else {
+    start(is_vt() ? ask_modem(send, false) : ask(send), send);
   }
-  TransferDialog dialog(profile_, send, local_folder(), &frame_);
-  if (dialog.DoModal() != IDOK || session_ == nullptr || (!send && !may_replace(dialog.items()))) {
+}
+
+/// Show the status window for new work.
+/// @param job   The work, or nullptr if the user canceled the dialog.
+/// @param send  True if the files go to the host.
+void TransferController::start(std::unique_ptr<TransferJob> job, bool send) {
+  if (job == nullptr) {
     return;
   }
   send_ = send;
-  queue_ = std::make_unique<TransferQueue>(
-      *session_, dialog.items(), [this](const TransferItem& item, std::string& cause) { return make(item, cause); },
-      std::chrono::milliseconds(profile_.transfer.pause));
+  queue_ = std::move(job);
   if (status_.create(&frame_, [this] {
         if (queue_ != nullptr) {
           queue_->stop();
@@ -232,6 +277,24 @@ void TransferController::transfer(bool send) {
     status_.update(*queue_, send_);
     show_status();
   }
+}
+
+bool TransferController::has_request() {
+  return !asked_ && session_ != nullptr && session_->transfer_request() != ZmodemDetector::Request::None;
+}
+
+void TransferController::answer_request() {
+  if (!has_request()) {
+    return;
+  }
+  asked_ = true;
+  const bool send = session_->transfer_request() == ZmodemDetector::Request::HostReceives;
+  start(ask_modem(send, true), send);
+  // After a start, there is no request. Else the host must stop its program.
+  if (session_ != nullptr) {
+    session_->refuse_transfer();
+  }
+  asked_ = false;
 }
 
 void TransferController::show_status() {
@@ -246,7 +309,7 @@ void TransferController::run() {
   if (queue_ == nullptr || queue_->finished()) {
     return;
   }
-  const bool changed = queue_->tick(TransferQueue::Clock::now());
+  const bool changed = queue_->tick(TransferJob::Clock::now());
   if (const DWORD now = ::GetTickCount(); status_.m_hWnd != nullptr && (changed || now - shown_ >= kRefresh)) {
     shown_ = now;
     status_.update(*queue_, send_);
@@ -254,7 +317,13 @@ void TransferController::run() {
 }
 
 void TransferController::types_setup() { TransferTypesDialog(profile_, &frame_).DoModal(); }
-void TransferController::settings_setup() { TransferSettingsDialog(profile_, &frame_).DoModal(); }
+void TransferController::settings_setup() {
+  if (is_vt()) {
+    ModemSettingsDialog(profile_, &frame_).DoModal();
+  } else {
+    TransferSettingsDialog(profile_, &frame_).DoModal();
+  }
+}
 void TransferController::table_setup() { TranslationDialog(profile_, &frame_).DoModal(); }
 
 }  // namespace openpcomm

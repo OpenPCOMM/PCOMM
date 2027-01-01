@@ -47,6 +47,7 @@ class Connection {
   static constexpr std::chrono::seconds kLongestWait{60};
 
  private:
+  bool send();
   void on_lost(Clock::time_point now, std::string error);
 
   std::unique_ptr<Link> link_;
