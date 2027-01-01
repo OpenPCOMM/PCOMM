@@ -9,7 +9,6 @@
 
 #include "../res/resource.h"
 #include "app.h"
-#include "clipboard.h"
 #include "dialogs.h"
 #include "keyboard_dialogs.h"
 #include "openpcomm/kerberos.h"
@@ -40,6 +39,12 @@ constexpr Key kMenuKeys[] = {
     Key::F15, Key::F16, Key::EditMode, Key::EraseInput, Key::KeypadEnter};
 static_assert(std::size(kMenuKeys) == ID_KEY_LAST - ID_KEY_FIRST + 1);
 
+/// The commands of the menu Edit, from ID_BLOCK_FIRST.
+constexpr Command kEditCommands[] = {Command::Undo,      Command::Cut,       Command::Copy,   Command::CopyAppend,
+                                     Command::Paste,     Command::PasteNext, Command::ClearText, Command::CopyLink,
+                                     Command::Unmark,    Command::SelectAll};
+static_assert(std::size(kEditCommands) == ID_BLOCK_LAST - ID_BLOCK_FIRST + 1);
+
 /// Return the place of a window when it is not minimized or maximized.
 std::array<int, 4> window_place(CWnd& window) {
   WINDOWPLACEMENT place{};
@@ -68,9 +73,9 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_SESSION_MANAGER, OnManager)
   ON_COMMAND(ID_SESSION_SAME, OnRunSame)
   ON_COMMAND(ID_SCREEN_PRINT, OnPrintScreen)
-  ON_COMMAND(ID_EDIT_COPY, OnCopy)
-  ON_COMMAND(ID_EDIT_PASTE, OnPaste)
-  ON_UPDATE_COMMAND_UI(ID_EDIT_PASTE, OnUpdatePaste)
+  ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnUpdateEdit)
+  ON_COMMAND(ID_EDIT_OPTIONS, OnEditOptions)
   ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
@@ -92,7 +97,7 @@ END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
-      profile_(std::move(profile)) {}
+      profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -136,6 +141,11 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
   view_.set_input_handler([this] { run(); });
   view_.set_action_handler([this](const Action& action) { perform(action); });
+  view_.set_mark_handler([this] { editor_.marked(); });
+  editor_.set_change_handler([this] {
+    run();
+    view_.refresh();
+  });
   SetTimer(kRunTimer, kRunTime, nullptr);
   return 0;
 }
@@ -143,6 +153,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 /// Make a new connection from the settings. The old one ends.
 void SessionFrame::make_connection() {
   print_host_text(true);
+  editor_.set_session(nullptr);
   view_.set_session(nullptr);
   std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   tls_ = nullptr;
@@ -159,6 +170,8 @@ void SessionFrame::make_connection() {
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);
   view_.set_session(&connection_->session());
+  editor_.set_settings(profile_.edit);
+  editor_.set_session(&connection_->session());
   use_keyboard();
   update_title();
   update_status();
@@ -190,7 +203,7 @@ void SessionFrame::OnKeyboardSetup() {
 /// Do a command of the keyboard.
 void SessionFrame::perform(const Action& action) {
   const auto* command = std::get_if<Command>(&action);
-  if (command == nullptr) {
+  if (command == nullptr || editor_.perform(*command)) {
     return;
   }
   Appearance& look = profile_.appearance;
@@ -199,8 +212,6 @@ void SessionFrame::perform(const Action& action) {
     return static_cast<decltype(value)>((static_cast<int>(value) + 1) % count);
   };
   switch (*command) {
-    case Command::Copy: OnCopy(); return;
-    case Command::Paste: OnPaste(); return;
     case Command::PrintScreen: OnPrintScreen(); return;
     case Command::NextSession: {
       const auto& sessions = app().sessions();
@@ -256,6 +267,7 @@ void SessionFrame::run() {
     update_title();
     update_status();
   }
+  editor_.update_links();
   print_host_text(false);
   if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
       is_certificate_problem(tls_->problem()) && !tls_->info().certificate.fingerprint.empty()) {
@@ -470,6 +482,7 @@ void SessionFrame::OnClose() {
 void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
   print_host_text(true);
+  editor_.set_session(nullptr);
   view_.set_session(nullptr);
   tls_ = nullptr;
   connection_.reset();
@@ -500,20 +513,16 @@ void SessionFrame::OnPrintScreen() {
   }
 }
 
-void SessionFrame::OnCopy() {
-  if (!copy_to_clipboard(*this, connection_->session().screen().text())) {
-    MessageBox(_T("The program cannot write to the clipboard. Try again."), _T("Copy"), MB_ICONEXCLAMATION);
+void SessionFrame::OnEdit(UINT id) { view_.perform(kEditCommands[id - ID_BLOCK_FIRST]); }
+
+void SessionFrame::OnUpdateEdit(CCmdUI* command) {
+  command->Enable(editor_.can(kEditCommands[command->m_nID - ID_BLOCK_FIRST]));
+}
+
+void SessionFrame::OnEditOptions() {
+  if (EditOptionsDialog(profile_, this).DoModal() == IDOK) {
+    editor_.set_settings(profile_.edit);
   }
-}
-
-void SessionFrame::OnPaste() {
-  connection_->session().paste(to_utf8(clipboard_text(*this)));
-  run();
-  view_.refresh();
-}
-
-void SessionFrame::OnUpdatePaste(CCmdUI* command) {
-  command->Enable(connection_ && connection_->session().info().inhibit == Inhibit::None && clipboard_has_text());
 }
 
 void SessionFrame::OnClipboard() { ClipboardDialog(this).DoModal(); }

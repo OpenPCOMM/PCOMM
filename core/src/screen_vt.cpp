@@ -300,10 +300,12 @@ std::optional<Bytes> ScreenVt::character(char32_t character) const {
   return count > 0 ? std::optional(Bytes(buffer, buffer + count)) : std::nullopt;
 }
 
+bool ScreenVt::wants_mouse() const { return scrolled_ == 0 && dmc_vt_mouse_wanted(vt_.get()) != 0; }
+
 Bytes ScreenVt::mouse(const MouseEvent& event) const {
   // The codes of the buttons, in the order of MouseEvent::Button.
   constexpr int kButtons[] = {0, 2, 1, 64, 65};
-  if (scrolled_ != 0 || !dmc_vt_mouse_wanted(vt_.get())) {
+  if (!wants_mouse()) {
     return {};
   }
   const int button = kButtons[static_cast<int>(event.button)];

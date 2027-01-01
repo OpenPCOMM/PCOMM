@@ -82,6 +82,7 @@ BEGIN_MESSAGE_MAP(TerminalView, CWnd)
   ON_WM_MBUTTONDOWN()
   ON_WM_MBUTTONUP()
   ON_WM_MBUTTONDBLCLK()
+  ON_WM_MOUSEMOVE()
   ON_WM_MOUSEWHEEL()
   ON_WM_VSCROLL()
   ON_WM_GETDLGCODE()
@@ -98,6 +99,7 @@ BOOL TerminalView::create(CWnd* parent, UINT id) {
 
 void TerminalView::set_session(Session* session) {
   session_ = session;
+  set_mark(std::nullopt);
   image_.clear();
   // Only a VT session keeps old rows.
   scroll_bar_ = {-1, -1};
@@ -239,6 +241,7 @@ void TerminalView::refresh() {
   info_ = info;
   show_scroll_bar();
   if (resized) {
+    mark_.reset();
     select_font();
     return;
   }
@@ -457,6 +460,15 @@ void TerminalView::invert_overlay(CDC& dc) {
     }
     invert(cell.left, cell.bottom - height, cell.Width(), height);
   }
+  if (mark_) {
+    constexpr int kFrame = 2;
+    const int left = origin_.x + mark_->column * cell_.cx, top = origin_.y + mark_->row * cell_.cy;
+    const int across = mark_->columns * cell_.cx, down = mark_->rows * cell_.cy;
+    invert(left, top, across, kFrame);
+    invert(left, top + down - kFrame, across, kFrame);
+    invert(left, top + kFrame, kFrame, down - 2 * kFrame);
+    invert(left + across - kFrame, top + kFrame, kFrame, down - 2 * kFrame);
+  }
   const int width = image_.columns() * cell_.cx, height = image_.rows() * cell_.cy;
   const RuleLines rule = appearance_.rule_lines;
   if (rule == RuleLines::Horizontal || rule == RuleLines::Cross) {
@@ -481,6 +493,97 @@ void TerminalView::hide_overlay(CDC& dc) {
   if (overlay_shown_) {
     invert_overlay(dc);
     overlay_shown_ = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The marked block
+
+void TerminalView::set_mark(std::optional<Block> block) {
+  if (GetSafeHwnd() == nullptr) {
+    mark_ = block;
+    return;
+  }
+  CClientDC dc(this);
+  hide_overlay(dc);
+  mark_ = block;
+  if (mark_) {
+    mark_from_ = CPoint(mark_->column, mark_->row);
+    mark_to_ = CPoint(mark_->column + mark_->columns - 1, mark_->row + mark_->rows - 1);
+  }
+  show_overlay(dc);
+}
+
+/// Do a command that only changes the mark.
+/// @return False for a different command.
+bool TerminalView::mark_command(Command command) {
+  const Screen& screen = session_->screen();
+  const auto is_one_of = [command](Command first, Command last) { return command >= first && command <= last; };
+  if (command == Command::Unmark) {
+    set_mark(std::nullopt);
+    return true;
+  }
+  if (command == Command::SelectAll) {
+    set_mark(Block{0, 0, screen.rows(), screen.columns()});
+    return true;
+  }
+  const bool moves = is_one_of(Command::MoveMarkUp, Command::MoveMarkRight);
+  if (!moves && !is_one_of(Command::MarkUp, Command::MarkRight)) {
+    return false;
+  }
+  if (!mark_) {
+    // The first key marks the position of the cursor.
+    set_mark(Block{screen.cursor() / screen.columns(), screen.cursor() % screen.columns(), 1, 1});
+    return true;
+  }
+  const CSize kSteps[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  // Up, down, left and right.
+  const CSize step = kSteps[static_cast<int>(command) - static_cast<int>(moves ? Command::MoveMarkUp : Command::MarkUp)];
+  const CPoint from = moves ? mark_from_ + step : mark_from_, to = mark_to_ + step;
+  const CRect all(0, 0, screen.columns(), screen.rows());
+  if (all.PtInRect(from) && all.PtInRect(to)) {
+    set_mark(Block::between(from.y, from.x, to.y, to.x));
+    mark_from_ = from;
+    mark_to_ = to;
+  }
+  return true;
+}
+
+/// Return the cell of a point: its column and its row.
+CPoint TerminalView::cell_at(CPoint point) const {
+  return {std::clamp<int>((point.x - origin_.x) / cell_.cx, 0, image_.columns() - 1),
+          std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1)};
+}
+
+void TerminalView::OnMouseMove(UINT flags, CPoint point) {
+  const CPoint cell = drag_ == Drag::None ? CPoint() : cell_at(point);
+  if (drag_ == Drag::None || cell == drag_from_) {
+    CWnd::OnMouseMove(flags, point);
+    return;
+  }
+  if (drag_ == Drag::Press) {
+    drag_ = mark_ && mark_->contains(drag_from_.y, drag_from_.x) ? Drag::Move : Drag::Mark;
+  }
+  if (drag_ == Drag::Mark) {
+    set_mark(Block::between(drag_from_.y, drag_from_.x, cell.y, cell.x));
+    return;
+  }
+  Block block = *mark_;
+  block.row = std::clamp<int>(block.row + cell.y - drag_from_.y, 0, image_.rows() - block.rows);
+  block.column = std::clamp<int>(block.column + cell.x - drag_from_.x, 0, image_.columns() - block.columns);
+  drag_from_ = cell;
+  set_mark(block);
+}
+
+/// Learn that the left button went up after it started a mark.
+void TerminalView::release_mark_button(CPoint point) {
+  const Drag drag = std::exchange(drag_, Drag::None);
+  if (drag == Drag::Press) {
+    // The mouse did not move, thus this is a click.
+    set_mark(std::nullopt);
+    tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Press, drag_shift_, point);
+    tell_mouse(MouseEvent::Button::Left, MouseEvent::Action::Release, drag_shift_, point);
+  } else if (on_mark_) {
+    on_mark_();
   }
 }
 
@@ -564,6 +667,8 @@ void TerminalView::perform(const Action& action) {
     }
   } else if (action == Action(Command::ScrollUp) || action == Action(Command::ScrollDown)) {
     scroll(action == Action(Command::ScrollUp) ? page : -page);
+  } else if (const auto* command = std::get_if<Command>(&action); command != nullptr && mark_command(*command)) {
+    return;
   } else if (on_action_) {
     on_action_(action);
   }
@@ -688,7 +793,26 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
   if (!release) {
     SetCapture();  // Thus the release comes here also from a different window.
   }
-  session_->mouse({button, action, (flags & MK_SHIFT) != 0, position_at(point)});
+  // Shift marks a block also if the host gets the mouse events.
+  const bool shift = (flags & MK_SHIFT) != 0;
+  if (button == MouseEvent::Button::Left) {
+    if (action == MouseEvent::Action::Press && (shift || !session_->wants_mouse())) {
+      drag_ = Drag::Press;
+      drag_shift_ = shift;
+      drag_from_ = cell_at(point);
+      return;
+    }
+    if (release && drag_ != Drag::None) {
+      release_mark_button(point);
+      return;
+    }
+  }
+  tell_mouse(button, action, shift, point);
+}
+
+/// Give an event of the mouse to the session.
+void TerminalView::tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, CPoint point) {
+  session_->mouse({button, action, shift, position_at(point)});
   if (on_input_) {
     on_input_();
   }

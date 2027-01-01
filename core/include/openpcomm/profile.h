@@ -15,6 +15,7 @@
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/session_vt.h"
+#include "openpcomm/table.h"
 #include "openpcomm/tls_settings.h"
 
 namespace openpcomm {
@@ -65,6 +66,17 @@ struct ProgramFeatures {
   bool tls = true;  ///< The program can make a secure connection.
 };
 
+/// The settings of the edit functions.
+struct EditSettings {
+  bool only_marked = false;  ///< Do not copy the full screen if there is no marked block.
+  bool keep_mark = false;    ///< The block stays marked after an edit function.
+  bool auto_copy = false;    ///< Copy each block when the user marks it with the mouse.
+  PasteRules paste;
+  TableRules table;  ///< How a copied block becomes cells in a spreadsheet.
+
+  bool operator==(const EditSettings&) const = default;
+};
+
 /// The settings of one session. The file format is the one of the `.ws`
 /// files that users already have. The settings that this format does not
 /// have are in the section [OpenPCOMM].
@@ -94,6 +106,7 @@ struct Profile {
   SessionVt::Options vt;
   Appearance appearance;
   KeyboardSettings keyboard;
+  EditSettings edit;
 
   bool operator==(const Profile& other) const;
 

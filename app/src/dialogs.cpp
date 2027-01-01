@@ -4,6 +4,7 @@
 #include <afxdlgs.h>
 
 #include <algorithm>
+#include <array>
 #include <cwchar>
 #include <utility>
 
@@ -584,6 +585,65 @@ void CursorDialog::OnOK() {
   look.cursor = static_cast<CursorShape>(GetCheckedRadioButton(IDC_UNDERLINE, IDC_BLOCK) - IDC_UNDERLINE);
   look.cursor_blink = IsDlgButtonChecked(IDC_BLINK) != 0;
   look.rule_lines = static_cast<RuleLines>(selected_data(IDC_RULE_LINES));
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// EditOptionsDialog
+
+namespace {
+
+/// A check box and its value in the settings.
+struct EditOption {
+  int id;
+  bool& value;
+};
+
+/// Return the check boxes of the edit options.
+/// @param edit  The settings that the boxes show or change.
+std::array<EditOption, 8> edit_options(EditSettings& edit) {
+  return {{{IDC_ONLY_MARKED, edit.only_marked}, {IDC_KEEP_MARK, edit.keep_mark}, {IDC_AUTO_COPY, edit.auto_copy},
+           {IDC_SPLIT_TABLE, edit.table.split}, {IDC_SKIP_RULES, edit.table.skip_rules},
+           {IDC_NUMBERS, edit.table.numbers}, {IDC_PASTE_WRAP, edit.paste.wrap},
+           {IDC_PASTE_STOP, edit.paste.stop_at_protected}}};
+}
+
+}  // namespace
+
+BEGIN_MESSAGE_MAP(EditOptionsDialog, CDialog)
+  ON_BN_CLICKED(IDC_SPLIT_TABLE, OnChange)
+  ON_BN_CLICKED(IDC_PASTE_ROWS, OnChange)
+  ON_BN_CLICKED(IDC_PASTE_FIELDS, OnChange)
+END_MESSAGE_MAP()
+
+EditOptionsDialog::EditOptionsDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_EDIT_OPTIONS, profile, parent) {}
+
+BOOL EditOptionsDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  for (const EditOption& option : edit_options(profile_.edit)) {
+    CheckDlgButton(option.id, option.value);
+  }
+  CheckRadioButton(IDC_PASTE_ROWS, IDC_PASTE_FIELDS, IDC_PASTE_ROWS + static_cast<int>(profile_.edit.paste.flow));
+  OnChange();
+  return TRUE;
+}
+
+/// Make the options grey that have no function with the other ones.
+void EditOptionsDialog::OnChange() {
+  const auto enable = [this](int id, int needed) { GetDlgItem(id)->EnableWindow(IsDlgButtonChecked(needed) != 0); };
+  enable(IDC_SKIP_RULES, IDC_SPLIT_TABLE);
+  enable(IDC_NUMBERS, IDC_SPLIT_TABLE);
+  enable(IDC_PASTE_WRAP, IDC_PASTE_ROWS);
+  enable(IDC_PASTE_STOP, IDC_PASTE_ROWS);
+}
+
+void EditOptionsDialog::OnOK() {
+  for (const EditOption& option : edit_options(profile_.edit)) {
+    option.value = IsDlgButtonChecked(option.id) != 0;
+  }
+  profile_.edit.paste.flow = static_cast<PasteRules::Flow>(GetCheckedRadioButton(IDC_PASTE_ROWS, IDC_PASTE_FIELDS) -
+                                                           IDC_PASTE_ROWS);
   CDialog::OnOK();
 }
 

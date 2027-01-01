@@ -176,6 +176,18 @@ class CursorDialog : public ProfileDialog {
   void OnOK() override;
 };
 
+/// The options of cut, copy and paste.
+class EditOptionsDialog : public ProfileDialog {
+ public:
+  EditOptionsDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnChange();
+  DECLARE_MESSAGE_MAP()
+};
+
 /// The base class of each dialog that shows text in columns.
 class TextDialog : public CDialog {
  protected:

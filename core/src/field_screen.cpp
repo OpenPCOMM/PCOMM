@@ -66,6 +66,54 @@ std::vector<Bytes> FieldScreen::hidden_text() const {
   return words;
 }
 
+bool FieldScreen::accepts(int position) const {
+  const auto field = field_at(position);
+  return !is_attribute(position) && (!field || !field->is_protected);
+}
+
+std::optional<int> FieldScreen::field_after(int position) const {
+  const auto found = next_input_field(position);
+  return found && *found > position ? found : std::nullopt;
+}
+
+bool FieldScreen::erase(const Block& block) {
+  constexpr std::uint8_t kSpace = 0x40;
+  bool found = false;
+  for (int row = block.row; row < block.row + block.rows; ++row) {
+    // Go from right to left. Before a character that stays, a position needs
+    // a space, because the host does not receive empty positions.
+    for (int column = block.column + block.columns - 1; column >= block.column; --column) {
+      const int position = row * columns() + column;
+      if (!accepts(position)) {
+        continue;
+      }
+      const auto field = field_at(position);
+      const int last = field ? last_in_field(*field) : (row + 1) * columns() - 1;
+      put_code(position, position != last && code_at(next_in_field(position)) != 0 ? kSpace : 0);
+      set_modified(position, true);
+      found = true;
+    }
+  }
+  return found;
+}
+
+Bytes FieldScreen::codes() const {
+  Bytes out(static_cast<std::size_t>(size()));
+  for (int position = 0; position < size(); ++position) {
+    out[position] = code_at(position);
+  }
+  return out;
+}
+
+void FieldScreen::restore(const Bytes& codes) {
+  for (int position = 0; position < std::min(size(), static_cast<int>(codes.size())); ++position) {
+    if (code_at(position) != codes[position] && accepts(position)) {
+      put_code(position, codes[position]);
+      set_modified(position, true);
+    }
+  }
+}
+
 EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
   const auto field = input_field();
   if (!field) {

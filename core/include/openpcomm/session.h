@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <deque>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -23,6 +24,23 @@ struct KeepAlive {
   enum class Method : std::uint8_t { None, NoOperation, TimingMark };
   Method method = Method::None;
   std::chrono::seconds interval{60};
+};
+
+/// How text from the clipboard goes into the fields of a screen.
+struct PasteRules {
+  enum class Flow : std::uint8_t {
+    Rows,    ///< Each line starts below the one before, and each character stays in its column.
+    Fields,  ///< A tab, a new line and the end of a field continue in the next field.
+  };
+  Flow flow = Flow::Rows;
+  /// Stop at the first character for a protected position. Else this
+  /// character is lost. Only for Flow::Rows.
+  bool stop_at_protected = false;
+  /// Continue a line that is too long in the next row. Else its end is
+  /// lost. Only for Flow::Rows.
+  bool wrap = false;
+
+  bool operator==(const PasteRules&) const = default;
 };
 
 /// A terminal session without the connection and without the window. The
@@ -58,15 +76,30 @@ class Session {
   /// Type a character. It also waits while the host works.
   void type(char32_t character);
   /// Type text from the clipboard. It stops at the first error of the
-  /// operator, for example at a protected field.
-  /// @param text  The text, in UTF-8. Control characters in it have no
-  ///              function, but a new line and a tab operate.
-  virtual void paste(std::string_view text);
+  /// operator, and at the end of the screen.
+  /// @param text   The text, in UTF-8. Control characters in it have no
+  ///               function, but a new line and a tab operate.
+  /// @param rules  How the text goes into the fields. They have no function
+  ///               on a screen without 3270 or 5250 fields.
+  /// @param area   The block that gets the text. No value starts at the
+  ///               cursor.
+  /// @return The number of bytes of the text that the screen has now.
+  std::size_t paste(std::string_view text, const PasteRules& rules = {}, const std::optional<Block>& area = {});
+  /// Clear the input positions in a block.
+  /// @return False if there are none, or if the keyboard is locked.
+  bool erase(const Block& block);
+  /// Return true if undo() has a function. Data from the host ends it.
+  bool can_undo() const { return undo_.has_value(); }
+  /// Write the characters again that the last paste or erase replaced.
+  void undo();
   /// Move the cursor to a position.
   virtual void point(int position) = 0;
   /// Do the function of a mouse button. In most sessions, only the left
   /// button has a function: it moves the cursor.
   virtual void mouse(const MouseEvent& event);
+  /// Return true if the host gets the mouse events. Then the window does not
+  /// use them to mark a block.
+  virtual bool wants_mouse() const { return false; }
   /// Return the type of keyboard that the session needs.
   virtual KeyboardType keyboard() const { return KeyboardType::Keyboard3270; }
   /// Use a password when the next connection starts. Only some sessions
@@ -115,13 +148,30 @@ class Session {
   virtual bool must_wait() const = 0;
   /// Return true to keep the keys that the user presses while the host works.
   virtual bool keeps_keys() const { return true; }
+  /// Return the screen if the program can change its fields now, or nullptr.
+  virtual FieldScreen* editable_screen() { return nullptr; }
+  /// Move the cursor to an input position of the editable screen.
+  virtual void move_to(int position) { point(position); }
+  /// Type text with the keys that a user presses.
+  /// @return The number of bytes that it typed.
+  virtual std::size_t type_text(std::string_view text);
   /// Return the key that goes to the next line of pasted text.
   virtual Key next_line_key() const { return Key::NewLine; }
   /// Return the character for a tab in pasted text.
   virtual char32_t pasted_tab() const { return U' '; }
 
  private:
+  /// The screen before the last change by the edit functions.
+  struct Undo {
+    Bytes codes;
+    int cursor = 0;
+  };
+
   void do_waiting_keys();
+  bool type_at(int position, char32_t character);
+  std::size_t paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules, const Block& area,
+                         int first_column);
+  std::size_t paste_fields(FieldScreen& screen, std::string_view text);
   void keep(std::variant<Key, char32_t> item);
 
   static constexpr std::size_t kMaxWaitingKeys = 256;
@@ -130,6 +180,7 @@ class Session {
   Clock::time_point last_traffic_{};
   Clock::time_point last_probe_{};
   Trace trace_;
+  std::optional<Undo> undo_;
 };
 
 }  // namespace openpcomm

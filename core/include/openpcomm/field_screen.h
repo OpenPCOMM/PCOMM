@@ -54,6 +54,22 @@ class FieldScreen : public Screen {
   /// for example passwords. The codes are the ones for the host.
   std::vector<Bytes> hidden_text() const;
 
+  /// Return true if the user can type at a position.
+  bool accepts(int position) const;
+  /// Find the input field after the one that has a position.
+  /// @return Its first position, or no value if it is not below or at the
+  ///         right of the position.
+  std::optional<int> field_after(int position) const;
+  /// Clear the input positions in a block. Other characters in a field stay
+  /// at their place.
+  /// @return False if the block has no input positions.
+  bool erase(const Block& block);
+  /// Return the host codes of all positions.
+  Bytes codes() const;
+  /// Write the input positions that are different again.
+  /// @param codes  The result of codes() for the same screen.
+  void restore(const Bytes& codes);
+
   /// Write a character at the cursor as the user does.
   /// @param code     The host code of the character.
   /// @param numeric  True if a numeric field accepts the character.

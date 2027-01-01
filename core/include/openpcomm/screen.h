@@ -43,6 +43,22 @@ struct ScreenSize {
   bool operator==(const ScreenSize&) const = default;
 };
 
+/// A rectangle of positions on a screen.
+struct Block {
+  int row = 0;
+  int column = 0;
+  int rows = 1;
+  int columns = 1;
+
+  /// Return the block between two corners. They can be in any order.
+  static Block between(int row1, int column1, int row2, int column2);
+  /// Return true if a position is in the block.
+  bool contains(int at_row, int at_column) const {
+    return at_row >= row && at_row < row + rows && at_column >= column && at_column < column + columns;
+  }
+  bool operator==(const Block&) const = default;
+};
+
 /// One cell, ready to paint.
 struct DisplayCell {
   char32_t character = U' ';
@@ -102,6 +118,12 @@ class Screen {
   /// CR LF and has no spaces at its end. Hidden characters are spaces. The
   /// empty rows at the end are not in the text.
   std::string text() const;
+  /// Return the characters of a block as text, in UTF-8. CR LF is between
+  /// two rows. The rows have no spaces at their end.
+  std::string text(const Block& block) const;
+  /// Return the characters of each row of a block. Hidden characters are
+  /// spaces.
+  std::vector<std::u32string> characters(const Block& block) const;
 
   /// Return the size of the bitmap of a character, in pixels.
   /// @return The size 0 if the screen has no bitmap for the character.
