@@ -33,4 +33,5 @@ trademarks of International Business Machines Corporation.
 ## License
 
 OpenPCOMM is available under the [AGPL-3.0-only](LICENSE) license. A
-[commercial license](COMMERCIAL.md) is also available.
+[commercial license](COMMERCIAL.md) is also available. Your own programs can
+[use the interface DLLs](INTERFACE-EXCEPTION.md) under terms of your choice.

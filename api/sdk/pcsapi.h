@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * PCSAPI: functions to start, stop and query the sessions. PCSAPI32.DLL has
  * them. Link with pcscal32.lib.

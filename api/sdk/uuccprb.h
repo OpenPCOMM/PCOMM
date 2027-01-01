@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * SRPI: a program on this computer asks a server on the host for a service.
  * PCSSRP32.DLL has the functions. Link with pcscal32.lib.

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * The WinHLLAPI interface: WHLAPI32.DLL. Link with whlapi32.lib.
  */

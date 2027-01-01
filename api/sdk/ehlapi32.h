@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * The standard interface of EHLLAPI: EHLAPI32.DLL. The numbers have 16 bits,
  * and each thread has its own connection. Link with ehlapi32.lib.

@@ -20,14 +20,23 @@ trap 'rm -rf "$work"' EXIT
 # licenses and the versions of the compiler. PROGRAM is the path in the artifact.
 package_program() {
   from=$artifacts/$1
-  mkdir "$work/$3"
+  mkdir -p "$work/$3"
   cp -r "$from/$2" "$from/LICENSE" "$from/THIRD-PARTY.md" "$from/licenses" \
     "$from/BRANCHES.txt" "$work/$3"
   (cd "$work" && zip -qr "$out/$3.zip" "$3")
 }
 
-package_program openpcomm-win7-x64 build/win7-x64/app/openpcomm.exe openpcomm-windows-x64
-package_program openpcomm-win32-picolibc build/win32-picolibc/app/openpcomm.exe openpcomm-windows-x86
+# package_windows TARGET NAME: make NAME.zip with the program, the DLLs of the
+# programming interfaces and the files for programmers.
+package_windows() {
+  from=$artifacts/openpcomm-$1
+  mkdir "$work/$2"
+  cp -r "$from"/*.dll "$from/programming" "$from/INTERFACE-EXCEPTION.md" "$work/$2"
+  package_program "openpcomm-$1" "build/$1/app/openpcomm.exe" "$2"
+}
+
+package_windows win7-x64 openpcomm-windows-x64
+package_windows win32-picolibc openpcomm-windows-x86
 # CI artifacts do not keep the mode of a file.
 chmod +x "$artifacts/openpcomm-linux-x64/build/linux-x64/app/openpcomm"
 package_program openpcomm-linux-x64 build/linux-x64/app/openpcomm openpcomm-linux-x64

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only
+ * INTERFACE-EXCEPTION.md permits its use in a program with another license.
  *
  * The functions of PCSECLVC.DLL. The classes in eclall.hpp use them, and a
  * program uses the classes. These functions are C, thus each compiler can

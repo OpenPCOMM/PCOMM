@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// INTERFACE-EXCEPTION.md permits its use in a program with another license.
 //
 // The Host Access Class Library: C++ classes for a program that uses the
 // sessions. The names of the classes and of their functions are from the

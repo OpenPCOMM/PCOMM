@@ -13,6 +13,9 @@ macOS show a warning the first time.
 | DOS with a 386 or later | `openpcomm-dos.zip` |
 | Your own web server | `openpcomm-web.zip` |
 
+The Windows files also have the DLLs for other programs that
+[control a session](https://github.com/OpenPCOMM/PCOMM/blob/main/docs/interfaces.md).
+
 On macOS, drag the program to Applications. If macOS does not open it, go to
 `System Settings > Privacy & Security`, then select `Open Anyway`.
 

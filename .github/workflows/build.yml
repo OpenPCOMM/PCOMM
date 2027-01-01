@@ -183,6 +183,7 @@ jobs:
             build/${{ matrix.target }}/app/openpcomm.exe
             *.dll
             programming
+            INTERFACE-EXCEPTION.md
             window.png
             printers
             LICENSE
