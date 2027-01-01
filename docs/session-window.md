@@ -62,7 +62,8 @@ error, press Help first.
 The mouse moves the cursor. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
-The keys of a VT session are in [The VT display](vt.md#keys). Shift+Page Up,
+The keys of a VT session are in [The VT display](vt.md#keys). That page
+also tells how the host prints and how you edit a screen before you send it. Shift+Page Up,
 Shift+Page Down, the mouse wheel and the scroll bar show old rows.
 
 The `Keys` menu also has the keys that a small keyboard does not have.

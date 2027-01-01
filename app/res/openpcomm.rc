@@ -135,6 +135,10 @@ BEGIN
     MENUITEM "PF&4\tF4", ID_KEY_PF4
     MENUITEM "He&lp\tCtrl+F5", ID_KEY_VT_HELP
     MENUITEM "&Do\tCtrl+F6", ID_KEY_VT_DO
+    MENUITEM SEPARATOR
+    MENUITEM "Edit &Mode\tShift+End", ID_KEY_EDIT_MODE
+    MENUITEM "Clear Pa&ge\tShift+Delete", ID_KEY_CLEAR_PAGE
+    MENUITEM "&Transmit\tKeypad Enter", ID_KEY_TRANSMIT
   END
 END
 
@@ -236,7 +240,7 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 193, 155, 50, 14
 END
 
-IDD_PARAMETERS_VT DIALOG 0, 0, 250, 166
+IDD_PARAMETERS_VT DIALOG 0, 0, 250, 194
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Session Parameters - VT Display"
 FONT 8, "MS Sans Serif"
@@ -254,8 +258,10 @@ BEGIN
   LTEXT "The host can ask for this text. Do not write a password in it.", -1, 7, 93, 236, 8
   AUTOCHECKBOX "&Backspace sends DEL. Without this, it sends BS.", IDC_BACKSPACE, 7, 108, 236, 10
   AUTOCHECKBOX "Use the bitmap &font of the ANSI terminal", IDC_BITMAP_FONT, 7, 122, 236, 10
-  DEFPUSHBUTTON "OK", IDOK, 139, 145, 50, 14
-  PUSHBUTTON "Cancel", IDCANCEL, 193, 145, 50, 14
+  AUTOCHECKBOX "&Print the text that the host sends to the printer", IDC_HOST_PRINTING, 7, 136, 236, 10
+  AUTOCHECKBOX "Permit &local editing. Only the VT340 has it.", IDC_LOCAL_EDITING, 7, 150, 236, 10
+  DEFPUSHBUTTON "OK", IDOK, 139, 173, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 173, 50, 14
 END
 
 IDD_PASSWORD DIALOG 0, 0, 220, 74

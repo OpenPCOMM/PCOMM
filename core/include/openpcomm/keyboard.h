@@ -29,6 +29,7 @@ enum class Key : std::uint8_t {
   Keypad0, Keypad1, Keypad2, Keypad3, Keypad4, Keypad5, Keypad6, Keypad7, Keypad8, Keypad9,
   KeypadMinus, KeypadComma, KeypadPeriod, KeypadEnter,
   Find, Select, PreviousScreen, NextScreen, Escape, Compose, Answerback, Break, HoldScreen,
+  EditMode,  ///< Starts and stops local editing.
 };
 
 /// Find a key from its name.
@@ -80,6 +81,7 @@ struct OperatorInfo {
   int error_code = 0;     ///< The number of the operator error, or 0.
   bool message_waiting = false;  ///< True if the host has a message for the user.
   int scrolled = 0;              ///< The number of old rows that the screen shows.
+  bool editing = false;          ///< True while the user edits the screen before it goes to the host.
   bool compose = false;          ///< True while the user makes a character from two others.
   bool system_request = false;   ///< True while the system request line is open.
 

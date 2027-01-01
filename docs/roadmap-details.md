@@ -177,7 +177,7 @@ the details, refer to [The 5250 display](5250.md).
 ## 6. VT display
 
 Start with the VT code of D-Modem/gui. Then do the tasks that it does
-not do. Tasks 1 to 7 are complete. [The VT display](vt.md) has the
+not do. Tasks 1 to 9 are complete. [The VT display](vt.md) has the
 details.
 
 1. A parser for 7-bit and 8-bit controls. It keeps its state when a
@@ -315,7 +315,7 @@ profiles and do the same work. This is version 1.0.
 | 3270 | Hercules with a public operating system | It does not have current z/OS functions |
 | 3270 and 5250 | [go-ibmterm](https://github.com/D-Modem/go-ibmterm) and [D-Modem/bbs](https://github.com/D-Modem/bbs), on the same computer | They do not send all of the 5250 commands |
 | 5250 | [PUB400](https://pub400.com/), a public IBM i system | Follow its rules of use |
-| VT | A Linux system with [vttest](https://invisible-island.net/vttest/) | It does not test block mode fully |
+| VT | A Linux system with [vttest](https://invisible-island.net/vttest/) | It does not test block mode fully. The tests in `core` use the examples of the VT330/VT340 manual |
 | SNA | None at this time | Steps 9 and 13 need a real host for the last check |
 
 Tests in CI use only the scripted host and the go-ibmterm test programs.

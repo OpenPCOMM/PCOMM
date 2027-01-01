@@ -59,12 +59,19 @@ OperatorInfo SessionVt::info() const {
   out.inhibit = !connected_ ? Inhibit::NotConnected : held_ ? Inhibit::Hold : Inhibit::None;
   out.scrolled = screen_.scrolled();
   out.compose = compose_.active();
+  out.editing = screen_.editing();
+  out.insert = out.editing && screen_.inserting();
   return out;
 }
 
 bool SessionVt::take_alarm() {
   const bool bell = screen_.take_bell();
   return std::exchange(alarm_, false) || bell;
+}
+
+std::string SessionVt::take_printed() {
+  const std::string text = screen_.take_printed();
+  return options_.host_printing ? text : "";
 }
 
 // ---------------------------------------------------------------------------
@@ -86,6 +93,11 @@ void SessionVt::show(ByteView text) {
   if (screen_.screen_size() != before) {
     telnet_.resize(screen_.screen_size());
   }
+  send_replies();
+}
+
+/// Send the answers of the terminal.
+void SessionVt::send_replies() {
   if (const Bytes reply = screen_.take_replies(); !reply.empty() && connected_) {
     telnet_.send(reply);
   }
@@ -128,6 +140,26 @@ void SessionVt::send(ByteView data) {
   }
 }
 
+/// Do a key of local editing.
+/// @return False if the key has no function in local editing.
+bool SessionVt::edit(Key key) {
+  // The keypad types its characters.
+  constexpr std::pair<Key, char32_t> kCharacters[] = {
+      {Key::KeypadMinus, U'-'}, {Key::KeypadComma, U','}, {Key::KeypadPeriod, U'.'}};
+  const auto found = std::ranges::find(kCharacters, key, &std::pair<Key, char32_t>::first);
+  const bool digit = key >= Key::Keypad0 && key <= Key::Keypad9;
+  if (screen_.editing() && (digit || found != std::end(kCharacters))) {
+    do_type(digit ? U'0' + static_cast<char32_t>(key) - static_cast<char32_t>(Key::Keypad0) : found->second);
+    return true;
+  }
+  if (!screen_.edit_key(key)) {
+    return false;
+  }
+  screen_.scroll_to_end();
+  send_replies();
+  return true;
+}
+
 void SessionVt::do_key(Key key) {
   if (!connected_) {
     return;
@@ -141,6 +173,8 @@ void SessionVt::do_key(Key key) {
     telnet_.send_command(tn::kBreak);
   } else if (key == Key::HoldScreen) {
     toggle_hold();
+  } else if (edit(key)) {
+    return;
   } else if (key == Key::Answerback) {
     const std::string& text = options_.terminal.answerback;
     send(Bytes(text.begin(), text.end()));
@@ -165,7 +199,11 @@ void SessionVt::do_type(char32_t character) {
     character = *result;
   }
   // There is no character if the sequence or the set of the host has none.
-  if (const auto data = screen_.character(character)) {
+  const auto data = screen_.character(character);
+  if (data && screen_.editing()) {
+    screen_.scroll_to_end();
+    screen_.edit_character(character);
+  } else if (data) {
     send(*data);
   } else {
     alarm_ = true;

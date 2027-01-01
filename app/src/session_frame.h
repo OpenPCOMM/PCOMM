@@ -9,6 +9,7 @@
 
 #include "openpcomm/connection.h"
 #include "openpcomm/ini_file.h"
+#include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
 #include "terminal_view.h"
 
@@ -76,6 +77,7 @@ class SessionFrame : public CFrameWnd {
   void make_connection();
   void show_keys_menu();
   void run();
+  void print_host_text(bool end);
   void update_title();
   void update_status();
   void edit_appearance(CDialog&& dialog);
@@ -89,6 +91,7 @@ class SessionFrame : public CFrameWnd {
   Profile saved_;    ///< The settings in the file.
   Profile profile_;  ///< The settings now.
   std::unique_ptr<Connection> connection_;
+  PrintJob print_job_;
   TerminalView view_;
   CToolBar toolbar_;
   CStatusBar status_bar_;

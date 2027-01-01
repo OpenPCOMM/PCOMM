@@ -2,7 +2,6 @@
 
 This page gives the technical details of the parts for VT hosts: Linux,
 UNIX and OpenVMS. Only the Windows program has a VT session at this time.
-Local editing, block transmit and printing from the host are not complete.
 
 ## Classes
 
@@ -14,14 +13,15 @@ Local editing, block transmit and printing from the host are not complete.
 | `TelnetVt` | Terminal type (RFC 1091), window size (RFC 1073), echo, and the carriage return rule of RFC 854 |
 | `VtKeyboard` | Changes keys and characters to the bytes for the host |
 | `VtCompose` | Makes one character from two |
+| `PrintJob`, `PrintText` | Change the text for the printer into jobs and pages |
 
 `vt_engine.h` gives the functions that the public header of the VT code
 does not have. Only these files use `third_party/dmodem-vt`. Do not change
 the files there. Refer to its
 [README](../third_party/dmodem-vt/README.md).
 
-The tests are in `session_vt_test.cpp`, `telnet_vt_test.cpp` and
-`vt_keyboard_test.cpp`. The expected bytes are from the
+The tests are in `session_vt_test.cpp`, `telnet_vt_test.cpp`,
+`vt_keyboard_test.cpp` and `print_text_test.cpp`. The expected bytes are from the
 [VT220 Programmer Reference Manual](https://vt100.net/docs/vt220-rm/).
 
 ## Terminals
@@ -50,6 +50,8 @@ These keys are in the section `OpenPCOMM` of the profile:
 | `VTHistory` | The number of old rows, from 0 to 100000. The default is 1000 |
 | `VTAnswerback` | The answer to ENQ, with a maximum of 30 characters. The host can read it. Do not write a password in it |
 | `VTBackspaceDelete` | `N` sends BS and not DEL for the Backspace key |
+| `VTHostPrinting` | `N` ignores the text that the host sends to the printer |
+| `VTLocalEditing` | `Y` permits local editing on a `VT340`. The default is `N` |
 | `VTBitmapFont` | `Y` uses the bitmap font of the `ANSI` terminal |
 
 The host can change the size of the screen, for example with the command
@@ -95,6 +97,63 @@ Two codes are different from a VT220:
 - At the VT200 level, Shift+Tab sends `CSI Z`. A VT220 sends HT, but
   programs of today use the code of later terminals.
 - You can set Backspace to send BS. The default is DEL.
+
+## Local editing
+
+A `VT340` can change a page without the host, and then send the page or a
+part of it. This is the edit mode of the
+[VT330/VT340 Programmer Reference Manual](https://vt100.net/dec/ek-vt3xx-tp-002.pdf),
+chapters 8 and 9. To permit it, select `Permit local editing` in the session
+parameters.
+
+CAUTION: With local editing, text on the screen can make the terminal send
+other text of the screen to the host. Use it only for hosts that need it.
+
+The bottom row shows `Edit`. In edit mode, these keys have other functions:
+
+| Key | Function |
+| --- | --- |
+| Shift+End | Start and stop edit mode |
+| Keypad Enter | Transmit |
+| Enter | Go to the start of the line. If the host selected line transmit mode, also Transmit |
+| F1, Tab | Next field, or next tab stop |
+| Shift+Tab | Previous field, or previous tab stop |
+| F2, F3 | Insert a line, delete a line |
+| F4 | Delete a character |
+| Insert | Insert mode |
+| Home | Go to the top of the page |
+| Delete | Clear the field |
+| Shift+Delete | Clear the page, but keep the protected fields |
+
+The VT code has these functions of the manual:
+
+- Edit mode, edit key mode, line transmit mode, VT131 mode, transmit
+  termination mode and transmit execution mode.
+- Selected and guarded areas (SSA, ESA, SPA, EPA, DECSCA and DECPRO), and
+  the modes that select which of them go to the host.
+- Space compression, and the characters at the end of a line and a block.
+- Erasure mode. When the user permits local editing, protected characters
+  stay when the host erases the screen, as on a VT340. Without local
+  editing, the host can erase all characters, as in xterm.
+
+If a block has a character that the character set of the session does not
+have, the host gets SUB.
+
+## Printing from the host
+
+The host can print the screen, a line, or its own text. The commands are
+print page, print display, print all pages, print cursor line, auto print,
+and printer controller mode. The print extent mode and the print form feed
+mode also operate.
+
+The text goes to the default printer of Windows in the font Courier New. A
+page has 80 columns. If a line is longer, the font is smaller, to a maximum
+of 132 columns. The printer does not get the escape sequences of the host,
+thus the text has no bold characters.
+
+A job ends 3 seconds after its last text, when the connection parameters
+change, or when the window closes. If there is no default printer, the
+status bar shows a message and the program ignores the job.
 
 ## User-defined keys
 

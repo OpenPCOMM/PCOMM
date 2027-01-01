@@ -45,6 +45,9 @@ std::string oia_text(const OperatorInfo& info, KeyboardType keyboard) {
     out += info.message_waiting ? "Message  " : "         ";
     out += info.system_request ? "SysReq  " : "        ";
   }
+  if (info.editing) {
+    out += "Edit  ";
+  }
   if (info.compose) {
     out += "Compose  ";
   }

@@ -17,6 +17,7 @@ class SessionVt : public Session {
   struct Options {
     ScreenVt::Options terminal;
     bool backspace_is_delete = true;  ///< False if Backspace sends BS.
+    bool host_printing = true;        ///< False ignores the text that the host prints.
 
     bool operator==(const Options&) const = default;
   };
@@ -36,7 +37,7 @@ class SessionVt : public Session {
   void scroll(int rows) override { screen_.scroll(rows); }
   int history() const override { return screen_.history(); }
   std::string title() const override { return screen_.title(); }
-  std::string take_printed() override { return screen_.take_printed(); }
+  std::string take_printed() override;
 
   /// Return the terminal.
   const ScreenVt& terminal() const { return screen_; }
@@ -52,6 +53,8 @@ class SessionVt : public Session {
   void on_text(ByteView text);
   void show(ByteView text);
   void send(ByteView data);
+  void send_replies();
+  bool edit(Key key);
   void toggle_hold();
   VtKeyboard keys() const;
 
