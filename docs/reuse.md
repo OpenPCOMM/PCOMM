@@ -84,6 +84,8 @@ program must be permitted under both licenses.
 | ICU, code page tables | Yes | Keep the notice of Unicode |
 | lib3270, tn5250 and tn5250j | No | Their licenses do not permit a commercial license from this project |
 
+The SNA code is new, from the public manuals in [SNA details](sna-details.md#sources).
+
 For the code that you cannot copy, run the program and compare the
 results. Write new code from the public manuals.
 

@@ -27,7 +27,8 @@ For code and tests from other projects, refer to
 | Library | Contents | Uses MFC |
 | --- | --- | --- |
 | `core` | Screens, data streams, code pages, Telnet, printer streams, file transfer protocols | No |
-| `link` | TCP, serial and SNA connections | No |
+| `link` | TCP, UDP and serial connections | No |
+| `sna` | The SNA node and its connections. Refer to [SNA details](sna-details.md) | No |
 | `tls` | Secure connections and certificates. It puts TLS on a `Link` | No |
 | `app` | Session windows, dialogs, printing, clipboard | Yes |
 | `dos` | The full-screen program for DOS. Refer to [DOS details](dos-details.md) | No |
@@ -313,7 +314,7 @@ pictures.
 
 ## 13. SNA connections
 
-1. The SNA path control, LU 2, LU 1, LU 3 and LU 6.2 code in `core`.
+1. The SNA path control, LU 2, LU 1, LU 3 and LU 6.2 code in `sna`.
 2. Enterprise Extender with HPR and a dependent LU requester (DLUR).
 3. IEEE 802.2 on Ethernet, and AnyNet.
 4. SDLC, X.25, asynchronous and twinaxial connections, where a user has
@@ -323,6 +324,13 @@ pictures.
 Done when: a 3270 and a 5250 session operate through a real SNA host for
 each connection type. Do not say that a type operates until that test
 passes.
+
+The code for Ethernet, SDLC, Enterprise Extender and AnyNet is complete. The
+test with a real host is not. A 3270 session operates with VTAM on an emulated
+mainframe and an emulated SDLC line. All other tests use test hosts of this
+project. X.25, SDLC on a serial port, asynchronous and twinaxial connections
+wait for a user who has the hardware. [The details](sna-details.md#tests) have
+the tests and the limits.
 
 ## 14. Setup and release
 
@@ -347,7 +355,7 @@ profiles and do the same work. This is version 1.0.
 | 3270 and 5250 | [go-ibmterm](https://github.com/D-Modem/go-ibmterm) and [D-Modem/bbs](https://github.com/D-Modem/bbs), on the same computer | They do not send all of the 5250 commands |
 | 5250 | [PUB400](https://pub400.com/), a public IBM i system | Follow its rules of use |
 | VT | A Linux system with [vttest](https://invisible-island.net/vttest/) | It does not test block mode fully. The tests in `core` use the examples of the VT330/VT340 manual |
-| SNA | None at this time | Steps 9 and 13 need a real host for the last check |
+| SNA | VTAM on Hercules with an emulated IBM 3705, for SDLC only | It has no Enterprise Extender, AnyNet, DLUR or 5250. These need a real host for the last check |
 
 Tests in CI use only the scripted host and the go-ibmterm test programs.
 

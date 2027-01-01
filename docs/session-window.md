@@ -84,7 +84,7 @@ changes only the values that the user changed. It keeps all other lines.
 
 | Section | Key | Value |
 | --- | --- | --- |
-| `Communication` | `Link` | `telnet3270`, `telnet5250` or `telnetvt` |
+| `Communication` | `Link` | `telnet3270`, `telnet5250` or `telnetvt`. [SNA](sna-details.md#the-profile) has different values |
 | `Communication` | `Session` | `3270`, `5250` or `VT` |
 | `Communication` | `AutoConnect` | `Y` or `N` |
 | `Telnet3270` | `HostName`, `HostPortNumber` | The host and the port |
@@ -141,7 +141,6 @@ The section `OpenPCOMM` has the settings that only this program uses:
 The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
 
-- A different link, for example SNA.
 - A different type of session.
 
 The DOS program and the web page also refuse a printer session and a profile
