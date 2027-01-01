@@ -57,8 +57,8 @@ class WebSession {
   emscripten::val update();
   /// Return the last picture. Each cell has four numbers: the character,
   /// the look, the foreground color and the background color. The bits of
-  /// the look are reverse, underline, blink, intense and separator, from
-  /// the lowest bit. The view is correct until the next call of a function
+  /// the look are reverse, underline, blink, intense, separator, bold and
+  /// italic, from the lowest bit. The view is correct until the next call of a function
   /// in this class.
   emscripten::val cells() const;
   /// Return the state of the connection and of the keyboard.

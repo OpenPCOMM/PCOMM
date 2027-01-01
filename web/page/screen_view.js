@@ -3,7 +3,7 @@
 
 // The numbers of each cell. Refer to WebSession::cells().
 const CELL = 4;
-const REVERSE = 1, UNDERLINE = 2, BLINK = 4, SEPARATOR = 16;
+const REVERSE = 1, UNDERLINE = 2, BLINK = 4, SEPARATOR = 16, BOLD = 32, ITALIC = 64;
 
 // The size of a cell, as parts of the font size. The line-drawing characters
 // of the font have this height, so they touch in the next row.
@@ -59,6 +59,15 @@ export function informationText(info, columns) {
  */
 function needsOwnCell(character) {
   return character > 0x24f && !(character >= 0x2500 && character < 0x2600);
+}
+
+/**
+ * Makes the style for a color of a cell.
+ * @param {number} color The number of a color of the profile, or a value from rgb_color() in screen.h.
+ * @returns {string} The value for CSS.
+ */
+function colorStyle(color) {
+  return color < 0x1000000 ? `var(--color-${color})` : `#${(color & 0xffffff).toString(16).padStart(6, "0")}`;
 }
 
 /** Draws the cells, the cursor and the operator information area. */
@@ -190,12 +199,14 @@ export class ScreenView {
     const run = document.createElement("span");
     run.textContent = text;
     const [front, back] = look & REVERSE ? [background, foreground] : [foreground, background];
-    run.style.color = `var(--color-${front})`;
-    if (back !== 0) run.style.backgroundColor = `var(--color-${back})`;
+    run.style.color = colorStyle(front);
+    if (back !== 0) run.style.backgroundColor = colorStyle(back);
     run.style.width = `${[...text].length * CHARACTER_WIDTH}em`;
     if (look & UNDERLINE) run.classList.add("underline");
     if (look & BLINK) run.classList.add("blink");
     if (look & SEPARATOR) run.classList.add("separator");
+    if (look & BOLD) run.style.fontWeight = "bold";
+    if (look & ITALIC) run.style.fontStyle = "italic";
     return run;
   }
 }

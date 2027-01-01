@@ -13,7 +13,8 @@ constexpr std::size_t kCellNumbers = 4;
 
 /// Return the look of a cell, without its colors, as one number.
 std::uint32_t pack_look(const DisplayCell& cell) {
-  return cell.reverse | cell.underline << 1 | cell.blink << 2 | cell.intense << 3 | cell.separator << 4;
+  return cell.reverse | cell.underline << 1 | cell.blink << 2 | cell.intense << 3 | cell.separator << 4 |
+         cell.bold << 5 | cell.italic << 6;
 }
 
 /// Return the name of a cause, for the page.
