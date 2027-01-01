@@ -401,3 +401,27 @@ TEST(vt_session_local_editing_needs_permission) {
   CHECK(!t.session.info().editing);
   CHECK_EQ(t.type(U"a"), bytes("'a'"));
 }
+
+TEST(vt_session_pastes_text) {
+  TesterSession t({.machine = "xterm"});
+  const auto paste = [&t](std::string_view text) {
+    t.session.paste(text);
+    const Bytes out = t.session.take_output();
+    return std::string(out.begin(), out.end());
+  };
+  // A control sequence in the text must not operate at the host.
+  CHECK_EQ(paste("ls\t\x1b[201~\x03\r\n\xc3\xa4\n"), "ls\t[201~\r\xc3\xa4");
+  t.host("\x1b[?2004h");
+  CHECK_EQ(paste("a\nb\n"), "\x1b[200~a\rb\x1b[201~");
+  t.session.key(Key::HoldScreen);
+  t.session.take_output();
+  CHECK_EQ(paste("a"), "");
+}
+
+TEST(vt_screen_text) {
+  TesterSession t({.machine = "VT420"});
+  t.host("one  \r\n\x1b#6two\r\n\x1b[8mhidden");
+  CHECK_EQ(t.session.screen().text(), "one\r\ntwo\r\n");
+  t.host("\x1b[2J");
+  CHECK_EQ(t.session.screen().text(), "");
+}

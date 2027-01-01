@@ -12,6 +12,7 @@
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/tls_link.h"
+#include "session_toolbar.h"
 #include "terminal_view.h"
 
 namespace openpcomm {
@@ -67,18 +68,31 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnCursor();
   afx_msg void OnTrace();
   afx_msg void OnConfigure();
-  afx_msg void OnConnect();
-  afx_msg void OnDisconnect();
+  afx_msg void OnInitMenuPopup(CMenu* menu, UINT index, BOOL system);
+  afx_msg void OnRunSame();
+  afx_msg void OnPrintScreen();
+  afx_msg void OnCopy();
+  afx_msg void OnPaste();
+  afx_msg void OnUpdatePaste(CCmdUI* command);
+  afx_msg void OnClipboard();
+  afx_msg void OnToggleConnection();
+  afx_msg void OnUpdateToggleConnection(CCmdUI* command);
+  afx_msg void OnAutoConnect();
+  afx_msg void OnUpdateAutoConnect(CCmdUI* command);
+  afx_msg void OnJump(UINT id);
+  afx_msg void OnHelpIndex();
+  afx_msg void OnHelpKeys();
   afx_msg void OnSecurity();
-  afx_msg void OnUpdateConnect(CCmdUI* command);
-  afx_msg void OnUpdateDisconnect(CCmdUI* command);
   afx_msg void OnMenuKey(UINT id);
   afx_msg void OnAbout();
   DECLARE_MESSAGE_MAP()
 
  private:
   void make_connection();
+  void OnConnect();
+  void OnDisconnect();
   void show_keys_menu();
+  void open_document(const CString& name);
   void run();
   void print_host_text(bool end);
   void update_title();
@@ -100,7 +114,7 @@ class SessionFrame : public CFrameWnd {
   TlsLink* tls_ = nullptr;  ///< The secure link, which connection_ owns, or nullptr.
   PrintJob print_job_;
   TerminalView view_;
-  CToolBar toolbar_;
+  SessionToolbar toolbar_;
   CStatusBar status_bar_;
   CString title_;
   CString status_;

@@ -360,11 +360,8 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
       if (look.bitmap || is_symbol(character)) {
         has_symbols = true;
         text.push_back(L' ');
-      } else if (character > 0xffff) {
-        text.push_back(static_cast<wchar_t>(0xd7c0 + (character >> 10)));
-        text.push_back(static_cast<wchar_t>(0xdc00 | (character & 0x3ff)));
       } else {
-        text.push_back(static_cast<wchar_t>(character));
+        append_utf16(text, character);
       }
     }
     has_blink_ = has_blink_ || look.blink;

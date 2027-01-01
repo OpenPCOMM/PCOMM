@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "openpcomm/print_text.h"
+#include "text.h"
 
 namespace openpcomm {
 
@@ -66,14 +67,9 @@ class Paper {
     std::wstring text;
     std::vector<int> widths;
     for (const char32_t c : line) {
-      if (c < 0x10000) {
-        text.push_back(static_cast<wchar_t>(c));
-      } else {
-        // These characters are two units of UTF-16.
-        text.push_back(static_cast<wchar_t>(0xd7c0 + (c >> 10)));
-        widths.push_back(0);
-        text.push_back(static_cast<wchar_t>(0xdc00 | (c & 0x3ff)));
-      }
+      append_utf16(text, c);
+      // The first unit of a large character has no width.
+      widths.resize(text.size() - 1);
       widths.push_back(cell_.cx);
     }
     ::ExtTextOutW(dc_.m_hDC, area_.left, y, 0, nullptr, text.c_str(), static_cast<UINT>(text.size()), widths.data());
@@ -92,7 +88,7 @@ CString print_text(const CString& title, const std::string& text) {
   CPrintDialog dialog(FALSE);
   CDC dc;
   if (!dialog.GetDefaults() || !dc.Attach(dialog.CreatePrinterDC())) {
-    return _T("The host sent text for a printer, but there is no default printer.");
+    return _T("There is no default printer for the text.");
   }
   const PrintText content(text);
   const int columns = std::clamp(content.width(), kColumns, kMaxColumns);
@@ -104,7 +100,7 @@ CString print_text(const CString& title, const std::string& text) {
     }
     good ? dc.EndDoc() : dc.AbortDoc();
   }
-  return good ? CString() : CString(_T("The printer cannot print the text of the host."));
+  return good ? CString() : CString(_T("The printer cannot print the text."));
 }
 
 }  // namespace openpcomm

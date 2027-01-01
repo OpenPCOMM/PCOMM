@@ -21,6 +21,9 @@ class App : public CWinApp {
   static constexpr std::size_t kMaxSessions = 52;
 
   BOOL InitInstance() override;
+  /// Set the state of the toolbar buttons of all sessions. MFC does this
+  /// only for the main window, which is the session manager.
+  BOOL OnIdle(LONG count) override;
 
   /// Start the sessions of a profile or of a group.
   /// @param path    The path of a .ws or .opg file.
@@ -29,6 +32,10 @@ class App : public CWinApp {
   SessionFrame* start(const CString& path, CWnd* parent);
   /// Ask for the parameters of a new session and start it.
   void new_session(CWnd* parent);
+  /// Start a session with the settings of a different one.
+  /// @param profile  The settings. The new session has no file.
+  /// @param parent   The owner of the message boxes.
+  void copy_session(const Profile& profile, CWnd* parent);
   /// Ask for a profile and start it.
   void open_session(CWnd* parent);
   /// Show the session manager.
