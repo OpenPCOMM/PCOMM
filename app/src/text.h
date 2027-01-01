@@ -54,6 +54,16 @@ std::optional<std::string> read_file(const CString& path);
 /// @return False if there is an error.
 bool write_file(const CString& path, const std::string& content);
 
+/// The character between two folders of a path.
+#ifdef _WIN32
+inline constexpr TCHAR kPathSeparator = _T('\\');
+#else
+inline constexpr TCHAR kPathSeparator = _T('/');
+#endif
+
+/// Return the folder of a path, or an empty text for a name without a folder.
+CString folder_of(const CString& path);
+
 /// Put the full path before a file name that has none.
 /// @param file    The name or the path of a file.
 /// @param folder  The folder for a name without a path.

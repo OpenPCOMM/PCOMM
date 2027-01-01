@@ -24,7 +24,7 @@ constexpr const TCHAR* kExtension = _T(".mac");
 std::vector<CString> MacroFolder::names() const {
   std::vector<CString> out;
   WIN32_FIND_DATA data;
-  const HANDLE search = FindFirstFile(path_ + _T("\\*") + kExtension, &data);
+  const HANDLE search = FindFirstFile(path_ + kPathSeparator + _T("*") + kExtension, &data);
   if (search == INVALID_HANDLE_VALUE) {
     return out;
   }

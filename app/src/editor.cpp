@@ -29,7 +29,7 @@ bool Editor::can(Command command) const {
     case Command::ClearText: return marked && open && has_fields;
     case Command::Copy:
     case Command::CopyAppend: return marked || !settings_.only_marked;
-    case Command::CopyLink:
+    case Command::CopyLink: return LinkServer::kAvailable && marked;
     case Command::Unmark: return marked;
     case Command::Paste: return open && clipboard_has_text();
     case Command::PasteNext: return open && !rest_.empty();

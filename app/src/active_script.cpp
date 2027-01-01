@@ -3,6 +3,8 @@
 // active script engine.
 #include "active_script.h"
 
+#ifdef _WIN32
+
 #include <activscp.h>
 #include <atlcomcli.h>
 #include <oleauto.h>
@@ -337,3 +339,26 @@ class ActiveScript final : public ScriptEngine {
 std::unique_ptr<ScriptEngine> make_active_script(CWnd& window) { return std::make_unique<ActiveScript>(window.m_hWnd); }
 
 }  // namespace openpcomm
+
+#else
+
+namespace openpcomm {
+
+namespace {
+
+/// Tells the user that the script languages of Windows are not available.
+class NoActiveScript final : public ScriptEngine {
+ public:
+  std::string run(const Script& script, ScriptHost&) override {
+    return "The script language " + script.language + " operates only on Windows. Write the script in Lua.";
+  }
+  void interrupt() override {}
+};
+
+}  // namespace
+
+std::unique_ptr<ScriptEngine> make_active_script(CWnd&) { return std::make_unique<NoActiveScript>(); }
+
+}  // namespace openpcomm
+
+#endif

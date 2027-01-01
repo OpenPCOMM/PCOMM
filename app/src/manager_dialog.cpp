@@ -44,9 +44,9 @@ void ManagerDialog::refresh() {
   SetDlgItemText(IDC_FOLDER, folder);
   CListBox& profiles = list(IDC_PROFILES);
   profiles.ResetContent();
-  for (const TCHAR* pattern : {_T("\\*.ws"), _T("\\*.opg")}) {
+  for (const TCHAR* pattern : {_T("*.ws"), _T("*.opg")}) {
     CFileFind find;
-    for (BOOL more = find.FindFile(folder + pattern); more;) {
+    for (BOOL more = find.FindFile(folder + kPathSeparator + pattern); more;) {
       more = find.FindNextFile();
       if (!find.IsDirectory()) {
         profiles.AddString(find.GetFileName());
@@ -94,7 +94,7 @@ void ManagerDialog::OnStart() {
   for (const int index : selection(IDC_PROFILES)) {
     CString name;
     list(IDC_PROFILES).GetText(index, name);
-    paths.push_back(app().folder() + _T("\\") + name);
+    paths.push_back(app().folder() + kPathSeparator + name);
   }
   for (const CString& path : paths) {
     app().start(path, this);

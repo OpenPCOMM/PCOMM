@@ -6,7 +6,7 @@
 #   tools/package-latest.sh ARTIFACTS OUT
 #
 #   ARTIFACTS   The directory with one directory for each CI artifact.
-#   OUT         The new directory for the .zip files.
+#   OUT         The new directory for the files.
 #
 # To add a program, add a line at the end of this script.
 set -eu
@@ -28,6 +28,11 @@ package_program() {
 
 package_program openpcomm-win7-x64 build/win7-x64/app/openpcomm.exe openpcomm-windows-x64
 package_program openpcomm-win32-picolibc build/win32-picolibc/app/openpcomm.exe openpcomm-windows-x86
+# CI artifacts do not keep the mode of a file.
+chmod +x "$artifacts/openpcomm-linux-x64/build/linux-x64/app/openpcomm"
+package_program openpcomm-linux-x64 build/linux-x64/app/openpcomm openpcomm-linux-x64
+# The program in the disk image has the licenses.
+cp "$artifacts/openpcomm-macos/OpenPCOMM.dmg" "$out/openpcomm-macos.dmg"
 package_program openpcomm-dos32 build/dos32/dos/openpcom.exe openpcomm-dos
 # The page has its own licenses. The gateway expects it at the top of the file.
 (cd "$artifacts/openpcomm-web" && zip -qr "$out/openpcomm-web.zip" .)

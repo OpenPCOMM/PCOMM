@@ -2,6 +2,7 @@
 #include "symbols.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace openpcomm {
 

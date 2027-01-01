@@ -117,7 +117,7 @@ jobs:
           packages: ccache ninja-build wine wine32:i386 wine64 fonts-wine xvfb xauth xdotool imagemagick
           name: ${{ matrix.target }}
       - uses: ./.github/actions/downloads
-      - uses: ./.github/actions/windows-toolchain
+      - uses: ./.github/actions/toolchain
         with:
           target: ${{ matrix.target }}
       - name: Build
@@ -130,7 +130,7 @@ jobs:
           # program uses its desktop, which has no windows.
           wineboot --init
           wineserver --wait
-          tools/wine-smoke.sh build/${{ matrix.target }}/app/openpcomm.exe OpenPCOMM window.png
+          tools/window-smoke.sh build/${{ matrix.target }}/app/openpcomm.exe OpenPCOMM window.png
       - name: Test the secure connections in Wine
         if: needs.changes.outputs.tls == 'true'
         run: |
@@ -148,15 +148,9 @@ jobs:
         run: |
           # The configuration of the target names its sysroot, which has the texts.
           sysroot=$(sed -n 's|^--sysroot=<CFGDIR>/||p' ~/clang-retro/bin/${{ matrix.target }}.cfg)
-          cp -r ~/clang-retro/bin/"$sysroot"/share/licenses licenses
+          tools/collect-licenses.sh ${{ matrix.target }} ~/clang-retro/bin/"$sysroot"/share/licenses
           # Each package must have this text.
           test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
-          cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
-          cp build/${{ matrix.target }}/third_party/mbedtls/mbedtls-*/LICENSE licenses/mbedTLS-license.txt
-          # Lua has its license at the end of this file.
-          sed -n '/^\* Copyright/,/^\* SOFTWARE/p' build/${{ matrix.target }}/third_party/lua/lua-*/src/lua.h > licenses/Lua-license.txt
-          test -s licenses/Lua-license.txt
-          cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -168,6 +162,93 @@ jobs:
             THIRD-PARTY.md
             licenses
             BRANCHES.txt
+
+  linux-program:
+    name: Program for Linux
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build xvfb xauth xdotool imagemagick
+          name: linux-x64
+      - uses: ./.github/actions/downloads
+      - uses: ./.github/actions/toolchain
+        with:
+          target: linux-x64
+      - name: Build
+        run: |
+          cmake --preset linux-x64 -DOPENPCOMM_WERROR=ON -DCMAKE_SYSROOT=$CLANG_RETRO/sysroots/linux-x64
+          cmake --build --preset linux-x64 --target openpcomm
+      - name: Open the window
+        run: tools/window-smoke.sh build/linux-x64/app/openpcomm OpenPCOMM window.png
+      - run: tools/collect-licenses.sh linux-x64
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: openpcomm-linux-x64
+          path: |
+            build/linux-x64/app/openpcomm
+            window.png
+            LICENSE
+            THIRD-PARTY.md
+            licenses
+            BRANCHES.txt
+
+  macos:
+    name: Program for macOS
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build
+          name: macos11
+      - uses: ./.github/actions/downloads
+      - uses: ./.github/actions/toolchain
+        with:
+          target: macos11-arm64 macos11-x86_64
+      - name: Build
+        run: |
+          for target in macos11-arm64 macos11-x86_64; do
+            cmake --preset $target -DOPENPCOMM_WERROR=ON
+            cmake --build --preset $target --target openpcomm
+          done
+      - name: Make the disk image
+        run: |
+          tools/collect-licenses.sh macos11-arm64
+          cp BRANCHES.txt licenses
+          python3 -m venv ~/venv
+          ~/venv/bin/pip install -q --require-hashes -r tools/mac-requirements.txt
+          PATH=~/venv/bin:$PATH tools/package-mac.sh OpenPCOMM.dmg 11.0 licenses \
+            build/macos11-arm64/app/openpcomm build/macos11-x86_64/app/openpcomm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openpcomm-macos
+          path: OpenPCOMM.dmg
+
+  macos-test:
+    name: Test on macOS
+    needs: macos
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: openpcomm-macos
+      - run: tools/mac-smoke.sh OpenPCOMM.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-macos-pictures
+          path: pictures
 
   dos:
     name: Program for DOS
@@ -181,7 +262,7 @@ jobs:
         with:
           packages: ccache ninja-build qemu-system-x86 mtools
           name: dos32
-      - uses: ./.github/actions/windows-toolchain
+      - uses: ./.github/actions/toolchain
         with:
           target: dos32
       - name: Build
@@ -197,12 +278,10 @@ jobs:
         run: tools/dos-smoke.py build/dos32/dos/openpcom.exe --picture screen.png
       - name: Get the licenses of the runtime libraries
         run: |
-          cp -r ~/clang-retro/i386-msdos/share/licenses licenses
+          tools/collect-licenses.sh dos32 ~/clang-retro/i386-msdos/share/licenses
           # The program contains the DOS extender and the network library.
           test -f licenses/DOS32A-license.txt
           test -f licenses/lwIP-license.txt
-          cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
-          cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
         with:

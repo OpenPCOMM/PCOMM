@@ -1,8 +1,8 @@
-name: Toolchain for Windows and DOS
-description: Installs clang-retro for one target, and MFC for Windows, from a cache if possible
+name: Toolchain of the programs
+description: Installs clang-retro and its MFC for the targets, from a cache if possible
 inputs:
   target:
-    description: The target, for example win7-x64
+    description: The targets, with spaces between them, for example win7-x64
     required: true
 runs:
   using: composite
@@ -17,8 +17,9 @@ runs:
     - uses: actions/cache@v6
       with:
         path: ~/clang-retro
-        key: clang-retro-${{ inputs.target }}-${{ steps.version.outputs.sums }}-${{ hashFiles('cmake/mfc-commit.txt', 'tools/setup-windows.sh') }}
+        key: clang-retro-${{ inputs.target }}-${{ steps.version.outputs.sums }}-${{ hashFiles('cmake/mfc-commit.txt', 'tools/setup-toolchain.sh', 'tools/setup-linux-sysroot.sh') }}
     - shell: bash
       run: |
-        tools/setup-windows.sh ~/clang-retro ${{ inputs.target }}
+        case "${{ inputs.target }}" in linux-x64) tools/setup-linux-sysroot.sh ~/clang-retro ;; esac
+        tools/setup-toolchain.sh ~/clang-retro ${{ inputs.target }}
         echo "CLANG_RETRO=$HOME/clang-retro" >> "$GITHUB_ENV"

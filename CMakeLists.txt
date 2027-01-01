@@ -7,7 +7,7 @@ project(OpenPCOMM VERSION 0.1.0 LANGUAGES C CXX)
 
 option(OPENPCOMM_WERROR "Stop the build when the compiler gives a warning" OFF)
 set(OPENPCOMM_MFC_DIR "" CACHE PATH
-  "Directory that tools/build-mfc.sh made for this target (include and lib)")
+  "Directory that tools/setup-toolchain.sh made for this target (include and lib)")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +24,9 @@ target_compile_options(openpcomm_options INTERFACE
   $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
   $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
   $<$<AND:$<BOOL:${OPENPCOMM_WERROR}>,$<COMPILE_LANGUAGE:CXX>>:-Werror>)
-target_link_options(openpcomm_options INTERFACE -Wl,--gc-sections)
+# Remove the functions that the program does not use.
+target_link_options(openpcomm_options INTERFACE
+  $<IF:$<BOOL:${APPLE}>,-Wl$<COMMA>-dead_strip,-Wl$<COMMA>--gc-sections>)
 
 # CMake has no name for DOS, thus the target tells it.
 string(COMPARE EQUAL "${CLANG_RETRO_TARGET}" dos32 OPENPCOMM_DOS)
@@ -46,6 +48,9 @@ if(WIN32)
   add_subdirectory(app)
 elseif(EMSCRIPTEN)
   add_subdirectory(web)
+elseif(OPENPCOMM_MFC_DIR)
+  # MFC has a portable layer for Linux and the Mac.
+  add_subdirectory(app)
 else()
   add_subdirectory(dos)
 endif()

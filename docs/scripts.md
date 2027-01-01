@@ -7,9 +7,9 @@ You can use two languages:
 
 - **Lua** is part of the program. It operates on each computer. A Lua script
   cannot read your files or start programs.
-- **VBScript** operates your old scripts. It is a part of Windows, but new
-  versions of Windows have it only as an option. Microsoft will remove it. Use
-  Lua for new scripts.
+- **VBScript** operates your old scripts, only on Windows. It is a part of
+  Windows, but new versions have it only as an option. Microsoft will remove
+  it. Use Lua for new scripts.
 
 Because a VBScript can change files and start programs, the program asks you
 before it plays one. Play only scripts that you know.

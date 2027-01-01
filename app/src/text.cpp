@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "text.h"
 
+#include <algorithm>
+
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
@@ -105,15 +107,17 @@ bool write_file(const CString& path, const std::string& content) {
   }
 }
 
+CString folder_of(const CString& path) { return path.Left(std::max(path.ReverseFind(kPathSeparator), 0)); }
+
 CString file_title(const CString& path) {
-  const CString name = path.Mid(path.ReverseFind(_T('\\')) + 1);
+  const CString name = path.Mid(path.ReverseFind(kPathSeparator) + 1);
   const int dot = name.ReverseFind(_T('.'));
   return dot > 0 ? name.Left(dot) : name;
 }
 
 CString with_folder(const CString& file, const CString& folder) {
   const bool has_path = file.Find(_T(':')) >= 0 || file.Left(1) == _T("\\") || file.Left(1) == _T("/");
-  return has_path ? file : folder + _T("\\") + file;
+  return has_path ? file : folder + kPathSeparator + file;
 }
 
 }  // namespace openpcomm
