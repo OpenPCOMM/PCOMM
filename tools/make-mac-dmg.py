@@ -44,6 +44,10 @@ BACKGROUND, VOLUME_ICON, SETTINGS = ".background.tiff", ".VolumeIcon.icns", ".DS
 HIDDEN_PLACE = (165, 800)
 EPOCH_1904 = datetime.datetime(1904, 1, 1, tzinfo=datetime.timezone.utc)
 CUSTOM_ICON = 0x0400
+# The numbers of the disk image format.
+BLOCK_TABLE, BLOCK_ENTRY = 204, 40
+BLOCK_ZERO, BLOCK_IGNORED = 0, 2
+PARTITION_IMAGE = 2
 
 
 def load_make_dmg(path, now):
@@ -78,12 +82,14 @@ def load_make_dmg(path, now):
     return module
 
 
-def without_resource_fork(image):
+def in_current_form(image):
     """Return the disk image in the form that hdiutil of Apple writes now.
 
     make-dmg.py writes a form for Mac OS X 10.0, which macOS 26 does not open.
-    That form has a resource fork, and its property list does not have the list
-    of the partitions. That list is empty for an image with one volume.
+    The form of Apple has these differences for an image with one volume:
+    - It has no resource fork, and its list of partitions is empty.
+    - It is the image of a partition, not of a disk.
+    - The checksum includes the empty blocks, thus their type is "zero".
 
     image: The disk image.
     """
@@ -93,11 +99,18 @@ def without_resource_fork(image):
     if fork_start != data_length or start != fork_start + fork_length:
         sys.exit("error: make-dmg.py changed the order of the parts")
     resources = plistlib.loads(image[start:start + length])
+    volume, = resources["resource-fork"]["blkx"]
+    blocks = bytearray(volume["Data"])
+    for entry in range(BLOCK_TABLE, len(blocks), BLOCK_ENTRY):
+        if struct.unpack_from(">I", blocks, entry)[0] == BLOCK_IGNORED:
+            struct.pack_into(">I", blocks, entry, BLOCK_ZERO)
+    volume["Data"] = bytes(blocks)
     resources["resource-fork"]["plst"] = [
         {"Attributes": "0x0050", "Data": bytes(1032), "ID": "0", "Name": ""}]
     table = plistlib.dumps(resources)
     struct.pack_into(">QQ", trailer, 40, 0, 0)
     struct.pack_into(">QQ", trailer, 216, data_length, len(table))
+    struct.pack_into(">I", trailer, 488, PARTITION_IMAGE)
     return image[:data_length] + table + bytes(trailer)
 
 
@@ -197,7 +210,7 @@ def main():
         cnid = next(node.cnid for node in nodes if node.name == BACKGROUND)
         write_settings(root / SETTINGS, cnid, date)
         image = module.build_udif(module.build_volume(str(root), VOLUME), False)
-        out.write_bytes(without_resource_fork(image))
+        out.write_bytes(in_current_form(image))
 
 
 if __name__ == "__main__":

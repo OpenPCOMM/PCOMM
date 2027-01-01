@@ -243,8 +243,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: openpcomm-macos
-      - run: python3 tools/dmg-variants.py OpenPCOMM.dmg
       - run: tools/mac-smoke.sh OpenPCOMM.dmg pictures
+      - run: |
+          python3 -m venv ~/venv
+          ~/venv/bin/pip install -q --require-hashes -r tools/mac-requirements.txt
+          curl -fsSL -o ~/make-dmg.py "https://raw.githubusercontent.com/clang-retro/mfc/$(cat cmake/mfc-commit.txt)/tools/make-dmg.py"
+          ~/venv/bin/python tools/background-variants.py OpenPCOMM.dmg ~/make-dmg.py pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:
