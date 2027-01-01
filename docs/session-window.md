@@ -141,10 +141,11 @@ The section `OpenPCOMM` has the settings that only this program uses:
 The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
 
-- A different type of session.
+- A different type of session or link.
+- LU 6.2 without the complete SNA names of the two nodes.
 
-The DOS program and the web page also refuse a printer session and a profile
-with `Security=Y`. They do not have TLS, and they must not connect without the
+The DOS program and the web page also refuse a printer session, an SNA
+connection and a profile with `Security=Y`. They do not have TLS, and they must not connect without the
 security that the profile asks for.
 
 The key names come from public documents. No test has used a profile from

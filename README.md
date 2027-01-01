@@ -29,8 +29,8 @@ Communications.
   or save them as PDF files.
 - **Connect your programs.** On Windows, [other programs](docs/interfaces.md) can
   control a session.
-- **Connect without Telnet.** On Windows, a session can use [SNA](docs/sna.md).
-  No test with a production host yet.
+- **Connect without Telnet.** A session can use [SNA](docs/sna.md) directly.
+  This has had no test with a production host yet.
 - **See graphics and languages.** Show [charts and pictures](docs/graphics.md) from
   the host, and [Chinese, Japanese, Korean, Arabic and Hebrew](docs/languages.md)
   text. The menus are available in seven languages.

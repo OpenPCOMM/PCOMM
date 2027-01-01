@@ -4,8 +4,9 @@ Most hosts accept Telnet, and Telnet is the best selection for them. Some
 hosts accept only connections with IBM Systems Network Architecture (SNA).
 OpenPCOMM can connect to these hosts directly.
 
-SNA connections operate on Windows. Display sessions and printer sessions
-for 3270 and 5250 hosts can use them.
+Display sessions and printer sessions for 3270 and 5250 hosts can use them.
+The programs for Windows, macOS and Linux have SNA. The DOS program and the web
+page do not have it.
 
 ## Know the limits first
 
@@ -40,8 +41,8 @@ the data and the passwords. Use them only on a network that you trust.
 | SDLC | The host name, the port and the station address |
 | Enterprise Extender and AnyNet | The host name, and the SNA names of your computer and of the host |
 
-Ethernet needs one more program: install [Npcap](https://npcap.com/) on your
-computer. On an old version of Windows, use WinPcap.
+On Windows, Ethernet needs one more program: install [Npcap](https://npcap.com/),
+or WinPcap on an old version. On Linux, install the library libpcap.
 
 Sessions with the same values share one connection. Give each session its
 own logical unit.
