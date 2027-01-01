@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The resources of the program.
+#include <windows.h>
+#include <afxres.h>
+#include "resource.h"
+
+IDR_MAINFRAME ICON "openpcomm.ico"
+
+IDR_MAINFRAME MENU
+BEGIN
+  POPUP "&File"
+  BEGIN
+    MENUITEM "E&xit", ID_APP_EXIT
+  END
+END
+
+STRINGTABLE
+BEGIN
+  IDR_MAINFRAME "OpenPCOMM"
+END

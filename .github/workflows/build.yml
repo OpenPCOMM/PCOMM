@@ -1,0 +1,93 @@
+# The jobs that the pull request workflow and the main workflow use.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: The commit to compare with, or "all" to build everything
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Find the changes
+    runs-on: ubuntu-24.04
+    outputs:
+      core: ${{ steps.find.outputs.core }}
+      link: ${{ steps.find.outputs.link }}
+      app: ${{ steps.find.outputs.app }}
+      build: ${{ steps.find.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          BASE: ${{ inputs.base }}
+        run: tools/ci-changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
+  linux:
+    name: Tests on Linux
+    needs: changes
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build
+          name: linux
+      - name: Build
+        env:
+          CORE: ${{ needs.changes.outputs.core }}
+        run: |
+          cmake --preset linux-asan -DOPENPCOMM_WERROR=ON
+          if [ "$CORE" = true ]; then targets="core_tests link_tests"; else targets=link_tests; fi
+          cmake --build --preset linux-asan --target $targets
+      - name: Test
+        env:
+          CORE: ${{ needs.changes.outputs.core }}
+        run: |
+          if [ "$CORE" = true ]; then filter=.; else filter=^link; fi
+          ctest --preset linux-asan -R "$filter"
+
+  windows:
+    name: Program for ${{ matrix.target }}
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [win7-x64, win32-picolibc]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build wine wine32:i386 wine64 xvfb xdotool imagemagick
+          name: ${{ matrix.target }}
+      - uses: ./.github/actions/windows-toolchain
+        with:
+          target: ${{ matrix.target }}
+      - name: Build
+        run: |
+          cmake --preset ${{ matrix.target }} -DOPENPCOMM_WERROR=ON
+          cmake --build --preset ${{ matrix.target }}
+      - name: Open the window in Wine
+        run: |
+          wineboot --init
+          tools/wine-smoke.sh build/${{ matrix.target }}/app/openpcomm.exe OpenPCOMM window.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: openpcomm-${{ matrix.target }}
+          path: |
+            build/${{ matrix.target }}/app/openpcomm.exe
+            window.png
+            ~/clang-retro/BRANCHES.txt

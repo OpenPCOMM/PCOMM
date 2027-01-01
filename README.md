@@ -5,7 +5,8 @@ connect to IBM mainframes (3270), IBM i systems (5250) and ASCII hosts
 (VT). The goal is the same set of features as IBM Personal
 Communications.
 
-There is no program to download yet. The [roadmap](docs/roadmap.md)
+There is no program to download yet. You can
+[build it](docs/building.md). The [roadmap](docs/roadmap.md)
 shows what comes first.
 
 OpenPCOMM is not an IBM product. IBM and Personal Communications are

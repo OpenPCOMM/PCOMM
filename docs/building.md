@@ -1,0 +1,70 @@
+# Build and test
+
+The project has three parts. `core` and `link` are libraries without MFC.
+`app` is the Windows program. You build all parts on Linux.
+
+## Run the tests
+
+You need CMake 3.24 or later, Ninja and a C++20 compiler.
+
+    cmake --preset linux
+    cmake --build --preset linux
+    ctest --preset linux
+
+Use the preset `linux-asan` to also find memory errors. CI uses it.
+
+## Build the Windows program
+
+1. Install the compiler and build MFC. This downloads approximately
+   200 MB and uses approximately 600 MB of disk space.
+
+       tools/setup-windows.sh ~/clang-retro
+       export CLANG_RETRO=~/clang-retro
+
+2. Build the program:
+
+       cmake --preset win7-x64
+       cmake --build --preset win7-x64
+
+The program is `build/win7-x64/app/openpcomm.exe`.
+
+| Preset | Operates on | Functions |
+| --- | --- | --- |
+| `win7-x64` | 64-bit Windows 7 and later | Unicode |
+| `win32-picolibc` | 32-bit Windows 95 and later | ANSI |
+
+The preset name is the name of the clang-retro configuration. To change a
+target, change `CMakePresets.json`, `tools/setup-windows.sh` and the list
+in `.github/workflows/build.yml`.
+
+The 32-bit program uses `win32-picolibc` and not `win95-crtdll`, because
+it then needs no C library from Windows.
+
+## Start the program in Wine
+
+    tools/wine-smoke.sh build/win7-x64/app/openpcomm.exe OpenPCOMM window.png
+
+The script starts its own display, waits for the window and saves a
+picture.
+
+## CI
+
+| Workflow | When | Work |
+| --- | --- | --- |
+| `pull-request.yml` | Each pull request | The libraries that changed, and the libraries that use them |
+| `main.yml` | Each commit on `main` | The full project |
+
+Both use the jobs in `build.yml`. `tools/ci-changes.sh` finds the
+libraries that changed. CI keeps the packages, the compiler, MFC and the
+object files in a cache.
+
+## Versions of the compiler and MFC
+
+- `cmake/mfc-commit.txt` gives the commit of clang-retro/mfc.
+- clang-retro has only nightly releases. CI uses the newest one. The CI
+  artifact of each build has `BRANCHES.txt`, which gives its version.
+
+## Code from other projects
+
+[THIRD-PARTY.md](../THIRD-PARTY.md) gives the code, its origin and its
+license.
