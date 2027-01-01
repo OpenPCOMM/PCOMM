@@ -9,6 +9,7 @@
 #include "app.h"
 #include "dialogs.h"
 #include "openpcomm/tcp_link.h"
+#include "printer.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -29,7 +30,7 @@ constexpr Key kMenuKeys[] = {
     // The keys of a VT display.
     Key::Escape, Key::HoldScreen, Key::Break, Key::Compose, Key::Answerback, Key::Find, Key::Insert, Key::Delete,
     Key::Select, Key::PreviousScreen, Key::NextScreen, Key::KeypadPf1, Key::KeypadPf2, Key::KeypadPf3, Key::KeypadPf4,
-    Key::F15, Key::F16};
+    Key::F15, Key::F16, Key::EditMode, Key::EraseInput, Key::KeypadEnter};
 static_assert(std::size(kMenuKeys) == ID_KEY_LAST - ID_KEY_FIRST + 1);
 
 /// Return the place of a window when it is not minimized or maximized.
@@ -119,6 +120,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 
 /// Make a new connection from the settings. The old one ends.
 void SessionFrame::make_connection() {
+  print_host_text(true);
   view_.set_session(nullptr);
   auto link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   link->set_window(m_hWnd, kNetworkMessage);
@@ -160,7 +162,26 @@ void SessionFrame::run() {
     update_title();
     update_status();
   }
+  print_host_text(false);
   running_ = false;
+}
+
+/// Print the text that the host sent for the printer.
+/// @param end  True if no more text comes. Else the function waits for the
+///             end of the job.
+void SessionFrame::print_host_text(bool end) {
+  if (!connection_) {
+    return;
+  }
+  const auto now = PrintJob::Clock::now();
+  print_job_.add(connection_->session().take_printed(), now);
+  const std::string text = end ? print_job_.take_all() : print_job_.take(now).value_or("");
+  if (text.empty()) {
+    return;
+  }
+  if (const CString error = print_text(title_, text); !error.IsEmpty() && !end) {
+    SetMessageText(error);
+  }
 }
 
 LRESULT SessionFrame::OnNetwork(WPARAM, LPARAM) {
@@ -294,6 +315,7 @@ void SessionFrame::OnClose() {
 
 void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
+  print_host_text(true);
   view_.set_session(nullptr);
   connection_.reset();
   app().remove_session(this);

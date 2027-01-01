@@ -79,6 +79,9 @@ constexpr Binding kBindingsVt[] = {
     {VK_F3, kPlain, Key::KeypadPf3},
     {VK_F4, kPlain, Key::KeypadPf4},
     {VK_PAUSE, kPlain, Key::HoldScreen},
+    // These two keys are for local editing.
+    {VK_END, kShift, Key::EditMode},
+    {VK_DELETE, kShift, Key::EraseInput},
     {VK_CANCEL, kControl, Key::Break},
     {VK_F1, kAlt, Key::Compose},
     {VK_F2, kAlt, Key::Answerback},

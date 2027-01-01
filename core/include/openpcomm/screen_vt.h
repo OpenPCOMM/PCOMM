@@ -49,6 +49,9 @@ class ScreenVt : public Screen {
     /// Use the bitmap font of a PC terminal. Characters that the host loads
     /// always have a bitmap.
     bool bitmap_font = true;
+    /// Permit local editing. Then the text on the screen can go to the host
+    /// without a key of the user. Only the VT340 has it.
+    bool local_editing = false;
 
     bool operator==(const Options&) const = default;
   };
@@ -94,6 +97,18 @@ class ScreenVt : public Screen {
   /// Return the bytes for a mouse event, if the host asked for them.
   Bytes mouse(const MouseEvent& event) const;
 
+  /// Return true if the keys change the screen and do not go to the host.
+  bool editing() const;
+  /// Return true if typed characters move the others to the right.
+  bool inserting() const;
+  /// Do the function of a key for local editing: the key that starts and
+  /// stops it, and in edit mode the keys that change the screen. The text for
+  /// the host is in take_replies().
+  /// @return False if the key has no function here.
+  bool edit_key(Key key);
+  /// Write a typed character on the screen, in edit mode.
+  void edit_character(char32_t character);
+
   /// Return true one time after the host sounded the bell.
   bool take_bell();
   /// Return the title from the host.
@@ -108,6 +123,7 @@ class ScreenVt : public Screen {
   };
 
   void feed(ByteView data);
+  void follow_cursor();
   VtEncoding encoding() const;
   bool uses_iso_set() const;
   void follow_size();

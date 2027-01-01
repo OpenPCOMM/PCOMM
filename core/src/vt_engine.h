@@ -28,6 +28,10 @@ struct vt_key_modes vt_engine_key_modes(const dmc_vt* vt);
    vt: the terminal */
 int vt_engine_charset(const dmc_vt* vt);
 
+/* Return 1 if typed characters move the others to the right (IRM).
+   vt: the terminal */
+int vt_engine_is_inserting(const dmc_vt* vt);
+
 /* Set the text that answers ENQ. The function cuts it if it is too long.
    vt: the terminal
    text: the text, in ASCII */

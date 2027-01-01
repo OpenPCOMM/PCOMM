@@ -359,6 +359,8 @@ BOOL ParametersVtDialog::OnInitDialog() {
   SetDlgItemText(IDC_ANSWERBACK, to_window(terminal.answerback));
   CheckDlgButton(IDC_BACKSPACE, profile_.vt.backspace_is_delete);
   CheckDlgButton(IDC_BITMAP_FONT, terminal.bitmap_font);
+  CheckDlgButton(IDC_HOST_PRINTING, profile_.vt.host_printing);
+  CheckDlgButton(IDC_LOCAL_EDITING, terminal.local_editing);
   return TRUE;
 }
 
@@ -380,6 +382,8 @@ void ParametersVtDialog::OnOK() {
   terminal.history = static_cast<int>(history);
   terminal.answerback = from_window(trimmed_text(IDC_ANSWERBACK));
   terminal.bitmap_font = IsDlgButtonChecked(IDC_BITMAP_FONT) != 0;
+  terminal.local_editing = IsDlgButtonChecked(IDC_LOCAL_EDITING) != 0;
+  profile_.vt.host_printing = IsDlgButtonChecked(IDC_HOST_PRINTING) != 0;
   profile_.vt.backspace_is_delete = IsDlgButtonChecked(IDC_BACKSPACE) != 0;
   CDialog::OnOK();
 }

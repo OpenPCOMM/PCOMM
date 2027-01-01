@@ -356,4 +356,48 @@ TEST(vt_session_printer) {
   CHECK_EQ(t.session.take_printed(), "two\r\n");
   CHECK_EQ(t.row(1, 8), "onethree");
   CHECK_EQ(t.session.take_printed(), "");
+  // The user does not want the text. It still does not go to the screen.
+  SessionVt quiet({.terminal = {}, .host_printing = false});
+  quiet.connected({});
+  quiet.receive(bytes("1B '[5itwo' 1B '[4ix'"), {});
+  CHECK_EQ(quiet.take_printed(), "");
+  CHECK_EQ(test::screen_text(quiet.screen(), 1, 1, 2), "x ");
+}
+
+// The codes are from the VT330/VT340 Programmer Reference Manual, volume 1
+// (EK-VT3XX-TP), chapter 9.
+TEST(vt_session_local_editing) {
+  TesterSession t({.machine = "VT340", .encoding = VtEncoding::Latin1, .local_editing = true});
+  // A form: the name of the field is protected.
+  t.host("\x1b[1\"qName:\x1b[0\"q John\x1b[1;7H\x1b[2;1H");
+  CHECK_EQ(t.key(Key::EditMode), Bytes{});
+  CHECK(t.session.info().editing);
+  CHECK_EQ(t.key(Key::Up), Bytes{});
+  CHECK_EQ(t.key(Key::Tab), Bytes{});
+  CHECK_EQ(t.session.screen().cursor(), 5);
+  CHECK_EQ(t.key(Key::Right), Bytes{});
+  // The keys change the screen only, and the keypad types its characters.
+  CHECK_EQ(t.key(Key::Insert), Bytes{});
+  CHECK(t.session.info().insert);
+  CHECK_EQ(t.type(U"J\u00e9 "), Bytes{});
+  CHECK_EQ(t.key(Key::Keypad7), Bytes{});
+  CHECK_EQ(t.key(Key::KeypadMinus), Bytes{});
+  CHECK_EQ(t.row(1, 15), "Name: J\xc3\xa9 7-John");
+  // Transmit sends the unprotected text of the line, here without spaces at
+  // the end, and the characters that DECTTC sets: FF.
+  CHECK_EQ(t.host("\x1b[?11h\x1b[1l\x1b[?13h\x1b[1|"), Bytes{});
+  CHECK_EQ(t.key(Key::KeypadEnter), bytes("' J' E9 ' 7-John' 0D 0C"));
+  // A function key has its usual code.
+  CHECK_EQ(t.key(Key::F6), bytes("1B '[17~'"));
+  t.key(Key::EditMode);
+  CHECK(!t.session.info().editing);
+  CHECK_EQ(t.type(U"a"), bytes("'a'"));
+}
+
+TEST(vt_session_local_editing_needs_permission) {
+  TesterSession t({.machine = "VT340"});
+  CHECK_EQ(t.host("secret\x1b[?10h\x1b" "5"), Bytes{});
+  CHECK_EQ(t.key(Key::EditMode), Bytes{});
+  CHECK(!t.session.info().editing);
+  CHECK_EQ(t.type(U"a"), bytes("'a'"));
 }

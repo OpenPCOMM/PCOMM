@@ -192,6 +192,8 @@ Profile Profile::read(const IniFile& file) {
   out.vt.terminal.history = number(own("VTHistory"), 0, kMaxHistory, out.vt.terminal.history);
   out.vt.terminal.answerback = own("VTAnswerback");
   out.vt.terminal.bitmap_font = flag(own("VTBitmapFont"), out.vt.terminal.bitmap_font);
+  out.vt.terminal.local_editing = flag(own("VTLocalEditing"), out.vt.terminal.local_editing);
+  out.vt.host_printing = flag(own("VTHostPrinting"), out.vt.host_printing);
   out.vt.backspace_is_delete = flag(own("VTBackspaceDelete"), out.vt.backspace_is_delete);
   out.keep_alive.method = static_cast<KeepAlive::Method>(number(own("KeepAlive"), 0, 2, 0));
   out.keep_alive.interval = std::chrono::seconds(number(own("KeepAliveSeconds"), 5, 86400, 60));
@@ -259,6 +261,8 @@ void Profile::write(IniFile& file) const {
   set(kOwn, "VTHistory", terminal.history != old_terminal.history, std::to_string(terminal.history));
   set(kOwn, "VTAnswerback", terminal.answerback != old_terminal.answerback, terminal.answerback);
   set(kOwn, "VTBitmapFont", terminal.bitmap_font != old_terminal.bitmap_font, flag_text(terminal.bitmap_font));
+  set(kOwn, "VTLocalEditing", terminal.local_editing != old_terminal.local_editing, flag_text(terminal.local_editing));
+  set(kOwn, "VTHostPrinting", vt.host_printing != old.vt.host_printing, flag_text(vt.host_printing));
   set(kOwn, "VTBackspaceDelete", vt.backspace_is_delete != old.vt.backspace_is_delete,
       flag_text(vt.backspace_is_delete));
   set(kOwn, "KeepAlive", keep_alive.method != old.keep_alive.method,

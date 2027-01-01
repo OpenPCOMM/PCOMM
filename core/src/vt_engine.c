@@ -24,3 +24,5 @@ int vt_engine_is_loaded(const dmc_vt* vt, uint32_t character) {
 }
 
 int vt_engine_charset(const dmc_vt* vt) { return vt->charset; }
+
+int vt_engine_is_inserting(const dmc_vt* vt) { return vt->insert_mode; }

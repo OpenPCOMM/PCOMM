@@ -81,6 +81,7 @@ void ScreenVt::reset() {
   // On a terminal that is not from DEC, a bold color is a bright color.
   dmc_vt_set_bold_bright(vt_.get(), machine_.own_keys);
   dmc_vt_set_profile(vt_.get(), machine_.engine_id);
+  dmc_vt_set_local_editing(vt_.get(), options_.local_editing);
   const bool eight_bit = options_.encoding == VtEncoding::Ascii || options_.encoding == VtEncoding::DecMultinational;
   dmc_vt_set_charset(vt_.get(), eight_bit ? DMC_CHARSET_LATIN1 : DMC_CHARSET_UTF8);
   vt_engine_set_answerback(vt_.get(), options_.answerback.c_str());
@@ -133,6 +134,11 @@ void ScreenVt::feed(ByteView data) {
     // Keep the rows that the user reads at their place.
     scrolled_ = std::clamp(scrolled_ + history() - before, 0, history());
   }
+  follow_cursor();
+}
+
+/// Use the position of the cursor of the VT code.
+void ScreenVt::follow_cursor() {
   set_cursor(dmc_vt_cursor_row(vt_.get()) * columns() + dmc_vt_cursor_col(vt_.get()));
 }
 
@@ -152,7 +158,21 @@ void ScreenVt::follow_size() {
 }
 
 Bytes ScreenVt::take_replies() {
-  return to_bytes(read_all([this](char* buffer, int size) { return dmc_vt_reply(vt_.get(), buffer, size); }));
+  const std::string text = read_all([this](char* buffer, int size) { return dmc_vt_reply(vt_.get(), buffer, size); });
+  if (!uses_iso_set()) {
+    return to_bytes(text);
+  }
+  // A block of the screen is in UTF-8 here, refer to write(). A single byte
+  // from 80 to 9F is an 8-bit control, which has the same code in all sets.
+  constexpr std::uint8_t kSubstitute = 0x1a;
+  Bytes out;
+  for (std::string_view rest = text; !rest.empty();) {
+    const char32_t character = take_utf8(rest);
+    const auto data = character < 0xa0 ? Bytes{static_cast<std::uint8_t>(character)}
+                                       : vt_encode(options_.encoding, character).value_or(Bytes{kSubstitute});
+    out.insert(out.end(), data.begin(), data.end());
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +310,41 @@ Bytes ScreenVt::mouse(const MouseEvent& event) const {
   const int count = dmc_vt_mouse(vt_.get(), button, event.position % columns(), event.position / columns(), press, 0,
                                  event.shift ? DMC_MOD_SHIFT : 0, buffer, sizeof buffer);
   return Bytes(buffer, buffer + std::max(count, 0));
+}
+
+// ---------------------------------------------------------------------------
+// Local editing
+
+bool ScreenVt::editing() const { return dmc_vt_editing(vt_.get()) != 0; }
+
+bool ScreenVt::inserting() const { return vt_engine_is_inserting(vt_.get()) != 0; }
+
+bool ScreenVt::edit_key(Key key) {
+  struct Item {
+    Key key;
+    int function;
+  };
+  // The places of the functions on the keyboard of a VT340 in edit mode.
+  static constexpr Item kFunctions[] = {
+      {Key::EditMode, DMC_EDIT_SWITCH},           {Key::KeypadEnter, DMC_EDIT_TRANSMIT},
+      {Key::Enter, DMC_EDIT_RETURN},              {Key::Tab, DMC_EDIT_TAB},
+      {Key::KeypadPf1, DMC_EDIT_TAB},             {Key::BackTab, DMC_EDIT_BACKTAB},
+      {Key::Up, DMC_EDIT_UP},                     {Key::Down, DMC_EDIT_DOWN},
+      {Key::Left, DMC_EDIT_LEFT},                 {Key::Right, DMC_EDIT_RIGHT},
+      {Key::Backspace, DMC_EDIT_BACKSPACE},       {Key::Find, DMC_EDIT_HOME},
+      {Key::Insert, DMC_EDIT_INSERT_MODE},        {Key::KeypadPf2, DMC_EDIT_INSERT_LINE},
+      {Key::KeypadPf3, DMC_EDIT_DELETE_LINE},     {Key::KeypadPf4, DMC_EDIT_DELETE_CHAR},
+      {Key::Delete, DMC_EDIT_CLEAR_FIELD},        {Key::EraseInput, DMC_EDIT_CLEAR_PAGE},
+  };
+  const auto found = std::ranges::find(kFunctions, key, &Item::key);
+  const bool used = found != std::end(kFunctions) && dmc_vt_edit_key(vt_.get(), found->function) != 0;
+  follow_cursor();
+  return used;
+}
+
+void ScreenVt::edit_character(char32_t character) {
+  dmc_vt_edit_char(vt_.get(), character);
+  follow_cursor();
 }
 
 bool ScreenVt::take_bell() { return dmc_vt_bells(vt_.get()) > 0; }
