@@ -144,7 +144,7 @@ std::string repeat(Make make) {
 
 /// Measure a print job of a host with 1000 lines of 120 characters.
 void measure_print_job() {
-  std::puts("3270 printer, 1000 lines with 120 characters");
+  std::puts("Host printer, 1000 lines with 120 characters");
   const Bytes line = [] {
     Bytes out{0x28, 0x41, 0xf8, 0xc1, 0xc2, 0x28, 0x41, 0x00};  // Two bold characters.
     for (int i = 2; i < 120; ++i) {
@@ -162,6 +162,14 @@ void measure_print_job() {
     return *printer.take_job();
   };
   measure("  make the pages", [&] { job(); });
+  Printer5250 printer5250({});
+  measure("  the same data for a 5250 printer", [&] {
+    for (int i = 0; i < 1000; ++i) {
+      printer5250.receive(line);
+    }
+    printer5250.end_job();
+    printer5250.take_job();
+  });
   const HostJob pages = job();
   measure("  fit the pages on the paper", [&] { fit_pages(pages.pages, {}, {}); });
   measure("  write the PDF file", [&] { PdfOutput(Bytes()).write({"", pages.pages}); });

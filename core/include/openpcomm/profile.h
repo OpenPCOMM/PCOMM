@@ -12,6 +12,7 @@
 #include "openpcomm/ini_file.h"
 #include "openpcomm/keyboard_map.h"
 #include "openpcomm/print_settings.h"
+#include "openpcomm/printer_device.h"
 #include "openpcomm/printer_session.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
@@ -65,10 +66,10 @@ struct KeyboardSettings {
 };
 
 /// The types of sessions.
-enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt, Printer3270 };
+enum class SessionType : std::uint8_t { Display3270, Display5250, DisplayVt, Printer3270, Printer5250 };
 
 /// Return true if the session is a printer of the host.
-constexpr bool is_printer(SessionType type) { return type == SessionType::Printer3270; }
+constexpr bool is_printer(SessionType type) { return type == SessionType::Printer3270 || type == SessionType::Printer5250; }
 
 /// The parts that a program has for its sessions.
 struct ProgramFeatures {
@@ -133,6 +134,8 @@ struct Profile {
   PrintSettings print;
   /// How a printer session makes pages from the jobs of the host.
   HostPrintOptions host_print;
+  /// The device of a 5250 printer session.
+  PrinterDevice printer_device = default_printer_device();
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
 
@@ -164,6 +167,8 @@ struct Profile {
   PrinterSession3270::Options options_printer3270() const;
   /// Return the options for a VT session.
   SessionVt::Options options_vt() const;
+  /// Return the options for a 5250 printer session.
+  PrinterSession5250::Options options_printer5250() const;
   /// Return the settings for the jobs of a host. The form of the page setup
   /// has priority.
   HostPrintOptions host_print_options() const;

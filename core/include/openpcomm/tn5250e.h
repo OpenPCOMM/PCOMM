@@ -84,6 +84,9 @@ struct SignOn {
 
 /// The settings of a printer device. An empty text does not go to the host.
 struct PrinterDevice {
+  /// The value of a paper source for no source, and for the one of the model.
+  static constexpr std::uint8_t kNone = 0xff, kOfModel = 0;
+
   std::string message_queue;
   std::string message_library;
   std::string font;
@@ -91,6 +94,11 @@ struct PrinterDevice {
   std::optional<bool> transform;     ///< True if the host changes the data for the model.
   char form_feed = 0;                ///< 'C' continuous, 'U' cut or 'A' automatic.
   std::optional<std::uint8_t> paper_source1, paper_source2, envelope;  ///< The index from RFC 4777, section 8.
+  std::optional<bool> ascii899;      ///< True if the printer has the ASCII code page 899.
+  std::string custom_object;         ///< The customizing object for the host, and its library.
+  std::string custom_library;
+
+  bool operator==(const PrinterDevice&) const = default;
 };
 
 /// Receives the decoded data of a TN5250 connection.
@@ -105,7 +113,7 @@ class Tn5250Receiver {
   virtual void on_startup(const StartupResponse& response) { static_cast<void>(response); }
   /// Use a part of a print job.
   /// @param data  The SCS data.
-  /// @param last  True for the last part of a group.
+  /// @param last  True for the record after the last part of a job.
   /// @return True if the part is complete. Then the host sends the next one.
   virtual bool on_print(ByteView data, bool last) {
     static_cast<void>(data);

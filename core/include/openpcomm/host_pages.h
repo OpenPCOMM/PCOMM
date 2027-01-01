@@ -29,6 +29,7 @@ struct HostPrintOptions {
   // These settings are for all jobs.
   bool ignore_first_form_feed = true;  ///< A form feed at the start of a job has no function.
   bool ascii_transparent = true;  ///< Transparent data has codes for the printer. Else it is EBCDIC text.
+  bool auto_orient = true;  ///< A wide job prints on landscape paper.
   int end_seconds = 0;   ///< The time without data that ends a job, or 0.
   int join_seconds = 0;  ///< Jobs with less time between them are one job.
 
@@ -50,6 +51,12 @@ struct HostJob {
 /// @param setup  The page setup. It gives the margin and the use of colors.
 /// @param paper  The paper of the output.
 std::vector<PrintPage> fit_pages(const std::vector<PrintPage>& pages, const PageSetup& setup, PaperSize paper);
+
+/// Return true if a job has more than 80 usual characters in one line, and if
+/// its text is larger on landscape paper.
+/// @param pages  The pages of the host.
+/// @param setup  The page setup. It gives the paper and the margin.
+bool is_better_in_landscape(const std::vector<PrintPage>& pages, const PageSetup& setup);
 
 /// Makes pages from the movements of a print head. Columns and lines start
 /// with the number 1.
@@ -86,13 +93,22 @@ class HostPages {
   void set_pitch(int pitch);
   /// Set the distance between two lines, in 1/1440 inch. 0 selects the initial value.
   void set_line_height(int height);
-  /// Set the size of the paper, in 1/1440 inch. 0 removes the size. Then the
-  /// length of a line and of a page give it.
-  void set_paper(PaperSize paper) { paper_ = paper; }
+  /// Set the size of a page, in 1/1440 inch. It also gives the length of a
+  /// line and of a page, until set_horizontal() or set_vertical() changes them.
+  void set_page_size(PaperSize paper);
+  /// Set the margins as distances from the left side of the page.
+  /// @param left   The left margin, in 1/1440 inch.
+  /// @param right  The end of the lines, or 0 for the side of the page.
+  void set_horizontal_margins(int left, int right);
+  /// Set the margins as distances from the top of the page.
+  /// @param top     The bottom of the first line, in 1/1440 inch.
+  /// @param bottom  The bottom of the last line, or 0 for the end of the page.
+  void set_vertical_margins(int top, int bottom);
   /// Set the paper drawer for the next pages. 0 is the usual one.
   void set_drawer(int drawer) { drawer_ = drawer; }
-  /// Set the number of lines that a new line moves the paper.
-  void set_spacing(int lines) { spacing_ = lines > 0 ? lines : 1; }
+  /// Set the distance that a new line moves the paper.
+  /// @param count  The number of half lines. 2 is the usual distance.
+  void set_half_lines(int count) { spacing_ = count > 0 ? count : 2; }
 
   int pitch() const { return pitch_; }
   int line_height() const { return height_; }
@@ -114,6 +130,9 @@ class HostPages {
   void carriage_return() { column_ = left_; restart_line(); }
   void line_feed() { move_down(1); }
   void new_line();
+  /// Move the print position to the left by a part of a character.
+  /// @param distance  The distance in 1/1440 inch.
+  void move_left(int distance);
   void backspace() { column_ = column_ > 1 ? column_ - 1 : 1; }
   /// Go to the next tab stop. Without one, print a space.
   void tab();
@@ -149,6 +168,10 @@ class HostPages {
   using Layer = std::vector<Cell>;
 
   void restart_line();
+  void use_width(int columns, int left);
+  void use_height(int lines, int top, int bottom);
+  void measure_width();
+  void measure_height();
   void move_down(int lines);
   void settle();
   void start_page(int line);
@@ -163,7 +186,13 @@ class HostPages {
   int pitch_ = 0, height_ = 0;
   PaperSize paper_{0, 0};
   int drawer_ = 0;
-  int spacing_ = 1;
+  /// The margins in 1/1440 inch, if the host gives them in this unit.
+  struct Margins {
+    int first, last;
+  };
+  std::optional<Margins> across_, down_;
+  int spacing_ = 2;    ///< The half lines of a new line.
+  bool half_ = false;  ///< The print position is a half line below the line.
   int indent_ = 0;
 
   int column_ = 1, line_ = 1;

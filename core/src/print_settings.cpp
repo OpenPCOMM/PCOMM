@@ -68,7 +68,8 @@ constexpr FlagKey<HostPrintOptions> kHostFlags[] = {{"PRTOPT1", &HostPrintOption
                                                     {"PRTOPT5", &HostPrintOptions::ignore_first_form_feed},
                                                     {"PRTOPT6", &HostPrintOptions::form_feed_uses_position},
                                                     {"FFAnyPos", &HostPrintOptions::form_feed_anywhere},
-                                                    {"ATRN", &HostPrintOptions::ascii_transparent}};
+                                                    {"ATRN", &HostPrintOptions::ascii_transparent},
+                                                    {"AutoOrient", &HostPrintOptions::auto_orient}};
 
 /// Reads the keys of one section.
 struct Reader {

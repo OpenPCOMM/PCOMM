@@ -9,6 +9,7 @@
 #include "openpcomm/screen_text.h"
 #include "openpcomm/session.h"
 #include "openpcomm/tn3270e.h"
+#include "openpcomm/tn5250e.h"
 
 namespace openpcomm {
 
@@ -112,6 +113,40 @@ class PrinterSession3270 : public PrinterSession, private Tn3270Receiver {
   Options options_;
   Printer3270 printer_;
   Tn3270e telnet_;
+};
+
+/// A 5250 printer session: TN5250E and a 5250 printer.
+class PrinterSession5250 : public PrinterSession, private Tn5250Receiver {
+ public:
+  /// The settings of the session.
+  struct Options {
+    HostPrinter::Options printer;
+    /// The settings of the connection. It must have a printer device.
+    Tn5250e::Options connection;
+  };
+
+  /// @param options  The settings.
+  explicit PrinterSession5250(Options options);
+
+ private:
+  Telnet& telnet() override { return telnet_; }
+  void on_connected() override;
+  std::string device_name() const override { return telnet_.device_name(); }
+  bool in_use() const override { return started_; }
+  bool in_job() const override { return printer_.in_job(); }
+  void force_end() override { printer_.end_job(); }
+  std::optional<HostJob> next_job() override { return printer_.take_job(); }
+  std::chrono::seconds end_time() const override { return std::chrono::seconds(options_.printer.print.end_seconds); }
+
+  void on_5250(const Record5250&) override {}
+  void on_text(ByteView text) override { show_message(text); }
+  void on_startup(const StartupResponse& response) override;
+  bool on_print(ByteView data, bool last) override;
+
+  Options options_;
+  Printer5250 printer_;
+  Tn5250e telnet_;
+  bool started_ = false;  ///< The host accepted the device.
 };
 
 }  // namespace openpcomm

@@ -390,7 +390,7 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 193, 173, 50, 14
 END
 
-IDD_PARAMETERS_PRINTER DIALOG 0, 0, 250, 244
+IDD_PRINTER_3270 DIALOG 0, 0, 250, 256
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Session Parameters - 3270 Printer"
 FONT 8, "MS Sans Serif"
@@ -406,15 +406,54 @@ BEGIN
   AUTOCHECKBOX "&Form feed at each position, not only at the start of a line", IDC_HOST_FORM_FEED, 14, 93, 222, 10
   AUTOCHECKBOX "Form feed prints as a &space", IDC_HOST_FORM_FEED_SPACE, 14, 105, 222, 10
   AUTOCHECKBOX "A &new line after a full line makes an empty line", IDC_HOST_NEW_LINE, 14, 117, 222, 10
-  GROUPBOX "All print jobs", -1, 7, 137, 236, 80
+  GROUPBOX "All print jobs", -1, 7, 137, 236, 92
   AUTOCHECKBOX "&Ignore a form feed at the start of a job", IDC_HOST_FIRST_FORM_FEED, 14, 149, 222, 10
   AUTOCHECKBOX "T&ransparent data has codes for the printer", IDC_HOST_TRANSPARENT, 14, 161, 222, 10
-  LTEXT "&End a job after a pause (seconds, 0 is automatic):", -1, 14, 180, 180, 8
-  EDITTEXT IDC_HOST_END_TIME, 200, 178, 36, 13, ES_NUMBER
-  LTEXT "&Join jobs with a shorter pause (seconds, 0 is never):", -1, 14, 197, 180, 8
-  EDITTEXT IDC_HOST_JOIN_TIME, 200, 195, 36, 13, ES_NUMBER
-  DEFPUSHBUTTON "OK", IDOK, 139, 223, 50, 14
-  PUSHBUTTON "Cancel", IDCANCEL, 193, 223, 50, 14
+  AUTOCHECKBOX "Print wi&de jobs on landscape paper", IDC_HOST_ORIENT, 14, 173, 222, 10
+  LTEXT "&End a job after a pause (seconds, 0 is automatic):", -1, 14, 192, 180, 8
+  EDITTEXT IDC_HOST_END_TIME, 200, 190, 36, 13, ES_NUMBER
+  LTEXT "&Join jobs with a shorter pause (seconds, 0 is never):", -1, 14, 209, 180, 8
+  EDITTEXT IDC_HOST_JOIN_TIME, 200, 207, 36, 13, ES_NUMBER
+  DEFPUSHBUTTON "OK", IDOK, 139, 235, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 235, 50, 14
+END
+
+IDD_PRINTER_5250 DIALOG 0, 0, 250, 278
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Session Parameters - 5250 Printer"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "Host &code page:", -1, 7, 9, 100, 8
+  COMBOBOX IDC_CODE_PAGE, 110, 7, 133, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "&Device names:", -1, 7, 26, 100, 8
+  EDITTEXT IDC_LU_NAMES, 110, 24, 133, 13, ES_AUTOHSCROLL
+  LTEXT "&Message queue and library:", -1, 7, 43, 100, 8
+  EDITTEXT IDC_MESSAGE_QUEUE, 110, 41, 64, 13, ES_AUTOHSCROLL
+  EDITTEXT IDC_MESSAGE_LIBRARY, 179, 41, 64, 13, ES_AUTOHSCROLL
+  LTEXT "&Font number on the host:", -1, 7, 60, 100, 8
+  EDITTEXT IDC_HOST_FONT, 110, 58, 64, 13, ES_NUMBER
+  GROUPBOX "Host Print Transform", -1, 7, 76, 236, 99
+  AUTOCHECKBOX "The &host makes the data for the model of your printer", IDC_TRANSFORM, 14, 88, 222, 10
+  LTEXT "M&odel:", -1, 14, 104, 90, 8
+  COMBOBOX IDC_PRINTER_MODEL, 110, 102, 126, 100, CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+  LTEXT "&Paper sources 1 and 2:", -1, 14, 120, 90, 8
+  COMBOBOX IDC_PAPER_1, 110, 118, 61, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX IDC_PAPER_2, 175, 118, 61, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "En&velope:", -1, 14, 136, 90, 8
+  COMBOBOX IDC_ENVELOPE, 110, 134, 61, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  AUTOCHECKBOX "Code page &899", IDC_ASCII_899, 175, 136, 62, 10
+  LTEXT "C&ustomizing object, library:", -1, 14, 154, 94, 8
+  EDITTEXT IDC_CUSTOM_OBJECT, 110, 152, 61, 13, ES_AUTOHSCROLL
+  EDITTEXT IDC_CUSTOM_LIBRARY, 175, 152, 61, 13, ES_AUTOHSCROLL
+  GROUPBOX "All print jobs", -1, 7, 179, 236, 72
+  AUTOCHECKBOX "&Ignore a form feed at the start of a job", IDC_HOST_FIRST_FORM_FEED, 14, 191, 222, 10
+  AUTOCHECKBOX "Print &wide jobs on landscape paper", IDC_HOST_ORIENT, 14, 203, 222, 10
+  LTEXT "&End a job after a pause (seconds, 0 is never):", -1, 14, 219, 180, 8
+  EDITTEXT IDC_HOST_END_TIME, 200, 217, 36, 13, ES_NUMBER
+  LTEXT "&Join jobs with a shorter pause (seconds, 0 is never):", -1, 14, 235, 180, 8
+  EDITTEXT IDC_HOST_JOIN_TIME, 200, 233, 36, 13, ES_NUMBER
+  DEFPUSHBUTTON "OK", IDOK, 139, 257, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 257, 50, 14
 END
 
 IDD_PASSWORD DIALOG 0, 0, 220, 74

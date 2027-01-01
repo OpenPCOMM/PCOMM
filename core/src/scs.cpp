@@ -139,7 +139,7 @@ void ScsReader::print(std::uint8_t byte, bool apl) {
     case kEightOnes: return;
     default: character = codepage_->to_unicode(byte); break;
   }
-  pages_.put(character < 0x20 ? substitute_ : character);
+  put(character < 0x20 ? substitute_ : character);
 }
 
 std::size_t ScsReader::length_of(ByteView data) const {
@@ -264,7 +264,11 @@ void ScsReader::move(std::uint8_t function, int value) {
   // The second code of each pair also erases on a display. A printer only moves.
   switch (function) {
     case 0xc0:
-    case 0xc2: pages_.to_column(value); break;
+    case 0xc2:
+      // The columns start at the left side, also after a change of the pitch.
+      pages_.carriage_return();
+      pages_.to_column(value);
+      break;
     case 0xc4:
     case 0xc6: pages_.to_line(value); break;
     case 0xc8:

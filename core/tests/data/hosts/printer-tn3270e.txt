@@ -13,7 +13,7 @@ reply IAC SB TN3270E 03 04 00 02 03 IAC SE
 lu-name PRT1
 host 03 00 00 00 00 31 01 03 03 91 90 30 80 00 87 f8 87 00 02 80 00 00 00 00 00 00 00 00 IAC EOR
 screen 3 15 PRT1
-screen 4 15 Ready. A host application uses the printer
+screen 4 15 Ready. The host uses the printer
 # SCS data that wants an answer only after an error.
 host 01 00 01 00 01 "HELLO" 15 "WORLD" IAC EOR
 reply
@@ -31,7 +31,7 @@ host 08 00 02 00 04 IAC EOR
 reply 02 00 00 00 04 00 IAC EOR
 job HELLO/WORLD
 job
-screen 4 15 Ready. A host application uses the printer
+screen 4 15 Ready. The host uses the printer
 screen 5 15 1
 screen 6 15 1
 # A 3270 print with the format of 80 characters.
@@ -44,4 +44,4 @@ host 01 00 00 00 07 "LAST" IAC EOR
 job
 host 04 00 00 00 08 01 IAC EOR
 job LAST
-screen 4 15 Ready. No host application uses the printer
+screen 4 15 The host does not use the printer

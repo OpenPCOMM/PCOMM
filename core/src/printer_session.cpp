@@ -73,8 +73,8 @@ void PrinterSession::show_status() {
   const std::string name = device_name();
   const char* const state = !connected_ ? "There is no connection"
                             : in_job()  ? "The host sends a print job"
-                            : in_use()  ? "Ready. A host application uses the printer"
-                                        : "Ready. No host application uses the printer";
+                            : in_use()  ? "Ready. The host uses the printer"
+                                        : "The host does not use the printer";
   const std::string text = title_ + "\r\n\r\nDevice        " + (name.empty() ? "No name from the host" : name) +
                            "\r\nState         " + state + "\r\nPrint jobs    " + std::to_string(jobs_) +
                            "\r\nPages         " + std::to_string(page_count_) + "\r\n\r\n";
@@ -188,6 +188,42 @@ CommandResult PrinterSession3270::use(CommandResult result) {
     }
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// The 5250 printer
+
+PrinterSession5250::PrinterSession5250(Options options)
+    : PrinterSession("5250 printer session", options_.printer.print),
+      options_(std::move(options)),
+      printer_(options_.printer),
+      telnet_(options_.connection, *this) {
+  show_status();
+}
+
+void PrinterSession5250::on_connected() {
+  telnet_.reset();
+  printer_.reset();
+  started_ = false;
+  PrinterSession::on_connected();
+}
+
+void PrinterSession5250::on_startup(const StartupResponse& response) {
+  started_ = response.success();
+  if (started_) {
+    show_status();
+  } else {
+    show_message(response.message() + "\r\n");
+  }
+}
+
+bool PrinterSession5250::on_print(ByteView data, bool last) {
+  data_arrived();
+  printer_.receive(data);
+  if (last) {
+    printer_.end_job();
+  }
+  return true;
 }
 
 }  // namespace openpcomm

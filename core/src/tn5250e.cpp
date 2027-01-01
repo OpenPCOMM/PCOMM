@@ -19,7 +19,7 @@ constexpr std::uint8_t kVariableHeader = 4;
 // The second part of the header for other types of records (RFC 4777,
 // sections 10 and 11).
 constexpr int kStartup = 0x8000, kPrinterIn = 0x0101, kPrinterOut = 0x0102;
-constexpr std::uint8_t kLastOfChain = 0x08, kPrint = 1;
+constexpr std::uint8_t kLastOfChain = 0x08, kFirstOfChain = 0x10, kPrint = 1;
 
 constexpr const char* kPrinterType = "IBM-3812-1";
 const std::string kSeedName = "IBMRSEED", kDeviceName = "DEVNAME", kSendResponse = "IBMSENDCONFREC";
@@ -256,6 +256,11 @@ void Tn5250e::add_printer(std::vector<EnvironmentVariable>& out) const {
   number("IBMPPRSRC1", printer.paper_source1);
   number("IBMPPRSRC2", printer.paper_source2);
   number("IBMENVELOPE", printer.envelope);
+  if (printer.ascii899) {
+    text("IBMASCII899", *printer.ascii899 ? "1" : "0");
+  }
+  text("IBMWSCSTNAME", printer.custom_object);
+  text("IBMWSCSTLIB", printer.custom_library);
 }
 
 /// Make the list of variables for the next answer.
@@ -360,7 +365,13 @@ void Tn5250e::on_startup_record(ByteView record) {
 
 /// Use a print record, and tell the host that it is complete.
 void Tn5250e::on_print_record(ByteView record, std::size_t header_end) {
-  if (record[9] == kPrint && !receiver_.on_print(record.subspan(header_end), record[7] & kLastOfChain)) {
+  const ByteView data = record.subspan(header_end);
+  // The record after a job has no data, or only the byte 0. A Clear request
+  // also ends the job.
+  const bool is_print = record[9] == kPrint;
+  const bool empty = std::ranges::all_of(data, [](std::uint8_t byte) { return byte == 0; });
+  const bool last = !is_print || (empty && (record[7] & (kFirstOfChain | kLastOfChain)) == kLastOfChain);
+  if (!receiver_.on_print(is_print ? data : ByteView(), last)) {
     return;
   }
   Bytes answer;

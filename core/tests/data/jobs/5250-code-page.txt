@@ -1,0 +1,5 @@
+# Set GCSGID through GCID selects the code page 273, where X'4A' is a letter.
+scs5250 4a 2b d1 06 01 02 b9 01 11 4a 2b d1 03 81 ff 4a
+job
+page 19008 15840
+run 0 0 144 240 |¢Ä¢

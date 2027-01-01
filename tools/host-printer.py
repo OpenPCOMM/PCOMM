@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A 3270 host that sends print jobs to a printer session.
+"""A host that sends print jobs to a 3270 or a 5250 printer session.
 
-    tools/host-printer.py [--port PORT] [--tn3270] [--pause SECONDS] JOB...
+    tools/host-printer.py [--port PORT] [--tn3270 | --tn5250] [--pause SECONDS] JOB...
 
 Each JOB is a file from core/tests/data/jobs. The host sends all jobs after
 the start of the connection, and then it waits. With --tn3270, the host does
-not use TN3270E. Use it to examine printer sessions without a mainframe.
+not use TN3270E. With --tn5250, the host is an IBM i system. Use this program
+to examine printer sessions without a real host.
 """
 import argparse
 import re
@@ -15,13 +16,15 @@ import time
 
 from host5250 import EOR, IAC, NEGOTIATION, SEND_TYPE, parse, read_commands
 
-TN3270E, SB, SE = 40, 250, 240
+TN3270E, NEW_ENVIRON, SB, SE = 40, 39, 250, 240
 # A BIND for a printer, without the sizes of a buffer.
 BIND = "31 01 03 03 91 90 30 80 00 87 f8 87 00 02 80 00 00 00 00 00 00 00 00"
 
 
 class Host:
-    """The common part of the two protocols."""
+    """The common part of the protocols."""
+
+    COMMANDS = ("scs", "lu3")  # The commands in a job file with data for this host.
 
     def __init__(self, connection):
         self.connection = connection
@@ -44,8 +47,8 @@ class Host:
     def send_job(self, steps):
         """Send the records of a job file, and then the end of the job."""
         for command, argument in steps:
-            if command in ("scs", "lu3"):
-                self.send(command == "scs", parse(argument))
+            if command in self.COMMANDS:
+                self.send(command != "lu3", parse(argument))
         self.end_job()
 
 
@@ -108,11 +111,54 @@ class Tn3270Host(Host):
         self.connection.sendall(bytes([IAC, 245]))
 
 
+class Tn5250eHost(Host):
+    """TN5250E with a printer device (RFC 4777)."""
+
+    COMMANDS = ("scs5250",)
+    FIRST, LAST = 0x10, 0x08
+    flags = FIRST
+
+    def start(self):
+        """Do the negotiation. Return the name of the device."""
+        self.connection.sendall(bytes([IAC, 253, NEW_ENVIRON]))
+        self.wait_for(rb"\xff\xfb\x27")
+        self.connection.sendall(bytes([IAC, SB, NEW_ENVIRON, 1, IAC, SE]))
+        values = self.wait_for(rb"\xff\xfa\x27\x00((?:\xff\xff|[^\xff])*)\xff\xf0")[1]
+        print("The settings of the printer:", values.replace(b"\x03", b" ").replace(b"\x01", b"=").decode("ascii", "replace"))
+        self.connection.sendall(NEGOTIATION + SEND_TYPE)
+        self.wait_for(rb"\xff\xfa\x18\x00([^\xff]+)\xff\xf0")
+        time.sleep(0.5)
+        name = re.search(rb"DEVNAME\x01([^\x00-\x03\xff]+)", values)
+        device = name[1].decode() if name else "QPADEV0001"
+        self.buffer.clear()
+        self.record(bytes.fromhex("004912a090000560060020c0003d0000") +
+                    f"I902TEST    {device:10}".encode("cp037") + bytes(35))
+        return device
+
+    def print_record(self, flags, data):
+        """Send a print record, and wait until the printer is ready."""
+        self.record((len(data) + 16).to_bytes(2, "big") + bytes([0x12, 0xA0, 1, 1, 10, flags, 0, 1]) + bytes(6) + data)
+        self.wait_for(rb"\x00\x0a\x12\xa0\x01\x02\x04\x00\x00\x01\xff\xef")
+
+    def send(self, scs, data):
+        """Send data of a job."""
+        self.print_record(self.flags, data)
+        self.flags = 0
+
+    def end_job(self):
+        """Tell the printer that the job is complete: a null print record."""
+        self.print_record(self.LAST, b"\x00")
+        self.flags = self.FIRST
+
+
 def main():
     """Read the arguments and serve one printer after the other."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--port", type=int, default=3287)
-    parser.add_argument("--tn3270", action="store_true", help="do not use TN3270E")
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument("--tn3270", dest="host", action="store_const", const=Tn3270Host, default=Tn3270eHost,
+                          help="do not use TN3270E")
+    protocol.add_argument("--tn5250", dest="host", action="store_const", const=Tn5250eHost, help="use TN5250E")
     parser.add_argument("--pause", type=float, default=0, help="the time between two jobs")
     parser.add_argument("jobs", nargs="+")
     options = parser.parse_args()
@@ -123,7 +169,7 @@ def main():
             connection, _ = server.accept()
             with connection:
                 try:
-                    host = (Tn3270Host if options.tn3270 else Tn3270eHost)(connection)
+                    host = options.host(connection)
                     print("Connected:", host.start(), flush=True)
                     for job in jobs:
                         host.send_job(job)
