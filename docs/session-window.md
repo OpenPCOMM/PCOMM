@@ -62,6 +62,8 @@ error, press Help first.
 The mouse moves the cursor. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
+The VT display is not complete. Its keys are in [The VT display](vt.md).
+
 The `Keys` menu also has the keys that a small keyboard does not have.
 
 ## Profiles

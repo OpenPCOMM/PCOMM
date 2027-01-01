@@ -55,6 +55,38 @@ constexpr Binding kBindings5250[] = {
     {'P', kControl, Key::Print},
 };
 
+// A VT keyboard shares no keys with the others, thus it has a full table.
+constexpr Binding kBindingsVt[] = {
+    {VK_RETURN, kPlain, Key::Enter},
+    {kKeypadReturn, kPlain, Key::KeypadEnter},
+    {VK_ESCAPE, kPlain, Key::Escape},
+    {VK_TAB, kPlain, Key::Tab},
+    {VK_TAB, kShift, Key::BackTab},
+    {VK_BACK, kPlain, Key::Backspace},
+    {VK_UP, kPlain, Key::Up},
+    {VK_DOWN, kPlain, Key::Down},
+    {VK_LEFT, kPlain, Key::Left},
+    {VK_RIGHT, kPlain, Key::Right},
+    // The editing keys are at the same places as on a VT220.
+    {VK_HOME, kPlain, Key::Find},
+    {VK_INSERT, kPlain, Key::Insert},
+    {VK_DELETE, kPlain, Key::Delete},
+    {VK_END, kPlain, Key::Select},
+    {VK_PRIOR, kPlain, Key::PreviousScreen},
+    {VK_NEXT, kPlain, Key::NextScreen},
+    {VK_F1, kPlain, Key::KeypadPf1},
+    {VK_F2, kPlain, Key::KeypadPf2},
+    {VK_F3, kPlain, Key::KeypadPf3},
+    {VK_F4, kPlain, Key::KeypadPf4},
+    {VK_PAUSE, kPlain, Key::HoldScreen},
+    {VK_CANCEL, kControl, Key::Break},
+    {VK_F1, kAlt, Key::Compose},
+    {VK_F2, kAlt, Key::Answerback},
+    {VK_SUBTRACT, kPlain, Key::KeypadMinus},
+    {VK_ADD, kPlain, Key::KeypadComma},
+    {VK_DECIMAL, kPlain, Key::KeypadPeriod},
+};
+
 /// Find the function of a key in one table.
 std::optional<Key> find_binding(std::span<const Binding> table, UINT virtual_key, Modifiers modifiers) {
   for (const Binding& binding : table) {
@@ -65,6 +97,30 @@ std::optional<Key> find_binding(std::span<const Binding> table, UINT virtual_key
   return std::nullopt;
 }
 
+/// Return a key from a group that is in order on the PC keyboard.
+/// @param first  The function of the first key of the group.
+/// @param place  The place of the key in the group, from 0.
+Key key_at(Key first, UINT place) { return static_cast<Key>(static_cast<UINT>(first) + place); }
+
+/// Return the function of a PC key for a VT terminal. F5 to F12 are the same
+/// keys on the terminal. Ctrl gives F11 to F20, and Shift gives the text that
+/// the host defined.
+std::optional<Key> find_key_vt(UINT virtual_key, Modifiers modifiers) {
+  if (virtual_key >= VK_NUMPAD0 && virtual_key <= VK_NUMPAD9 && modifiers == kPlain) {
+    return key_at(Key::Keypad0, virtual_key - VK_NUMPAD0);
+  }
+  if (virtual_key >= VK_F1 && virtual_key <= VK_F12 && !modifiers.alt) {
+    const UINT place = virtual_key - VK_F1;
+    if (modifiers.control && place < 10) {
+      return key_at(modifiers.shift ? Key::UserF11 : Key::F11, place);
+    }
+    if (!modifiers.control && place >= 4) {
+      return key_at(modifiers.shift ? Key::UserF1 : Key::F1, place);
+    }
+  }
+  return find_binding(kBindingsVt, virtual_key, modifiers);
+}
+
 }  // namespace
 
 Modifiers Modifiers::now() {
@@ -73,6 +129,12 @@ Modifiers Modifiers::now() {
 }
 
 std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers, KeyboardType keyboard) {
+  if (keyboard == KeyboardType::KeyboardVt) {
+    return find_key_vt(virtual_key, modifiers);
+  }
+  if (virtual_key == kKeypadReturn) {
+    virtual_key = VK_RETURN;
+  }
   if (virtual_key >= VK_F1 && virtual_key <= VK_F12 && (modifiers == kPlain || modifiers == kShift)) {
     const int first = static_cast<int>(modifiers.shift ? Key::Pf13 : Key::Pf1);
     return static_cast<Key>(first + static_cast<int>(virtual_key - VK_F1));
@@ -85,7 +147,10 @@ std::optional<Key> find_key(UINT virtual_key, Modifiers modifiers, KeyboardType 
   return find_binding(kBindings, virtual_key, modifiers);
 }
 
-Key control_key(bool right, KeyboardType keyboard) {
+std::optional<Key> control_key(bool right, KeyboardType keyboard) {
+  if (keyboard == KeyboardType::KeyboardVt) {
+    return std::nullopt;
+  }
   if (!right) {
     return Key::Reset;
   }

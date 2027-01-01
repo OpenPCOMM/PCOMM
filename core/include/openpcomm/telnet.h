@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The Telnet protocol: commands, options and records (RFC 854, 855, 885,
-// 860, 1091, 1143 and 1572).
+// The Telnet protocol: commands, options and records (RFC 854, 855, 860,
+// 885, 1091, 1143 and 1572).
 #pragma once
 
 #include <array>
@@ -22,7 +22,8 @@ inline constexpr std::uint8_t kEor = 239, kSe = 240, kNop = 241, kBreak = 243, k
 /// The Telnet options that the program knows.
 namespace option {
 inline constexpr std::uint8_t kBinary = 0, kEcho = 1, kSuppressGoAhead = 3, kTimingMark = 6,
-                              kTerminalType = 24, kEndOfRecord = 25, kNewEnviron = 39, kTn3270e = 40;
+                              kTerminalType = 24, kEndOfRecord = 25, kWindowSize = 31, kNewEnviron = 39,
+                              kTn3270e = 40;
 }  // namespace option
 
 /// One variable for the NEW-ENVIRON option.
