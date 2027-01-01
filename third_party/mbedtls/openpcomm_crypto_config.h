@@ -24,3 +24,18 @@
 #define MBEDTLS_PSA_DRIVER_GET_ENTROPY
 #define MBEDTLS_PLATFORM_GMTIME_R_ALT
 #endif
+
+// The headers of Mac OS X 10.4 hide gmtime_r from mbedTLS. Thus
+// tls/src/system_posix.cpp has the function.
+#ifdef __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__
+#if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1060
+#define MBEDTLS_PLATFORM_GMTIME_R_ALT
+#endif
+#endif
+
+#ifdef macintosh
+// tls/src/system_classic.cpp has these functions for the classic Mac OS.
+#undef MBEDTLS_PSA_BUILTIN_GET_ENTROPY
+#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
+#define MBEDTLS_PLATFORM_MS_TIME_ALT
+#endif

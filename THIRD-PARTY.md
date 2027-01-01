@@ -3,7 +3,7 @@
 | Part | Origin | License |
 | --- | --- | --- |
 | `cmake/clang-retro.cmake` | [clang-retro/cmake-template](https://github.com/clang-retro/cmake-template) | The Unlicense |
-| MFC, in the programs for Windows, macOS and Linux | [clang-retro/mfc](https://github.com/clang-retro/mfc) | Apache-2.0 with LLVM exceptions |
+| MFC, in the programs for Windows, Mac and Linux | [clang-retro/mfc](https://github.com/clang-retro/mfc) | Apache-2.0 with LLVM exceptions |
 | mbedTLS, in the same programs | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), Copyright The Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later. This project uses Apache-2.0. The directory `licenses` of the package has the text |
 | Lua, in the same programs | [Lua](https://www.lua.org/), Copyright (C) 1994-2025 Lua.org, PUC-Rio | MIT. The directory `licenses` of the package has the text |
 | DOS/32A and lwIP, in the DOS program | [clang-retro/dos-sdk](https://github.com/clang-retro/dos-sdk) | BSD and similar. The directory `licenses` of the package has the texts |

@@ -37,6 +37,10 @@ CString without_separator(const CString& path) {
 /// Return the folder for the documents of the user. A Linux computer can have
 /// no such folder. Then the function returns the home folder.
 CString documents_folder() {
+#ifdef macintosh
+  // The classic Mac OS has no users. The first folder is that of the program.
+  return full_path(_T("."));
+#else
   TCHAR path[MAX_PATH] = _T(".");
   for (const int folder : {CSIDL_PERSONAL, CSIDL_PROFILE}) {
     LPITEMIDLIST item = nullptr;
@@ -47,6 +51,7 @@ CString documents_folder() {
     }
   }
   return without_separator(path);
+#endif
 }
 
 /// Tell the user why a profile cannot start.

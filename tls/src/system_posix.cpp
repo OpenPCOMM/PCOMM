@@ -2,10 +2,18 @@
 // The certificates of a system other than Windows.
 #ifndef _WIN32
 
+#include <mbedtls/platform_util.h>
 #include <mbedtls/x509_crt.h>
+
+#include <ctime>
 
 #include "openpcomm/kerberos.h"
 #include "tls_engine.h"
+
+#ifdef MBEDTLS_PLATFORM_GMTIME_R_ALT
+/// Change a time to its date for mbedTLS. Refer to openpcomm_crypto_config.h.
+extern "C" tm* mbedtls_platform_gmtime_r(const mbedtls_time_t* time, tm* date) { return gmtime_r(time, date); }
+#endif
 
 namespace openpcomm {
 

@@ -7,6 +7,7 @@ macOS show a warning the first time.
 | 64-bit Windows 7 and later | `openpcomm-windows-x64.zip` |
 | 32-bit Windows 95 and later | `openpcomm-windows-x86.zip` |
 | macOS 11 and later, Intel and Apple silicon | `openpcomm-macos.dmg` |
+| Mac OS X 10.4 and 10.5, PowerPC and Intel (no test on a Mac yet) | `openpcomm-macosx.dmg` |
 | 64-bit Linux, for example Debian 12 and Ubuntu 24.04 | `openpcomm-linux-x64.zip` |
 | DOS with a 386 or later | `openpcomm-dos.zip` |
 | Your own web server | `openpcomm-web.zip` |
