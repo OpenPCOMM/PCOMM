@@ -34,8 +34,17 @@ class PageSender {
   /// @return The cause of an error, or an empty text. The text is also empty
   ///         if the user stops.
   CString send(const CString& title, const Layout& layout) const;
+  /// Send data that is already in the language of a printer. A file for it has
+  /// the extension prn.
+  /// @param title  The name of the job.
+  /// @param data   The data.
+  /// @return The cause of an error, or an empty text.
+  CString send_data(const CString& title, const Bytes& data) const;
 
  private:
+  CString file_path(const CString& extension) const;
+  CString write(const CString& path, std::string content, const char* separator) const;
+  CString printer_problem() const;
   CString send_to_printer(const CString& title, const Layout& layout) const;
   CString send_to_file(const CString& title, const Layout& layout) const;
 
@@ -75,6 +84,9 @@ class PrintController {
   /// @param text  The text, in UTF-8.
   /// @return The cause of an error, or an empty text.
   CString print_text(const std::string& text);
+  /// Print a job of a printer session. After an error, the user can try again.
+  /// @param job  The pages, or data for the printer.
+  void print_job(const HostJob& job);
 
   /// Show the setup of the printer.
   void printer_setup();

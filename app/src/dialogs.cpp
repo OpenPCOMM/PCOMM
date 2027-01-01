@@ -45,6 +45,25 @@ constexpr const TCHAR* kColorNames[kColorCount] = {
 constexpr const TCHAR* kEncodingNames[] = {_T("ASCII"), _T("DEC Multinational"), _T("ISO 8859-1, Latin 1"),
                                            _T("ISO 8859-15, Latin 9"), _T("UTF-8")};
 
+/// The settings of a printer session that are on or off.
+constexpr struct {
+  int id;
+  bool HostPrintOptions::*value;
+} kHostPrintFlags[] = {{IDC_HOST_SKIP_NULL_LINES, &HostPrintOptions::skip_null_lines},
+                       {IDC_HOST_NULLS, &HostPrintOptions::nulls_as_spaces},
+                       {IDC_HOST_FORM_FEED, &HostPrintOptions::form_feed_anywhere},
+                       {IDC_HOST_FORM_FEED_SPACE, &HostPrintOptions::form_feed_uses_position},
+                       {IDC_HOST_NEW_LINE, &HostPrintOptions::new_line_at_end},
+                       {IDC_HOST_FIRST_FORM_FEED, &HostPrintOptions::ignore_first_form_feed},
+                       {IDC_HOST_TRANSPARENT, &HostPrintOptions::ascii_transparent}};
+
+/// The times of a printer session.
+constexpr struct {
+  int id;
+  int HostPrintOptions::*value;
+} kHostPrintTimes[] = {{IDC_HOST_END_TIME, &HostPrintOptions::end_seconds},
+                       {IDC_HOST_JOIN_TIME, &HostPrintOptions::join_seconds}};
+
 /// Return a size as text, for example 24x80.
 CString size_text(ScreenSize size) {
   CString out;
@@ -172,6 +191,7 @@ BOOL SessionDialog::OnInitDialog() {
   add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"), static_cast<int>(SessionType::Display3270));
   add_item(IDC_HOST_TYPE, _T("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
   add_item(IDC_HOST_TYPE, _T("Linux, UNIX or OpenVMS, VT display"), static_cast<int>(SessionType::DisplayVt));
+  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 printer"), static_cast<int>(SessionType::Printer3270));
   select_data(IDC_HOST_TYPE, static_cast<int>(profile_.type));
   OnHostType();
   return TRUE;
@@ -180,11 +200,15 @@ BOOL SessionDialog::OnInitDialog() {
 /// Use the selected type of host.
 void SessionDialog::OnHostType() {
   profile_.type = static_cast<SessionType>(selected_data(IDC_HOST_TYPE));
-  // The links in the order of the type SessionType.
-  constexpr const TCHAR* kLinks[] = {_T("Telnet (TN3270 and TN3270E) over TCP/IP"),
-                                     _T("Telnet (TN5250 and TN5250E) over TCP/IP"), _T("Telnet over TCP/IP")};
+  const auto link = [this] {
+    switch (profile_.type) {
+      case SessionType::Display5250: return _T("Telnet (TN5250 and TN5250E) over TCP/IP");
+      case SessionType::DisplayVt: return _T("Telnet over TCP/IP");
+      default: return _T("Telnet (TN3270 and TN3270E) over TCP/IP");
+    }
+  };
   static_cast<CComboBox*>(GetDlgItem(IDC_LINK_TYPE))->ResetContent();
-  add_item(IDC_LINK_TYPE, kLinks[static_cast<int>(profile_.type)]);
+  add_item(IDC_LINK_TYPE, link());
   select_data(IDC_LINK_TYPE, 0);
   const ScreenSize size = profile_.screen_size;
   if (size.rows * size.columns > Profile::max_positions(profile_.type) ||
@@ -206,11 +230,14 @@ void SessionDialog::show_summary() {
   SetDlgItemText(IDC_LINK_TEXT, text);
   if (profile_.type == SessionType::DisplayVt) {
     const ScreenVt::Options& terminal = profile_.vt.terminal;
-    text = _T(", ") + to_window(terminal.machine) + _T(", ") + kEncodingNames[static_cast<int>(terminal.encoding)];
+    text = size_text(profile_.screen_size) + _T(", ") + to_window(terminal.machine) + _T(", ") + kEncodingNames[static_cast<int>(terminal.encoding)];
   } else {
-    text.Format(_T(", code page %03d"), profile_.code_page);
+    text.Format(_T("code page %03d"), profile_.code_page);
+    if (!is_printer(profile_.type)) {
+      text = size_text(profile_.screen_size) + _T(", ") + text;
+    }
   }
-  SetDlgItemText(IDC_PARAMETERS_TEXT, size_text(profile_.screen_size) + text);
+  SetDlgItemText(IDC_PARAMETERS_TEXT, text);
 }
 
 void SessionDialog::OnLink() {
@@ -223,6 +250,7 @@ void SessionDialog::OnParameters() {
     case SessionType::Display3270: ParametersDialog(profile_, this).DoModal(); break;
     case SessionType::Display5250: Parameters5250Dialog(profile_, this).DoModal(); break;
     case SessionType::DisplayVt: ParametersVtDialog(profile_, this).DoModal(); break;
+    case SessionType::Printer3270: ParametersPrinterDialog(profile_, this).DoModal(); break;
   }
   show_summary();
 }
@@ -378,6 +406,48 @@ void Parameters5250Dialog::OnOK() {
   profile_.enhanced = IsDlgButtonChecked(IDC_ENHANCED) != 0;
   profile_.sign_on.user = from_window(trimmed_text(IDC_USER));
   profile_.sign_on.method = static_cast<SignOn::Method>(selected_data(IDC_METHOD));
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// ParametersPrinterDialog
+
+ParametersPrinterDialog::ParametersPrinterDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_PARAMETERS_PRINTER, profile, parent) {}
+
+BOOL ParametersPrinterDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  show_code_pages();
+  SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
+  CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  for (const auto& item : kHostPrintFlags) {
+    CheckDlgButton(item.id, profile_.host_print.*item.value);
+  }
+  for (const auto& item : kHostPrintTimes) {
+    SetDlgItemInt(item.id, static_cast<UINT>(profile_.host_print.*item.value), FALSE);
+  }
+  return TRUE;
+}
+
+void ParametersPrinterDialog::OnOK() {
+  constexpr UINT kMaxTime = 32767;
+  HostPrintOptions print = profile_.host_print;
+  for (const auto& item : kHostPrintTimes) {
+    const UINT seconds = GetDlgItemInt(item.id, nullptr, FALSE);
+    if (seconds > kMaxTime) {
+      MessageBox(_T("Enter a time from 0 to 32767 seconds."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      GetDlgItem(item.id)->SetFocus();
+      return;
+    }
+    print.*item.value = static_cast<int>(seconds);
+  }
+  for (const auto& item : kHostPrintFlags) {
+    print.*item.value = IsDlgButtonChecked(item.id) != 0;
+  }
+  profile_.host_print = print;
+  profile_.code_page = selected_data(IDC_CODE_PAGE);
+  profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
+  profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
   CDialog::OnOK();
 }
 

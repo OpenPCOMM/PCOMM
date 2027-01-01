@@ -1,0 +1,10 @@
+# The usual codes for lines: NL, CR, LF, FF, IRS and NUL.
+scs "ONE" 15 "TWO" 0d 25 "THREE" 1e "FOUR" 00 "X" 0c "PAGE 2"
+job
+page 19008 15840
+run 0 0 144 240 |ONE
+run 0 240 144 240 |TWO
+run 0 480 144 240 |THREE
+run 0 720 144 240 |FOURX
+page 19008 15840
+run 0 0 144 240 |PAGE 2

@@ -71,6 +71,9 @@ void Telnet::receive(ByteView data) {
         } else if (byte >= tn::kWill) {
           verb_ = byte;
           parse_ = Parse::Option;
+        } else {
+          flush();
+          on_command(byte);
         }
         break;
       case Parse::Option:

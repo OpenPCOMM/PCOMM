@@ -1,0 +1,8 @@
+# A form feed at the start of a job uses no paper.
+scs 0c "A" 0c 0c "C"
+job
+page 19008 15840
+run 0 0 144 240 |A
+page 19008 15840
+page 19008 15840
+run 0 0 144 240 |C

@@ -66,12 +66,47 @@ record after each answer.
 
     tools/host5250.py core/tests/data/hosts/tn5250-controls.txt
 
+### Scripts for printers
+
+Put `printer` first. `display NAME` asks for the printer of a display session.
+
+| Command | Function |
+| --- | --- |
+| `job TEXT` | Compare the lines of the next print job, with `/` between them. Without a text, there must be no job |
+| `wait SECONDS` | Let time go by |
+
+## Saved print jobs
+
+The directory `core/tests/data/jobs` has print jobs of hosts with their
+approved pages. `core/tests/print_job_test.cpp` prints them and compares each
+page. The unit is 1/1440 inch.
+
+| Line | Function |
+| --- | --- |
+| `set KEY=VALUE` | A key of the section `[printers]` of a profile |
+| `scs BYTES`, `lu3 BYTES` | A record with SCS data, or with a 3270 command |
+| `end` | The end of a job |
+| `job` | The approved result: a job starts |
+| `page WIDTH HEIGHT` | A page |
+| `run X Y PITCH HEIGHT STYLE` and the text after a vertical bar | Characters at a place |
+| `raw BYTES` | Data for the printer, without pages |
+
+If you change the result of a job, compare the new pages with the manual before
+you approve them.
+
+To print these jobs in the program, start this host. Then connect a 3270
+printer session to `localhost`, port 3287. With `--tn3270`, the host does not
+use TN3270E.
+
+    tools/host-printer.py core/tests/data/jobs/report.txt
+
 ## Damaged data
 
 A host can send wrong data. The test `damaged_records_5250` changes random
 bytes in the records of the scripts and gives them to the terminal. The
 preset `linux-asan` stops if the terminal uses wrong memory. A longer run
-of January 2027 used more than 900 000 records.
+of January 2027 used more than 900 000 records. The test
+`damaged_print_jobs_are_safe` does the same with the saved print jobs.
 
 ## Replay
 

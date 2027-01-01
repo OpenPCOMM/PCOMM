@@ -1,0 +1,20 @@
+# Set Horizontal Format: 20 columns, left margin 3, tab stops 8 and 14.
+# Set Vertical Format: 10 lines, top 2, bottom 4, tab stop at line 3.
+scs 2b c1 06 14 03 00 08 0e 2b c2 05 0a 02 04 03
+scs "A" 05 "B" 05 "C" 05 "D" 15 "E" 15 "F" 15 "NEXT"
+# A vertical tab keeps the column. A line that is full continues below.
+scs 15 "G" 0b "H" 0d "1234567890123456789"
+job
+page 2880 2400
+run 288 240 144 240 |A
+run 1008 240 144 240 |B
+run 1872 240 144 240 |C D
+run 288 480 144 240 |E
+run 288 720 144 240 |F
+page 2880 2400
+run 288 240 144 240 |NEXT
+run 288 480 144 240 |G
+run 288 720 144 240 |1H3456789012345678
+run 432 720 144 240 |2
+page 2880 2400
+run 288 240 144 240 |9

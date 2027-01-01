@@ -1,0 +1,4 @@
+# A job with only transparent data.
+scs 35 05 1b 45 'HI' 0c 35 02 0c 00
+job
+raw 1b 45 48 49 0c 0c 00

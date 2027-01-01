@@ -1,0 +1,7 @@
+# The format with 40 characters in a line. Hidden text does not print.
+lu3 f5 5b 11 40 40 "A" 11 40 e8 "B" 1d 4c "SECRET" 1d f0 "C"
+job
+page 19008 15840
+run 0 0 144 240 |A
+run 0 240 144 240 |B
+run 1296 240 144 240 |C

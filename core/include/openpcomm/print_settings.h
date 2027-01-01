@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 
+#include "openpcomm/host_pages.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_layout.h"
 
@@ -51,5 +52,12 @@ struct PrintSettings {
   /// Write the settings that are different from the ones in the file.
   void write(IniFile& file, const std::string& section) const;
 };
+
+/// Read the settings for the print jobs of a host from the section [printers]
+/// of a profile.
+HostPrintOptions read_host_print(const IniFile& file);
+/// Write the settings for the print jobs of a host that are different from
+/// the ones in the file.
+void write_host_print(const HostPrintOptions& options, IniFile& file);
 
 }  // namespace openpcomm

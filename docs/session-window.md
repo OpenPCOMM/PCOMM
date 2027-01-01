@@ -106,6 +106,7 @@ The section `OpenPCOMM` has the settings that only this program uses:
 
 | Key | Value |
 | --- | --- |
+| `SessionType` | `Printer` for a [printer session](host-printing-details.md#the-profile) |
 | `TN3270E` | `N` prevents TN3270E |
 | `AssociatedPrinter` | The printer device for a 5250 display |
 | `Enhanced5250` | `N` prevents windows and controls from the host |
@@ -134,11 +135,11 @@ The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
 
 - A different link, for example SNA.
-- A printer session.
+- A different type of session.
 
-The DOS program and the web page also refuse a profile with `Security=Y`.
-They do not have TLS, and they must not connect without the security that
-the profile asks for.
+The DOS program and the web page also refuse a printer session and a profile
+with `Security=Y`. They do not have TLS, and they must not connect without the
+security that the profile asks for.
 
 The key names come from public documents. No test has used a profile from
 a real installation at this time.

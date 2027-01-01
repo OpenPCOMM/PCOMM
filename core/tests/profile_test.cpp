@@ -217,3 +217,41 @@ TEST(profile_keeps_the_pointer_settings) {
   changed.write(file);
   CHECK(Profile::read(file) == changed);
 }
+
+TEST(profile_of_a_printer_session) {
+  const std::string text =
+      "[Profile]\nID=WS\nVersion=9\n[Communication]\nLink=telnet3270\nSession=3270\n[Telnet3270]\nHostName=h\nLUName=PRT1\n"
+      "[printers]\nMPP=80\nMPL=60\nPRTOPT1=N\nPRTOPT4=N\nTerminateTime=30\nATRN=N\n[OpenPCOMM]\nSessionType=Printer\n";
+  const IniFile file(text);
+  CHECK_EQ(Profile::problem(file), "");
+  CHECK(!Profile::problem(file, {.printer = false}).empty());
+  Profile profile = Profile::read(file);
+  CHECK(profile.type == SessionType::Printer3270);
+  const HostPrintOptions& print = profile.host_print;
+  CHECK(print.columns == 80 && print.lines == 60 && print.end_seconds == 30);
+  CHECK(!print.skip_null_lines && print.new_line_at_end && !print.ascii_transparent && print.form_feed_anywhere);
+  CHECK_EQ(profile.options_printer3270().connection.lu_names.at(0), "PRT1");
+  CHECK(dynamic_cast<PrinterSession3270*>(profile.make_session().get()) != nullptr);
+  // The page setup has priority.
+  profile.print.page.columns = 100;
+  CHECK_EQ(profile.host_print_options().columns, 100);
+  CHECK_EQ(profile.host_print_options().lines, 60);
+
+  // Only the values that changed go to the file.
+  IniFile same(text);
+  Profile::read(file).write(same);
+  CHECK_EQ(same.text(), file.text());
+  profile.host_print.join_seconds = 7;
+  profile.host_print.new_line_at_end = false;
+  profile.type = SessionType::Display3270;
+  IniFile changed(text);
+  profile.write(changed);
+  CHECK_EQ(changed.get("printers", "ConcatenateTime", ""), "7");
+  CHECK_EQ(changed.get("printers", "PRTOPT4", ""), "Y");
+  CHECK(Profile::read(changed) == profile);
+  // A new file.
+  IniFile empty;
+  profile.type = SessionType::Printer3270;
+  profile.write(empty);
+  CHECK(Profile::read(empty) == profile);
+}

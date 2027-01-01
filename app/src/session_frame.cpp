@@ -198,7 +198,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 
 /// Make a new connection from the settings. The old one ends.
 void SessionFrame::make_connection() {
-  print_host_text(true);
+  print_host_data(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);
@@ -295,8 +295,9 @@ void SessionFrame::perform(const Action& action) {
 /// Show the keys of the type of session in the menu Assist > Host Keys.
 void SessionFrame::show_keys_menu() {
   constexpr int kAssistMenu = 5;
-  // The menus in the order of the type SessionType.
-  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT};
+  // The menus in the order of the type SessionType. A printer has no keys,
+  // and its menu is not available.
+  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT, IDR_KEYS_3270};
   CMenu source;
   source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
   // The popup must not be in two menus, because each one deletes it.
@@ -318,6 +319,7 @@ void SessionFrame::show_keys_menu() {
   CMenu& assist = *GetMenu()->GetSubMenu(kAssistMenu);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
                     _T("Host K&eys"));
+  assist.EnableMenuItem(assist.GetMenuItemCount() - 1, MF_BYPOSITION | (is_printer(profile_.type) ? MF_GRAYED : MF_ENABLED));
 }
 
 /// Move the data that is ready, and paint the result.
@@ -329,6 +331,7 @@ void SessionFrame::run() {
   running_ = true;
   measure_response();
   bool changed = connection_->run(Connection::Clock::now());
+  changed = print_host_data(false) || changed;
   if (macros_.run()) {
     // Send the input of the macro now.
     connection_->run(Connection::Clock::now());
@@ -345,7 +348,6 @@ void SessionFrame::run() {
   }
   measure_response();
   editor_.update_links();
-  print_host_text(false);
   if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
       is_certificate_problem(tls_->problem()) && !tls_->info().certificate.fingerprint.empty()) {
     // The dialog has its own message loop, so it must not start here.
@@ -386,22 +388,34 @@ LRESULT SessionFrame::OnCertificate(WPARAM, LPARAM) {
   return 0;
 }
 
-/// Print the text that the host sent for the printer.
-/// @param end  True if no more text comes. Else the function waits for the
-///             end of the job.
-void SessionFrame::print_host_text(bool end) {
+/// Print the jobs that the host sent, and the text of a VT host for its
+/// printer.
+/// @param end  True if the connection ends now. Else the function waits for
+///             the end of a job.
+/// @return True if the function printed a job.
+bool SessionFrame::print_host_data(bool end) {
   if (!connection_) {
-    return;
+    return false;
+  }
+  if (end) {
+    connection_->disconnect();
   }
   const auto now = PrintJob::Clock::now();
-  print_job_.add(connection_->session().take_printed(), now);
+  Session& session = connection_->session();
+  bool printed = false;
+  while (const auto job = session.take_job(now)) {
+    printing_.print_job(*job);
+    printed = true;
+  }
+  print_job_.add(session.take_printed(), now);
   const std::string text = end ? print_job_.take_all() : print_job_.take(now).value_or("");
   if (text.empty()) {
-    return;
+    return printed;
   }
   if (const CString error = printing_.print_text(text); !error.IsEmpty() && !end) {
     SetMessageText(error);
   }
+  return true;
 }
 
 LRESULT SessionFrame::OnNetwork(WPARAM, LPARAM) {
@@ -433,9 +447,13 @@ CString SessionFrame::summary() const {
 void SessionFrame::update_title() {
   CString title;
   const Screen& screen = connection_->session().screen();
-  title.Format(_T("Session %c - %s [%d x %d]"), letter_,
-               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)), screen.rows(),
-               screen.columns());
+  title.Format(_T("Session %c - %s"), letter_,
+               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)));
+  if (!is_printer(profile_.type)) {
+    CString size;
+    size.Format(_T(" [%d x %d]"), screen.rows(), screen.columns());
+    title += size;
+  }
   if (const std::string host = connection_->session().title(); !host.empty()) {
     title += _T(" - ") + to_window(host);
   }
@@ -590,7 +608,7 @@ void SessionFrame::OnClose() {
 
 void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
-  print_host_text(true);
+  print_host_data(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
   pointer_.set_session(nullptr);

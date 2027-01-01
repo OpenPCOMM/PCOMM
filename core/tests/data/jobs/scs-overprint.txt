@@ -1,0 +1,17 @@
+# Two prints of a character are bold. A line on a character is an underline.
+scs "BOLD" 0d "BOLD" 15 "UNDER" 0d "__" 15 "O" 16 "/" 15 "OLD WORD" 23
+# Superscript and subscript.
+scs 15 "X" 09 "2" 38 "Y" 38 "3" 09
+job
+page 19008 15840
+run 0 0 144 240 bold |BOLD
+run 0 240 144 240 underline |UN
+run 288 240 144 240 |DER
+run 0 480 144 240 |O
+run 0 480 144 240 |/
+run 0 720 144 240 |OLD
+run 576 720 144 240 underline |WORD
+run 0 960 144 240 |X
+run 144 880 144 240 |2
+run 288 960 144 240 |Y
+run 432 1040 144 240 |3

@@ -1,0 +1,20 @@
+# Begin of File and End of File are around one job. The end of a bracket
+# between them does not end the job.
+lu3 f3 00 06 0f 85 00 80
+lu3 f5 4b "ONE" 15 19
+end
+lu3 f5 4b "TWO" 15 19
+lu3 f3 00 06 0f 85 00 40
+lu3 f5 4b "THREE" 15 19
+end
+lu3 f5 4b "FOUR" 15 19
+job
+page 19008 15840
+run 0 0 144 240 |ONE
+run 0 240 144 240 |TWO
+job
+page 19008 15840
+run 0 0 144 240 |THREE
+job
+page 19008 15840
+run 0 0 144 240 |FOUR

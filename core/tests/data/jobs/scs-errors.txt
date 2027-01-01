@@ -1,0 +1,5 @@
+# Codes with errors get a default. An unknown code has no function.
+scs "A" 2b c1 02 00 2b c6 02 00 2b c8 02 "*" 2b 99 02 11 20 "B" 04 99 "C" 2b d2 01 "D"
+job
+page 19008 15840
+run 0 0 144 240 |ABCD

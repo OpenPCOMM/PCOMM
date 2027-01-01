@@ -241,6 +241,33 @@ bool WindowsPrinter::print(const PrintDocument& document, const CString& font) {
   return good;
 }
 
+bool send_to_printer(const PrintSettings& settings, const CString& title, const Bytes& data) {
+#ifdef _WIN32
+  CString name = settings.printer.empty() ? default_printer() : to_window(settings.printer);
+  HANDLE printer = nullptr;
+  if (!::OpenPrinter(name.GetBuffer(0), &printer, nullptr)) {
+    return false;
+  }
+  CString job = title;
+  TCHAR type[] = _T("RAW");
+  DOC_INFO_1 info{job.GetBuffer(0), nullptr, type};
+  bool good = ::StartDocPrinter(printer, 1, reinterpret_cast<BYTE*>(&info)) != 0;
+  if (good) {
+    DWORD written = 0;
+    good = ::StartPagePrinter(printer) &&
+           ::WritePrinter(printer, const_cast<std::uint8_t*>(data.data()), static_cast<DWORD>(data.size()), &written) &&
+           written == data.size() && ::EndPagePrinter(printer);
+    good = ::EndDocPrinter(printer) && good;
+  }
+  ::ClosePrinter(printer);
+  return good;
+#else
+  // Only the spooler of Windows takes data without a driver.
+  static_cast<void>(settings), static_cast<void>(title), static_cast<void>(data);
+  return false;
+#endif
+}
+
 Bytes font_file(const CString& name) {
   CFont font;
   font.CreateFont(-32, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_ONLY_PRECIS, CLIP_DEFAULT_PRECIS,

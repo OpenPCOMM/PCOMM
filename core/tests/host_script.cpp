@@ -119,8 +119,14 @@ HostScript HostScript::load(const std::string& path) {
 bool HostScript::read_option(const Step& step) {
   std::istringstream words(step.argument);
   auto& connection = options5250.connection;
-  if (step.command == "lu" || step.command == "device") {
-    auto& names = step.command == "lu" ? options3270.lu_names : connection.device_names;
+  if (step.command == "printer") {
+    is_printer = true;
+  } else if (step.command == "display") {
+    options_printer.connection.display_lu = step.argument;
+  } else if (step.command == "lu" || step.command == "device") {
+    auto& names = step.command == "device" ? connection.device_names
+                  : is_printer             ? options_printer.connection.lu_names
+                                           : options3270.lu_names;
     for (std::string item; words >> item;) {
       names.push_back(item);
     }
@@ -151,13 +157,16 @@ std::unique_ptr<Session> HostScript::make_session() const {
   if (is_5250) {
     return std::make_unique<Session5250>(options5250);
   }
+  if (is_printer) {
+    return std::make_unique<PrinterSession3270>(options_printer);
+  }
   return std::make_unique<Session3270>(options3270);
 }
 
 void HostScript::play(bool byte_at_a_time) const {
   const std::unique_ptr<Session> owner = make_session();
   Session& session = *owner;
-  const Session::Clock::time_point now{};
+  Session::Clock::time_point now{};
   session.connected(now);
   Bytes output;
   for (const Step& step : steps) {
@@ -196,6 +205,18 @@ void HostScript::play(bool byte_at_a_time) const {
     } else if (step.command == "mode") {
       const auto* display = dynamic_cast<const Session3270*>(&session);
       check(display != nullptr && display->protocol().mode() == kModes.at(step.argument), true);
+    } else if (step.command == "wait") {
+      now += std::chrono::seconds(std::stoi(step.argument));
+    } else if (step.command == "job") {
+      // The lines of the next print job, or no text if there is no job.
+      std::string text;
+      if (const auto job = session.take_job(now)) {
+        text = openpcomm::TextOutput().write({"", job->pages});
+        for (std::size_t at = 0; (at = text.find("\r\n", at)) != std::string::npos;) {
+          text.replace(at, 2, at + 2 == text.size() ? "" : "/");
+        }
+      }
+      check(text, step.argument);
     } else if (step.command == "error") {
       check(std::to_string(session.info().error_code), step.argument);
     } else if (step.command == "inhibit") {
