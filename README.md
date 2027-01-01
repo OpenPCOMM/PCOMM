@@ -1,41 +1,73 @@
-# OpenPCOMM
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OpenPCOMM/brand/main/logo/openpcomm-lockup-dark.svg">
+    <img src="https://raw.githubusercontent.com/OpenPCOMM/brand/main/logo/openpcomm-lockup-light.svg" alt="OpenPCOMM" width="560">
+  </picture>
+</p>
 
-OpenPCOMM is an open-source terminal emulator for Windows, macOS, Linux and
-DOS. The goal is
-the same set of features as IBM Personal Communications.
+OpenPCOMM is an open-source terminal emulator. It connects your computer to
+IBM mainframes (3270), IBM i systems (5250), and Linux, UNIX and OpenVMS
+hosts (VT). The goal is the same set of features as IBM Personal
+Communications.
 
-Today it connects to IBM mainframes (3270), to IBM i systems (5250), and
-to Linux, UNIX and OpenVMS hosts (VT).
-You can save your sessions, start a group of sessions, and open the
-profiles that you already have. You can also give your own functions to
-[the keys](docs/keyboard.md) and [the mouse](docs/mouse.md),
-[copy](docs/edit.md) tables to a spreadsheet, [print](docs/printing.md)
-screens and [host reports](docs/host-printing.md), and record [macros](docs/macros.md).
-You can transfer files with a [mainframe](docs/transfer.md) or a
-[UNIX host](docs/transfer-vt.md), and [tables of IBM i](docs/transfer-data.md)
-to and from spreadsheets. You can also use [FTP](docs/transfer-ftp.md).
-On Windows, [other programs](docs/interfaces.md) can control a session.
-Connections can be [secure](docs/security.md), with TLS and certificates. The [roadmap](docs/roadmap.md) shows the order.
+**[Download the latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)** ·
+**[Use it in your browser](docs/web.md)** ·
+**[Visit the website](https://openpcomm.github.io)**
 
-OpenPCOMM shows the [charts and pictures](docs/graphics.md) of a host,
-and [Chinese, Japanese, Korean, Arabic and Hebrew](docs/languages.md) text.
-Its own windows are available in [seven languages](docs/languages.md#language-of-the-program).
+![A 3270 test screen in OpenPCOMM](https://raw.githubusercontent.com/OpenPCOMM/OpenPCOMM.github.io/main/assets/img/session-3270.png)
 
-You can also use OpenPCOMM in a browser. Refer to
-[the web page](docs/web.md).
+## What you can do
 
-Download the
-[latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)
-for Windows or DOS. It is new after each change, so it can have errors.
-Then read how to use [the session window](docs/session-window.md), or
-[the DOS program](docs/dos.md). You can also
-[build it](docs/building.md).
+- **Keep your setup.** Open the profiles and macros that you already have.
+- **Connect securely.** Use [TLS and certificates](docs/security.md).
+- **Work your way.** Change [the keys](docs/keyboard.md), [the mouse](docs/mouse.md)
+  and the toolbar. Record [macros](docs/macros.md) or write [scripts](docs/scripts.md).
+- **Move data.** [Copy](docs/edit.md) tables to a spreadsheet. Transfer files with a
+  [mainframe](docs/transfer.md), a [UNIX host](docs/transfer-vt.md) or an
+  [FTP server](docs/transfer-ftp.md), and [tables with IBM i](docs/transfer-data.md).
+- **Print.** Print [screens](docs/printing.md) and [host reports](docs/host-printing.md),
+  or save them as PDF files.
+- **Connect your programs.** On Windows, [other programs](docs/interfaces.md) can
+  control a session.
+- **See graphics and languages.** Show [charts and pictures](docs/graphics.md) from
+  the host, and [Chinese, Japanese, Korean, Arabic and Hebrew](docs/languages.md)
+  text. The menus are available in seven languages.
 
-OpenPCOMM is not an IBM product. IBM and Personal Communications are
-trademarks of International Business Machines Corporation.
+## Where it operates
+
+| System | Hosts |
+| --- | --- |
+| Windows 95 and later | 3270, 5250 and VT |
+| macOS 11 and later, and 64-bit Linux | 3270, 5250 and VT |
+| Mac OS X 10.4 and 10.5, and classic Mac OS | 3270, 5250 and VT. No test on a real Mac yet |
+| [DOS](docs/dos.md) | 3270 and 5250, without TLS |
+| [Web browser](docs/web.md) | 3270 and 5250, with a small [gateway](https://github.com/OpenPCOMM/gateway) on your computer |
+
+Some functions operate only on Windows. The guide for each function tells
+the limits.
+
+## Status
+
+There is no finished version yet. The latest build changes after each
+change of the program, and it can have errors. It still needs tests on real
+Windows computers and with production hosts.
+
+Steps 1 to 12 of the 14 steps to version 1.0 are complete. The
+[roadmap](docs/roadmap.md) shows all of them.
+
+## Learn more
+
+- [Use the session window](docs/session-window.md)
+- [Build and test the program](docs/building.md)
+- [Contribute](CONTRIBUTING.md)
+- [Report a problem](https://github.com/OpenPCOMM/PCOMM/issues). Issues are
+  public, so remove private host data first.
 
 ## License
 
 OpenPCOMM is available under the [AGPL-3.0-only](LICENSE) license. A
 [commercial license](COMMERCIAL.md) is also available. Your own programs can
 [use the interface DLLs](INTERFACE-EXCEPTION.md) under terms of your choice.
+
+OpenPCOMM is not an IBM product. IBM and Personal Communications are
+trademarks of International Business Machines Corporation.
