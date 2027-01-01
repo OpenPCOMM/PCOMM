@@ -44,6 +44,34 @@ These base classes prevent duplicated code:
 - `PrintStream` changes host print data into pages. SCS, LU 3 and VT
   print data inherit from it.
 
+## Windows targets
+
+| Build | clang-retro configuration | Operates on |
+| --- | --- | --- |
+| 64-bit | `win7-x64` | Windows 7 and later |
+| 32-bit | `win32-picolibc` or `win95-crtdll` | Windows 95 and later |
+
+These facts about clang-retro control the build:
+
+- A program for the `win10-x64` configuration does not start on an
+  earlier Windows version. Thus, the 64-bit build uses `win7-x64`.
+- The `win95` configuration needs `msvcrt.dll`. A new Windows 95
+  installation does not have this file. Do not use this configuration.
+- MFC is not in the clang-retro packages. Compile it from its source and
+  keep the result in the CI cache.
+- All clang-retro releases are nightly builds. Record the version that
+  you use. Keep a copy of the toolchain with each OpenPCOMM release.
+- On Windows 95, `CreateDCW`, `LoadStringW`, `wsprintfW`, `lstrcmpiW` and
+  `lstrcpynW` have no function, but ANSI MFC programs import them. Find
+  each call that the program makes and replace it. Ask the clang-retro
+  project to correct MFC where that is better.
+- The Windows targets are tested in Wine, not on Windows. Do a test on
+  Windows 95 and on 64-bit Windows before version 0.1.
+
+MFC supplies document and view classes, docking toolbars, printing,
+property sheets, automation and sockets. Use these classes before you
+write new ones.
+
 ## 1. Foundation
 
 1. Add the license notice `SPDX-License-Identifier: AGPL-3.0-only` to
@@ -55,7 +83,8 @@ These base classes prevent duplicated code:
 5. Add the CI for pull requests. It builds and tests only the changed
    libraries. It keeps packages and object files in a cache.
 6. Add the CI for `main`. It builds and tests the full project for
-   Windows 10 x64 and for Windows 95.
+   64-bit Windows 7 and for Windows 95.
+   Refer to [Windows targets](#windows-targets).
 
 Done when: CI makes an `.exe` file, and the window opens in Wine.
 
@@ -264,7 +293,9 @@ passes.
 2. Administrator policies that lock menus and settings.
 3. New help text, with a page for each dialog.
 4. Keyboard-only use, screen reader support and high-contrast colors.
-5. Signed files and a list of the licenses.
+5. Signed files and a list of the licenses. Include the license of MFC
+   and libc++ (Apache-2.0 with the LLVM exception) and the notice of the
+   mingw-w64 runtime.
 6. A full comparison with the public IBM Personal Communications manuals.
 
 Done when: a person who uses IBM Personal Communications can import the

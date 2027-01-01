@@ -22,7 +22,7 @@ programming interfaces. Write that code in this project.
 
 | Step | Use | How |
 | --- | --- | --- |
-| 1. Foundation | The CMake toolchain file of D-Modem/gui | Add a Windows x64 target |
+| 1. Foundation | The CMake toolchain file of D-Modem/gui | Add the 64-bit target `win7-x64` |
 | 2. Telnet and text | The design of `dmc_vt`: bytes go in, and cells and answers come out | Make `Screen` and `Telnet` the same way |
 | 3. 3270 display | x3270 `ctlr.c`, `sf.c` and `telnet.c` | Use the code, or compare the results |
 | 4. Session window | D-Modem/gui `termview.cpp` | Use its painting method in an MFC view |
