@@ -97,6 +97,8 @@ class ScreenVt : public Screen {
   /// Return the bytes of a character for the host.
   /// @return No value if the host cannot get the character.
   std::optional<Bytes> character(char32_t character) const;
+  /// Return true if the host asked for mouse events.
+  bool wants_mouse() const;
   /// Return the bytes for a mouse event, if the host asked for them.
   Bytes mouse(const MouseEvent& event) const;
 

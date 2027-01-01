@@ -832,12 +832,31 @@ void Terminal5250::button_event(const MouseButton5250& button, int position) {
   update_controls();
 }
 
+/// Return true if a position is in the field of the cursor.
+bool Terminal5250::in_same_field(int position) const {
+  const int here = screen_.find_field(screen_.cursor()), there = screen_.find_field(position);
+  return here >= 0 && there >= 0 && screen_.first_segment(here) == screen_.first_segment(there);
+}
+
+void Terminal5250::move_to(int position) {
+  const int old = screen_.find_field(screen_.cursor());
+  if (!in_same_field(position)) {
+    if (old >= 0 && !screen_.fields()[old].control && !can_leave(old)) {
+      return;
+    }
+    active_field_ = -1;
+  }
+  exit_required_ = false;
+  screen_.set_cursor(position);
+  update_controls();
+}
+
 /// Do the usual function of the left button.
 void Terminal5250::press(int position) {
   const auto& fields = screen_.fields();
   const int index = screen_.find_field(position);
   const int old = screen_.find_field(screen_.cursor());
-  const bool same = old >= 0 && index >= 0 && screen_.first_segment(old) == screen_.first_segment(index);
+  const bool same = in_same_field(position);
   if (old >= 0 && !same && !fields[old].control && !can_leave(old)) {
     return;
   }

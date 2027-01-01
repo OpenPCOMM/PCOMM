@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "editor.h"
 #include "openpcomm/connection.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
@@ -71,9 +72,9 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnInitMenuPopup(CMenu* menu, UINT index, BOOL system);
   afx_msg void OnRunSame();
   afx_msg void OnPrintScreen();
-  afx_msg void OnCopy();
-  afx_msg void OnPaste();
-  afx_msg void OnUpdatePaste(CCmdUI* command);
+  afx_msg void OnEdit(UINT id);
+  afx_msg void OnUpdateEdit(CCmdUI* command);
+  afx_msg void OnEditOptions();
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();
   afx_msg void OnUpdateToggleConnection(CCmdUI* command);
@@ -118,6 +119,7 @@ class SessionFrame : public CFrameWnd {
   TlsLink* tls_ = nullptr;  ///< The secure link, which connection_ owns, or nullptr.
   PrintJob print_job_;
   TerminalView view_;
+  Editor editor_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   SessionToolbar toolbar_;
   CStatusBar status_bar_;

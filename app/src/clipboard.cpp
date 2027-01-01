@@ -27,17 +27,19 @@ class OpenClipboard {
   bool open_;
 };
 
-/// Give text to the open clipboard.
-/// @param format  The format of Windows for the type of the characters.
+/// Give data to the open clipboard.
+/// @param format  The format of Windows.
+/// @param data    The data: a text or a list of bytes. A zero follows it.
 /// @return False if there is an error.
-template <typename Char>
-bool put(UINT format, const std::basic_string<Char>& text) {
-  const std::size_t size = (text.size() + 1) * sizeof(Char);
-  const HGLOBAL memory = ::GlobalAlloc(GMEM_MOVEABLE, size);
+template <typename Data>
+bool put(UINT format, const Data& data) {
+  const std::size_t size = data.size() * sizeof(data[0]);
+  // The new memory has only zeros.
+  const HGLOBAL memory = ::GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, size + sizeof(data[0]));
   if (memory == nullptr) {
     return false;
   }
-  memcpy(::GlobalLock(memory), text.c_str(), size);
+  memcpy(::GlobalLock(memory), data.data(), size);
   ::GlobalUnlock(memory);
   if (::SetClipboardData(format, memory) == nullptr) {
     ::GlobalFree(memory);
@@ -66,14 +68,18 @@ std::basic_string<Char> get(UINT format) {
 
 }  // namespace
 
-bool copy_to_clipboard(CWnd& owner, const std::string& text) {
-  const std::wstring wide = to_wide(text);
+bool copy_to_clipboard(CWnd& owner, const ClipboardContent& content) {
+  const std::wstring wide = to_wide(content.text);
   const OpenClipboard clipboard(owner);
   if (!clipboard || !::EmptyClipboard()) {
     return false;
   }
-  // Windows 95 does not make one format from the other.
-  return put(CF_UNICODETEXT, wide) && put(CF_TEXT, to_ansi(wide));
+  // A spreadsheet uses the first format that it knows.
+  const bool ready = (content.biff3.empty() || put(::RegisterClipboardFormat(_T("Biff3")), content.biff3)) &&
+                     (content.sylk.empty() || put(CF_SYLK, content.sylk)) &&
+                     (content.link.empty() || put(::RegisterClipboardFormat(_T("Link")), content.link));
+  // Windows 95 does not make one text format from the other.
+  return ready && put(CF_UNICODETEXT, wide) && put(CF_TEXT, to_ansi(wide));
 }
 
 std::wstring clipboard_text(CWnd& owner) {

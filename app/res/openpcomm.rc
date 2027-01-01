@@ -12,8 +12,8 @@ IDR_SESSION TOOLBAR 26, 24
 BEGIN
   BUTTON ID_SCREEN_PRINT
   SEPARATOR
-  BUTTON ID_EDIT_COPY
-  BUTTON ID_EDIT_PASTE
+  BUTTON ID_BLOCK_COPY
+  BUTTON ID_BLOCK_PASTE
   SEPARATOR
   BUTTON ID_LATER_SEND
   BUTTON ID_LATER_RECEIVE
@@ -65,19 +65,21 @@ BEGIN
   END
   POPUP "&Edit"
   BEGIN
-    MENUITEM "&Undo", ID_LATER_UNDO
+    MENUITEM "&Undo", ID_BLOCK_UNDO
     MENUITEM SEPARATOR
-    MENUITEM "Cu&t", ID_LATER_CUT
-    MENUITEM "&Copy", ID_EDIT_COPY
-    MENUITEM "Copy Appen&d", ID_LATER_COPY_APPEND
-    MENUITEM "&Paste", ID_EDIT_PASTE
-    MENUITEM "Paste &Next", ID_LATER_PASTE_NEXT
-    MENUITEM "Cl&ear", ID_LATER_CLEAR
+    MENUITEM "Cu&t", ID_BLOCK_CUT
+    MENUITEM "&Copy", ID_BLOCK_COPY
+    MENUITEM "Copy Appen&d", ID_BLOCK_COPY_APPEND
+    MENUITEM "&Paste", ID_BLOCK_PASTE
+    MENUITEM "Paste &Next", ID_BLOCK_PASTE_NEXT
+    MENUITEM "Cl&ear", ID_BLOCK_CLEAR
     MENUITEM SEPARATOR
-    MENUITEM "Copy &Link", ID_LATER_COPY_LINK
+    MENUITEM "Copy &Link", ID_BLOCK_COPY_LINK
     MENUITEM SEPARATOR
-    MENUITEM "Un&mark", ID_LATER_UNMARK
-    MENUITEM "Select &All", ID_LATER_SELECT_ALL
+    MENUITEM "Un&mark", ID_BLOCK_UNMARK
+    MENUITEM "Select &All", ID_BLOCK_SELECT_ALL
+    MENUITEM SEPARATOR
+    MENUITEM "&Options...", ID_EDIT_OPTIONS
   END
   POPUP "&Transfer"
   BEGIN
@@ -479,6 +481,28 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 123, 92, 50, 14
 END
 
+IDD_EDIT_OPTIONS DIALOG 0, 0, 230, 213
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Edit Options"
+FONT 8, "MS Sans Serif"
+BEGIN
+  GROUPBOX "Cut and copy", -1, 7, 5, 216, 88
+  AUTOCHECKBOX "Copy only if a &block is marked", IDC_ONLY_MARKED, 14, 17, 200, 10, WS_GROUP | WS_TABSTOP
+  AUTOCHECKBOX "&Keep the mark after an edit function", IDC_KEEP_MARK, 14, 29, 200, 10
+  AUTOCHECKBOX "Copy &automatically after you mark a block with the mouse", IDC_AUTO_COPY, 14, 41, 205, 10
+  AUTOCHECKBOX "&Divide a block into cells for a spreadsheet", IDC_SPLIT_TABLE, 14, 53, 200, 10
+  AUTOCHECKBOX "&Remove the lines of a table", IDC_SKIP_RULES, 24, 65, 190, 10
+  AUTOCHECKBOX "&Change amounts such as $1,200.00 into numbers", IDC_NUMBERS, 24, 77, 195, 10
+  GROUPBOX "Paste in a 3270 or 5250 session", -1, 7, 98, 216, 88
+  CONTROL "Keep the &columns. Each line starts below the one before.", IDC_PASTE_ROWS, "Button", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 14, 110, 205, 10
+  AUTOCHECKBOX "Continue a &long line in the next row", IDC_PASTE_WRAP, 24, 122, 190, 10, WS_GROUP | WS_TABSTOP
+  AUTOCHECKBOX "&Stop at a protected position", IDC_PASTE_STOP, 24, 134, 190, 10
+  CONTROL "Go from &field to field. A tab, a new line and the end of a field", IDC_PASTE_FIELDS, "Button", BS_AUTORADIOBUTTON, 14, 150, 205, 10
+  LTEXT "continue in the next field.", -1, 25, 161, 190, 8
+  DEFPUSHBUTTON "OK", IDOK, 119, 192, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 173, 192, 50, 14
+END
+
 IDD_TRACE DIALOG 0, 0, 380, 230
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Trace"
@@ -562,8 +586,17 @@ BEGIN
   ID_LINK_CONFIGURE "Change the link and session parameters\nConfigure"
   ID_SESSION_SAME "Start one more session with the same settings\nRun the same"
   ID_SCREEN_PRINT "Print the text of the screen\nPrint the screen"
-  ID_EDIT_COPY "Copy the text of the screen to the clipboard\nCopy the screen"
-  ID_EDIT_PASTE "Type the text of the clipboard at the cursor\nPaste"
+  ID_BLOCK_COPY "Copy the marked block, or the full screen, to the clipboard\nCopy"
+  ID_BLOCK_PASTE "Type the text of the clipboard at the cursor\nPaste"
+  ID_BLOCK_UNDO "Cancel the last edit function\nUndo"
+  ID_BLOCK_CUT "Move the marked block to the clipboard\nCut"
+  ID_BLOCK_COPY_APPEND "Add the marked block to the text of the clipboard\nCopy append"
+  ID_BLOCK_PASTE_NEXT "Type the text that the last paste did not use\nPaste next"
+  ID_BLOCK_CLEAR "Erase the input fields in the marked block\nClear"
+  ID_BLOCK_COPY_LINK "Copy the marked block for Paste Link in a different program\nCopy link"
+  ID_BLOCK_UNMARK "Remove the mark\nUnmark"
+  ID_BLOCK_SELECT_ALL "Mark the full screen\nSelect all"
+  ID_EDIT_OPTIONS "Change how copy and paste operate\nEdit options"
   ID_CLIPBOARD_VIEW "Show the text of the clipboard\nShow the clipboard"
   ID_HELP_INDEX "Open the documentation in the web browser\nHelp"
   ID_HELP_KEYS "Open the list of the keys in the web browser\nKeyboard help"

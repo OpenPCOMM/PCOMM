@@ -8,23 +8,48 @@
 
 namespace openpcomm {
 
-std::string Screen::text() const {
+Block Block::between(int row1, int column1, int row2, int column2) {
+  const auto [top, bottom] = std::minmax(row1, row2);
+  const auto [left, right] = std::minmax(column1, column2);
+  return {top, left, bottom - top + 1, right - left + 1};
+}
+
+std::vector<std::u32string> Screen::characters(const Block& block) const {
   std::vector<DisplayCell> cells(static_cast<std::size_t>(size()));
   render(cells);
-  std::string out;
-  for (int row = 0; row < rows(); ++row) {
+  std::vector<std::u32string> out;
+  for (int row = std::max(block.row, 0); row < std::min(block.row + block.rows, rows()); ++row) {
     const DisplayCell* const line = &cells[static_cast<std::size_t>(row) * columns()];
-    const int shown = line->line == LineSize::Normal ? columns() : (columns() + 1) / 2;
-    const std::size_t start = out.size();
-    for (int column = 0; column < shown; column += line[column].wide ? 2 : 1) {
-      append_utf8(out, line[column].character);
+    // A large character uses two places.
+    const int scale = line->line == LineSize::Normal ? 1 : 2;
+    const int end = (std::min(block.column + block.columns, columns()) + scale - 1) / scale;
+    std::u32string& text = out.emplace_back();
+    for (int column = std::max(block.column, 0) / scale; column < end; column += line[column].wide ? 2 : 1) {
+      text.push_back(line[column].character);
     }
-    out.resize(std::max(out.find_last_not_of(' ') + 1, start));
-    out += "\r\n";
   }
-  const std::size_t last = out.find_last_not_of("\r\n");
-  out.resize(last == std::string::npos ? 0 : out.find('\n', last) + 1);
   return out;
+}
+
+std::string Screen::text(const Block& block) const {
+  std::string out;
+  bool first = true;
+  for (const std::u32string& row : characters(block)) {
+    if (!std::exchange(first, false)) {
+      out += "\r\n";
+    }
+    for (const char32_t character : row.substr(0, row.find_last_not_of(U' ') + 1)) {
+      append_utf8(out, character);
+    }
+  }
+  return out;
+}
+
+std::string Screen::text() const {
+  std::string out = text({0, 0, rows(), columns()});
+  const std::size_t last = out.find_last_not_of("\r\n");
+  out.resize(last == std::string::npos ? 0 : last + 1);
+  return out.empty() ? out : out + "\r\n";
 }
 
 std::vector<CellRun> ScreenImage::update(const Screen& screen) {

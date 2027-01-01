@@ -20,7 +20,7 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | Button | Function |
 | --- | --- |
 | PrtScrn | Print the text of the screen on the default printer |
-| Copy | Copy the text of the screen to the clipboard |
+| Copy | Copy the marked block, or the full screen |
 | Paste | Type the text of the clipboard at the cursor |
 | Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
 | Display | Change the cursor and the rule lines |
@@ -33,12 +33,9 @@ The toolbar and the menus have the order of IBM Personal Communications.
 
 A grey button or a grey menu item has no function in this version.
 
-Copy and PrtScrn use the full screen, because you cannot select a part of it
-in this version. They do not include hidden text, for example a password.
-
-When you paste, each new line of the text goes to the next input line. In a
-VT session it is the Enter key. Control characters in the text have no
-function. The paste stops if the cursor is not in an input field.
+[Copy and paste](edit.md) tells how to mark a block and how text goes into
+the input fields. PrtScrn uses the full screen. Copy and PrtScrn do not
+include hidden text, for example a password.
 
 To hide the toolbar, clear `Appearance > Tool Bar > Show Tool Bar`.
 
@@ -51,7 +48,8 @@ If you make an error in a 5250 session, the last row shows its number and
 the reason. Press Reset, then continue. To get help from the host for the
 error, press Help first.
 
-The mouse moves the cursor. In a 5250 session it also selects choices,
+A click moves the cursor. If you move the mouse while the button is down, you
+mark a block. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
 The keys of a VT session are in [The VT display](vt.md#keys). That page
@@ -89,6 +87,7 @@ maximum of 255 rows and 255 columns. Its other settings are in the section
 `OpenPCOMM`. Refer to [The VT display](vt.md#settings).
 
 The keys for the keyboard are in [Keyboard details](keyboard-details.md#the-profile).
+The ones for copy and paste are in [Edit details](edit-details.md#the-profile).
 
 The section `OpenPCOMM` has the settings that only this program uses:
 

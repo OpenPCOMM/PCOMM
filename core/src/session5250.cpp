@@ -58,6 +58,12 @@ void Session5250::mouse(const MouseEvent& event) {
   }
 }
 
+FieldScreen* Session5250::editable_screen() {
+  const bool ready = is_connected() && !text_shown() && !text_mode() && !terminal_.in_system_request() &&
+                     info().inhibit == Inhibit::None;
+  return ready ? &terminal_.screen() : nullptr;
+}
+
 void Session5250::do_key(Key key) {
   if (!is_connected()) {
     return;

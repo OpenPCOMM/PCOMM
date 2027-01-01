@@ -65,6 +65,8 @@ class Terminal3270 : public Screen {
   void type(char32_t character);
   /// Move the cursor to a position on the display, as a mouse click does.
   void point(int position);
+  /// Return true if the host divided the display into partitions.
+  bool has_partitions() const { return explicit_; }
 
   /// Return the next record for the host.
   /// @return No value if there is none.

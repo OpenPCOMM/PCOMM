@@ -448,6 +448,13 @@ TEST(vt_session_local_editing_needs_permission) {
   CHECK_EQ(t.type(U"a"), bytes("'a'"));
 }
 
+TEST(vt_cursor_report_in_margins) {
+  TesterSession t({.machine = "VT420", .size = {2, 20}});
+  t.host("\x1b[?69h\x1b[5;12s\x1b[?6h\x1b[2;4H");
+  CHECK_EQ(t.host("\x1b[6n"), bytes("1B '[2;4R'"));
+  CHECK_EQ(t.host("\x1b[?6n"), bytes("1B '[?2;4;1R'"));
+}
+
 TEST(vt_session_pastes_text) {
   TesterSession t({.machine = "xterm"});
   const auto paste = [&t](std::string_view text) {

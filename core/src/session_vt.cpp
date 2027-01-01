@@ -264,16 +264,17 @@ void SessionVt::do_type(char32_t character) {
   }
 }
 
-void SessionVt::paste(std::string_view text) {
+std::size_t SessionVt::type_text(std::string_view text) {
   const auto send_text = [this](std::string_view sequence) { telnet_.send(Bytes(sequence.begin(), sequence.end())); };
   const bool marked = info().inhibit == Inhibit::None && !screen_.editing() && screen_.wants_marked_paste();
   if (marked) {
     send_text("\x1b[200~");
   }
-  Session::paste(text);
+  const std::size_t used = Session::type_text(text);
   if (marked) {
     send_text("\x1b[201~");
   }
+  return used;
 }
 
 void SessionVt::mouse(const MouseEvent& event) {

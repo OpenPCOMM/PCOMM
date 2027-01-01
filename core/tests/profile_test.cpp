@@ -196,3 +196,14 @@ TEST(session_group) {
   const SessionGroup group{{"a.ws", "C:\\b c.ws"}};
   CHECK(SessionGroup::read(IniFile(group.to_file().text())).profiles == group.profiles);
 }
+
+TEST(profile_keeps_the_edit_settings) {
+  const Profile read = Profile::read(IniFile("[Edit]\nAutoCopy=Y\nTrimRectRemainAfterEdit=Y\nSylk=N\nConvertToNumeric=N\n"));
+  CHECK(read.edit.auto_copy && read.edit.keep_mark && !read.edit.table.split && !read.edit.table.numbers);
+  CHECK(read.edit.table.skip_rules);
+  Profile changed;
+  changed.edit = {true, true, true, {PasteRules::Flow::Fields, true, true}, {false, false, false}};
+  IniFile file;
+  changed.write(file);
+  CHECK(Profile::read(file) == changed);
+}

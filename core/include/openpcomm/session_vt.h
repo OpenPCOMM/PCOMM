@@ -31,9 +31,7 @@ class SessionVt : public Session {
   /// Send the mouse event, if the host asked for it. Else the wheel moves
   /// the view to older or newer rows.
   void mouse(const MouseEvent& event) override;
-  /// Type text from the clipboard. If the host asked for it, control
-  /// sequences show the start and the end of the text.
-  void paste(std::string_view text) override;
+  bool wants_mouse() const override { return connected_ && screen_.wants_mouse(); }
   KeyboardType keyboard() const override { return KeyboardType::KeyboardVt; }
   const Screen& screen() const override { return screen_; }
   OperatorInfo info() const override;
@@ -54,6 +52,9 @@ class SessionVt : public Session {
   void do_type(char32_t character) override;
   bool must_wait() const override { return false; }
   Key next_line_key() const override { return Key::Enter; }
+  /// Type text from the clipboard. If the host asked for it, control
+  /// sequences show the start and the end of the text.
+  std::size_t type_text(std::string_view text) override;
   char32_t pasted_tab() const override { return U'\t'; }
 
   void on_text(ByteView text);

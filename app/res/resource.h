@@ -25,6 +25,7 @@
 #define IDD_CLIPBOARD 214
 #define IDD_KEYBOARD 215
 #define IDD_CUSTOMIZE_KEYBOARD 216
+#define IDD_EDIT_OPTIONS 217
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -148,6 +149,17 @@
 // The part of the status bar that shows the security.
 #define ID_INDICATOR_SECURITY 32790
 
+#define IDC_ONLY_MARKED 1160
+#define IDC_KEEP_MARK 1161
+#define IDC_AUTO_COPY 1162
+#define IDC_SPLIT_TABLE 1163
+#define IDC_SKIP_RULES 1164
+#define IDC_NUMBERS 1165
+#define IDC_PASTE_ROWS 1166
+#define IDC_PASTE_FIELDS 1167
+#define IDC_PASTE_WRAP 1168
+#define IDC_PASTE_STOP 1169
+
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
 #define ID_KEY_FIRST 32800
@@ -200,6 +212,21 @@
 
 // The commands of step 8 of the roadmap.
 #define ID_KEYBOARD_SETUP 32960
+// The commands of the menu Edit. The order is the one of kEditCommands in
+// session_frame.cpp.
+#define ID_BLOCK_FIRST 32961
+#define ID_BLOCK_UNDO 32961
+#define ID_BLOCK_CUT 32962
+#define ID_BLOCK_COPY 32963
+#define ID_BLOCK_COPY_APPEND 32964
+#define ID_BLOCK_PASTE 32965
+#define ID_BLOCK_PASTE_NEXT 32966
+#define ID_BLOCK_CLEAR 32967
+#define ID_BLOCK_COPY_LINK 32968
+#define ID_BLOCK_UNMARK 32969
+#define ID_BLOCK_SELECT_ALL 32970
+#define ID_BLOCK_LAST 32970
+#define ID_EDIT_OPTIONS 32971
 
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.
@@ -216,14 +243,6 @@
 #define ID_LATER_PRINT_TEXT_SETUP 32920
 #define ID_LATER_PRINT_GRAPHICS_SETUP 32921
 #define ID_LATER_API 32922
-#define ID_LATER_UNDO 32923
-#define ID_LATER_CUT 32924
-#define ID_LATER_COPY_APPEND 32925
-#define ID_LATER_PASTE_NEXT 32926
-#define ID_LATER_CLEAR 32927
-#define ID_LATER_COPY_LINK 32928
-#define ID_LATER_UNMARK 32929
-#define ID_LATER_SELECT_ALL 32930
 #define ID_LATER_IMPORT 32931
 #define ID_LATER_TRANSFER_TYPES 32932
 #define ID_LATER_TRANSFER_TABLE 32933

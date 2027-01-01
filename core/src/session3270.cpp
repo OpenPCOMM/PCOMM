@@ -83,6 +83,13 @@ void Session3270::point(int position) {
   }
 }
 
+FieldScreen* Session3270::editable_screen() {
+  // The positions of a partition are not the ones of the display.
+  const bool ready = is_connected() && !text_shown() && !text_mode() && !terminal_.has_partitions() &&
+                     info().inhibit == Inhibit::None;
+  return ready ? &terminal_.active_screen() : nullptr;
+}
+
 void Session3270::do_key(Key key) {
   if (!is_connected()) {
     return;

@@ -14,6 +14,7 @@ namespace {
 
 constexpr const char* kCommunication = "Communication";
 constexpr const char* kOwn = "OpenPCOMM";
+constexpr const char* kEdit = "Edit";
 constexpr const char* kKeyboard = "Keyboard";
 
 /// The names in the file that are different for each type of session.
@@ -152,7 +153,7 @@ bool Profile::operator==(const Profile& other) const {
          keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
-         vt == other.vt && appearance == other.appearance && keyboard == other.keyboard;
+         vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -241,6 +242,18 @@ Profile Profile::read(const IniFile& file) {
     out.keyboard.layout = flag(own("CombinedKeyboard"), false) ? KeyboardLayout::Combined : KeyboardLayout::Standard;
     out.keyboard.file = file.get(kKeyboard, "DefaultKeyboard", "");
   }
+
+  EditSettings& edit = out.edit;
+  const auto edit_flag = [&file](const char* key, bool value) { return flag(file.get(kEdit, key, ""), value); };
+  edit.only_marked = flag(own("CopyOnlyMarked"), edit.only_marked);
+  edit.keep_mark = edit_flag("TrimRectRemainAfterEdit", edit.keep_mark);
+  edit.auto_copy = edit_flag("AutoCopy", edit.auto_copy);
+  edit.paste.flow = flag(own("PasteInFields"), false) ? PasteRules::Flow::Fields : PasteRules::Flow::Rows;
+  edit.paste.stop_at_protected = flag(own("PasteStopsAtProtected"), edit.paste.stop_at_protected);
+  edit.paste.wrap = flag(own("PasteWrapsLines"), edit.paste.wrap);
+  edit.table.split = edit_flag("Sylk", true) && edit_flag("Biff3", true);
+  edit.table.skip_rules = edit_flag("MaskGridCharacter", edit.table.skip_rules);
+  edit.table.numbers = edit_flag("ConvertToNumeric", edit.table.numbers);
   return out;
 }
 
@@ -333,6 +346,21 @@ void Profile::write(IniFile& file) const {
   set(kKeyboard, "DefaultKeyboard", keyboard.file != file.get(kKeyboard, "DefaultKeyboard", "") && !classic,
       keyboard.file);
   set(kOwn, "CombinedKeyboard", combined != flag(file.get(kOwn, "CombinedKeyboard", ""), false), flag_text(combined));
+
+  const EditSettings& last = old.edit;
+  set(kOwn, "CopyOnlyMarked", edit.only_marked != last.only_marked, flag_text(edit.only_marked));
+  set(kEdit, "TrimRectRemainAfterEdit", edit.keep_mark != last.keep_mark, flag_text(edit.keep_mark));
+  set(kEdit, "AutoCopy", edit.auto_copy != last.auto_copy, flag_text(edit.auto_copy));
+  set(kOwn, "PasteInFields", edit.paste.flow != last.paste.flow,
+      flag_text(edit.paste.flow == PasteRules::Flow::Fields));
+  set(kOwn, "PasteStopsAtProtected", edit.paste.stop_at_protected != last.paste.stop_at_protected,
+      flag_text(edit.paste.stop_at_protected));
+  set(kOwn, "PasteWrapsLines", edit.paste.wrap != last.paste.wrap, flag_text(edit.paste.wrap));
+  for (const char* format : {"Sylk", "Biff3"}) {
+    set(kEdit, format, edit.table.split != last.table.split, flag_text(edit.table.split));
+  }
+  set(kEdit, "MaskGridCharacter", edit.table.skip_rules != last.table.skip_rules, flag_text(edit.table.skip_rules));
+  set(kEdit, "ConvertToNumeric", edit.table.numbers != last.table.numbers, flag_text(edit.table.numbers));
 }
 
 std::vector<ScreenSize> Profile::sizes5250() { return {{24, 80}, {27, 132}}; }

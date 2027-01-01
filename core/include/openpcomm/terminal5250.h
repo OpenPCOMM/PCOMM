@@ -71,6 +71,9 @@ class Terminal5250 {
   void type(char32_t character);
   /// Do the function of a mouse button.
   void mouse(const MouseEvent& event);
+  /// Move the cursor to a position. This does not press a button. The field
+  /// with the cursor can have an error, then the cursor stays there.
+  void move_to(int position);
 
   /// Return the next record for the host.
   /// @return No value if there is none.
@@ -180,6 +183,7 @@ class Terminal5250 {
   // The rules for fields.
   int editable_field();
   bool can_leave(int index);
+  bool in_same_field(int position) const;
   bool can_leave_to_send();
   bool can_send();
   void advance(int index, bool automatic);

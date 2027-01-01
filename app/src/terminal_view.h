@@ -35,6 +35,8 @@ class TerminalView : public CWnd {
   /// Set the function to call for a command or a macro. The view itself does
   /// the other actions.
   void set_action_handler(std::function<void(const Action&)> handler) { on_action_ = std::move(handler); }
+  /// Set the function to call after the user marked a block with the mouse.
+  void set_mark_handler(std::function<void()> handler) { on_mark_ = std::move(handler); }
   /// Set the function to call after the user pressed a key.
   void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
 
@@ -44,6 +46,10 @@ class TerminalView : public CWnd {
   void press(Key key);
   /// Do the action of a key, of a button or of the mouse.
   void perform(const Action& action);
+  /// Return the marked block, or no value.
+  const std::optional<Block>& mark() const { return mark_; }
+  /// Mark a block, or remove the mark.
+  void set_mark(std::optional<Block> block);
   /// Return the size that the window needs for the font.
   CSize ideal_size() const;
   /// Paint the full screen many times.
@@ -88,6 +94,7 @@ class TerminalView : public CWnd {
   afx_msg void OnMButtonDblClk(UINT flags, CPoint point) {
     send_mouse(MouseEvent::Button::Middle, MouseEvent::Action::DoubleClick, flags, point);
   }
+  afx_msg void OnMouseMove(UINT flags, CPoint point);
   afx_msg BOOL OnMouseWheel(UINT flags, short delta, CPoint point);
   afx_msg void OnVScroll(UINT code, UINT position, CScrollBar* bar);
   afx_msg UINT OnGetDlgCode() { return DLGC_WANTALLKEYS; }
@@ -115,12 +122,17 @@ class TerminalView : public CWnd {
   bool handle_key(UINT key, UINT flags);
   KeyboardType keyboard() const;
   int position_at(CPoint point) const;
+  CPoint cell_at(CPoint point) const;
+  bool mark_command(Command command);
+  void release_mark_button(CPoint point);
+  void tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, CPoint point);
   void send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point);
 
   Session* session_ = nullptr;
   Appearance appearance_;
   std::function<void()> on_input_;
   std::function<void(const Action&)> on_action_;
+  std::function<void()> on_mark_;
   KeyboardMap keyboard_map_;
   ScreenImage image_;
   OperatorInfo info_;
@@ -142,6 +154,13 @@ class TerminalView : public CWnd {
   bool overlay_has_cursor_ = true;  ///< The host did not hide the cursor.
   std::pair<int, int> scroll_bar_{-1, -1};  ///< The values that it shows: old rows and place.
   CPoint overlay_;             ///< The cell of the cursor: column and row.
+  /// What the left button does while it is down.
+  enum class Drag : std::uint8_t { None, Press, Mark, Move };
+  Drag drag_ = Drag::None;
+  bool drag_shift_ = false;    ///< Shift was down when the button went down.
+  CPoint drag_from_;           ///< The cell where the button went down: column and row.
+  std::optional<Block> mark_;
+  CPoint mark_from_, mark_to_;  ///< Two corners of the mark. The keys move the second one.
   /// A Ctrl key that is down while no other key came.
   std::optional<KeyChord> control_key_;
   bool skip_character_ = false;  ///< The last key had a function, thus its character has none.
