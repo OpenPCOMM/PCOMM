@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "data_dialogs.h"
 
+#include "language.h"
+
 #include <afxdlgs.h>
 
 #include <charconv>
@@ -14,7 +16,7 @@ namespace openpcomm {
 
 namespace {
 
-const TCHAR* const kRequestFilter = _T("Data requests (*.opr)|*.opr|All files (*.*)|*.*||");
+const TCHAR* const kRequestFilter = N_("Data requests (*.opr)|*.opr|All files (*.*)|*.*||");
 
 /// The types of files, with the extension that each one has.
 struct FormatName {
@@ -23,10 +25,10 @@ struct FormatName {
   const TCHAR* extension;
 };
 constexpr FormatName kFormats[] = {
-    {TableFormat::Csv, _T("CSV, for spreadsheets"), _T(".csv")},
-    {TableFormat::Xlsx, _T("Excel workbook"), _T(".xlsx")},
-    {TableFormat::Tab, _T("Text with tabs"), _T(".txt")},
-    {TableFormat::Fixed, _T("Text with fixed columns"), _T(".txt")},
+    {TableFormat::Csv, N_("CSV, for spreadsheets"), _T(".csv")},
+    {TableFormat::Xlsx, N_("Excel workbook"), _T(".xlsx")},
+    {TableFormat::Tab, N_("Text with tabs"), _T(".txt")},
+    {TableFormat::Fixed, N_("Text with fixed columns"), _T(".txt")},
     {TableFormat::Dif, _T("DIF"), _T(".dif")},
 };
 
@@ -55,10 +57,10 @@ BEGIN_MESSAGE_MAP(DataDialog, CDialog)
 END_MESSAGE_MAP()
 
 BOOL DataDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const FormatName& item : kFormats) {
     if (!sends() || item.format != TableFormat::Xlsx) {
-      add_item(IDC_DATA_FORMAT, item.name, static_cast<int>(item.format));
+      add_item(IDC_DATA_FORMAT, tr(item.name), static_cast<int>(item.format));
     }
   }
   for (const int page : PcCodePage::numbers()) {
@@ -152,7 +154,7 @@ void DataDialog::OnFormat() {
 }
 
 void DataDialog::OnBrowse() {
-  CString filter = _T("All files (*.*)|*.*||");
+  CString filter = tr("All files (*.*)|*.*||");
   const CString extension = extension_of(static_cast<TableFormat>(selected_data(IDC_DATA_FORMAT)));
   filter = _T("*") + extension + _T("|*") + extension + _T("|") + filter;
   CFileDialog dialog(sends(), extension.Mid(1), nullptr, OFN_HIDEREADONLY | (sends() ? OFN_FILEMUSTEXIST : 0), filter, this);
@@ -163,7 +165,7 @@ void DataDialog::OnBrowse() {
 }
 
 void DataDialog::OnOpenRequest() {
-  CFileDialog dialog(TRUE, _T("opr"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, kRequestFilter, this);
+  CFileDialog dialog(TRUE, _T("opr"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, tr(kRequestFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() != IDOK) {
     return;
@@ -174,7 +176,7 @@ void DataDialog::OnOpenRequest() {
     request.read(IniFile(*content));
   }
   if (request.host.empty()) {
-    MessageBox(_T("The file has no data request."), _T("Open Request"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The file has no data request."), tr("Open Request"), MB_ICONEXCLAMATION);
     return;
   }
   request_ = request;
@@ -184,11 +186,11 @@ void DataDialog::OnOpenRequest() {
 void DataDialog::OnSaveRequest() {
   read();
   if (const auto [id, message] = problem(); id != 0) {
-    MessageBox(message, _T("Save Request"), MB_ICONEXCLAMATION);
+    MessageBox(message, tr("Save Request"), MB_ICONEXCLAMATION);
     GetDlgItem(id)->SetFocus();
     return;
   }
-  CFileDialog dialog(FALSE, _T("opr"), nullptr, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, kRequestFilter, this);
+  CFileDialog dialog(FALSE, _T("opr"), nullptr, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, tr(kRequestFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() != IDOK) {
     return;
@@ -196,29 +198,29 @@ void DataDialog::OnSaveRequest() {
   IniFile out;
   request_.write(out);
   if (!write_file(dialog.GetPathName(), out.text())) {
-    MessageBox(_T("The program cannot write the file."), _T("Save Request"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file."), tr("Save Request"), MB_ICONEXCLAMATION);
   }
 }
 
 std::pair<int, CString> DataDialog::problem() {
   if (request_.host.empty()) {
-    return {IDC_DATA_HOST, _T("Type the name or the address of the host.")};
+    return {IDC_DATA_HOST, tr("Type the name or the address of the host.")};
   }
   if (request_.port < 1 || request_.port > 65535) {
-    return {IDC_DATA_PORT, _T("The port must be a number from 1 to 65535.")};
+    return {IDC_DATA_PORT, tr("The port must be a number from 1 to 65535.")};
   }
   if (request_.database.empty()) {
-    return {IDC_DATA_DATABASE, _T("Type the name of the database. On the host, the command WRKRDBDIRE shows it: ")
-                               _T("it is the entry with the location *LOCAL. Usually it is the name of the system.")};
+    return {IDC_DATA_DATABASE, tr("Type the name of the database. On the host, the command WRKRDBDIRE shows it: "
+                               "it is the entry with the location *LOCAL. Usually it is the name of the system.")};
   }
   if (request_.user.empty()) {
-    return {IDC_DATA_USER, _T("Type your user ID.")};
+    return {IDC_DATA_USER, tr("Type your user ID.")};
   }
   if (request_.sql.empty() && TableName::parse(request_.table).table.empty()) {
-    return {IDC_DATA_TABLE, _T("Type the name of the table, for example MYLIB/CUSTOMERS.")};
+    return {IDC_DATA_TABLE, tr("Type the name of the table, for example MYLIB/CUSTOMERS.")};
   }
   if (request_.file.empty()) {
-    return {IDC_DATA_FILE, _T("Select a file on this computer.")};
+    return {IDC_DATA_FILE, tr("Select a file on this computer.")};
   }
   return {0, {}};
 }
@@ -233,8 +235,8 @@ void DataDialog::OnOK() {
     return;
   }
   if (!request_.secure &&
-      MessageBox(_T("Without TLS, other computers on the network can read your password and the data. Continue?"), title,
-                 MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
+      MessageBox(tr("Without TLS, other computers on the network can read your password and the data. Continue?"),
+                 title, MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
     return;
   }
   EndDialog(IDOK);
@@ -244,9 +246,9 @@ void DataDialog::OnOK() {
 // SendDataDialog
 
 BOOL SendDataDialog::OnInitDialog() {
-  add_item(IDC_DATA_ACTION, _T("Add the rows to the table"), static_cast<int>(TableAction::Add));
-  add_item(IDC_DATA_ACTION, _T("Replace all rows of the table"), static_cast<int>(TableAction::Replace));
-  add_item(IDC_DATA_ACTION, _T("Make a new table from the file"), static_cast<int>(TableAction::Create));
+  add_item(IDC_DATA_ACTION, tr("Add the rows to the table"), static_cast<int>(TableAction::Add));
+  add_item(IDC_DATA_ACTION, tr("Replace all rows of the table"), static_cast<int>(TableAction::Replace));
+  add_item(IDC_DATA_ACTION, tr("Make a new table from the file"), static_cast<int>(TableAction::Create));
   return DataDialog::OnInitDialog();
 }
 
@@ -264,9 +266,9 @@ void SendDataDialog::read() {
 void SendDataDialog::OnOK() {
   read();
   if (problem().first == 0 && request_.action == TableAction::Replace &&
-      MessageBox(_T("The program deletes all rows of ") + utf8_to_window(request_.table) +
-                     _T(" before it sends the file. You cannot undo this. Continue?"),
-                 _T("Send Data To IBM i"), MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
+      MessageBox(tr("The program deletes all rows of %1 before it sends the file. You cannot undo this. Continue?",
+                    utf8_to_window(request_.table)),
+                 tr("Send Data To IBM i"), MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
     return;
   }
   DataDialog::OnOK();
@@ -298,13 +300,13 @@ void ReceiveDataDialog::read() {
 
 std::pair<int, CString> ReceiveDataDialog::problem() {
   if (IsDlgButtonChecked(IDC_DATA_OWN_SQL) && request_.sql.empty()) {
-    return {IDC_DATA_SQL, _T("Type the SQL statement, for example SELECT * FROM MYLIB.CUSTOMERS.")};
+    return {IDC_DATA_SQL, tr("Type the SQL statement, for example SELECT * FROM MYLIB.CUSTOMERS.")};
   }
   if (request_.most_rows < 0) {
-    return {IDC_DATA_MOST, _T("The largest number of rows must be a number. Zero gives all rows.")};
+    return {IDC_DATA_MOST, tr("The largest number of rows must be a number. Zero gives all rows.")};
   }
   if (!CcsidDecoder(request_.binary_ccsid).valid()) {
-    return {IDC_DATA_CCSID, _T("The program does not know this CCSID.")};
+    return {IDC_DATA_CCSID, tr("The program does not know this CCSID.")};
   }
   return DataDialog::problem();
 }
@@ -322,8 +324,8 @@ void ReceiveDataDialog::OnOK() {
   read();
   const CString path = with_folder(to_window(request_.file), folder());
   if (problem().first == 0 && ::GetFileAttributes(path) != INVALID_FILE_ATTRIBUTES &&
-      MessageBox(path + _T(" is there already. Replace it?"), _T("Receive Data From IBM i"), MB_ICONQUESTION | MB_YESNO) !=
-          IDYES) {
+      MessageBox(tr("%1 is there already. Replace it?", path), tr("Receive Data From IBM i"),
+                 MB_ICONQUESTION | MB_YESNO) != IDYES) {
     return;
   }
   DataDialog::OnOK();

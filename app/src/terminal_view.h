@@ -193,6 +193,7 @@ class TerminalView : public CWnd {
                     COLORREF background);
 
   CFont font_;
+  CFont oia_font_;  ///< The font with the letters of the language of the program.
   /// The fonts for bold, italic and large characters. The view makes each
   /// one when it is necessary for the first time.
   std::map<int, CFont> other_fonts_;

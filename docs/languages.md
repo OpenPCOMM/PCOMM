@@ -4,8 +4,23 @@ OpenPCOMM shows the text of IBM mainframes and IBM i in many languages. Select t
 `Host code page` in `Communication > Configure`. Ask the operator of your host for
 the correct number.
 
+- [Language of the program](#language-of-the-program)
 - [Chinese, Japanese and Korean](#chinese-japanese-and-korean)
 - [Arabic and Hebrew](#arabic-and-hebrew)
+
+## Language of the program
+
+The menus, windows and messages are available in English, French, German, Italian,
+Japanese, Portuguese (Brazil) and Spanish. The program uses the language of Windows.
+To select a different one, use `Appearance > Language`, then start the program again.
+
+### Limits
+
+- Native speakers did not examine the texts. If a text is not correct, please tell us
+  or [correct it](translations.md).
+- The names of keys, the errors of scripts, and the traces stay in English.
+- The DOS program and the web page are in English only.
+- On Windows 95, 98 and ME, a language shows only if that Windows has its letters.
 
 ## Chinese, Japanese and Korean
 

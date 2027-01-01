@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "macro_dialogs.h"
 
+#include "language.h"
+
 #include <utility>
 
 #include "text.h"
@@ -9,7 +11,7 @@ namespace openpcomm {
 
 namespace {
 
-constexpr const TCHAR* kTitle = _T("Macro Setup");
+constexpr const TCHAR* kTitle = N_("Macro Setup");
 
 /// The start of a new file.
 struct NewMacro {
@@ -18,19 +20,19 @@ struct NewMacro {
 };
 
 constexpr NewMacro kNewMacros[] = {
-    {_T("Macro"), "Description =\r\n[wait app]\r\n"},
-    {_T("Script in Lua"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=LUA\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
+    {N_("Macro"), "Description =\r\n[wait app]\r\n"},
+    {N_("Script in Lua"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=LUA\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
                           "autECLSession.SetConnectionByName(ThisSessionName)\r\n"
                           "autECLSession.autECLOIA.WaitForAppAvailable()\r\n"},
-    {_T("Script in VBScript"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=VBSCRIPT\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
+    {N_("Script in VBScript"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=VBSCRIPT\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
                                "Option Explicit\r\nautECLSession.SetConnectionByName(ThisSessionName)\r\n"
                                "autECLSession.autECLOIA.WaitForAppAvailable\r\n"},
 };
 
 /// Ask for the name and the type of a new file.
-class NameDialog : public CDialog {
+class NameDialog : public Dialog {
  public:
-  explicit NameDialog(CWnd* parent) : CDialog(IDD_MACRO_NAME, parent) {}
+  explicit NameDialog(CWnd* parent) : Dialog(IDD_MACRO_NAME, parent) {}
   /// Return the name without spaces at its ends.
   const CString& name() const { return name_; }
   /// Return the start of the file.
@@ -38,9 +40,9 @@ class NameDialog : public CDialog {
 
  protected:
   BOOL OnInitDialog() override {
-    CDialog::OnInitDialog();
+    Dialog::OnInitDialog();
     for (const NewMacro& item : kNewMacros) {
-      types().AddString(item.name);
+      types().AddString(tr(item.name));
     }
     types().SetCurSel(0);
     return TRUE;
@@ -65,12 +67,12 @@ class NameDialog : public CDialog {
 /// @param parent  The owner of the message box.
 bool is_good_name(const CString& name, const MacroFolder& folder, CWnd& parent) {
   if (name.IsEmpty() || name.FindOneOf(_T("\\/:*?\"<>|")) >= 0) {
-    parent.MessageBox(_T("Write a name for the macro. It is the name of a file, thus it cannot have the characters ")
-                      _T("\\ / : * ? \" < > |"), kTitle, MB_ICONEXCLAMATION);
+    parent.MessageBox(tr("Write a name for the macro. It is the name of a file, thus it cannot have the characters "
+                      "\\ / : * ? \" < > |"), tr(kTitle), MB_ICONEXCLAMATION);
     return false;
   }
   return !read_file(folder.path_of(name)) ||
-         parent.MessageBox(_T("A macro with the name ") + name + _T(" is there. Do you want to replace it?"), kTitle,
+         parent.MessageBox(tr("A macro with the name %1 is there. Do you want to replace it?", name), tr(kTitle),
                            MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
 }
 
@@ -89,11 +91,11 @@ BEGIN_MESSAGE_MAP(RecordMacroDialog, CDialog)
 END_MESSAGE_MAP()
 
 RecordMacroDialog::RecordMacroDialog(MacroFolder folder, bool has_express, CString application, CWnd* parent)
-    : CDialog(IDD_RECORD_MACRO, parent), folder_(std::move(folder)), has_express_(has_express),
+    : Dialog(IDD_RECORD_MACRO, parent), folder_(std::move(folder)), has_express_(has_express),
       application_(std::move(application)) {}
 
 BOOL RecordMacroDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetDlgItemText(IDC_MACRO_APPLICATION, application_);
   GetDlgItem(IDC_MACRO_EXPRESS)->EnableWindow(has_express_);
   OnExpress();
@@ -117,7 +119,7 @@ void RecordMacroDialog::OnOK() {
   const bool express = IsDlgButtonChecked(IDC_MACRO_EXPRESS) != 0;
   application_ = express ? trimmed(IDC_MACRO_APPLICATION) : CString();
   if (express && application_.IsEmpty()) {
-    MessageBox(_T("Write the name of the host application."), kTitle, MB_ICONEXCLAMATION);
+    MessageBox(tr("Write the name of the host application."), tr(kTitle), MB_ICONEXCLAMATION);
   } else if (is_good_name(name_, folder_, *this)) {
     CDialog::OnOK();
   }
@@ -131,7 +133,7 @@ BEGIN_MESSAGE_MAP(MacroListDialog, ProfileDialog)
 END_MESSAGE_MAP()
 
 BOOL MacroListDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetDlgItemText(IDC_MACRO_FOLDER, folder_.path());
   show_names(to_window(profile_.start_macro));
   return TRUE;
@@ -160,9 +162,9 @@ CString MacroListDialog::selected() {
 
 void MacroListDialog::show_selected() {
   const CString name = selected();
-  CString text = name.IsEmpty() ? _T("There are no macros in this folder.") : _T("");
+  CString text = name.IsEmpty() ? tr("There are no macros in this folder.") : _T("");
   if (const auto content = name.IsEmpty() ? std::nullopt : read_file(folder_.path_of(name))) {
-    text = is_script(*content) ? _T("Script. ") + utf8_to_window(Script::read(*content).description)
+    text = is_script(*content) ? tr("Script. %1", utf8_to_window(Script::read(*content).description))
                                : utf8_to_window(Macro::read(*content, keyboard_of(profile_.type) == KeyboardType::KeyboardVt).description());
   }
   SetDlgItemText(IDC_MACRO_DESCRIPTION, text);
@@ -208,7 +210,7 @@ BOOL MacroSetupDialog::OnInitDialog() {
 void MacroSetupDialog::show_start_macro(const CString& name) {
   auto& list = *static_cast<CComboBox*>(GetDlgItem(IDC_START_MACRO));
   list.ResetContent();
-  list.AddString(_T("(none)"));
+  list.AddString(tr("(none)"));
   for (const CString& item : folder_.names()) {
     list.AddString(item);
   }
@@ -231,7 +233,7 @@ void MacroSetupDialog::edit(const CString& name, const std::string& content) {
   if (EditMacroDialog(folder_.path_of(name), content, keyboard_of(profile_.type), this).DoModal() == IDOK) {
     const CString start = trimmed_text(IDC_START_MACRO);
     show_names(name);
-    show_start_macro(start == _T("(none)") ? CString() : start);
+    show_start_macro(start == tr("(none)") ? CString() : start);
   }
 }
 
@@ -252,10 +254,10 @@ void MacroSetupDialog::OnEdit() {
 
 void MacroSetupDialog::OnDelete() {
   const CString name = selected();
-  if (MessageBox(_T("Do you want to delete the macro ") + name + _T("? You cannot undo this."), kTitle,
+  if (MessageBox(tr("Do you want to delete the macro %1? You cannot undo this.", name), tr(kTitle),
                  MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES) {
     if (!DeleteFile(folder_.path_of(name))) {
-      MessageBox(_T("The program cannot delete the file."), kTitle, MB_ICONEXCLAMATION);
+      MessageBox(tr("The program cannot delete the file."), tr(kTitle), MB_ICONEXCLAMATION);
     }
     show_names(_T(""));
   }
@@ -280,7 +282,7 @@ EditMacroDialog::EditMacroDialog(CString path, std::string content, KeyboardType
 
 BOOL EditMacroDialog::OnInitDialog() {
   ActionDialog::OnInitDialog();
-  SetWindowText(_T("Edit Macro - ") + file_title(path_));
+  SetWindowText(tr("Edit Macro - %1", file_title(path_)));
   font_.CreatePointFont(90, _T("Courier New"));
   text().SetFont(&font_);
   // The control needs the line ends of Windows.
@@ -321,9 +323,9 @@ void EditMacroDialog::OnOK() {
   const std::string bytes = window_to_utf8(content());
   // A script tells its errors when it plays.
   if (const std::string error = is_script(bytes) ? std::string() : Macro::read(bytes, has_controls()).error(); !error.empty()) {
-    MessageBox(utf8_to_window(error), kTitle, MB_ICONEXCLAMATION);
+    MessageBox(translated(error), tr(kTitle), MB_ICONEXCLAMATION);
   } else if (!write_file(path_, bytes)) {
-    MessageBox(_T("The program cannot write the file ") + path_ + _T("."), kTitle, MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file %1.", path_), tr(kTitle), MB_ICONEXCLAMATION);
   } else {
     CDialog::OnOK();
   }

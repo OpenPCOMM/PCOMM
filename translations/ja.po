@@ -1,0 +1,3505 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"X-Name: 日本語\n"
+"X-Letters: 日本語\n"
+"X-Windows-Language: 0x11\n"
+"X-Font: MS UI Gothic\n"
+"X-Charset: 128\n"
+
+msgid "&File"
+msgstr "ファイル(&F)"
+
+msgid "&New..."
+msgstr "新規(&N)..."
+
+msgid "&Open..."
+msgstr "開く(&O)..."
+
+msgid "&Save"
+msgstr "保存(&S)"
+
+msgid "Save &As..."
+msgstr "名前を付けて保存(&A)..."
+
+msgid "Sa&ve on Exit"
+msgstr "終了時に保存(&V)"
+
+msgid "&Print Screen"
+msgstr "画面の印刷(&P)"
+
+msgid "Print &Graphics"
+msgstr "グラフィックスの印刷(&G)"
+
+msgid "Print Co&llection"
+msgstr "コレクションの印刷(&L)"
+
+msgid "&Add This Screen"
+msgstr "この画面を追加(&A)"
+
+msgid "&Print All"
+msgstr "すべて印刷(&P)"
+
+msgid "&Delete All"
+msgstr "すべて削除(&D)"
+
+msgid "P&rinter Setup..."
+msgstr "プリンターの設定(&R)..."
+
+msgid "Printer &Control"
+msgstr "プリンター制御(&C)"
+
+msgid "&Text..."
+msgstr "テキスト(&T)..."
+
+msgid "&Graphics..."
+msgstr "グラフィックス(&G)..."
+
+msgid "Permit Other Pro&grams"
+msgstr "他のプログラムを許可(&G)"
+
+msgid "R&un the Same"
+msgstr "同じセッションを開始(&U)"
+
+msgid "Run O&ther..."
+msgstr "別のセッションを開始(&T)..."
+
+msgid "Session &Manager..."
+msgstr "セッション マネージャー(&M)..."
+
+msgid "Exit A&ll"
+msgstr "すべて終了(&L)"
+
+msgid "E&xit"
+msgstr "終了(&X)"
+
+msgid "&Edit"
+msgstr "編集(&E)"
+
+msgid "&Undo"
+msgstr "元に戻す(&U)"
+
+msgid "Cu&t"
+msgstr "切り取り(&T)"
+
+msgid "&Copy"
+msgstr "コピー(&C)"
+
+msgid "Copy Appen&d"
+msgstr "追加コピー(&D)"
+
+msgid "&Paste"
+msgstr "貼り付け(&P)"
+
+msgid "Paste &Next"
+msgstr "続きを貼り付け(&N)"
+
+msgid "Cl&ear"
+msgstr "消去(&E)"
+
+msgid "Copy &Link"
+msgstr "リンクのコピー(&L)"
+
+msgid "Un&mark"
+msgstr "選択の解除(&M)"
+
+msgid "Select &All"
+msgstr "すべて選択(&A)"
+
+msgid "&Options..."
+msgstr "オプション(&O)..."
+
+msgid "&Transfer"
+msgstr "転送(&T)"
+
+msgid "&Send File To Host..."
+msgstr "ホストへファイルを送信(&S)..."
+
+msgid "&Receive File From Host..."
+msgstr "ホストからファイルを受信(&R)..."
+
+msgid "Transfer St&atus..."
+msgstr "転送の状況(&A)..."
+
+msgid "&FTP Client..."
+msgstr "FTP クライアント(&F)..."
+
+msgid "&Import/Export"
+msgstr "インポート/エクスポート(&I)"
+
+msgid "Se&tup"
+msgstr "設定(&T)"
+
+msgid "&Define Transfer Types..."
+msgstr "転送タイプの定義(&D)..."
+
+msgid "&Miscellaneous Settings..."
+msgstr "その他の設定(&M)..."
+
+msgid "&Translation Table..."
+msgstr "変換テーブル(&T)..."
+
+msgid "Cr&eate IDP File..."
+msgstr "IDP ファイルの作成(&E)..."
+
+msgid "Ap&pearance"
+msgstr "外観(&P)"
+
+msgid "&Display Setup..."
+msgstr "表示の設定(&D)..."
+
+msgid "&Color Mapping..."
+msgstr "色の割り当て(&C)..."
+
+msgid "&Font..."
+msgstr "フォント(&F)..."
+
+msgid "&Window Setup..."
+msgstr "ウィンドウの設定(&W)..."
+
+msgid "&Tool Bar"
+msgstr "ツール バー(&T)"
+
+msgid "Sh&ow Tool Bar"
+msgstr "ツール バーの表示(&O)"
+
+msgid "&Tool Bar Setup..."
+msgstr "ツール バーの設定(&T)..."
+
+msgid "Tool Bar St&yle..."
+msgstr "ツール バーのスタイル(&Y)..."
+
+msgid "&Load..."
+msgstr "読み込み(&L)..."
+
+msgid "S&ave..."
+msgstr "保存(&A)..."
+
+msgid "&Status Bar"
+msgstr "ステータス バー(&S)"
+
+msgid "&Language..."
+msgstr "言語(&L)..."
+
+msgid "&Communication"
+msgstr "通信(&C)"
+
+msgid "&Connect"
+msgstr "接続(&C)"
+
+msgid "&Autoconnect"
+msgstr "自動接続(&A)"
+
+msgid "Con&figure..."
+msgstr "構成(&F)..."
+
+msgid "T&race..."
+msgstr "トレース(&R)..."
+
+msgid "&Security of the Connection..."
+msgstr "接続のセキュリティ(&S)..."
+
+msgid "As&sist"
+msgstr "アシスト(&S)"
+
+msgid "Keyboard/Macro &Function..."
+msgstr "キーボード/マクロ機能(&F)..."
+
+msgid "&Display Popup Keypad"
+msgstr "ポップアップ キーパッドの表示(&D)"
+
+msgid "&Keyboard Setup..."
+msgstr "キーボードの設定(&K)..."
+
+msgid "&Popup Keypad Setup..."
+msgstr "ポップアップ キーパッドの設定(&P)..."
+
+msgid "&Hotspots Setup..."
+msgstr "ホットスポットの設定(&H)..."
+
+msgid "&Mouse Setup..."
+msgstr "マウスの設定(&M)..."
+
+msgid "M&acro Setup..."
+msgstr "マクロの設定(&A)..."
+
+msgid "Start Re&cording Macro..."
+msgstr "マクロの記録を開始(&C)..."
+
+msgid "Pa&use Recording Macro"
+msgstr "マクロの記録を一時停止(&U)"
+
+msgid "S&top Recording Macro"
+msgstr "マクロの記録を停止(&T)"
+
+msgid "Ca&ncel Recording Macro"
+msgstr "マクロの記録を取り消し(&N)"
+
+msgid "Start P&laying Macro..."
+msgstr "マクロの実行を開始(&L)..."
+
+msgid "&Quit Playing Macro"
+msgstr "マクロの実行を終了(&Q)"
+
+msgid "Host K&eys"
+msgstr "ホスト キー(&E)"
+
+msgid "&Window"
+msgstr "ウィンドウ(&W)"
+
+msgid "&Jump"
+msgstr "ジャンプ(&J)"
+
+msgid "&Show"
+msgstr "表示(&S)"
+
+msgid "&Hide"
+msgstr "非表示(&H)"
+
+msgid "&View"
+msgstr "ビュー(&V)"
+
+msgid "Setup V&iew..."
+msgstr "ビューの設定(&I)..."
+
+msgid "&Help"
+msgstr "ヘルプ(&H)"
+
+msgid "&Index"
+msgstr "索引(&I)"
+
+msgid "&Keyboard"
+msgstr "キーボード(&K)"
+
+msgid "&Commands"
+msgstr "コマンド(&C)"
+
+msgid "&Procedures"
+msgstr "手順(&P)"
+
+msgid "&Using Help"
+msgstr "ヘルプの使い方(&U)"
+
+msgid "&About OpenPCOMM..."
+msgstr "OpenPCOMM について(&A)..."
+
+msgid "Tool Bar"
+msgstr "ツール バー"
+
+msgid "&Keys"
+msgstr "キー(&K)"
+
+msgid "&Enter"
+msgstr "実行(&E)"
+
+msgid "&Clear"
+msgstr "消去(&C)"
+
+msgid "&Reset"
+msgstr "リセット(&R)"
+
+msgid "&Attention"
+msgstr "アテンション(&A)"
+
+msgid "&System Request"
+msgstr "システム要求(&S)"
+
+msgid "Erase to End of &Field"
+msgstr "フィールドの終わりまで消去(&F)"
+
+msgid "Erase &Input"
+msgstr "入力の消去(&I)"
+
+msgid "&Duplicate"
+msgstr "重複(&D)"
+
+msgid "Field &Mark"
+msgstr "フィールド マーク(&M)"
+
+msgid "Cursor Se&lect"
+msgstr "カーソル選択(&L)"
+
+msgid "&Test Request"
+msgstr "テスト要求(&T)"
+
+msgid "&Print"
+msgstr "印刷(&P)"
+
+msgid "Roll &Up"
+msgstr "ロールアップ(&U)"
+
+msgid "Roll Do&wn"
+msgstr "ロールダウン(&W)"
+
+msgid "&Field Exit"
+msgstr "フィールド終了(&F)"
+
+msgid "Field P&lus"
+msgstr "フィールド プラス(&L)"
+
+msgid "Field &Minus"
+msgstr "フィールド マイナス(&M)"
+
+msgid "Field Mar&k"
+msgstr "フィールド マーク(&K)"
+
+msgid "Erase to End of Fiel&d"
+msgstr "フィールドの終わりまで消去(&D)"
+
+msgid "Cursor Selec&t"
+msgstr "カーソル選択(&T)"
+
+msgid "&Escape"
+msgstr "エスケープ(&E)"
+
+msgid "&Hold Screen"
+msgstr "画面の保留(&H)"
+
+msgid "&Break"
+msgstr "ブレーク(&B)"
+
+msgid "&Compose"
+msgstr "コンポーズ(&C)"
+
+msgid "&Answerback"
+msgstr "アンサーバック(&A)"
+
+msgid "&Find"
+msgstr "検索(&F)"
+
+msgid "&Insert Here"
+msgstr "ここに挿入(&I)"
+
+msgid "&Remove"
+msgstr "取り除く(&R)"
+
+msgid "&Select"
+msgstr "選択(&S)"
+
+msgid "&Previous Screen"
+msgstr "前の画面(&P)"
+
+msgid "&Next Screen"
+msgstr "次の画面(&N)"
+
+msgid "He&lp"
+msgstr "ヘルプ(&L)"
+
+msgid "&Do"
+msgstr "Do(&D)"
+
+msgid "Edit &Mode"
+msgstr "編集モード(&M)"
+
+msgid "Clear Pa&ge"
+msgstr "ページの消去(&G)"
+
+msgid "&Transmit"
+msgstr "伝送(&T)"
+
+msgid "OpenPCOMM Session Manager"
+msgstr "OpenPCOMM セッション マネージャー"
+
+msgid "&Profiles and groups:"
+msgstr "プロファイルとグループ(&P):"
+
+msgid "&New Session..."
+msgstr "新しいセッション(&N)..."
+
+msgid "&Start"
+msgstr "開始(&S)"
+
+msgid "&Folder..."
+msgstr "フォルダー(&F)..."
+
+msgid "&Active sessions:"
+msgstr "活動中のセッション(&A):"
+
+msgid "S&how"
+msgstr "表示(&H)"
+
+msgid "S&top"
+msgstr "停止(&T)"
+
+msgid "Save as &Group..."
+msgstr "グループとして保存(&G)..."
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "&Language:"
+msgstr "言語(&L):"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Configure Session"
+msgstr "セッションの構成"
+
+msgid "&Host type:"
+msgstr "ホストの種類(&H):"
+
+msgid "Link &type:"
+msgstr "リンクの種類(&T):"
+
+msgid "Link"
+msgstr "リンク"
+
+msgid "&Link Parameters..."
+msgstr "リンク パラメーター(&L)..."
+
+msgid "Session"
+msgstr "セッション"
+
+msgid "&Session Parameters..."
+msgstr "セッション パラメーター(&S)..."
+
+msgid "Link Parameters"
+msgstr "リンク パラメーター"
+
+msgid "&Host name or address:"
+msgstr "ホスト名またはアドレス(&H):"
+
+msgid "&Port:"
+msgstr "ポート(&P):"
+
+msgid "&Security:"
+msgstr "セキュリティ(&S):"
+
+msgid "C&ertificates..."
+msgstr "証明書(&E)..."
+
+msgid "&Connect when the session starts"
+msgstr "セッションの開始時に接続する(&C)"
+
+msgid "Connect &again after an error"
+msgstr "エラーの後に再接続する(&A)"
+
+msgid "&Keep-alive signal:"
+msgstr "キープアライブ信号(&K):"
+
+msgid "seconds"
+msgstr "秒"
+
+msgid "Session Parameters - 3270 Display"
+msgstr "セッション パラメーター - 3270 ディスプレイ"
+
+msgid "&Screen size (rows x columns):"
+msgstr "画面サイズ (行 x 桁)(&S):"
+
+msgid "Host &code page:"
+msgstr "ホスト コード ページ(&C):"
+
+msgid "&LU or pool names:"
+msgstr "LU 名またはプール名(&L):"
+
+msgid "Use &TN3270E if the host has it"
+msgstr "ホストにあれば TN3270E を使用する(&T)"
+
+msgid "Permit &graphics and symbols from the host"
+msgstr "ホストからのグラフィックスと記号を許可する(&G)"
+
+msgid "&Express logon application:"
+msgstr "エクスプレス ログオン アプリケーション(&E):"
+
+msgid "Express logon uses your certificate in place of a password. Select the certificate in the link parameters."
+msgstr "エクスプレス ログオンは、パスワードの代わりに証明書を使用します。リンク パラメーターで証明書を選択してください。"
+
+msgid "P&rinter session:"
+msgstr "プリンター セッション(&R):"
+
+msgid "Cl&ose the printer session with this session"
+msgstr "このセッションと一緒にプリンター セッションを閉じる(&O)"
+
+msgid "Session Parameters - 5250 Display"
+msgstr "セッション パラメーター - 5250 ディスプレイ"
+
+msgid "&Device names:"
+msgstr "装置名(&D):"
+
+msgid "&Printer device:"
+msgstr "プリンター装置(&P):"
+
+msgid "Use &windows and controls from the host"
+msgstr "ホストからのウィンドウとコントロールを使用する(&W)"
+
+msgid "Automatic sign-on"
+msgstr "自動サインオン"
+
+msgid "&User name:"
+msgstr "ユーザー名(&U):"
+
+msgid "&Method:"
+msgstr "方式(&M):"
+
+msgid "The program asks for the password. It does not save it."
+msgstr "プログラムがパスワードを尋ねます。パスワードは保存しません。"
+
+msgid "Session Parameters - VT Display"
+msgstr "セッション パラメーター - VT ディスプレイ"
+
+msgid "&Terminal:"
+msgstr "端末(&T):"
+
+msgid "&Character set:"
+msgstr "文字セット(&C):"
+
+msgid "&Old rows to keep:"
+msgstr "保持する古い行(&O):"
+
+msgid "&Answerback text:"
+msgstr "アンサーバック テキスト(&A):"
+
+msgid "The host can ask for this text. Do not write a password in it."
+msgstr "ホストはこのテキストを要求できます。パスワードを書かないでください。"
+
+msgid "&Backspace sends DEL. Without this, it sends BS."
+msgstr "バックスペースで DEL を送信する。オフの場合は BS を送信します。(&B)"
+
+msgid "Use the bitmap &font of the ANSI terminal"
+msgstr "ANSI 端末のビットマップ フォントを使用する(&F)"
+
+msgid "&Print the text that the host sends to the printer"
+msgstr "ホストがプリンターへ送信するテキストを印刷する(&P)"
+
+msgid "Permit &local editing. Only the VT340 has it."
+msgstr "ローカル編集を許可する。VT340 だけが対応しています。(&L)"
+
+msgid "Session Parameters - 3270 Printer"
+msgstr "セッション パラメーター - 3270 プリンター"
+
+msgid "3270 data (LU type 3)"
+msgstr "3270 データ (LU タイプ 3)"
+
+msgid "Do not print lines &without data"
+msgstr "データのない行を印刷しない(&W)"
+
+msgid "Print em&pty positions as spaces at the end of a line"
+msgstr "行末の空の位置を空白として印刷する(&P)"
+
+msgid "&Form feed at each position, not only at the start of a line"
+msgstr "行の先頭だけでなく、どの位置でも改ページする(&F)"
+
+msgid "Form feed prints as a &space"
+msgstr "改ページを空白として印刷する(&S)"
+
+msgid "A &new line after a full line makes an empty line"
+msgstr "満杯の行の後の改行で空の行を作る(&N)"
+
+msgid "All print jobs"
+msgstr "すべての印刷ジョブ"
+
+msgid "&Ignore a form feed at the start of a job"
+msgstr "ジョブの先頭の改ページを無視する(&I)"
+
+msgid "T&ransparent data has codes for the printer"
+msgstr "透過データにプリンター用のコードがある(&R)"
+
+msgid "Print wi&de jobs on landscape paper"
+msgstr "幅の広いジョブを横向きの用紙に印刷する(&D)"
+
+msgid "&End a job after a pause (seconds, 0 is automatic):"
+msgstr "休止の後にジョブを終了する (秒、0 は自動)(&E):"
+
+msgid "&Join jobs with a shorter pause (seconds, 0 is never):"
+msgstr "より短い休止のジョブを結合する (秒、0 はしない)(&J):"
+
+msgid "Session Parameters - 5250 Printer"
+msgstr "セッション パラメーター - 5250 プリンター"
+
+msgid "&Message queue and library:"
+msgstr "メッセージ待ち行列とライブラリー(&M):"
+
+msgid "&Font number on the host:"
+msgstr "ホストのフォント番号(&F):"
+
+msgid "Host Print Transform"
+msgstr "ホスト印刷変換"
+
+msgid "The &host makes the data for the model of your printer"
+msgstr "ホストがプリンターの機種に合わせてデータを作成する(&H)"
+
+msgid "M&odel:"
+msgstr "機種(&O):"
+
+msgid "&Paper sources 1 and 2:"
+msgstr "給紙元 1 と 2(&P):"
+
+msgid "En&velope:"
+msgstr "封筒(&V):"
+
+msgid "Code page &899"
+msgstr "コード ページ 899(&8)"
+
+msgid "C&ustomizing object, library:"
+msgstr "カスタマイズ オブジェクト、ライブラリー(&U):"
+
+msgid "Print &wide jobs on landscape paper"
+msgstr "幅の広いジョブを横向きの用紙に印刷する(&W)"
+
+msgid "&End a job after a pause (seconds, 0 is never):"
+msgstr "休止の後にジョブを終了する (秒、0 はしない)(&E):"
+
+msgid "Automatic Sign-On"
+msgstr "自動サインオン"
+
+msgid "&Password:"
+msgstr "パスワード(&P):"
+
+msgid "Use the Screen"
+msgstr "画面を使用"
+
+msgid "Certificates"
+msgstr "証明書"
+
+msgid "Your certificate"
+msgstr "個人の証明書"
+
+msgid "&Certificate:"
+msgstr "証明書(&C):"
+
+msgid "PEM &file:"
+msgstr "PEM ファイル(&F):"
+
+msgid "&Browse..."
+msgstr "参照(&B)..."
+
+msgid "Certificate of the host"
+msgstr "ホストの証明書"
+
+msgid "The computer must trust the issuer. You can add more issuers from a file."
+msgstr "コンピューターが発行者を信頼している必要があります。ファイルから発行者を追加できます。"
+
+msgid "&Issuer file:"
+msgstr "発行者ファイル(&I):"
+
+msgid "B&rowse..."
+msgstr "参照(&R)..."
+
+msgid "Always trusted:"
+msgstr "常に信頼:"
+
+msgid "For&get"
+msgstr "削除(&G)"
+
+msgid "Permit &old versions of TLS. They are not safe."
+msgstr "古いバージョンの TLS を許可する。安全ではありません。(&O)"
+
+msgid "Certificate Problem"
+msgstr "証明書の問題"
+
+msgid "&Always trust this certificate in this session"
+msgstr "このセッションでは常にこの証明書を信頼する(&A)"
+
+msgid "Co&nnect"
+msgstr "接続(&N)"
+
+msgid "Font"
+msgstr "フォント"
+
+msgid "&Font:"
+msgstr "フォント(&F):"
+
+msgid "&Automatic: the font fills the window"
+msgstr "自動: フォントをウィンドウに合わせる(&A)"
+
+msgid "Fi&xed height in pixels:"
+msgstr "固定の高さ (ピクセル)(&X):"
+
+msgid "Colors"
+msgstr "色"
+
+msgid "Color from the &host:"
+msgstr "ホストからの色(&H):"
+
+msgid "&Change..."
+msgstr "変更(&C)..."
+
+msgid "&Defaults"
+msgstr "既定値(&D)"
+
+msgid "Cursor"
+msgstr "カーソル"
+
+msgid "Shape"
+msgstr "形"
+
+msgid "&Underline"
+msgstr "下線(&U)"
+
+msgid "&Half block"
+msgstr "半分のブロック(&H)"
+
+msgid "&Block"
+msgstr "ブロック(&B)"
+
+msgid "B&link"
+msgstr "点滅(&L)"
+
+msgid "&Rule lines:"
+msgstr "罫線(&R):"
+
+msgid "Edit Options"
+msgstr "編集オプション"
+
+msgid "Cut and copy"
+msgstr "切り取りとコピー"
+
+msgid "Copy only if a &block is marked"
+msgstr "ブロックが選択されているときだけコピーする(&B)"
+
+msgid "&Keep the mark after an edit function"
+msgstr "編集機能の後も選択を残す(&K)"
+
+msgid "Copy &automatically after you mark a block with the mouse"
+msgstr "マウスでブロックを選択したら自動的にコピーする(&A)"
+
+msgid "&Divide a block into cells for a spreadsheet"
+msgstr "ブロックを表計算用のセルに分割する(&D)"
+
+msgid "&Remove the lines of a table"
+msgstr "表の線を取り除く(&R)"
+
+msgid "&Change amounts such as $1,200.00 into numbers"
+msgstr "$1,200.00 のような金額を数値に変換する(&C)"
+
+msgid "Paste in a 3270 or 5250 session"
+msgstr "3270 または 5250 セッションでの貼り付け"
+
+msgid "Keep the &columns. Each line starts below the one before."
+msgstr "桁を保つ。各行は前の行の下から始まります。(&C)"
+
+msgid "Continue a &long line in the next row"
+msgstr "長い行を次の行に続ける(&L)"
+
+msgid "&Stop at a protected position"
+msgstr "保護された位置で停止する(&S)"
+
+msgid "Go from &field to field. A tab, a new line and the end of a field"
+msgstr "フィールドからフィールドへ進む。タブ、改行、フィールドの終わりで(&F)"
+
+msgid "continue in the next field."
+msgstr "次のフィールドに続きます。"
+
+msgid "Trace"
+msgstr "トレース"
+
+msgid "The trace shows your data. It hides password fields and the characters that you type in a VT session."
+msgstr "トレースはデータを表示します。パスワード フィールドと、VT セッションで入力した文字は表示しません。"
+
+msgid "&Record a trace"
+msgstr "トレースを記録する(&R)"
+
+msgid "&Save..."
+msgstr "保存(&S)..."
+
+msgid "Clipboard"
+msgstr "クリップボード"
+
+msgid "Keyboard Setup"
+msgstr "キーボードの設定"
+
+msgid "Functions of the keys"
+msgstr "キーの機能"
+
+msgid "&Standard: Enter sends, and Ctrl+C copies"
+msgstr "標準: Enter で送信、Ctrl+C でコピー(&S)"
+
+msgid "&Classic: as on a terminal. The right Ctrl key sends"
+msgstr "クラシック: 端末と同じ。右の Ctrl キーで送信(&C)"
+
+msgid "C&ombined: one layout for 3270 and 5250 sessions"
+msgstr "複合: 3270 と 5250 のセッションで同じ配列(&O)"
+
+msgid "From a &file:"
+msgstr "ファイルから(&F):"
+
+msgid "C&ustomize..."
+msgstr "カスタマイズ(&U)..."
+
+msgid "Customize Keyboard"
+msgstr "キーボードのカスタマイズ"
+
+msgid "Select a key with the mouse. A key that is different from the layout has a blue name."
+msgstr "マウスでキーを選択してください。配列と異なるキーの名前は青色です。"
+
+msgid "&Num Lock"
+msgstr "Num Lock(&N)"
+
+msgid "&Default for This Key"
+msgstr "このキーを既定値に戻す(&D)"
+
+msgid "Default for All &Keys"
+msgstr "すべてのキーを既定値に戻す(&K)"
+
+msgid "New &function:"
+msgstr "新しい機能(&F):"
+
+msgid "&Assign"
+msgstr "割り当て(&A)"
+
+msgid "Start Recording Macro"
+msgstr "マクロの記録を開始"
+
+msgid "&Name:"
+msgstr "名前(&N):"
+
+msgid "&Description:"
+msgstr "説明(&D):"
+
+msgid "The program records your keys and the functions that you use. It does not record a password. When the macro plays, it asks for the password."
+msgstr "プログラムは、押したキーと使用した機能を記録します。パスワードは記録しません。マクロの実行時にパスワードを尋ねます。"
+
+msgid "Use &express logon"
+msgstr "エクスプレス ログオンを使用する(&E)"
+
+msgid "&Host application:"
+msgstr "ホスト アプリケーション(&H):"
+
+msgid "The host gets the user name and the password from your certificate. The macro contains neither of them."
+msgstr "ホストは証明書からユーザー名とパスワードを得ます。マクロにはどちらも含まれません。"
+
+msgid "Record"
+msgstr "記録"
+
+msgid "Start Playing Macro"
+msgstr "マクロの実行を開始"
+
+msgid "Play"
+msgstr "実行"
+
+msgid "Macro Setup"
+msgstr "マクロの設定"
+
+msgid "&Edit..."
+msgstr "編集(&E)..."
+
+msgid "&Delete"
+msgstr "削除(&D)"
+
+msgid "&Play this macro when the session connects:"
+msgstr "セッションの接続時にこのマクロを実行する(&P):"
+
+msgid "Tool Bar Setup"
+msgstr "ツール バーの設定"
+
+msgid "File:"
+msgstr "ファイル:"
+
+msgid "&Save As..."
+msgstr "名前を付けて保存(&S)..."
+
+msgid "S&tandard"
+msgstr "標準(&T)"
+
+msgid "&Buttons on the tool bar:"
+msgstr "ツール バーのボタン(&B):"
+
+msgid "&Up"
+msgstr "上へ(&U)"
+
+msgid "&Down"
+msgstr "下へ(&D)"
+
+msgid "D&elete"
+msgstr "削除(&E)"
+
+msgid "Buttons of the &program:"
+msgstr "プログラムのボタン(&P):"
+
+msgid "&Add"
+msgstr "追加(&A)"
+
+msgid "&Function of your button:"
+msgstr "ボタンの機能(&F):"
+
+msgid "Te&xt on the button:"
+msgstr "ボタンのテキスト(&X):"
+
+msgid "Add &New"
+msgstr "新規追加(&N)"
+
+msgid "&Change"
+msgstr "変更(&C)"
+
+msgid "Tool Bar Style"
+msgstr "ツール バーのスタイル"
+
+msgid "The buttons show"
+msgstr "ボタンの表示"
+
+msgid "Pictures &and text"
+msgstr "絵とテキスト(&A)"
+
+msgid "&Pictures"
+msgstr "絵(&P)"
+
+msgid "&Text"
+msgstr "テキスト(&T)"
+
+msgid "Popup Keypad Setup"
+msgstr "ポップアップ キーパッドの設定"
+
+msgid "&Rows:"
+msgstr "行(&R):"
+
+msgid "&Columns:"
+msgstr "桁(&C):"
+
+msgid "Co&lor..."
+msgstr "色(&L)..."
+
+msgid "&Usual Color"
+msgstr "通常の色(&U)"
+
+msgid "&Function:"
+msgstr "機能(&F):"
+
+msgid "Mouse Setup"
+msgstr "マウスの設定"
+
+msgid "Fu&nctions of the mouse buttons:"
+msgstr "マウス ボタンの機能(&N):"
+
+msgid "A click selects a field for the &light pen"
+msgstr "クリックでライト ペン用のフィールドを選択する(&L)"
+
+msgid "Hotspots Setup"
+msgstr "ホットスポットの設定"
+
+msgid "A double click on one of these words does a function:"
+msgstr "次の語をダブルクリックすると機能を実行する:"
+
+msgid "An internet &address opens in the web browser"
+msgstr "インターネット アドレスを Web ブラウザーで開く(&A)"
+
+msgid "A &function key, for example PF3 or 3=Exit, presses the key"
+msgstr "ファンクション キー (例: PF3 または 3=Exit) を押す(&F)"
+
+msgid "The name of a &macro plays the macro"
+msgstr "マクロの名前でマクロを実行する(&M)"
+
+msgid "Each other &word goes to the cursor"
+msgstr "その他の語をカーソルの位置に入力する(&W)"
+
+msgid "Each other &place moves the cursor there and presses Enter"
+msgstr "その他の場所へカーソルを移動して実行キーを押す(&P)"
+
+msgid "&Show hotspots"
+msgstr "ホットスポットを表示する(&S)"
+
+msgid "The addresses, the function keys and the macros look like buttons. One click is then sufficient."
+msgstr "アドレス、ファンクション キー、マクロがボタンのように表示されます。その場合は 1 回のクリックで動作します。"
+
+msgid "New Macro"
+msgstr "新しいマクロ"
+
+msgid "&Type:"
+msgstr "種類(&T):"
+
+msgid "Edit Macro"
+msgstr "マクロの編集"
+
+msgid "&Steps, one in each line:"
+msgstr "ステップ (1 行に 1 つ)(&S):"
+
+msgid "&Insert"
+msgstr "挿入(&I)"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Keyboard and Macro Function"
+msgstr "キーボードとマクロの機能"
+
+msgid "Send File To Host"
+msgstr "ホストへファイルを送信"
+
+msgid "&PC file:"
+msgstr "PC ファイル(&P):"
+
+msgid "&Host file:"
+msgstr "ホスト ファイル(&H):"
+
+msgid "&Transfer type:"
+msgstr "転送タイプ(&T):"
+
+msgid "Te&mplates..."
+msgstr "テンプレート(&M)..."
+
+msgid "Transfer &list. Without a list, the program uses the file above."
+msgstr "転送リスト。リストがない場合、プログラムは上のファイルを使用します。(&L)"
+
+msgid "&Update"
+msgstr "更新(&U)"
+
+msgid "&Open List..."
+msgstr "リストを開く(&O)..."
+
+msgid "&Save List..."
+msgstr "リストの保存(&S)..."
+
+msgid "Sen&d"
+msgstr "送信(&D)"
+
+msgid "Receive File From Host"
+msgstr "ホストからファイルを受信"
+
+msgid "&Paste Names"
+msgstr "名前の貼り付け(&P)"
+
+msgid "Re&ceive"
+msgstr "受信(&C)"
+
+msgid "Transfer Status"
+msgstr "転送の状況"
+
+msgid "PC file:"
+msgstr "PC ファイル:"
+
+msgid "Host file:"
+msgstr "ホスト ファイル:"
+
+msgid "Progress:"
+msgstr "進行状況:"
+
+msgid "Message:"
+msgstr "メッセージ:"
+
+msgid "You can close this window. The transfer continues."
+msgstr "このウィンドウは閉じてもかまいません。転送は続きます。"
+
+msgid "&Stop"
+msgstr "停止(&S)"
+
+msgid "FTP Client"
+msgstr "FTP クライアント"
+
+msgid "&Host:"
+msgstr "ホスト(&H):"
+
+msgid "&User:"
+msgstr "ユーザー(&U):"
+
+msgid "PC f&older:"
+msgstr "PC フォルダー(&O):"
+
+msgid "Up"
+msgstr "上へ"
+
+msgid "Hos&t folder:"
+msgstr "ホスト フォルダー(&T):"
+
+msgid "&Send >"
+msgstr "送信 >(&S)"
+
+msgid "< &Receive"
+msgstr "< 受信(&R)"
+
+msgid "File t&ype:"
+msgstr "ファイルの種類(&Y):"
+
+msgid "&Ask for\nthe names"
+msgstr "名前を\n確認する(&A)"
+
+msgid "Re&fresh"
+msgstr "最新の情報に更新(&F)"
+
+msgid "Certificat&e..."
+msgstr "証明書(&E)..."
+
+msgid "Ne&w Folder..."
+msgstr "新しいフォルダー(&W)..."
+
+msgid "Rena&me..."
+msgstr "名前の変更(&M)..."
+
+msgid "&Delete..."
+msgstr "削除(&D)..."
+
+msgid "Command..."
+msgstr "コマンド..."
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Send Data To IBM i"
+msgstr "IBM i へデータを送信"
+
+msgid "System"
+msgstr "システム"
+
+msgid "P&ort:"
+msgstr "ポート(&O):"
+
+msgid "&Database:"
+msgstr "データベース(&D):"
+
+msgid "&User ID:"
+msgstr "ユーザー ID(&U):"
+
+msgid "File on this computer"
+msgstr "このコンピューターのファイル"
+
+msgid "&File:"
+msgstr "ファイル(&F):"
+
+msgid "T&ype:"
+msgstr "種類(&Y):"
+
+msgid "Code pa&ge:"
+msgstr "コード ページ(&G):"
+
+msgid "Se&parator:"
+msgstr "区切り文字(&P):"
+
+msgid "D&ecimal:"
+msgstr "小数点(&E):"
+
+msgid "&Column names in the first row"
+msgstr "最初の行に列名を入れる(&C)"
+
+msgid "Table"
+msgstr "表"
+
+msgid "T&able:"
+msgstr "表(&A):"
+
+msgid "For example MYLIB/FILE(MEMBER)"
+msgstr "例: MYLIB/FILE(MEMBER)"
+
+msgid "Ope&n Request..."
+msgstr "要求を開く(&N)..."
+
+msgid "Sa&ve Request..."
+msgstr "要求の保存(&V)..."
+
+msgid "&Send"
+msgstr "送信(&S)"
+
+msgid "Receive Data From IBM i"
+msgstr "IBM i からデータを受信"
+
+msgid "Data"
+msgstr "データ"
+
+msgid "Co&lumns:"
+msgstr "桁(&L):"
+
+msgid "&Where:"
+msgstr "条件(&W):"
+
+msgid "O&rder by:"
+msgstr "並べ替え(&R):"
+
+msgid "&Most rows:"
+msgstr "最大行数(&M):"
+
+msgid "0 is all"
+msgstr "0 はすべて"
+
+msgid "Use this S&QL statement:"
+msgstr "この SQL ステートメントを使用(&Q):"
+
+msgid "CCS&ID of columns with the CCSID 65535:"
+msgstr "CCSID 65535 の列の CCSID(&I):"
+
+msgid "65535 gives hexadecimal digits"
+msgstr "65535 は 16 進数字になります"
+
+msgid "Column name&s in the first row"
+msgstr "最初の行に列名を入れる(&S)"
+
+msgid "Transfer Templates"
+msgstr "転送テンプレート"
+
+msgid "The first template that fits a file makes the second name and selects the type. The sign * is for any characters."
+msgstr "ファイルに合う最初のテンプレートが、2 番目の名前を作り、タイプを選択します。記号 * は任意の文字を表します。"
+
+msgid "Transfer Types"
+msgstr "転送タイプ"
+
+msgid "&Keep"
+msgstr "保持(&K)"
+
+msgid "&Text: change between ASCII and EBCDIC (ASCII)"
+msgstr "テキスト: ASCII と EBCDIC を変換する (ASCII)(&T)"
+
+msgid "Each &line is a record of the host (CRLF)"
+msgstr "各行をホストの 1 レコードにする (CRLF)(&L)"
+
+msgid "&Add to the end of the file (APPEND)"
+msgstr "ファイルの終わりに追加する (APPEND)(&A)"
+
+msgid "New files on the host"
+msgstr "ホストの新しいファイル"
+
+msgid "Record &format:"
+msgstr "レコード形式(&F):"
+
+msgid "Record len&gth:"
+msgstr "レコード長(&G):"
+
+msgid "&Block size:"
+msgstr "ブロック(&B):"
+
+msgid "&Space on the disk:"
+msgstr "ディスクの領域(&S):"
+
+msgid "&Primary:"
+msgstr "1 次(&P):"
+
+msgid "Se&condary:"
+msgstr "2 次(&C):"
+
+msgid "Average bloc&k:"
+msgstr "平均ブロック(&K):"
+
+msgid "An empty field is the usual value of the host."
+msgstr "空のフィールドは、ホストの通常の値です。"
+
+msgid "&Other options:"
+msgstr "その他のオプション(&O):"
+
+msgid "Transfer Settings"
+msgstr "転送の設定"
+
+msgid "Host &program:"
+msgstr "ホスト プログラム(&P):"
+
+msgid "&Data set (TSO) or disk (CMS):"
+msgstr "データ セット (TSO) またはディスク (CMS)(&D):"
+
+msgid "&Folder on this computer:"
+msgstr "このコンピューターのフォルダー(&F):"
+
+msgid "Press &Clear before the command:"
+msgstr "コマンドの前に消去キーを押す(&C):"
+
+msgid "Packet &size, in bytes:"
+msgstr "パケット サイズ (バイト)(&S):"
+
+msgid "&Time without an answer, in seconds:"
+msgstr "応答のない時間 (秒)(&T):"
+
+msgid "P&ause between files, in milliseconds:"
+msgstr "ファイル間の休止 (ミリ秒)(&A):"
+
+msgid "The time 0 has no limit. Without a folder, the program uses the one of the session file."
+msgstr "時間 0 は制限なしです。フォルダーがない場合、プログラムはセッション ファイルのフォルダーを使用します。"
+
+msgid "&Protocol:"
+msgstr "プロトコル(&P):"
+
+msgid "F&iles to send:"
+msgstr "送信するファイル(&I):"
+
+msgid "&Add Files..."
+msgstr "ファイルの追加(&A)..."
+
+msgid "&Type this command on the host first:"
+msgstr "最初にこのコマンドをホストで入力する(&T):"
+
+msgid "C&ontinue a file that is there in part (ZMODEM)"
+msgstr "途中まであるファイルを続ける (ZMODEM)(&O)"
+
+msgid "&Folder:"
+msgstr "フォルダー(&F):"
+
+msgid "Host fi&les:"
+msgstr "ホストのファイル(&L):"
+
+msgid "&Type the command that starts the program of the host"
+msgstr "ホストのプログラムを開始するコマンドを入力する(&T)"
+
+msgid "&Ask me when the host starts a ZMODEM transfer"
+msgstr "ホストが ZMODEM 転送を開始したら確認する(&A)"
+
+msgid "Translation Table"
+msgstr "変換テーブル"
+
+msgid "&Code page of text files on this computer:"
+msgstr "このコンピューターのテキスト ファイルのコード ページ(&C):"
+
+msgid "Changes to the table"
+msgstr "テーブルの変更"
+
+msgid "C&haracter:"
+msgstr "文字(&H):"
+
+msgid "&Host code (00 to FF):"
+msgstr "ホスト コード (00 から FF)(&H):"
+
+msgid "You can also type a character as a number, for example U+20AC."
+msgstr "文字を番号で入力することもできます。例: U+20AC"
+
+msgid "Printer Setup"
+msgstr "プリンターの設定"
+
+msgid "&Printer"
+msgstr "プリンター(&P)"
+
+msgid "P&DF file"
+msgstr "PDF ファイル(&D)"
+
+msgid "&Text file"
+msgstr "テキスト ファイル(&T)"
+
+msgid "Printer"
+msgstr "プリンター"
+
+msgid "&Show the dialog of Windows before each job"
+msgstr "各ジョブの前に Windows のダイアログを表示する(&S)"
+
+msgid "Printer definition &file. Without a name, Windows makes the pages."
+msgstr "プリンター定義ファイル。名前がない場合、Windows がページを作成します。(&F)"
+
+msgid "File"
+msgstr "ファイル"
+
+msgid "Without a name, the program asks for it each time."
+msgstr "名前がない場合、プログラムは毎回尋ねます。"
+
+msgid "&Add each job to the end of the text file"
+msgstr "各ジョブをテキスト ファイルの終わりに追加する(&A)"
+
+msgid "Page Setup"
+msgstr "ページ設定"
+
+msgid "Paper"
+msgstr "用紙"
+
+msgid "&Size of a PDF page:"
+msgstr "PDF ページのサイズ(&S):"
+
+msgid "L&andscape"
+msgstr "横向き(&A)"
+
+msgid "&Margins (1/100 inch):"
+msgstr "余白 (1/100 インチ)(&M):"
+
+msgid "Characters. An empty field is automatic."
+msgstr "文字。空のフィールドは自動です。"
+
+msgid "Characters per &inch:"
+msgstr "1 インチの文字数(&I):"
+
+msgid "Lines per i&nch:"
+msgstr "1 インチの行数(&N):"
+
+msgid "Characters per &line:"
+msgstr "1 行の文字数(&L):"
+
+msgid "Lines per pa&ge:"
+msgstr "1 ページの行数(&G):"
+
+msgid "Print Screen"
+msgstr "画面の印刷"
+
+msgid "Screens on &one page:"
+msgstr "1 ページの画面数(&O):"
+
+msgid "Do not print &empty lines"
+msgstr "空の行を印刷しない(&E)"
+
+msgid "Print the &colors of the screen"
+msgstr "画面の色を印刷する(&C)"
+
+msgid "Print Graphics"
+msgstr "グラフィックスの印刷"
+
+msgid "&Size of the picture:"
+msgstr "絵のサイズ(&S):"
+
+msgid "Print the &background as white paper"
+msgstr "背景を白い用紙として印刷する(&B)"
+
+msgid "About OpenPCOMM"
+msgstr "OpenPCOMM について"
+
+msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
+msgstr "Copyright (c) 2026-2027 OpenPCOMM の貢献者。\n\nこのプログラムは、GNU Affero General Public License バージョン 3 によるフリー ソフトウェアです。保証はありません。x3270、D-Modem、mbedTLS、Lua、clang-retro のコードを使用しています。それらのライセンスはファイル THIRD-PARTY.md にあります。\n\nOpenPCOMM は IBM の製品ではありません。"
+
+msgid "Configure a new session\nNew session"
+msgstr "新しいセッションを構成します\n新しいセッション"
+
+msgid "Open a session from a profile\nOpen session"
+msgstr "プロファイルからセッションを開きます\nセッションを開く"
+
+msgid "Save the settings of this session\nSave session"
+msgstr "このセッションの設定を保存します\nセッションの保存"
+
+msgid "Connect to the host, or end the connection\nConnect"
+msgstr "ホストに接続、または接続を終了します\n接続"
+
+msgid "Connect when the session opens\nAutoconnect"
+msgstr "セッションを開くときに接続します\n自動接続"
+
+msgid "Change the link and session parameters\nConfigure"
+msgstr "リンクとセッションのパラメーターを変更します\n構成"
+
+msgid "Start one more session with the same settings\nRun the same"
+msgstr "同じ設定でもう 1 つのセッションを開始します\n同じセッションを開始"
+
+msgid "Print the text of the screen\nPrint the screen"
+msgstr "画面のテキストを印刷します\n画面の印刷"
+
+msgid "Print a picture of the screen\nPrint graphics"
+msgstr "画面の絵を印刷します\nグラフィックスの印刷"
+
+msgid "Keep a copy of the screen to print it later with others\nAdd to the print collection"
+msgstr "後で他の画面と一緒に印刷するために、画面のコピーを保管します\n印刷コレクションに追加"
+
+msgid "Print the screens of the collection, and empty the collection\nPrint the collection"
+msgstr "コレクションの画面を印刷して、コレクションを空にします\nコレクションの印刷"
+
+msgid "Empty the print collection\nDelete the collection"
+msgstr "印刷コレクションを空にします\nコレクションの削除"
+
+msgid "Select a printer, a PDF file or a text file\nPrinter setup"
+msgstr "プリンター、PDF ファイル、またはテキスト ファイルを選択します\nプリンターの設定"
+
+msgid "Change the paper, the font and the lines of a printed page\nPage setup"
+msgstr "印刷ページの用紙、フォント、行を変更します\nページ設定"
+
+msgid "Change the size and the background of a printed picture\nGraphics setup"
+msgstr "印刷する絵のサイズと背景を変更します\nグラフィックスの設定"
+
+msgid "Copy the marked block, or the full screen, to the clipboard\nCopy"
+msgstr "選択したブロック、または画面全体をクリップボードにコピーします\nコピー"
+
+msgid "Type the text of the clipboard at the cursor\nPaste"
+msgstr "クリップボードのテキストをカーソルの位置に入力します\n貼り付け"
+
+msgid "Cancel the last edit function\nUndo"
+msgstr "最後の編集機能を取り消します\n元に戻す"
+
+msgid "Move the marked block to the clipboard\nCut"
+msgstr "選択したブロックをクリップボードに移動します\n切り取り"
+
+msgid "Add the marked block to the text of the clipboard\nCopy append"
+msgstr "選択したブロックをクリップボードのテキストに追加します\n追加コピー"
+
+msgid "Type the text that the last paste did not use\nPaste next"
+msgstr "最後の貼り付けで使用しなかったテキストを入力します\n続きを貼り付け"
+
+msgid "Erase the input fields in the marked block\nClear"
+msgstr "選択したブロックの入力フィールドを消去します\n消去"
+
+msgid "Copy the marked block for Paste Link in a different program\nCopy link"
+msgstr "別のプログラムでリンク貼り付けするために、選択したブロックをコピーします\nリンクのコピー"
+
+msgid "Remove the mark\nUnmark"
+msgstr "選択を解除します\n選択の解除"
+
+msgid "Mark the full screen\nSelect all"
+msgstr "画面全体を選択します\nすべて選択"
+
+msgid "Change how copy and paste operate\nEdit options"
+msgstr "コピーと貼り付けの動作を変更します\n編集オプション"
+
+msgid "Show the text of the clipboard\nShow the clipboard"
+msgstr "クリップボードのテキストを表示します\nクリップボードの表示"
+
+msgid "Open the documentation in the web browser\nHelp"
+msgstr "Web ブラウザーでドキュメントを開きます\nヘルプ"
+
+msgid "Open the list of the keys in the web browser\nKeyboard help"
+msgstr "Web ブラウザーでキーの一覧を開きます\nキーボード ヘルプ"
+
+msgid "Send files to the host\nSend a file"
+msgstr "ホストへファイルを送信します\nファイルの送信"
+
+msgid "Receive files from the host\nReceive a file"
+msgstr "ホストからファイルを受信します\nファイルの受信"
+
+msgid "Show the progress and the results of the last transfer\nTransfer status"
+msgstr "最後の転送の進行状況と結果を表示します\n転送の状況"
+
+msgid "Move files to and from an FTP host\nFTP client"
+msgstr "FTP ホストとの間でファイルを転送します\nFTP クライアント"
+
+msgid "Change the options for types of files\nTransfer types"
+msgstr "ファイルの種類のオプションを変更します\n転送タイプ"
+
+msgid "Change the host type, the time limit and other settings\nTransfer settings"
+msgstr "ホストの種類、時間制限、その他の設定を変更します\n転送の設定"
+
+msgid "Change how the characters of text files change\nTranslation table"
+msgstr "テキスト ファイルの文字の変換方法を変更します\n変換テーブル"
+
+msgid "Use the commands of MVS/TSO for file transfer\nMVS/TSO"
+msgstr "ファイル転送に MVS/TSO のコマンドを使用します\nMVS/TSO"
+
+msgid "Use the commands of VM/CMS for file transfer\nVM/CMS"
+msgstr "ファイル転送に VM/CMS のコマンドを使用します\nVM/CMS"
+
+msgid "Use the commands of CICS for file transfer\nCICS"
+msgstr "ファイル転送に CICS のコマンドを使用します\nCICS"
+
+msgid "Change the functions of the keys\nKeyboard setup"
+msgstr "キーの機能を変更します\nキーボードの設定"
+
+msgid "Record your input as a macro\nRecord a macro"
+msgstr "入力をマクロとして記録します\nマクロの記録"
+
+msgid "Stop the record for a time, or continue it\nPause the record"
+msgstr "記録を一時停止、または再開します\n記録の一時停止"
+
+msgid "End the record and save the macro\nStop the record"
+msgstr "記録を終了して、マクロを保存します\n記録の停止"
+
+msgid "End the record and do not save the macro\nCancel the record"
+msgstr "記録を終了して、マクロを保存しません\n記録の取り消し"
+
+msgid "Play a macro\nPlay a macro"
+msgstr "マクロの実行\nマクロの実行"
+
+msgid "Stop the macro that plays\nStop the macro"
+msgstr "実行中のマクロを停止します\nマクロの停止"
+
+msgid "Make, change and delete macros\nMacro setup"
+msgstr "マクロを作成、変更、削除します\nマクロの設定"
+
+msgid "Do a function, type a text or play a macro one time\nKeyboard and macro function"
+msgstr "機能の実行、テキストの入力、マクロの実行を 1 回行います\nキーボードとマクロの機能"
+
+msgid "Change the font\nFont"
+msgstr "フォントを変更します\nフォント"
+
+msgid "Change the colors\nColors"
+msgstr "色を変更します\n色"
+
+msgid "Change the cursor and the rule lines\nDisplay setup"
+msgstr "カーソルと罫線を変更します\n表示の設定"
+
+msgid "Show the data of the connection\nTrace"
+msgstr "接続のデータを表示します\nトレース"
+
+msgid "Show the certificate of the host\nSecurity"
+msgstr "ホストの証明書を表示します\nセキュリティ"
+
+msgid "A different program made the file %1."
+msgstr "ファイル %1 は別のプログラムが作成しました。"
+
+msgid "The program cannot read the file %1."
+msgstr "ファイル %1 を読み取れません。"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "The session uses the standard functions."
+msgstr "セッションは標準の機能を使用します。"
+
+msgid "Start Session"
+msgstr "セッションの開始"
+
+msgid "The program cannot read this file."
+msgstr "このファイルを読み取れません。"
+
+msgid "52 sessions are active. Close one before you start the next."
+msgstr "52 個のセッションが活動中です。次を開始する前に 1 つ閉じてください。"
+
+msgid "A group cannot have a different group in it."
+msgstr "グループに別のグループを入れることはできません。"
+
+msgid "This profile is not for a printer session."
+msgstr "このプロファイルはプリンター セッション用ではありません。"
+
+msgid "Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"
+msgstr "セッション プロファイルとグループ (*.ws;*.opg)|*.ws;*.opg|すべてのファイル (*.*)|*.*||"
+
+msgid "Keypad"
+msgstr "キーパッド"
+
+msgid "Data requests (*.opr)|*.opr|All files (*.*)|*.*||"
+msgstr "データ要求 (*.opr)|*.opr|すべてのファイル (*.*)|*.*||"
+
+msgid "CSV, for spreadsheets"
+msgstr "CSV (表計算用)"
+
+msgid "Excel workbook"
+msgstr "Excel ブック"
+
+msgid "Text with tabs"
+msgstr "タブ区切りのテキスト"
+
+msgid "Text with fixed columns"
+msgstr "固定桁のテキスト"
+
+msgid "All files (*.*)|*.*||"
+msgstr "すべてのファイル (*.*)|*.*||"
+
+msgid "The file has no data request."
+msgstr "ファイルにデータ要求がありません。"
+
+msgid "Open Request"
+msgstr "要求を開く"
+
+msgid "Save Request"
+msgstr "要求の保存"
+
+msgid "The program cannot write the file."
+msgstr "ファイルを書き込めません。"
+
+msgid "Type the name or the address of the host."
+msgstr "ホストの名前またはアドレスを入力してください。"
+
+msgid "The port must be a number from 1 to 65535."
+msgstr "ポートは 1 から 65535 までの数字です。"
+
+msgid "Type the name of the database. On the host, the command WRKRDBDIRE shows it: it is the entry with the location *LOCAL. Usually it is the name of the system."
+msgstr "データベースの名前を入力してください。ホストではコマンド WRKRDBDIRE で表示できます。場所が *LOCAL の項目です。通常はシステムの名前です。"
+
+msgid "Type your user ID."
+msgstr "ユーザー ID を入力してください。"
+
+msgid "Type the name of the table, for example MYLIB/CUSTOMERS."
+msgstr "表の名前を入力してください。例: MYLIB/CUSTOMERS"
+
+msgid "Select a file on this computer."
+msgstr "このコンピューターのファイルを選択してください。"
+
+msgid "Without TLS, other computers on the network can read your password and the data. Continue?"
+msgstr "TLS がない場合、ネットワークの他のコンピューターがパスワードとデータを読み取れます。続行しますか?"
+
+msgid "Add the rows to the table"
+msgstr "表に行を追加"
+
+msgid "Replace all rows of the table"
+msgstr "表のすべての行を置換"
+
+msgid "Make a new table from the file"
+msgstr "ファイルから新しい表を作成"
+
+msgid "The program deletes all rows of %1 before it sends the file. You cannot undo this. Continue?"
+msgstr "プログラムは、ファイルを送信する前に %1 のすべての行を削除します。元に戻せません。続行しますか?"
+
+msgid "Type the SQL statement, for example SELECT * FROM MYLIB.CUSTOMERS."
+msgstr "SQL ステートメントを入力してください。例: SELECT * FROM MYLIB.CUSTOMERS"
+
+msgid "The largest number of rows must be a number. Zero gives all rows."
+msgstr "最大行数は数字です。0 はすべての行です。"
+
+msgid "The program does not know this CCSID."
+msgstr "この CCSID は使用できません。"
+
+msgid "%1 is there already. Replace it?"
+msgstr "%1 は既にあります。置き換えますか?"
+
+msgid "The certificate of the host has a problem."
+msgstr "ホストの証明書に問題があります。"
+
+msgid "Background (neutral)"
+msgstr "背景 (ニュートラル)"
+
+msgid "Blue"
+msgstr "青"
+
+msgid "Red"
+msgstr "赤"
+
+msgid "Pink"
+msgstr "ピンク"
+
+msgid "Green"
+msgstr "緑"
+
+msgid "Turquoise"
+msgstr "青緑"
+
+msgid "Yellow"
+msgstr "黄"
+
+msgid "White (neutral)"
+msgstr "白 (ニュートラル)"
+
+msgid "Black"
+msgstr "黒"
+
+msgid "Deep blue"
+msgstr "濃い青"
+
+msgid "Orange"
+msgstr "オレンジ"
+
+msgid "Purple"
+msgstr "紫"
+
+msgid "Pale green"
+msgstr "薄い緑"
+
+msgid "Pale turquoise"
+msgstr "薄い青緑"
+
+msgid "Grey"
+msgstr "灰色"
+
+msgid "Bright white"
+msgstr "明るい白"
+
+msgid "No color: input"
+msgstr "色なし: 入力"
+
+msgid "No color: bright input"
+msgstr "色なし: 明るい入力"
+
+msgid "No color: protected"
+msgstr "色なし: 保護"
+
+msgid "No color: bright protected"
+msgstr "色なし: 明るい保護"
+
+msgid "DEC Multinational"
+msgstr "DEC Multinational"
+
+msgid "ISO 8859-1, Latin 1"
+msgstr "ISO 8859-1、ラテン 1"
+
+msgid "ISO 8859-15, Latin 9"
+msgstr "ISO 8859-15、ラテン 9"
+
+msgid "Enter a size of 24x80 or larger, for example 43x80. The screen can have up to %1 positions, and up to 255 rows and columns."
+msgstr "24x80 以上のサイズを入力してください。例: 43x80。画面は最大 %1 文字、最大 255 行 255 桁です。"
+
+msgid "Session Parameters"
+msgstr "セッション パラメーター"
+
+msgid "IBM mainframe, 3270 display"
+msgstr "IBM メインフレーム、3270 ディスプレイ"
+
+msgid "IBM i, 5250 display"
+msgstr "IBM i、5250 ディスプレイ"
+
+msgid "Linux, UNIX or OpenVMS, VT display"
+msgstr "Linux、UNIX、OpenVMS、VT ディスプレイ"
+
+msgid "IBM mainframe, 3270 printer"
+msgstr "IBM メインフレーム、3270 プリンター"
+
+msgid "IBM i, 5250 printer"
+msgstr "IBM i、5250 プリンター"
+
+msgid "Telnet (TN5250 and TN5250E) over TCP/IP"
+msgstr "Telnet (TN5250 と TN5250E)、TCP/IP"
+
+msgid "Telnet over TCP/IP"
+msgstr "Telnet、TCP/IP"
+
+msgid "Telnet (TN3270 and TN3270E) over TCP/IP"
+msgstr "Telnet (TN3270 と TN3270E)、TCP/IP"
+
+msgid "There is no host name."
+msgstr "ホスト名がありません。"
+
+msgid "%1, port %2, %3"
+msgstr "%1、ポート %2、%3"
+
+msgid "secure"
+msgstr "安全"
+
+msgid "not secure"
+msgstr "安全ではない"
+
+msgid "code page %1"
+msgstr "コード ページ %1"
+
+msgid "No security"
+msgstr "セキュリティなし"
+
+msgid "TLS at the start"
+msgstr "最初から TLS"
+
+msgid "TLS after the host asks (Telnet)"
+msgstr "ホストの要求後に TLS (Telnet)"
+
+msgid "No"
+msgstr "なし"
+
+msgid "Send No Operation"
+msgstr "No Operation を送信"
+
+msgid "Ask for a Timing Mark"
+msgstr "Timing Mark を要求"
+
+msgid "Enter the name or the address of the host."
+msgstr "ホストの名前またはアドレスを入力してください。"
+
+msgid "Enter a port from 1 to 65535."
+msgstr "1 から 65535 までのポートを入力してください。"
+
+msgid "Enter a time from 5 to 86400 seconds."
+msgstr "5 から 86400 秒までの時間を入力してください。"
+
+msgid "SHA-1 (password level 2 or 3)"
+msgstr "SHA-1 (パスワード レベル 2 または 3)"
+
+msgid "DES (password level 0 or 1)"
+msgstr "DES (パスワード レベル 0 または 1)"
+
+msgid "Kerberos, with your Windows account"
+msgstr "Kerberos、Windows アカウントを使用"
+
+msgid "A name on this host has up to 10 characters."
+msgstr "このホストの名前は最大 10 文字です。"
+
+msgid "Enter a time from 0 to 32767 seconds."
+msgstr "0 から 32767 秒までの時間を入力してください。"
+
+msgid "The program can keep up to %1 old rows."
+msgstr "保持できる古い行は最大 %1 行です。"
+
+msgid "User %1 on %2"
+msgstr "ユーザー %1、ホスト %2"
+
+msgid "&Text:"
+msgstr "テキスト(&T):"
+
+msgid "Enter a height from 4 to 200 pixels."
+msgstr "4 から 200 ピクセルまでの高さを入力してください。"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Horizontal"
+msgstr "水平"
+
+msgid "Vertical"
+msgstr "垂直"
+
+msgid "Horizontal and vertical"
+msgstr "水平と垂直"
+
+msgid "Text files (*.txt)|*.txt|All files (*.*)|*.*||"
+msgstr "テキスト ファイル (*.txt)|*.txt|すべてのファイル (*.*)|*.*||"
+
+msgid "The clipboard has no text."
+msgstr "クリップボードにテキストがありません。"
+
+msgid "The language of Windows"
+msgstr "Windows の言語"
+
+msgid "The program uses the language after the next start."
+msgstr "プログラムは次回の開始後にこの言語を使用します。"
+
+msgid "The program cannot write to the clipboard. Try again."
+msgstr "クリップボードに書き込めません。もう一度やり直してください。"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Windows cannot make the link."
+msgstr "Windows はリンクを作成できません。"
+
+msgid "Copy Link"
+msgstr "リンクのコピー"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Text"
+msgstr "テキスト"
+
+msgid "Binary"
+msgstr "バイナリー"
+
+msgid "Files move now. Do you want to stop the transfer?"
+msgstr "ファイルの転送中です。転送を停止しますか?"
+
+msgid "Disco&nnect"
+msgstr "切断(&N)"
+
+msgid "There is no connection."
+msgstr "接続していません。"
+
+msgid "The program connects."
+msgstr "接続しています。"
+
+msgid "File %1 of %2"
+msgstr "ファイル %1/%2"
+
+msgid "The host works."
+msgstr "ホストが処理しています。"
+
+msgid "%1 of %2 files are complete."
+msgstr "%1/%2 個のファイルが完了しました。"
+
+msgid "Ready."
+msgstr "準備ができました。"
+
+msgid "The connection is closed."
+msgstr "接続を閉じました。"
+
+msgid "Type your user ID. For a host with public files, type anonymous."
+msgstr "ユーザー ID を入力してください。公開ファイルのホストでは anonymous と入力してください。"
+
+msgid "Without TLS, other computers on the network can read your password and the files. Continue?"
+msgstr "TLS がない場合、ネットワークの他のコンピューターがパスワードとファイルを読み取れます。続行しますか?"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Type the password of %1 on %2. The program does not save it."
+msgstr "%2 のユーザー %1 のパスワードを入力してください。プログラムは保存しません。"
+
+msgid "The connection is secure. This computer trusts the certificate of the host."
+msgstr "接続は安全です。このコンピューターはホストの証明書を信頼しています。"
+
+msgid "This connection has no security. Other computers on the network can read the files and the password."
+msgstr "この接続にはセキュリティがありません。ネットワークの他のコンピューターがファイルとパスワードを読み取れます。"
+
+msgid "The connection uses encryption, but the certificate of the host has a problem. You decided to trust it."
+msgstr "接続は暗号化されていますが、ホストの証明書に問題があります。信頼することを選択しました。"
+
+msgid "Error: %1"
+msgstr "エラー: %1"
+
+msgid "The connection is open."
+msgstr "接続しました。"
+
+msgid "This folder is not there: %1"
+msgstr "このフォルダーはありません: %1"
+
+msgid "%1 of the files are there already. Replace them?"
+msgstr "%1 個のファイルが既にあります。置き換えますか?"
+
+msgid "Send File"
+msgstr "ファイルの送信"
+
+msgid "Receive File"
+msgstr "ファイルの受信"
+
+msgid "Type the new name of %1."
+msgstr "%1 の新しい名前を入力してください。"
+
+msgid "Select the files first."
+msgstr "最初にファイルを選択してください。"
+
+msgid "The program does not move a complete folder. Open the folder and select the files."
+msgstr "フォルダー全体は転送できません。フォルダーを開いてファイルを選択してください。"
+
+msgid "New Folder"
+msgstr "新しいフォルダー"
+
+msgid "Type the name of the new folder on the host."
+msgstr "ホストの新しいフォルダーの名前を入力してください。"
+
+msgid "Select one file or folder of the host first."
+msgstr "最初にホストのファイルまたはフォルダーを 1 つ選択してください。"
+
+msgid "Rename"
+msgstr "名前の変更"
+
+msgid "Select the files of the host first."
+msgstr "最初にホストのファイルを選択してください。"
+
+msgid "The program deletes %1 on the host. You cannot undo this. Continue?"
+msgstr "ホストの %1 を削除します。元に戻せません。続行しますか?"
+
+msgid "The program deletes %1 files and folders on the host. You cannot undo this. Continue?"
+msgstr "ホストの %1 個のファイルとフォルダーを削除します。元に戻せません。続行しますか?"
+
+msgid "Command"
+msgstr "コマンド"
+
+msgid "Type a command for the host, for example SITE RECFM=FB LRECL=80."
+msgstr "ホストのコマンドを入力してください。例: SITE RECFM=FB LRECL=80"
+
+msgid "Do a function"
+msgstr "機能を実行"
+
+msgid "Type a text"
+msgstr "テキストを入力"
+
+msgid "Play a macro"
+msgstr "マクロの実行"
+
+msgid "Do nothing"
+msgstr "何もしない"
+
+msgid "Keyboard files (*.kmp)|*.kmp|All files (*.*)|*.*||"
+msgstr "キーボード ファイル (*.kmp)|*.kmp|すべてのファイル (*.*)|*.*||"
+
+msgid "The program cannot read the keyboard file %1. The session uses the standard layout."
+msgstr "キーボード ファイル %1 を読み取れません。セッションは標準の配列を使用します。"
+
+msgid "# and a letter is a control character, for example #M for Return and #[ for Escape. Write ## for one #. Do not write a password here."
+msgstr "# と文字で制御文字を表します。例: #M は Return、#[ は Escape。# 自体は ## と書いてください。ここにパスワードを書かないでください。"
+
+msgid "Do not write a password here. The file is not secret."
+msgstr "ここにパスワードを書かないでください。ファイルは秘密ではありません。"
+
+msgid "Write the name of the macro file without its extension."
+msgstr "マクロ ファイルの名前を拡張子なしで書いてください。"
+
+msgid "Select a function in the list."
+msgstr "リストから機能を選択してください。"
+
+msgid "Write the text to type."
+msgstr "入力するテキストを書いてください。"
+
+msgid "Write the name of the macro."
+msgstr "マクロの名前を書いてください。"
+
+msgid "Functions of the key %1:"
+msgstr "キー %1 の機能:"
+
+msgid "Alone"
+msgstr "単独"
+
+msgid "With %1"
+msgstr "%1 と一緒に"
+
+msgid "(changed)"
+msgstr "(変更済み)"
+
+msgid "All keys get the function of the layout. Do you want to continue?"
+msgstr "すべてのキーが配列の機能に戻ります。続行しますか?"
+
+msgid "The program cannot write the file %1."
+msgstr "ファイル %1 を書き込めません。"
+
+msgid "Select a keyboard file."
+msgstr "キーボード ファイルを選択してください。"
+
+msgid "Macro"
+msgstr "マクロ"
+
+msgid "Script in Lua"
+msgstr "Lua のスクリプト"
+
+msgid "Script in VBScript"
+msgstr "VBScript のスクリプト"
+
+msgid "Write a name for the macro. It is the name of a file, thus it cannot have the characters \\ / : * ? \" < > |"
+msgstr "マクロの名前を書いてください。ファイルの名前になるため、次の文字は使用できません: \\ / : * ? \" < > |"
+
+msgid "A macro with the name %1 is there. Do you want to replace it?"
+msgstr "名前が %1 のマクロがあります。置き換えますか?"
+
+msgid "Write the name of the host application."
+msgstr "ホスト アプリケーションの名前を書いてください。"
+
+msgid "There are no macros in this folder."
+msgstr "このフォルダーにマクロはありません。"
+
+msgid "Script. %1"
+msgstr "スクリプト。%1"
+
+msgid "(none)"
+msgstr "(なし)"
+
+msgid "Do you want to delete the macro %1? You cannot undo this."
+msgstr "マクロ %1 を削除しますか? 元に戻せません。"
+
+msgid "The program cannot delete the file."
+msgstr "ファイルを削除できません。"
+
+msgid "Edit Macro - %1"
+msgstr "マクロの編集 - %1"
+
+msgid "The script %1 can change files and start programs on this computer. Play it only if you know where it comes from.\n\nDo you want to play it?"
+msgstr "スクリプト %1 は、このコンピューターのファイルの変更とプログラムの開始ができます。入手元がわかる場合だけ実行してください。\n\n実行しますか?"
+
+msgid "Input for a Macro"
+msgstr "マクロの入力"
+
+msgid "Stop the Macro"
+msgstr "マクロの停止"
+
+msgid "The macro %1 needs a text for this field."
+msgstr "マクロ %1 はこのフィールドのテキストを必要としています。"
+
+msgid "The macro %1 plays."
+msgstr "マクロ %1 を実行中です。"
+
+msgid "The script %1 plays."
+msgstr "スクリプト %1 を実行中です。"
+
+msgid "The record does not operate now."
+msgstr "記録を一時停止しています。"
+
+msgid "The program records your input."
+msgstr "入力を記録しています。"
+
+msgid "The macro wants to start this program:\n\n%1\n\nDo you permit it?"
+msgstr "マクロは次のプログラムを開始しようとしています:\n\n%1\n\n許可しますか?"
+
+msgid "Select the folder that has the session profiles."
+msgstr "セッション プロファイルのあるフォルダーを選択してください。"
+
+msgid "Session groups (*.opg)|*.opg||"
+msgstr "セッション グループ (*.opg)|*.opg||"
+
+msgid "Select the folder for the files of the host."
+msgstr "ホストのファイル用のフォルダーを選択してください。"
+
+msgid "Add a file first."
+msgstr "最初にファイルを追加してください。"
+
+msgid "This folder is not there. Select a different one."
+msgstr "このフォルダーはありません。別のフォルダーを選択してください。"
+
+msgid "Standard"
+msgstr "標準"
+
+msgid "Pad %d"
+msgstr "パッド %d"
+
+msgid "Characters per inch"
+msgstr "1 インチの文字数"
+
+msgid "Lines per inch"
+msgstr "1 インチの行数"
+
+msgid "Characters per line"
+msgstr "1 行の文字数"
+
+msgid "Lines per page"
+msgstr "1 ページの行数"
+
+msgid "The default printer of Windows"
+msgstr "Windows の既定のプリンター"
+
+msgid "Printer definition files (*.def;*.pdf)|*.def;*.pdf|All files (*.*)|*.*||"
+msgstr "プリンター定義ファイル (*.def;*.pdf)|*.def;*.pdf|すべてのファイル (*.*)|*.*||"
+
+msgid "%1: type a number from %2 to %3. An empty field is automatic."
+msgstr "%1: %2 から %3 までの数字を入力してください。空のフィールドは自動です。"
+
+msgid "The margins must be from 0 to %1 hundredths of an inch."
+msgstr "余白は 0 から %1 (1/100 インチ) までです。"
+
+msgid "As wide as the paper"
+msgstr "用紙の幅"
+
+msgid "1/%1 of the width"
+msgstr "幅の 1/%1"
+
+msgid "Windows has no default printer."
+msgstr "Windows に既定のプリンターがありません。"
+
+msgid "Windows does not have the printer %1."
+msgstr "Windows にプリンター %1 がありません。"
+
+msgid "The printer cannot print the pages."
+msgstr "プリンターはページを印刷できません。"
+
+msgid "The program cannot read the printer definition file %1."
+msgstr "プリンター定義ファイル %1 を読み取れません。"
+
+msgid "The printer definition file %1 has an error.\n%2"
+msgstr "プリンター定義ファイル %1 にエラーがあります。\n%2"
+
+msgid "The program cannot send the data to the printer."
+msgstr "プリンターにデータを送信できません。"
+
+msgid "Print"
+msgstr "印刷"
+
+msgid "Screens in the print collection: %1"
+msgstr "印刷コレクションの画面: %1"
+
+msgid "A text file and a printer definition file cannot print a picture. Select a printer without a definition file, or a PDF file, in Printer Setup."
+msgstr "テキスト ファイルとプリンター定義ファイルでは絵を印刷できません。プリンターの設定で、定義ファイルのないプリンター、または PDF ファイルを選択してください。"
+
+msgid "Correct the problem and select Retry. Cancel removes the print job."
+msgstr "問題を解決して [再試行] を選択してください。[キャンセル] は印刷ジョブを取り除きます。"
+
+msgid "This script wants to start a session or to move files between this computer and the host. Do you permit it?"
+msgstr "このスクリプトは、セッションの開始、またはこのコンピューターとホストの間のファイル転送をしようとしています。許可しますか?"
+
+msgid "Automatic: Windows finds the correct one"
+msgstr "自動: Windows が正しい証明書を探します"
+
+msgid "From a file"
+msgstr "ファイルから"
+
+msgid "(until %1)"
+msgstr "(%1 まで)"
+
+msgid "Certificates (*.pem;*.crt;*.cer)|*.pem;*.crt;*.cer|All files (*.*)|*.*||"
+msgstr "証明書 (*.pem;*.crt;*.cer)|*.pem;*.crt;*.cer|すべてのファイル (*.*)|*.*||"
+
+msgid "Select the file with your certificate and its private key."
+msgstr "証明書とその秘密鍵のあるファイルを選択してください。"
+
+msgid "Certificate for"
+msgstr "証明書の対象"
+
+msgid "Names of the host"
+msgstr "ホストの名前"
+
+msgid "Issuer"
+msgstr "発行者"
+
+msgid "Valid from"
+msgstr "有効期間の開始"
+
+msgid "Valid to"
+msgstr "有効期間の終了"
+
+msgid "SHA-256 fingerprint"
+msgstr "SHA-256 フィンガープリント"
+
+msgid "Protocol"
+msgstr "プロトコル"
+
+msgid "Cipher"
+msgstr "暗号"
+
+msgid "Library"
+msgstr "ライブラリー"
+
+msgid "Security of the Connection"
+msgstr "接続のセキュリティ"
+
+msgid "A different computer could read your data and your password. Connect only if you know that the certificate is correct."
+msgstr "別のコンピューターがデータとパスワードを読み取る可能性があります。証明書が正しいとわかる場合だけ接続してください。"
+
+msgid "%1, not verified"
+msgstr "%1、未検証"
+
+msgid "(not saved)"
+msgstr "(未保存)"
+
+msgid "Session %1 - %2"
+msgstr "セッション %1 - %2"
+
+msgid "Go to this session"
+msgstr "このセッションへ移動します"
+
+msgid "This version does not have the function."
+msgstr "このバージョンにこの機能はありません。"
+
+msgid "Connecting to %1, port %2..."
+msgstr "%1、ポート %2 に接続しています..."
+
+msgid "Connected to %1, port %2."
+msgstr "%1、ポート %2 に接続しました。"
+
+msgid "The program tries again."
+msgstr "プログラムは再試行します。"
+
+msgid "No answer measured"
+msgstr "応答の測定なし"
+
+msgid "Host %.2f s, average %.2f s"
+msgstr "ホスト %.2f 秒、平均 %.2f 秒"
+
+msgid "Not secure"
+msgstr "安全ではない"
+
+msgid "Secure, %1"
+msgstr "安全、%1"
+
+msgid "Save Session"
+msgstr "セッションの保存"
+
+msgid "Session profiles (*.ws)|*.ws||"
+msgstr "セッション プロファイル (*.ws)|*.ws||"
+
+msgid "Do you want to save the changes of this session?"
+msgstr "このセッションの変更を保存しますか?"
+
+msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
+msgstr "Web ブラウザーを開始できません。ヘルプは次のアドレスにあります:\n\n%1"
+
+msgid "Help"
+msgstr "ヘルプ"
+
+msgid "The new parameters end the connection to the host. Do you want to continue?"
+msgstr "新しいパラメーターによりホストとの接続が終了します。続行しますか?"
+
+msgid "Private Key"
+msgstr "秘密鍵"
+
+msgid "The private key in this file has a password:\n%1"
+msgstr "このファイルの秘密鍵にはパスワードがあります:\n%1"
+
+msgid "The settings of this session have no security. Other computers on the network can read the data and the passwords. You can select TLS in the link parameters."
+msgstr "このセッションの設定にはセキュリティがありません。ネットワークの他のコンピューターがデータとパスワードを読み取れます。リンク パラメーターで TLS を選択できます。"
+
+msgid "There is no connection now."
+msgstr "現在、接続していません。"
+
+msgid "&Disconnect"
+msgstr "切断(&D)"
+
+msgid "PrtScrn"
+msgstr "印刷"
+
+msgid "Paste"
+msgstr "貼り付け"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Recv"
+msgstr "受信"
+
+msgid "Display"
+msgstr "表示"
+
+msgid "Color"
+msgstr "色"
+
+msgid "Map"
+msgstr "キー"
+
+msgid "Quit"
+msgstr "終了"
+
+msgid "Clipbrd"
+msgstr "クリップ"
+
+msgid "Index"
+msgstr "索引"
+
+msgid "(Separator)"
+msgstr "(区切り)"
+
+msgid "Select a function for the button."
+msgstr "ボタンの機能を選択してください。"
+
+msgid "Transfer lists (*.srl)|*.srl|All files (*.*)|*.*||"
+msgstr "転送リスト (*.srl)|*.srl|すべてのファイル (*.*)|*.*||"
+
+msgid "Type the two file names, without the character |."
+msgstr "2 つのファイル名を、文字 | を使わずに入力してください。"
+
+msgid "The list is full."
+msgstr "リストがいっぱいです。"
+
+msgid "Transfer"
+msgstr "転送"
+
+msgid "The file has no transfer list."
+msgstr "ファイルに転送リストがありません。"
+
+msgid "Open List"
+msgstr "リストを開く"
+
+msgid "Add a file to the list first."
+msgstr "最初にリストにファイルを追加してください。"
+
+msgid "Save List"
+msgstr "リストの保存"
+
+msgid "Record length"
+msgstr "レコード長"
+
+msgid "Block size"
+msgstr "ブロック"
+
+msgid "Primary space"
+msgstr "1 次領域"
+
+msgid "Secondary space"
+msgstr "2 次領域"
+
+msgid "Average block"
+msgstr "平均ブロック"
+
+msgid "Usual for the host"
+msgstr "ホストの通常の値"
+
+msgid "Fixed length"
+msgstr "固定長"
+
+msgid "Variable length"
+msgstr "可変長"
+
+msgid "Undefined"
+msgstr "未定義"
+
+msgid "Tracks"
+msgstr "トラック"
+
+msgid "Cylinders"
+msgstr "シリンダー"
+
+msgid "Blocks"
+msgstr "ブロック"
+
+msgid "Type a name without the characters ; and |."
+msgstr "文字 ; と | を使わずに名前を入力してください。"
+
+msgid "%1: the largest number is %2."
+msgstr "%1: 最大の数字は %2 です。"
+
+msgid "Only for VM/CMS and CICS"
+msgstr "VM/CMS と CICS だけ"
+
+msgid "Always"
+msgstr "常に"
+
+msgid "Never"
+msgstr "しない"
+
+msgid "Packet size"
+msgstr "パケット サイズ"
+
+msgid "Time without an answer"
+msgstr "応答のない時間"
+
+msgid "Pause"
+msgstr "休止"
+
+msgid "%1: type a number from %2 to %3."
+msgstr "%1: %2 から %3 までの数字を入力してください。"
+
+msgid "Type one character, and its host code as two hexadecimal digits."
+msgstr "1 つの文字と、そのホスト コードを 2 桁の 16 進数字で入力してください。"
+
+msgid "%1 bytes"
+msgstr "%1 バイト"
+
+msgid "%1 in %2 (%3/s)"
+msgstr "%1、%2 (%3/秒)"
+
+msgid "Error"
+msgstr "エラー"
+
+msgid "Send File Status"
+msgstr "ファイル送信の状況"
+
+msgid "Receive File Status"
+msgstr "ファイル受信の状況"
+
+msgid "The program cannot read the file."
+msgstr "ファイルを読み取れません。"
+
+msgid "The transfer type is not known."
+msgstr "転送タイプが不明です。"
+
+msgid "Enter"
+msgstr "実行"
+
+msgid "Clear"
+msgstr "消去"
+
+msgid "Attention"
+msgstr "アテンション"
+
+msgid "System request"
+msgstr "システム要求"
+
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Cursor up"
+msgstr "カーソルを上へ"
+
+msgid "Cursor down"
+msgstr "カーソルを下へ"
+
+msgid "Cursor left"
+msgstr "カーソルを左へ"
+
+msgid "Cursor right"
+msgstr "カーソルを右へ"
+
+msgid "Cursor up, fast"
+msgstr "カーソルを上へ (高速)"
+
+msgid "Cursor down, fast"
+msgstr "カーソルを下へ (高速)"
+
+msgid "Cursor left, fast"
+msgstr "カーソルを左へ (高速)"
+
+msgid "Cursor right, fast"
+msgstr "カーソルを右へ (高速)"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Tab to the next field"
+msgstr "次のフィールドへ"
+
+msgid "Tab to the field before"
+msgstr "前のフィールドへ"
+
+msgid "Tab to the next word"
+msgstr "次の語へ"
+
+msgid "Tab to the word before"
+msgstr "前の語へ"
+
+msgid "End of the field"
+msgstr "フィールドの終わり"
+
+msgid "New line"
+msgstr "改行"
+
+msgid "Backspace"
+msgstr "バックスペース"
+
+msgid "Insert"
+msgstr "挿入"
+
+msgid "Delete a character"
+msgstr "文字の削除"
+
+msgid "Delete a word"
+msgstr "語の削除"
+
+msgid "Erase to the end of the field"
+msgstr "フィールドの終わりまで消去"
+
+msgid "Erase the field"
+msgstr "フィールドの消去"
+
+msgid "Erase all input"
+msgstr "すべての入力を消去"
+
+msgid "Dup"
+msgstr "Dup"
+
+msgid "Field mark"
+msgstr "フィールド マーク"
+
+msgid "Cursor select"
+msgstr "カーソル選択"
+
+msgid "Reverse the screen (Arabic and Hebrew)"
+msgstr "画面の反転 (アラビア語とヘブライ語)"
+
+msgid "Reverse the field (Arabic and Hebrew)"
+msgstr "フィールドの反転 (アラビア語とヘブライ語)"
+
+msgid "Field Exit"
+msgstr "フィールド終了"
+
+msgid "Field +"
+msgstr "フィールド +"
+
+msgid "Field -"
+msgstr "フィールド -"
+
+msgid "Print on the host"
+msgstr "ホストで印刷"
+
+msgid "Roll up"
+msgstr "ロールアップ"
+
+msgid "Roll down"
+msgstr "ロールダウン"
+
+msgid "Test request"
+msgstr "テスト要求"
+
+msgid "Find"
+msgstr "検索"
+
+msgid "Insert here"
+msgstr "ここに挿入"
+
+msgid "Remove"
+msgstr "取り除く"
+
+msgid "Select"
+msgstr "選択"
+
+msgid "Previous screen"
+msgstr "前の画面"
+
+msgid "Next screen"
+msgstr "次の画面"
+
+msgid "Hold screen"
+msgstr "画面の保留"
+
+msgid "Compose"
+msgstr "コンポーズ"
+
+msgid "Escape"
+msgstr "エスケープ"
+
+msgid "Break"
+msgstr "ブレーク"
+
+msgid "Answerback"
+msgstr "アンサーバック"
+
+msgid "Local editing on or off"
+msgstr "ローカル編集のオン/オフ"
+
+msgid "Erase the page (local editing)"
+msgstr "ページの消去 (ローカル編集)"
+
+msgid "Keypad -"
+msgstr "キーパッド -"
+
+msgid "Keypad ,"
+msgstr "キーパッド ,"
+
+msgid "Keypad ."
+msgstr "キーパッド ."
+
+msgid "Keypad Enter"
+msgstr "キーパッド Enter"
+
+msgid "Copy and append"
+msgstr "追加コピー"
+
+msgid "Copy a link"
+msgstr "リンクのコピー"
+
+msgid "Cut"
+msgstr "切り取り"
+
+msgid "Paste the remainder"
+msgstr "残りを貼り付け"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Clear the selected text"
+msgstr "選択したテキストの消去"
+
+msgid "Select all"
+msgstr "すべて選択"
+
+msgid "Select up"
+msgstr "上へ選択"
+
+msgid "Select down"
+msgstr "下へ選択"
+
+msgid "Select left"
+msgstr "左へ選択"
+
+msgid "Select right"
+msgstr "右へ選択"
+
+msgid "Move the selection up"
+msgstr "選択範囲を上へ移動"
+
+msgid "Move the selection down"
+msgstr "選択範囲を下へ移動"
+
+msgid "Move the selection left"
+msgstr "選択範囲を左へ移動"
+
+msgid "Move the selection right"
+msgstr "選択範囲を右へ移動"
+
+msgid "Remove the selection"
+msgstr "選択の解除"
+
+msgid "Change the cursor shape"
+msgstr "カーソルの形の変更"
+
+msgid "Cursor blink on or off"
+msgstr "カーソルの点滅のオン/オフ"
+
+msgid "Rule lines"
+msgstr "罫線"
+
+msgid "Print the screen"
+msgstr "画面の印刷"
+
+msgid "Record a macro"
+msgstr "マクロの記録"
+
+msgid "Pause the macro"
+msgstr "マクロの一時停止"
+
+msgid "Stop the macro"
+msgstr "マクロの停止"
+
+msgid "Show the keypad"
+msgstr "キーパッドの表示"
+
+msgid "Go to the next session"
+msgstr "次のセッションへ移動"
+
+msgid "Response time monitor"
+msgstr "応答時間モニター"
+
+msgid "Show older rows"
+msgstr "古い行を表示"
+
+msgid "Show newer rows"
+msgstr "新しい行を表示"
+
+msgid "No function"
+msgstr "機能なし"
+
+msgid "Prev"
+msgstr "前"
+
+msgid "Next"
+msgstr "次"
+
+msgid "Hold"
+msgstr "保留"
+
+msgid "Do"
+msgstr "Do"
+
+msgid "Tab"
+msgstr "タブ"
+
+msgid "Back Tab"
+msgstr "後退タブ"
+
+msgid "New Line"
+msgstr "改行"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Attn"
+msgstr "Attn"
+
+msgid "SysReq"
+msgstr "SysReq"
+
+msgid "Roll Up"
+msgstr "ロールアップ"
+
+msgid "Roll Down"
+msgstr "ロールダウン"
+
+msgid "Erase Input"
+msgstr "入力の消去"
+
+msgid "Cursor Select"
+msgstr "カーソル選択"
+
+msgid "Erase EOF"
+msgstr "EOF 消去"
+
+msgid "Not connected"
+msgstr "接続していません"
+
+msgid "Wait"
+msgstr "待機"
+
+msgid "Protected field"
+msgstr "保護フィールド"
+
+msgid "Numbers only"
+msgstr "数字のみ"
+
+msgid "Field is full"
+msgstr "フィールドが満杯"
+
+msgid "Not for this field"
+msgstr "このフィールドでは不可"
+
+msgid "Letter"
+msgstr "レター"
+
+msgid "Legal"
+msgstr "リーガル"
+
+msgid "Executive"
+msgstr "エグゼクティブ"
+
+msgid "Ledger"
+msgstr "レジャー"
+
+msgid "Listing"
+msgstr "リスト"
+
+msgid "Append"
+msgstr "追加"
+
+msgid "The system does the query"
+msgstr "システムが照会を実行しています"
+
+msgid "Receiving rows"
+msgstr "行を受信しています"
+
+msgid "Reading the columns of the table"
+msgstr "表の列を読み取っています"
+
+msgid "Deleting the old rows"
+msgstr "古い行を削除しています"
+
+msgid "Sending rows"
+msgstr "行を送信しています"
+
+msgid "Reading the file"
+msgstr "ファイルを読み取っています"
+
+msgid "Making the table"
+msgstr "表を作成しています"
+
+msgid "Connecting to the system"
+msgstr "システムに接続しています"
+
+msgid "United States, Canada, Brazil"
+msgstr "米国、カナダ、ブラジル"
+
+msgid "Germany, Austria"
+msgstr "ドイツ、オーストリア"
+
+msgid "Brazil, old"
+msgstr "ブラジル (旧)"
+
+msgid "Denmark, Norway"
+msgstr "デンマーク、ノルウェー"
+
+msgid "Finland, Sweden"
+msgstr "フィンランド、スウェーデン"
+
+msgid "Italy"
+msgstr "イタリア"
+
+msgid "Spain, Latin America"
+msgstr "スペイン、ラテンアメリカ"
+
+msgid "United Kingdom"
+msgstr "英国"
+
+msgid "France"
+msgstr "フランス"
+
+msgid "Arabic"
+msgstr "アラビア語"
+
+msgid "Hebrew"
+msgstr "ヘブライ語"
+
+msgid "International"
+msgstr "インターナショナル"
+
+msgid "Hebrew, old"
+msgstr "ヘブライ語 (旧)"
+
+msgid "Central Europe"
+msgstr "中央ヨーロッパ"
+
+msgid "Iceland"
+msgstr "アイスランド"
+
+msgid "Greece"
+msgstr "ギリシャ"
+
+msgid "Cyrillic, old"
+msgstr "キリル文字 (旧)"
+
+msgid "Japan, Katakana"
+msgstr "日本、カタカナ"
+
+msgid "Korea"
+msgstr "韓国"
+
+msgid "China, simplified"
+msgstr "中国、簡体字"
+
+msgid "Taiwan, traditional Chinese"
+msgstr "台湾、繁体字中国語"
+
+msgid "Japan, Latin"
+msgstr "日本、ラテン文字"
+
+msgid "Cyrillic"
+msgstr "キリル文字"
+
+msgid "Turkey"
+msgstr "トルコ"
+
+msgid "Open systems"
+msgstr "オープン システム"
+
+msgid "Ukraine"
+msgstr "ウクライナ"
+
+msgid "You stopped the transfer."
+msgstr "転送を停止しました。"
+
+msgid "The host stopped the transfer."
+msgstr "ホストが転送を停止しました。"
+
+msgid "The host sent data that is not correct."
+msgstr "ホストが正しくないデータを送信しました。"
+
+msgid "The host did not get the data correctly."
+msgstr "ホストはデータを正しく受信しませんでした。"
+
+msgid "The host sent a screen that is not correct."
+msgstr "ホストが正しくない画面を送信しました。"
+
+msgid "The host sent a status that is not correct."
+msgstr "ホストが正しくない状況を送信しました。"
+
+msgid "The host sent a length that is not correct."
+msgstr "ホストが正しくない長さを送信しました。"
+
+msgid "Line %1: there is no label %2."
+msgstr "%1 行目: ラベル %2 がありません。"
+
+msgid "There is no key with the name [%1]."
+msgstr "名前が [%1] のキーはありません。"
+
+msgid "Line %1: this version does not know the step %2."
+msgstr "%1 行目: このバージョンではステップ %2 を使用できません。"
+
+msgid "This line has no \"=\" and no \"EQU\"."
+msgstr "この行に \"=\" も \"EQU\" もありません。"
+
+msgid "The value of \"%1\" is not correct."
+msgstr "\"%1\" の値が正しくありません。"
+
+msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
+msgstr "このバージョンには 3270、5250、VT のセッションだけがあります。プロファイルのセッションの種類は \"%1\" です。"
+
+msgid "This version connects a %1 session only with Telnet. The profile uses the link \"%2\"."
+msgstr "このバージョンは %1 セッションを Telnet だけで接続します。プロファイルはリンク \"%2\" を使用しています。"
+
+msgid "The connection ended."
+msgstr "接続が終了しました。"
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr "転送のコマンドがカーソルの位置に入りません。ホストのコマンド行へ移動してください。"
+
+msgid "The printer is for a different display session."
+msgstr "このプリンターは別のディスプレイ セッション用です。"
+
+msgid "A different user has this LU."
+msgstr "別のユーザーがこの LU を使用しています。"
+
+msgid "The host cannot connect this printer to this display session."
+msgstr "ホストはこのプリンターをこのディスプレイ セッションに接続できません。"
+
+msgid "The host does not know this LU name."
+msgstr "ホストにこの LU 名がありません。"
+
+msgid "The host does not permit this screen size."
+msgstr "ホストはこの画面サイズを許可しません。"
+
+msgid "This LU is not for this type of session."
+msgstr "この LU はこの種類のセッション用ではありません。"
+
+msgid "The host refused the LU for an unknown cause."
+msgstr "ホストは不明な原因で LU を拒否しました。"
+
+msgid "The host does not let you select an LU."
+msgstr "ホストでは LU を選択できません。"
+
+msgid "The host refused the LU."
+msgstr "ホストは LU を拒否しました。"
+
+msgid "The session started, but the host device has fewer functions."
+msgstr "セッションを開始しましたが、ホストの装置の機能が少なくなっています。"
+
+msgid "The session started."
+msgstr "セッションを開始しました。"
+
+msgid "The release of the host is not compatible."
+msgstr "ホストのリリースに互換性がありません。"
+
+msgid "The host does not permit an automatic sign-on. Use the sign-on screen."
+msgstr "ホストは自動サインオンを許可しません。サインオン画面を使用してください。"
+
+msgid "The automatic sign-on failed because of a system error."
+msgstr "システム エラーのため、自動サインオンに失敗しました。"
+
+msgid "The host does not know the user name."
+msgstr "ホストにこのユーザー名がありません。"
+
+msgid "The user profile is disabled."
+msgstr "ユーザー プロファイルは使用不可です。"
+
+msgid "The password is not correct."
+msgstr "パスワードが正しくありません。"
+
+msgid "The password is too old. Change it on the host."
+msgstr "パスワードが古すぎます。ホストで変更してください。"
+
+msgid "The host cannot use this old password. Change it on the host."
+msgstr "ホストはこの古いパスワードを使用できません。ホストで変更してください。"
+
+msgid "The password is not correct. One more error disables the user profile."
+msgstr "パスワードが正しくありません。もう一度間違えると、ユーザー プロファイルは使用不可になります。"
+
+msgid "The host does not have a description for this device."
+msgstr "ホストにこの装置の記述がありません。"
+
+msgid "The host does not have a description for the controller."
+msgstr "ホストに制御装置の記述がありません。"
+
+msgid "The device description is damaged."
+msgstr "装置記述が損傷しています。"
+
+msgid "The device is not varied on."
+msgstr "装置がオンに構成変更されていません。"
+
+msgid "The device is not available. A different session can have it."
+msgstr "装置を使用できません。別のセッションが使用している可能性があります。"
+
+msgid "The device is not correct for this type of session."
+msgstr "装置はこの種類のセッションに合いません。"
+
+msgid "The host could not start the session."
+msgstr "ホストはセッションを開始できませんでした。"
+
+msgid "The session failed."
+msgstr "セッションに失敗しました。"
+
+msgid "The controller is not correct for this type of session."
+msgstr "制御装置はこの種類のセッションに合いません。"
+
+msgid "The host found no device that agrees with the request."
+msgstr "ホストで要求に合う装置が見つかりませんでした。"
+
+msgid "You do not have authority for the device."
+msgstr "装置に対する権限がありません。"
+
+msgid "The host canceled the job."
+msgstr "ホストがジョブを取り消しました。"
+
+msgid "The device description is damaged in part."
+msgstr "装置記述の一部が損傷しています。"
+
+msgid "There was a communication error."
+msgstr "通信エラーが発生しました。"
+
+msgid "The host received a negative response."
+msgstr "ホストは否定応答を受信しました。"
+
+msgid "The start record was not correct."
+msgstr "開始レコードが正しくありませんでした。"
+
+msgid "The host could not make the device."
+msgstr "ホストは装置を作成できませんでした。"
+
+msgid "The host could not change the device."
+msgstr "ホストは装置を変更できませんでした。"
+
+msgid "The host could not vary the device on or off."
+msgstr "ホストは装置をオンまたはオフに構成変更できませんでした。"
+
+msgid "The message queue does not exist."
+msgstr "メッセージ待ち行列がありません。"
+
+msgid "The host received a start record for a System/36."
+msgstr "ホストは System/36 の開始レコードを受信しました。"
+
+msgid "The host refused the session."
+msgstr "ホストはセッションを拒否しました。"
+
+msgid "The host refused the session for a security cause."
+msgstr "ホストはセキュリティ上の原因でセッションを拒否しました。"
+
+msgid "The host refused the automatic sign-on."
+msgstr "ホストは自動サインオンを拒否しました。"
+
+msgid "The automatic configuration failed, or the host does not permit it."
+msgstr "自動構成に失敗したか、ホストが許可していません。"
+
+msgid "The Kerberos name is for a system user profile."
+msgstr "Kerberos 名はシステム ユーザー プロファイルのものです。"
+
+msgid "The identity mapping (EIM) of the host has a configuration error."
+msgstr "ホストの識別マッピング (EIM) に構成エラーがあります。"
+
+msgid "The identity mapping (EIM) of the host does not have your Kerberos name."
+msgstr "ホストの識別マッピング (EIM) に Kerberos 名がありません。"
+
+msgid "The identity mapping (EIM) of the host has more than one user profile for your Kerberos name."
+msgstr "ホストの識別マッピング (EIM) に、Kerberos 名のユーザー プロファイルが複数あります。"
+
+msgid "The host does not have the user profile for your Kerberos name."
+msgstr "ホストに Kerberos 名のユーザー プロファイルがありません。"
+
+msgid "The host does not have Kerberos."
+msgstr "ホストに Kerberos がありません。"
+
+msgid "The Kerberos name is not correct."
+msgstr "Kerberos 名が正しくありません。"
+
+msgid "The signature of the Kerberos ticket is not correct."
+msgstr "Kerberos チケットの署名が正しくありません。"
+
+msgid "The host has no Kerberos credentials."
+msgstr "ホストに Kerberos の資格情報がありません。"
+
+msgid "The host refused the Kerberos ticket."
+msgstr "ホストは Kerberos チケットを拒否しました。"
+
+msgid "The Kerberos credentials of the host are not correct."
+msgstr "ホストの Kerberos の資格情報が正しくありません。"
+
+msgid "The Kerberos ticket is too old."
+msgstr "Kerberos チケットが古すぎます。"
+
+msgid "Kerberos failed on the host for an unknown cause."
+msgstr "不明な原因で、ホストの Kerberos が失敗しました。"
+
+msgid "The host sent the response code %1."
+msgstr "ホストが応答コード %1 を送信しました。"
+
+msgid "The host did not start the transfer."
+msgstr "ホストは転送を開始しませんでした。"
+
+msgid "The host does not answer."
+msgstr "ホストが応答しません。"
+
+msgid "The transfer did not start."
+msgstr "転送は開始しませんでした。"
+
+msgid "The host did not want the file."
+msgstr "ホストはファイルを受け取りませんでした。"
+
+msgid "The host sent no file."
+msgstr "ホストはファイルを送信しませんでした。"
+
+msgid "The session is not ready for a transfer."
+msgstr "セッションは転送の準備ができていません。"
+
+msgid "The host asked for a secure connection. Select one in the link parameters."
+msgstr "ホストが安全な接続を要求しました。リンク パラメーターで選択してください。"
+
+msgid "The host refused the connection."
+msgstr "ホストは接続を拒否しました。"
+
+msgid "The host did not answer."
+msgstr "ホストは応答しませんでした。"
+
+msgid "There is no route to the host."
+msgstr "ホストへの経路がありません。"
+
+msgid "The connection was lost."
+msgstr "接続が失われました。"
+
+msgid "Network error %1."
+msgstr "ネットワーク エラー %1。"
+
+msgid "This computer has no TCP/IP network."
+msgstr "このコンピューターに TCP/IP ネットワークがありません。"
+
+msgid "The host name %1 has no address."
+msgstr "ホスト名 %1 にアドレスがありません。"
+
+msgid "The host closed the connection."
+msgstr "ホストが接続を閉じました。"
+
+msgid "The program cannot read the file with the certificates of the issuers."
+msgstr "発行者の証明書のファイルを読み取れません。"
+
+msgid "On this computer, the program can use a personal certificate only from a file. Select the file in the settings."
+msgstr "このコンピューターでは、個人の証明書はファイルからだけ使用できます。設定でファイルを選択してください。"
+
+msgid "The program cannot read the file with your certificate."
+msgstr "証明書のファイルを読み取れません。"
+
+msgid "The program cannot read your private key. Examine the password."
+msgstr "秘密鍵を読み取れません。パスワードを確認してください。"
+
+msgid "The program cannot use your certificate."
+msgstr "証明書を使用できません。"
+
+msgid "This computer does not give the random numbers that TLS needs."
+msgstr "このコンピューターは、TLS に必要な乱数を提供しません。"
+
+msgid "TLS cannot start."
+msgstr "TLS を開始できません。"
+
+msgid "TLS cannot use this host name."
+msgstr "TLS はこのホスト名を使用できません。"
+
+msgid "The secure connection did not start."
+msgstr "安全な接続を開始できませんでした。"
+
+msgid "The secure connection ended with an error."
+msgstr "安全な接続がエラーで終了しました。"
+
+msgid "This program uses Kerberos only on Windows."
+msgstr "このプログラムは Windows だけで Kerberos を使用します。"
+
+msgid "The certificate of the host is not valid yet. Examine the clock of this computer."
+msgstr "ホストの証明書はまだ有効ではありません。このコンピューターの時計を確認してください。"
+
+msgid "The certificate of the host expired."
+msgstr "ホストの証明書の有効期限が切れました。"
+
+msgid "The certificate is for a different host, not for %1."
+msgstr "証明書は %1 ではなく、別のホストのものです。"
+
+msgid "This computer does not trust the issuer of the certificate of the host."
+msgstr "このコンピューターは、ホストの証明書の発行者を信頼していません。"
+
+msgid "The certificate of the host uses a method that is not safe now."
+msgstr "ホストの証明書は、現在安全ではない方式を使用しています。"
+
+msgid "The issuer canceled the certificate of the host."
+msgstr "発行者がホストの証明書を取り消しました。"
+
+msgid "The certificate of the host is not correct."
+msgstr "ホストの証明書が正しくありません。"
+
+msgid "The host does not use TLS on this port. Examine the port, or start TLS with Telnet."
+msgstr "ホストはこのポートで TLS を使用していません。ポートを確認するか、Telnet で TLS を開始してください。"
+
+msgid "The host does not have a secure connection on this port."
+msgstr "ホストのこのポートには安全な接続がありません。"
+
+msgid "The host closed the connection before TLS started."
+msgstr "TLS の開始前に、ホストが接続を閉じました。"
+
+msgid "The host did not start TLS."
+msgstr "ホストは TLS を開始しませんでした。"
+
+msgid "The host and this computer have no common version or cipher of TLS."
+msgstr "ホストとこのコンピューターに共通の TLS のバージョンまたは暗号がありません。"
+
+msgid "The host refused TLS, or its answer is not correct."
+msgstr "ホストが TLS を拒否したか、応答が正しくありません。"
+
+msgid "Windows cannot use your certificate."
+msgstr "Windows は証明書を使用できません。"
+
+msgid "Windows reports the TLS error %1."
+msgstr "Windows の TLS エラー %1。"
+
+msgid "Your certificate is not in the Windows store. Insert the smart card, or select a different certificate in the settings."
+msgstr "証明書が Windows のストアにありません。スマート カードを挿入するか、設定で別の証明書を選択してください。"
+
+msgid "The host did not send a certificate."
+msgstr "ホストは証明書を送信しませんでした。"
+
+msgid "The network does not know the Kerberos service %1."
+msgstr "ネットワークに Kerberos サービス %1 がありません。"
+
+msgid "Windows has no Kerberos account. Sign on to Windows with your network account."
+msgstr "Windows に Kerberos アカウントがありません。ネットワーク アカウントで Windows にサインオンしてください。"
+
+msgid "Windows did not give a Kerberos ticket for %1 (error %2)."
+msgstr "Windows は %1 の Kerberos チケットを発行しませんでした (エラー %2)。"
+
+msgid "This version of Windows does not have Kerberos."
+msgstr "このバージョンの Windows には Kerberos がありません。"
+
+msgid "The host does not have a secure connection for FTP on this port."
+msgstr "ホストのこのポートには、FTP の安全な接続がありません。"
+
+msgid "The name has a character that FTP does not permit."
+msgstr "名前に、FTP で使用できない文字があります。"
+
+msgid "The host asks for an account."
+msgstr "ホストがアカウントを要求しています。"
+
+msgid "The host did not accept the user ID and the password."
+msgstr "ホストはユーザー ID とパスワードを受け入れませんでした。"
+
+msgid "The host does not protect the files with TLS."
+msgstr "ホストは TLS でファイルを保護しません。"
+
+msgid "The host does not use FTP on this port."
+msgstr "ホストはこのポートで FTP を使用していません。"
+
+msgid "You cannot use the command %1 here. The program sends it when it is necessary."
+msgstr "コマンド %1 はここでは使用できません。必要なときにプログラムが送信します。"
+
+msgid "The host did not give a port for the data."
+msgstr "ホストがデータ用のポートを示しませんでした。"
+
+msgid "The data connection has an error."
+msgstr "データ接続にエラーがあります。"
+
+msgid "The host closed the connection before the end of the file."
+msgstr "ファイルの終わりの前に、ホストが接続を閉じました。"
+
+msgid "The program cannot write the file. Examine the space on the disk."
+msgstr "ファイルを書き込めません。ディスクの空き領域を確認してください。"
+
+msgid "The host stopped the transfer before the end of the file."
+msgstr "ファイルの終わりの前に、ホストが転送を停止しました。"
+
+msgid "The file is not open."
+msgstr "ファイルが開いていません。"
+
+msgid "A file with a fixed width for each column does not contain the columns. Use a table that exists."
+msgstr "固定幅の列のファイルには列の情報がありません。既存の表を使用してください。"
+
+msgid "The file has no rows."
+msgstr "ファイルに行がありません。"
+
+msgid "The program cannot read this type of file. Save it as a CSV file first."
+msgstr "この種類のファイルは読み取れません。最初に CSV ファイルとして保存してください。"
+
+msgid "The table does not have the column %1, which is in the first row of the file."
+msgstr "ファイルの最初の行にある列 %1 が表にありません。"
+
+msgid "Row %1 of the data has more values than the table has columns."
+msgstr "データの %1 行目の値の数が、表の列の数より多くなっています。"
+
+msgid "Row %1 of the data: the value %2 is not correct for the column %3."
+msgstr "データの %1 行目: 値 %2 は列 %3 に合いません。"
+
+msgid "The program could not write the file. Possibly the disk is full."
+msgstr "ファイルを書き込めませんでした。ディスクがいっぱいの可能性があります。"
+
+msgid "The server does not accept a user ID and a password from this program."
+msgstr "サーバーは、このプログラムからのユーザー ID とパスワードを受け入れません。"
+
+msgid "The password is expired. Sign on with a display session to change it."
+msgstr "パスワードの有効期限が切れています。ディスプレイ セッションでサインオンして変更してください。"
+
+msgid "A password is necessary."
+msgstr "パスワードが必要です。"
+
+msgid "A user ID is necessary."
+msgstr "ユーザー ID が必要です。"
+
+msgid "The user ID is not correct."
+msgstr "ユーザー ID が正しくありません。"
+
+msgid "The user ID is not permitted to sign on."
+msgstr "このユーザー ID にはサインオンの許可がありません。"
+
+msgid "The server did not accept the user ID and the password (code %1)."
+msgstr "サーバーはユーザー ID とパスワードを受け入れませんでした (コード %1)。"
+
+msgid "The server does not have a database with this name."
+msgstr "サーバーにこの名前のデータベースがありません。"
+
+msgid "The server could not open the database."
+msgstr "サーバーはデータベースを開けませんでした。"
+
+msgid "You do not have the authority for the database."
+msgstr "データベースに対する権限がありません。"
+
+msgid "The server has a version of DRDA that the program does not know."
+msgstr "サーバーの DRDA のバージョンは、このプログラムでは使用できません。"
+
+msgid "The data from the server is not DRDA. Examine the port and the security."
+msgstr "サーバーからのデータは DRDA ではありません。ポートとセキュリティを確認してください。"
+
+msgid "The server ended the connection."
+msgstr "サーバーが接続を終了しました。"
+
+msgid "The server does not answer."
+msgstr "サーバーが応答しません。"
+
+msgid "The server accepts a password only with security. Use TLS for the data transfer."
+msgstr "サーバーは、セキュリティがある場合だけパスワードを受け入れます。データ転送に TLS を使用してください。"
+
+msgid "The server uses a format for data that the program does not know."
+msgstr "サーバーのデータ形式は、このプログラムでは使用できません。"
+
+msgid "The result from the server is not correct."
+msgstr "サーバーからの結果が正しくありません。"
+
+msgid "The statement is not a query."
+msgstr "ステートメントは照会ではありません。"
+
+msgid "The server canceled the changes."
+msgstr "サーバーが変更を取り消しました。"
+
+msgid "The program cannot receive the type of column %1. Use the function CAST in the statement to get a different type."
+msgstr "列 %1 の型は受信できません。ステートメントで関数 CAST を使用して、別の型にしてください。"
+
+msgid "The program does not have CCSID %1 of column %2. Use the function CAST in the statement to get CCSID 1208."
+msgstr "列 %2 の CCSID %1 は使用できません。ステートメントで関数 CAST を使用して、CCSID 1208 にしてください。"
+
+msgid "The description of the data from the server is not correct."
+msgstr "サーバーからのデータの記述が正しくありません。"
+
+msgid "The program could not read the file."
+msgstr "ファイルを読み取れませんでした。"
+
+msgid "An Excel file can have only 1,048,576 rows. Use a different file type, or select less data."
+msgstr "Excel ファイルの行数は最大 1,048,576 行です。別の種類のファイルを使用するか、データを少なくしてください。"
+
+msgid "The number of the plane is not correct."
+msgstr "プレーンの番号が正しくありません。"
+
+msgid "This object is not of the correct type."
+msgstr "このオブジェクトは正しい型ではありません。"
+
+msgid "There is no field with this number."
+msgstr "この番号のフィールドはありません。"
+
+msgid "The user does not permit this script to use files."
+msgstr "ユーザーは、このスクリプトにファイルの使用を許可していません。"
+
+msgid "There is no session with this number in the list."
+msgstr "この番号のセッションはリストにありません。"
+
+msgid "The name of a session is one letter."
+msgstr "セッションの名前は 1 文字です。"
+
+msgid "The script stopped."
+msgstr "スクリプトが停止しました。"
+
+msgid "The macro needs a text for this field."
+msgstr "マクロはこのフィールドのテキストを必要としています。"
+
+msgid "Left click"
+msgstr "左クリック"
+
+msgid "Right click"
+msgstr "右クリック"
+
+msgid "Middle click"
+msgstr "中央クリック"
+
+msgid "Left double click"
+msgstr "左ダブルクリック"
+
+msgid "Right double click"
+msgstr "右ダブルクリック"
+
+msgid "Middle double click"
+msgstr "中央ダブルクリック"
+
+msgid "%1, euro"
+msgstr "%1、ユーロ"
+
+msgid "Keypad %1"
+msgstr "キーパッド %1"
+
+msgid "User F%1"
+msgstr "ユーザー F%1"
+
+msgid "Play the macro %1"
+msgstr "マクロ %1 を実行"
+
+msgid "%1 (not in this program)"
+msgstr "%1 (このプログラムにはありません)"
+
+msgid "Line %1: %2"
+msgstr "%1 行目: %2"
+
+msgid "%1: %2 rows."
+msgstr "%1: %2 行"
+
+msgid "%1: 1 row."
+msgstr "%1: 1 行"
+
+msgid "%1 rows are complete."
+msgstr "%1 行が完了しました。"
+
+msgid "1 row is complete."
+msgstr "1 行が完了しました。"
+
+msgid "Message"
+msgstr "メッセージ"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "History"
+msgstr "履歴"

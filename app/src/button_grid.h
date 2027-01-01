@@ -17,6 +17,10 @@ namespace openpcomm {
 /// @return False if there is an error.
 bool replace_control(CWnd& window, CWnd& dialog, int id);
 
+/// Return the text to show on a button, in the language of the program. The
+/// text that a button types and the name of a macro do not change.
+CString button_text(const ActionButton& button);
+
 /// Shows the buttons of one pad.
 class ButtonGrid : public CWnd {
  public:

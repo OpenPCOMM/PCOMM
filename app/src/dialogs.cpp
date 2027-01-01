@@ -11,6 +11,7 @@
 #include "../res/resource.h"
 #include "app.h"
 #include "clipboard.h"
+#include "language.h"
 #include "openpcomm/version.h"
 #include "security_dialogs.h"
 #include "text.h"
@@ -41,14 +42,14 @@ constexpr struct {
 
 /// The names of the colors, in the order of the type Color.
 constexpr const TCHAR* kColorNames[kColorCount] = {
-    _T("Background (neutral)"), _T("Blue"), _T("Red"), _T("Pink"), _T("Green"), _T("Turquoise"), _T("Yellow"),
-    _T("White (neutral)"), _T("Black"), _T("Deep blue"), _T("Orange"), _T("Purple"), _T("Pale green"),
-    _T("Pale turquoise"), _T("Grey"), _T("Bright white"), _T("No color: input"), _T("No color: bright input"),
-    _T("No color: protected"), _T("No color: bright protected")};
+    N_("Background (neutral)"), N_("Blue"), N_("Red"), N_("Pink"), N_("Green"), N_("Turquoise"), N_("Yellow"),
+    N_("White (neutral)"), N_("Black"), N_("Deep blue"), N_("Orange"), N_("Purple"), N_("Pale green"),
+    N_("Pale turquoise"), N_("Grey"), N_("Bright white"), N_("No color: input"), N_("No color: bright input"),
+    N_("No color: protected"), N_("No color: bright protected")};
 
 /// The names of the sets of characters, in the order of VtEncoding.
-constexpr const TCHAR* kEncodingNames[] = {_T("ASCII"), _T("DEC Multinational"), _T("ISO 8859-1, Latin 1"),
-                                           _T("ISO 8859-15, Latin 9"), _T("UTF-8")};
+constexpr const TCHAR* kEncodingNames[] = {_T("ASCII"), N_("DEC Multinational"), N_("ISO 8859-1, Latin 1"),
+                                           N_("ISO 8859-15, Latin 9"), _T("UTF-8")};
 
 /// The settings of a printer session that are on or off.
 constexpr struct {
@@ -117,7 +118,7 @@ CString code_page_name(int number) {
   out.Format(_T("%03d"), number);
   for (const auto& item : kCodePageNames) {
     if (item.number == number) {
-      out += _T("  ") + to_window(item.name);
+      out += _T("  ") + translated(item.name);
     }
   }
   return out;
@@ -169,10 +170,9 @@ bool ProfileDialog::read_size() {
   }
   const int max = Profile::max_positions(profile_.type);
   if (size.rows < 24 || size.columns < 80 || size.rows > 255 || size.columns > 255 || size.rows * size.columns > max) {
-    text.Format(_T("Enter a size of 24x80 or larger, for example 43x80. The screen can have up to %d positions, ")
-                _T("and up to 255 rows and columns."),
-                max);
-    MessageBox(text, _T("Session Parameters"), MB_ICONEXCLAMATION);
+    text = tr("Enter a size of 24x80 or larger, for example 43x80. The screen can have up to %1 positions, "
+                "and up to 255 rows and columns.", max);
+    MessageBox(text, tr("Session Parameters"), MB_ICONEXCLAMATION);
     GetDlgItem(IDC_SCREEN_SIZE)->SetFocus();
     return false;
   }
@@ -213,12 +213,12 @@ SessionDialog::SessionDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_SESSION, copy_, parent), result_(profile), copy_(profile) {}
 
 BOOL SessionDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
-  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"), static_cast<int>(SessionType::Display3270));
-  add_item(IDC_HOST_TYPE, _T("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
-  add_item(IDC_HOST_TYPE, _T("Linux, UNIX or OpenVMS, VT display"), static_cast<int>(SessionType::DisplayVt));
-  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 printer"), static_cast<int>(SessionType::Printer3270));
-  add_item(IDC_HOST_TYPE, _T("IBM i, 5250 printer"), static_cast<int>(SessionType::Printer5250));
+  Dialog::OnInitDialog();
+  add_item(IDC_HOST_TYPE, tr("IBM mainframe, 3270 display"), static_cast<int>(SessionType::Display3270));
+  add_item(IDC_HOST_TYPE, tr("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
+  add_item(IDC_HOST_TYPE, tr("Linux, UNIX or OpenVMS, VT display"), static_cast<int>(SessionType::DisplayVt));
+  add_item(IDC_HOST_TYPE, tr("IBM mainframe, 3270 printer"), static_cast<int>(SessionType::Printer3270));
+  add_item(IDC_HOST_TYPE, tr("IBM i, 5250 printer"), static_cast<int>(SessionType::Printer5250));
   select_data(IDC_HOST_TYPE, static_cast<int>(profile_.type));
   OnHostType();
   return TRUE;
@@ -230,9 +230,9 @@ void SessionDialog::OnHostType() {
   const auto link = [this] {
     switch (profile_.type) {
       case SessionType::Display5250:
-      case SessionType::Printer5250: return _T("Telnet (TN5250 and TN5250E) over TCP/IP");
-      case SessionType::DisplayVt: return _T("Telnet over TCP/IP");
-      default: return _T("Telnet (TN3270 and TN3270E) over TCP/IP");
+      case SessionType::Printer5250: return tr("Telnet (TN5250 and TN5250E) over TCP/IP");
+      case SessionType::DisplayVt: return tr("Telnet over TCP/IP");
+      default: return tr("Telnet (TN3270 and TN3270E) over TCP/IP");
     }
   };
   static_cast<CComboBox*>(GetDlgItem(IDC_LINK_TYPE))->ResetContent();
@@ -250,17 +250,20 @@ void SessionDialog::OnHostType() {
 void SessionDialog::show_summary() {
   CString text;
   if (profile_.host.empty()) {
-    text = _T("There is no host name.");
+    text = tr("There is no host name.");
   } else {
-    text.Format(_T("%s, port %d, %s"), static_cast<LPCTSTR>(to_window(profile_.host)), profile_.port,
-                profile_.tls.secure() ? _T("secure") : _T("not secure"));
+    text = tr("%1, port %2, %3", to_window(profile_.host), profile_.port,
+              profile_.tls.secure() ? tr("secure") : tr("not secure"));
   }
   SetDlgItemText(IDC_LINK_TEXT, text);
   if (profile_.type == SessionType::DisplayVt) {
     const ScreenVt::Options& terminal = profile_.vt.terminal;
-    text = size_text(profile_.screen_size) + _T(", ") + to_window(terminal.machine) + _T(", ") + kEncodingNames[static_cast<int>(terminal.encoding)];
+    text = size_text(profile_.screen_size) + _T(", ") + to_window(terminal.machine) + _T(", ") +
+           tr(kEncodingNames[static_cast<int>(terminal.encoding)]);
   } else {
-    text.Format(_T("code page %03d"), profile_.code_page);
+    CString number;
+    number.Format(_T("%03d"), profile_.code_page);
+    text = tr("code page %1", number);
     if (!is_printer(profile_.type)) {
       text = size_text(profile_.screen_size) + _T(", ") + text;
     }
@@ -308,19 +311,19 @@ LinkDialog::LinkDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_LINK, profile, parent), tls_(profile.tls) {}
 
 BOOL LinkDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetDlgItemText(IDC_HOST, to_window(profile_.host));
   SetDlgItemInt(IDC_PORT, profile_.port, FALSE);
-  add_item(IDC_SECURITY, _T("No security"), static_cast<int>(TlsStart::Never));
-  add_item(IDC_SECURITY, _T("TLS at the start"), static_cast<int>(TlsStart::Immediate));
-  add_item(IDC_SECURITY, _T("TLS after the host asks (Telnet)"), static_cast<int>(TlsStart::Telnet));
+  add_item(IDC_SECURITY, tr("No security"), static_cast<int>(TlsStart::Never));
+  add_item(IDC_SECURITY, tr("TLS at the start"), static_cast<int>(TlsStart::Immediate));
+  add_item(IDC_SECURITY, tr("TLS after the host asks (Telnet)"), static_cast<int>(TlsStart::Telnet));
   select_data(IDC_SECURITY, static_cast<int>(tls_.start));
   GetDlgItem(IDC_CERTIFICATES)->EnableWindow(tls_.secure());
   CheckDlgButton(IDC_AUTO_CONNECT, profile_.auto_connect);
   CheckDlgButton(IDC_AUTO_RECONNECT, profile_.auto_reconnect);
-  add_item(IDC_KEEP_ALIVE, _T("No"), static_cast<int>(KeepAlive::Method::None));
-  add_item(IDC_KEEP_ALIVE, _T("Send No Operation"), static_cast<int>(KeepAlive::Method::NoOperation));
-  add_item(IDC_KEEP_ALIVE, _T("Ask for a Timing Mark"), static_cast<int>(KeepAlive::Method::TimingMark));
+  add_item(IDC_KEEP_ALIVE, tr("No"), static_cast<int>(KeepAlive::Method::None));
+  add_item(IDC_KEEP_ALIVE, tr("Send No Operation"), static_cast<int>(KeepAlive::Method::NoOperation));
+  add_item(IDC_KEEP_ALIVE, tr("Ask for a Timing Mark"), static_cast<int>(KeepAlive::Method::TimingMark));
   select_data(IDC_KEEP_ALIVE, static_cast<int>(profile_.keep_alive.method));
   SetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, static_cast<UINT>(profile_.keep_alive.interval.count()), FALSE);
   return TRUE;
@@ -346,15 +349,15 @@ void LinkDialog::OnOK() {
   const UINT port = GetDlgItemInt(IDC_PORT, nullptr, FALSE);
   const UINT seconds = GetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, nullptr, FALSE);
   const auto refuse = [this](int id, const TCHAR* message) {
-    MessageBox(message, _T("Link Parameters"), MB_ICONEXCLAMATION);
+    MessageBox(message, tr("Link Parameters"), MB_ICONEXCLAMATION);
     GetDlgItem(id)->SetFocus();
   };
   if (host.IsEmpty()) {
-    refuse(IDC_HOST, _T("Enter the name or the address of the host."));
+    refuse(IDC_HOST, tr("Enter the name or the address of the host."));
   } else if (port < 1 || port > 65535) {
-    refuse(IDC_PORT, _T("Enter a port from 1 to 65535."));
+    refuse(IDC_PORT, tr("Enter a port from 1 to 65535."));
   } else if (seconds < 5 || seconds > 86400) {
-    refuse(IDC_KEEP_ALIVE_SECONDS, _T("Enter a time from 5 to 86400 seconds."));
+    refuse(IDC_KEEP_ALIVE_SECONDS, tr("Enter a time from 5 to 86400 seconds."));
   } else {
     profile_.host = from_window(host);
     profile_.port = static_cast<int>(port);
@@ -389,7 +392,7 @@ ParametersDialog::ParametersDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_PARAMETERS, profile, parent) {}
 
 BOOL ParametersDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   show_sizes({{24, 80}, {32, 80}, {43, 80}, {27, 132}, {62, 160}});
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
@@ -420,7 +423,7 @@ Parameters5250Dialog::Parameters5250Dialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_PARAMETERS_5250, profile, parent) {}
 
 BOOL Parameters5250Dialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const ScreenSize size : Profile::sizes5250()) {
     add_item(IDC_SCREEN_SIZE, size_text(size), size.columns);
   }
@@ -431,9 +434,9 @@ BOOL Parameters5250Dialog::OnInitDialog() {
   CheckDlgButton(IDC_ENHANCED, profile_.enhanced);
   show_printer_session();
   SetDlgItemText(IDC_USER, to_window(profile_.sign_on.user));
-  add_item(IDC_METHOD, _T("SHA-1 (password level 2 or 3)"), static_cast<int>(SignOn::Method::Sha1));
-  add_item(IDC_METHOD, _T("DES (password level 0 or 1)"), static_cast<int>(SignOn::Method::Des));
-  add_item(IDC_METHOD, _T("Kerberos, with your Windows account"), static_cast<int>(SignOn::Method::Kerberos));
+  add_item(IDC_METHOD, tr("SHA-1 (password level 2 or 3)"), static_cast<int>(SignOn::Method::Sha1));
+  add_item(IDC_METHOD, tr("DES (password level 0 or 1)"), static_cast<int>(SignOn::Method::Des));
+  add_item(IDC_METHOD, tr("Kerberos, with your Windows account"), static_cast<int>(SignOn::Method::Kerberos));
   select_data(IDC_METHOD, static_cast<int>(profile_.sign_on.method));
   return TRUE;
 }
@@ -442,7 +445,7 @@ void Parameters5250Dialog::OnOK() {
   constexpr int kMaxName = 10;
   for (const int id : {IDC_PRINTER, IDC_USER}) {
     if (trimmed_text(id).GetLength() > kMaxName) {
-      MessageBox(_T("A name on this host has up to 10 characters."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      MessageBox(tr("A name on this host has up to 10 characters."), tr("Session Parameters"), MB_ICONEXCLAMATION);
       GetDlgItem(id)->SetFocus();
       return;
     }
@@ -463,7 +466,7 @@ void Parameters5250Dialog::OnOK() {
 // The dialogs of the printer sessions
 
 BOOL PrinterDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   // A dialog has only the controls that its host type uses.
@@ -484,7 +487,7 @@ void PrinterDialog::OnOK() {
   for (const auto& item : kHostPrintTimes) {
     const UINT seconds = GetDlgItemInt(item.id, nullptr, FALSE);
     if (seconds > kMaxTime) {
-      MessageBox(_T("Enter a time from 0 to 32767 seconds."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      MessageBox(tr("Enter a time from 0 to 32767 seconds."), tr("Session Parameters"), MB_ICONEXCLAMATION);
       GetDlgItem(item.id)->SetFocus();
       return;
     }
@@ -534,7 +537,7 @@ BOOL Printer5250Dialog::OnInitDialog() {
   for (const auto& item : kDevicePapers) {
     for (const PaperSource& paper : PaperSource::all()) {
       if (item.envelope ? paper.envelope : paper.sheet) {
-        add_item(item.id, to_window(paper.name), paper.code);
+        add_item(item.id, translated(std::string(paper.name)), paper.code);
       }
     }
     select_data(item.id, (device.*item.value).value_or(PrinterDevice::kOfModel));
@@ -558,7 +561,7 @@ void Printer5250Dialog::OnOK() {
   for (const auto& item : kDeviceTexts) {
     const CString text = trimmed_text(item.id);
     if (text.GetLength() > kMaxName && item.id != IDC_PRINTER_MODEL) {
-      MessageBox(_T("A name on this host has up to 10 characters."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      MessageBox(tr("A name on this host has up to 10 characters."), tr("Session Parameters"), MB_ICONEXCLAMATION);
       GetDlgItem(item.id)->SetFocus();
       return;
     }
@@ -580,7 +583,7 @@ ParametersVtDialog::ParametersVtDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_PARAMETERS_VT, profile, parent) {}
 
 BOOL ParametersVtDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const ScreenVt::Options& terminal = profile_.vt.terminal;
   const auto machines = VtMachine::all();
   for (int i = 0; i < static_cast<int>(machines.size()); ++i) {
@@ -591,7 +594,7 @@ BOOL ParametersVtDialog::OnInitDialog() {
   }
   show_sizes({{24, 80}, {36, 80}, {48, 80}, {72, 80}, {144, 80}, {24, 132}, {36, 132}, {48, 132}, {72, 132}, {144, 132}});
   for (int i = 0; i < static_cast<int>(std::size(kEncodingNames)); ++i) {
-    add_item(IDC_ENCODING, kEncodingNames[i], i);
+    add_item(IDC_ENCODING, tr(kEncodingNames[i]), i);
   }
   select_data(IDC_ENCODING, static_cast<int>(terminal.encoding));
   SetDlgItemInt(IDC_HISTORY, static_cast<UINT>(terminal.history), FALSE);
@@ -608,8 +611,8 @@ void ParametersVtDialog::OnOK() {
   const UINT history = GetDlgItemInt(IDC_HISTORY, nullptr, FALSE);
   if (history > static_cast<UINT>(Profile::kMaxHistory)) {
     CString text;
-    text.Format(_T("The program can keep up to %d old rows."), Profile::kMaxHistory);
-    MessageBox(text, _T("Session Parameters"), MB_ICONEXCLAMATION);
+    text = tr("The program can keep up to %1 old rows.", Profile::kMaxHistory);
+    MessageBox(text, tr("Session Parameters"), MB_ICONEXCLAMATION);
     GetDlgItem(IDC_HISTORY)->SetFocus();
     return;
   }
@@ -632,21 +635,21 @@ void ParametersVtDialog::OnOK() {
 // PasswordDialog
 
 PasswordDialog::PasswordDialog(const Profile& profile, CWnd* parent)
-    : PasswordDialog(_T("Automatic Sign-On"),
-                     _T("User ") + to_window(profile.sign_on.user) + _T(" on ") + to_window(profile.host),
-                     _T("Use the Screen"), parent) {}
+    : PasswordDialog(tr("Automatic Sign-On"),
+                     tr("User %1 on %2", to_window(profile.sign_on.user), to_window(profile.host)),
+                     tr("Use the Screen"), parent) {}
 
 PasswordDialog::PasswordDialog(CString title, CString text, CString cancel, CWnd* parent)
-    : CDialog(IDD_PASSWORD, parent), title_(std::move(title)), text_(std::move(text)), cancel_(std::move(cancel)) {}
+    : Dialog(IDD_PASSWORD, parent), title_(std::move(title)), text_(std::move(text)), cancel_(std::move(cancel)) {}
 
 BOOL PasswordDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetWindowText(title_);
   SetDlgItemText(IDC_USER, text_);
   SetDlgItemText(IDCANCEL, cancel_);
   if (visible_) {
     static_cast<CEdit*>(GetDlgItem(IDC_PASSWORD))->SetPasswordChar(0);
-    SetDlgItemText(IDC_PASSWORD_LABEL, _T("&Text:"));
+    SetDlgItemText(IDC_PASSWORD_LABEL, tr("&Text:"));
   }
   SetDlgItemText(IDC_PASSWORD, typed_);
   return TRUE;
@@ -671,7 +674,7 @@ END_MESSAGE_MAP()
 FontDialog::FontDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_FONT, profile, parent) {}
 
 BOOL FontDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   show_fonts(profile_.appearance.font);
   CheckRadioButton(IDC_AUTOMATIC, IDC_FIXED, profile_.appearance.automatic_font ? IDC_AUTOMATIC : IDC_FIXED);
   SetDlgItemInt(IDC_HEIGHT, profile_.appearance.font_height, FALSE);
@@ -685,7 +688,7 @@ void FontDialog::OnOK() {
   const UINT height = GetDlgItemInt(IDC_HEIGHT, nullptr, FALSE);
   const bool automatic = IsDlgButtonChecked(IDC_AUTOMATIC) != 0;
   if (!automatic && (height < 4 || height > 200)) {
-    MessageBox(_T("Enter a height from 4 to 200 pixels."), _T("Font"), MB_ICONEXCLAMATION);
+    MessageBox(tr("Enter a height from 4 to 200 pixels."), tr("Font"), MB_ICONEXCLAMATION);
     return;
   }
   CString face;
@@ -713,7 +716,7 @@ ColorsDialog::ColorsDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_COLORS, profile, parent), list_id_(IDC_COLOR_LIST), colors_(profile.appearance.colors) {}
 
 BOOL ColorsDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const TCHAR* name : kColorNames) {
     list().AddString(name);
   }
@@ -733,7 +736,7 @@ void ColorsDialog::OnDrawItem(int id, LPDRAWITEMSTRUCT item) {
   dc.FillSolidRect(&sample, to_colorref(colors_[item->itemID]));
   dc.SetTextColor(GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
   dc.SetBkMode(TRANSPARENT);
-  dc.TextOut(sample.right + 6, row.top, kColorNames[item->itemID], static_cast<int>(_tcslen(kColorNames[item->itemID])));
+  dc.TextOut(sample.right + 6, row.top, tr(kColorNames[item->itemID]));
   if ((item->itemState & ODS_FOCUS) != 0) {
     dc.DrawFocusRect(&row);
   }
@@ -768,13 +771,13 @@ void ColorsDialog::OnOK() {
 CursorDialog::CursorDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_CURSOR, profile, parent) {}
 
 BOOL CursorDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const Appearance& look = profile_.appearance;
   CheckRadioButton(IDC_UNDERLINE, IDC_BLOCK, IDC_UNDERLINE + static_cast<int>(look.cursor));
   CheckDlgButton(IDC_BLINK, look.cursor_blink);
-  const TCHAR* names[] = {_T("None"), _T("Horizontal"), _T("Vertical"), _T("Horizontal and vertical")};
+  const TCHAR* names[] = {N_("None"), N_("Horizontal"), N_("Vertical"), N_("Horizontal and vertical")};
   for (int i = 0; i < 4; ++i) {
-    add_item(IDC_RULE_LINES, names[i], i);
+    add_item(IDC_RULE_LINES, tr(names[i]), i);
   }
   select_data(IDC_RULE_LINES, static_cast<int>(look.rule_lines));
   return TRUE;
@@ -820,7 +823,7 @@ EditOptionsDialog::EditOptionsDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_EDIT_OPTIONS, profile, parent) {}
 
 BOOL EditOptionsDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const EditOption& option : edit_options(profile_.edit)) {
     CheckDlgButton(option.id, option.value);
   }
@@ -869,7 +872,7 @@ TraceDialog::TraceDialog(Trace& trace, const CodePage* codepage, CWnd* parent)
     : TextDialog(IDD_TRACE, parent), trace_(trace), codepage_(codepage) {}
 
 BOOL TraceDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   prepare_text(IDC_TRACE_TEXT);
   CheckDlgButton(IDC_TRACE_ON, trace_.enabled());
   show_new();
@@ -924,9 +927,9 @@ void TraceDialog::OnRecord() { trace_.enable(IsDlgButtonChecked(IDC_TRACE_ON) !=
 
 void TraceDialog::OnSave() {
   CFileDialog dialog(FALSE, _T("txt"), _T("trace.txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-                     _T("Text files (*.txt)|*.txt|All files (*.*)|*.*||"), this);
+                     tr("Text files (*.txt)|*.txt|All files (*.*)|*.*||"), this);
   if (dialog.DoModal() == IDOK && !write_file(dialog.GetPathName(), format(0))) {
-    MessageBox(_T("The program cannot write the file."), _T("Trace"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file."), tr("Trace"), MB_ICONEXCLAMATION);
   }
 }
 
@@ -936,10 +939,10 @@ void TraceDialog::OnSave() {
 ClipboardDialog::ClipboardDialog(CWnd* parent) : TextDialog(IDD_CLIPBOARD, parent) {}
 
 BOOL ClipboardDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const std::wstring text = clipboard_text(*this);
   prepare_text(IDC_CLIPBOARD_TEXT)
-      .SetWindowText(text.empty() ? CString(_T("The clipboard has no text.")) : CString(text.c_str()));
+      .SetWindowText(text.empty() ? CString(tr("The clipboard has no text.")) : CString(text.c_str()));
   GetDlgItem(IDCANCEL)->SetFocus();
   return FALSE;  // The function set the focus itself.
 }
@@ -947,10 +950,49 @@ BOOL ClipboardDialog::OnInitDialog() {
 // ---------------------------------------------------------------------------
 // AboutDialog
 
-AboutDialog::AboutDialog(CWnd* parent) : CDialog(IDD_ABOUT, parent) {}
+// ---------------------------------------------------------------------------
+// LanguageDialog
+
+LanguageDialog::LanguageDialog(CWnd* parent) : Dialog(IDD_LANGUAGE, parent) {}
+
+BOOL LanguageDialog::OnInitDialog() {
+  Dialog::OnInitDialog();
+  CComboBox list;
+  list.Attach(GetDlgItem(IDC_LANGUAGE)->m_hWnd);
+  const std::string wanted = from_window(AfxGetApp()->GetProfileString(_T("Settings"), _T("Language")));
+  const auto add = [&](const std::string& code, const CString& name) {
+    codes_.push_back(code);
+    const int index = list.AddString(name);
+    if (code == wanted) {
+      list.SetCurSel(index);
+    }
+  };
+  add("", tr("The language of Windows"));
+  list.SetCurSel(0);
+  add("en", _T("English"));
+  for (const ProgramLanguage& language : program_languages()) {
+    if (can_show(language)) {
+      add(std::string(language.code), language_name(language));
+    }
+  }
+  list.Detach();
+  return TRUE;
+}
+
+void LanguageDialog::OnOK() {
+  const LRESULT index = SendDlgItemMessage(IDC_LANGUAGE, CB_GETCURSEL);
+  AfxGetApp()->WriteProfileString(_T("Settings"), _T("Language"), to_window(codes_[static_cast<std::size_t>(index)]));
+  MessageBox(tr("The program uses the language after the next start."), tr("Language"), MB_ICONINFORMATION);
+  Dialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// AboutDialog
+
+AboutDialog::AboutDialog(CWnd* parent) : Dialog(IDD_ABOUT, parent) {}
 
 BOOL AboutDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetDlgItemText(IDC_VERSION, _T("OpenPCOMM ") + to_window(version()));
   return TRUE;
 }

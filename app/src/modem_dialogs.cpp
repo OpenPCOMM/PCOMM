@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "modem_dialogs.h"
 
+#include "language.h"
+
 #include <afxdlgs.h>
 #include <shlobj.h>
 
@@ -19,7 +21,7 @@ BEGIN_MESSAGE_MAP(ModemDialog, CDialog)
 END_MESSAGE_MAP()
 
 BOOL ModemDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const ModemProtocol item : {ModemProtocol::Zmodem, ModemProtocol::YmodemG, ModemProtocol::Ymodem,
                                    ModemProtocol::Xmodem1k, ModemProtocol::Xmodem, ModemProtocol::Kermit}) {
     add_item(IDC_MODEM_PROTOCOL, to_window(ModemTransfer::name(item)), static_cast<int>(item));
@@ -38,7 +40,7 @@ void ModemDialog::OnBrowseFolder() {
   TCHAR path[MAX_PATH] = _T("");
   BROWSEINFO info{};
   info.hwndOwner = m_hWnd;
-  info.lpszTitle = _T("Select the folder for the files of the host.");
+  info.lpszTitle = tr("Select the folder for the files of the host.");
   info.ulFlags = BIF_RETURNONLYFSDIRS;
   if (LPITEMIDLIST item = SHBrowseForFolder(&info)) {
     if (SHGetPathFromIDList(item, path)) {
@@ -168,10 +170,11 @@ std::string ModemSendDialog::usual_command() {
 
 bool ModemSendDialog::read_files() {
   if (files_.empty()) {
-    return refuse(IDC_MODEM_ADD, _T("Add a file first."));
+    return refuse(IDC_MODEM_ADD, tr("Add a file first."));
   }
   if (files_.size() > 1 && !ModemTransfer::moves_many(protocol())) {
-    return refuse(IDC_MODEM_FILES, _T("XMODEM sends only one file. Remove the other files, or use a different protocol."));
+    return refuse(IDC_MODEM_FILES,
+                  tr("XMODEM sends only one file. Remove the other files, or use a different protocol."));
   }
   options_.send = true;
   options_.files = files_;
@@ -201,13 +204,13 @@ bool ModemReceiveDialog::read_files() {
   const CString folder = trimmed_text(IDC_MODEM_FOLDER);
   const DWORD attributes = ::GetFileAttributes(folder);
   if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
-    return refuse(IDC_MODEM_FOLDER, _T("This folder is not there. Select a different one."));
+    return refuse(IDC_MODEM_FOLDER, tr("This folder is not there. Select a different one."));
   }
   options_.send = false;
   options_.folder = from_window(folder);
   options_.name = from_window(trimmed_text(IDC_MODEM_NAME));
   if (options_.name.empty() && !ModemTransfer::moves_many(protocol())) {
-    return refuse(IDC_MODEM_NAME, _T("XMODEM does not send a name. Type a name for the file."));
+    return refuse(IDC_MODEM_NAME, tr("XMODEM does not send a name. Type a name for the file."));
   }
   return true;
 }

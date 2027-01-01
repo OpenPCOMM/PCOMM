@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "dialog.h"
 #include "openpcomm/api_types.h"
 #include "openpcomm/data_request.h"
 #include "openpcomm/profile.h"
@@ -55,7 +56,7 @@ CString progress_text(std::uint64_t bytes, std::chrono::milliseconds time);
 
 /// Shows the progress and the results of a list of files. The transfer also
 /// continues when this window is not open.
-class TransferStatusDialog : public CDialog {
+class TransferStatusDialog : public Dialog {
  public:
   /// Make the window.
   /// @param parent  The session window.

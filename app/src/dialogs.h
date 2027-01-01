@@ -4,6 +4,7 @@
 
 #include <afxwin.h>
 
+#include "dialog.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/trace.h"
 
@@ -11,12 +12,12 @@ namespace openpcomm {
 
 /// The base class of each dialog that changes a profile. The OK button
 /// writes the values of the controls to the profile.
-class ProfileDialog : public CDialog {
+class ProfileDialog : public Dialog {
  public:
   /// @param id       The number of the dialog template.
   /// @param profile  The profile to show and to change.
   /// @param parent   The owner window.
-  ProfileDialog(UINT id, Profile& profile, CWnd* parent) : CDialog(id, parent), profile_(profile) {}
+  ProfileDialog(UINT id, Profile& profile, CWnd* parent) : Dialog(id, parent), profile_(profile) {}
 
  protected:
   /// Add a text to a combo box.
@@ -147,7 +148,7 @@ class Printer5250Dialog : public PrinterDialog {
 };
 
 /// Asks for a password. The program does not save it.
-class PasswordDialog : public CDialog {
+class PasswordDialog : public Dialog {
  public:
   /// Ask for the password of the automatic sign-on.
   /// @param profile  The settings with the host and the user.
@@ -236,9 +237,9 @@ class EditOptionsDialog : public ProfileDialog {
 };
 
 /// The base class of each dialog that shows text in columns.
-class TextDialog : public CDialog {
+class TextDialog : public Dialog {
  protected:
-  using CDialog::CDialog;
+  using Dialog::Dialog;
   /// Give a control a font with a fixed width, and permit long text.
   /// @param id  The number of the edit control.
   /// @return The control.
@@ -280,8 +281,22 @@ class ClipboardDialog : public TextDialog {
   BOOL OnInitDialog() override;
 };
 
+
+/// Selects the language of the program.
+class LanguageDialog : public Dialog {
+ public:
+  explicit LanguageDialog(CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+
+ private:
+  std::vector<std::string> codes_;  ///< The code of each language in the list.
+};
+
 /// The version and the license.
-class AboutDialog : public CDialog {
+class AboutDialog : public Dialog {
  public:
   explicit AboutDialog(CWnd* parent);
 

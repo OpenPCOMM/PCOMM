@@ -14,11 +14,13 @@ if(NOT CMAKE_CROSSCOMPILING)
   target_compile_definitions(core_tests PRIVATE
     OPENPCOMM_CMAKE_VERSION="${PROJECT_VERSION}"
     OPENPCOMM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
-    OPENPCOMM_PRINTERS="${PROJECT_SOURCE_DIR}/printers")
+    OPENPCOMM_PRINTERS="${PROJECT_SOURCE_DIR}/printers"
+    OPENPCOMM_TRANSLATIONS="${PROJECT_SOURCE_DIR}/translations")
   add_test(NAME core_tests COMMAND core_tests)
 
   foreach(tool replay bench vectors5250)
     add_executable(${tool} tools/${tool}.cpp)
     target_link_libraries(${tool} PRIVATE core openpcomm_options)
   endforeach()
+  target_compile_definitions(bench PRIVATE OPENPCOMM_TRANSLATIONS="${PROJECT_SOURCE_DIR}/translations")
 endif()

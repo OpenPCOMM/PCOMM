@@ -5,6 +5,7 @@
 
 #include "active_script.h"
 #include "automation_server.h"
+#include "language.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -129,9 +130,10 @@ std::uint64_t ScriptRunner::new_client() { return next_client(); }
 bool ScriptRunner::permits_files() {
   if (!permits_files_) {
     in_window([&] {
-      permits_files_ = window_.MessageBox(_T("This script wants to start a session or to move files between this computer ")
-                                          _T("and the host. Do you permit it?"),
-                                          utf8_to_window(name_), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+      permits_files_ =
+          window_.MessageBox(tr("This script wants to start a session or to move files between this computer "
+                                "and the host. Do you permit it?"),
+                             utf8_to_window(name_), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
     });
   }
   return permits_files_.value_or(false);

@@ -108,6 +108,7 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   afx_msg void OnSave() { save(); }
   afx_msg void OnSaveAs() { save_as(); }
   afx_msg void OnManager();
+  afx_msg void OnLanguage();
   afx_msg void OnFont();
   afx_msg void OnColors();
   afx_msg void OnCursor();
@@ -199,6 +200,7 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   void update_title();
   void update_status();
   void update_security();
+  int status_text_width(const CString& text);
   void show_response_time();
   void measure_response();
   std::string kerberos_ticket_of_host();

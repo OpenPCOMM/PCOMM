@@ -101,7 +101,7 @@ bool DataJob::tick(Clock::time_point now) {
     return false;
   }
   if (transfer_->good()) {
-    finish(State::Complete, rows + " are complete.");
+    finish(State::Complete, rows + (transfer_->rows() == 1 ? " is complete." : " are complete."));
     return true;
   }
   if (tls_ != nullptr && is_certificate_problem(tls_->problem())) {

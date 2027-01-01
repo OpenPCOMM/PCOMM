@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "toolbar_dialogs.h"
 
+#include "language.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -91,7 +93,7 @@ std::optional<ActionButton> ToolbarSetupDialog::read_button() {
     return std::nullopt;
   }
   if (std::holds_alternative<std::monostate>(*action)) {
-    MessageBox(_T("Select a function for the button."), _T("Tool Bar Setup"), MB_ICONINFORMATION);
+    MessageBox(tr("Select a function for the button."), tr("Tool Bar Setup"), MB_ICONINFORMATION);
     return std::nullopt;
   }
   CString label;
@@ -130,7 +132,7 @@ void ToolbarSetupDialog::OnDelete() {
 // ToolbarStyleDialog
 
 BOOL ToolbarStyleDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   CheckRadioButton(IDC_TOOLBAR_BOTH, IDC_TOOLBAR_TEXT,
                    IDC_TOOLBAR_BOTH + static_cast<int>(profile_.appearance.toolbar_style));
   return TRUE;

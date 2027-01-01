@@ -7,12 +7,13 @@
 #include <vector>
 
 #include "../res/resource.h"
+#include "dialog.h"
 #include "openpcomm/tls.h"
 
 namespace openpcomm {
 
 /// Selects the certificate of the user and the issuers to trust.
-class CertificatesDialog : public CDialog {
+class CertificatesDialog : public Dialog {
  public:
   /// @param settings  The settings to show and to change.
   /// @param parent    The owner window.
@@ -42,7 +43,7 @@ class CertificatesDialog : public CDialog {
 
 /// Shows the certificate of the host. If it has a problem, the user decides
 /// to connect or not.
-class HostCertificateDialog : public CDialog {
+class HostCertificateDialog : public Dialog {
  public:
   /// @param problem  A text about the problem, or about the connection.
   /// @param info     The properties of the connection.

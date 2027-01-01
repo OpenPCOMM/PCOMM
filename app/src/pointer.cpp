@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "action_file.h"
+#include "language.h"
 #include "macros.h"
 #include "pointer_dialogs.h"
 
@@ -23,7 +24,7 @@ PointerController::PointerController(CWnd& window, TerminalView& view, Profile& 
     : window_(window), view_(view), profile_(profile) {
   view_.set_click_handler([this](const MouseClick& event, int position) { return click(event, position); });
   keypad_.set_handlers([this](const Action& action) { view_.perform(action); },
-                       [this](const Action& action) { show_text_(utf8_to_window(action_label(action)) + _T(".")); });
+                       [this](const Action& action) { show_text_(translated(action_label(action)) + _T(".")); });
 }
 
 /// Show a problem with a file.

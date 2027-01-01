@@ -6,18 +6,21 @@
 
 #include <vector>
 
+#include "dialog.h"
+
 namespace openpcomm {
 
 /// Shows the profiles in a folder and the active sessions. It starts one
 /// session or a group of sessions. It is the main window of the program.
-class ManagerDialog : public CDialog {
+class ManagerDialog : public Dialog {
  public:
   /// Make the window. It does not show yet.
   BOOL create();
   /// Read the folder and the list of the sessions again.
   void refresh();
-  /// The title of the window. A second start of the program looks for it.
-  static constexpr const TCHAR* kTitle = _T("OpenPCOMM Session Manager");
+  /// Return the title. It is the same in all languages, because a second
+  /// start of the program looks for it.
+  static const TCHAR* title() { return _T("OpenPCOMM Session Manager"); }
 
  protected:
   BOOL OnInitDialog() override;

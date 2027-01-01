@@ -1,0 +1,3503 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"X-Name: Deutsch\n"
+"X-Letters: äöüß\n"
+"X-Windows-Language: 0x07\n"
+
+msgid "&File"
+msgstr "&Datei"
+
+msgid "&New..."
+msgstr "&Neu..."
+
+msgid "&Open..."
+msgstr "Ö&ffnen..."
+
+msgid "&Save"
+msgstr "&Speichern"
+
+msgid "Save &As..."
+msgstr "Speichern &unter..."
+
+msgid "Sa&ve on Exit"
+msgstr "Be&im Beenden speichern"
+
+msgid "&Print Screen"
+msgstr "&Bildschirm drucken"
+
+msgid "Print &Graphics"
+msgstr "&Grafik drucken"
+
+msgid "Print Co&llection"
+msgstr "Sa&mmlung drucken"
+
+msgid "&Add This Screen"
+msgstr "&Diesen Bildschirm hinzufügen"
+
+msgid "&Print All"
+msgstr "A&lle drucken"
+
+msgid "&Delete All"
+msgstr "&Alle löschen"
+
+msgid "P&rinter Setup..."
+msgstr "&Druckereinrichtung..."
+
+msgid "Printer &Control"
+msgstr "D&ruckersteuerung"
+
+msgid "&Text..."
+msgstr "&Text..."
+
+msgid "&Graphics..."
+msgstr "&Grafik..."
+
+msgid "Permit Other Pro&grams"
+msgstr "Andere &Programme zulassen"
+
+msgid "R&un the Same"
+msgstr "G&leiche Sitzung starten"
+
+msgid "Run O&ther..."
+msgstr "Andere s&tarten..."
+
+msgid "Session &Manager..."
+msgstr "Sit&zungsverwaltung..."
+
+msgid "Exit A&ll"
+msgstr "&Alle beenden"
+
+msgid "E&xit"
+msgstr "B&eenden"
+
+msgid "&Edit"
+msgstr "&Bearbeiten"
+
+msgid "&Undo"
+msgstr "&Rückgängig"
+
+msgid "Cu&t"
+msgstr "&Ausschneiden"
+
+msgid "&Copy"
+msgstr "&Kopieren"
+
+msgid "Copy Appen&d"
+msgstr "Kopieren &und anfügen"
+
+msgid "&Paste"
+msgstr "&Einfügen"
+
+msgid "Paste &Next"
+msgstr "&Nächsten Teil einfügen"
+
+msgid "Cl&ear"
+msgstr "&Löschen"
+
+msgid "Copy &Link"
+msgstr "&Verknüpfung kopieren"
+
+msgid "Un&mark"
+msgstr "Mark&ierung aufheben"
+
+msgid "Select &All"
+msgstr "Alles &markieren"
+
+msgid "&Options..."
+msgstr "&Optionen..."
+
+msgid "&Transfer"
+msgstr "Üb&ertragung"
+
+msgid "&Send File To Host..."
+msgstr "Datei an Host &senden..."
+
+msgid "&Receive File From Host..."
+msgstr "&Datei vom Host empfangen..."
+
+msgid "Transfer St&atus..."
+msgstr "Ü&bertragungsstatus..."
+
+msgid "&FTP Client..."
+msgstr "&FTP-Client..."
+
+msgid "&Import/Export"
+msgstr "&Import/Export"
+
+msgid "Se&tup"
+msgstr "&Einrichtung"
+
+msgid "&Define Transfer Types..."
+msgstr "Übertragungstypen &festlegen..."
+
+msgid "&Miscellaneous Settings..."
+msgstr "&Verschiedene Einstellungen..."
+
+msgid "&Translation Table..."
+msgstr "&Umsetzungstabelle..."
+
+msgid "Cr&eate IDP File..."
+msgstr "IDP-Datei &erstellen..."
+
+msgid "Ap&pearance"
+msgstr "D&arstellung"
+
+msgid "&Display Setup..."
+msgstr "&Anzeige einrichten..."
+
+msgid "&Color Mapping..."
+msgstr "&Farbzuordnung..."
+
+msgid "&Font..."
+msgstr "&Schriftart..."
+
+msgid "&Window Setup..."
+msgstr "Fenster &einrichten..."
+
+msgid "&Tool Bar"
+msgstr "S&ymbolleiste"
+
+msgid "Sh&ow Tool Bar"
+msgstr "Symbolleiste &anzeigen"
+
+msgid "&Tool Bar Setup..."
+msgstr "&Symbolleiste einrichten..."
+
+msgid "Tool Bar St&yle..."
+msgstr "Stil &der Symbolleiste..."
+
+msgid "&Load..."
+msgstr "&Laden..."
+
+msgid "S&ave..."
+msgstr "S&peichern..."
+
+msgid "&Status Bar"
+msgstr "S&tatusleiste"
+
+msgid "&Language..."
+msgstr "S&prache..."
+
+msgid "&Communication"
+msgstr "&Verbindung"
+
+msgid "&Connect"
+msgstr "&Verbinden"
+
+msgid "&Autoconnect"
+msgstr "&Automatisch verbinden"
+
+msgid "Con&figure..."
+msgstr "&Konfigurieren..."
+
+msgid "T&race..."
+msgstr "&Protokollierung..."
+
+msgid "&Security of the Connection..."
+msgstr "&Sicherheit der Verbindung..."
+
+msgid "As&sist"
+msgstr "H&ilfsmittel"
+
+msgid "Keyboard/Macro &Function..."
+msgstr "Ta&statur-/Makrofunktion..."
+
+msgid "&Display Popup Keypad"
+msgstr "&Tastenfeld anzeigen"
+
+msgid "&Keyboard Setup..."
+msgstr "Tastatur &einrichten..."
+
+msgid "&Popup Keypad Setup..."
+msgstr "T&astenfeld einrichten..."
+
+msgid "&Hotspots Setup..."
+msgstr "&Hotspots einrichten..."
+
+msgid "&Mouse Setup..."
+msgstr "&Maus einrichten..."
+
+msgid "M&acro Setup..."
+msgstr "Ma&kros einrichten..."
+
+msgid "Start Re&cording Macro..."
+msgstr "Makroau&fzeichnung starten..."
+
+msgid "Pa&use Recording Macro"
+msgstr "Mak&roaufzeichnung anhalten"
+
+msgid "S&top Recording Macro"
+msgstr "Makroa&ufzeichnung beenden"
+
+msgid "Ca&ncel Recording Macro"
+msgstr "Makroaufzeichnung &verwerfen"
+
+msgid "Start P&laying Macro..."
+msgstr "Makro&wiedergabe starten..."
+
+msgid "&Quit Playing Macro"
+msgstr "Makrowiedergabe &beenden"
+
+msgid "Host K&eys"
+msgstr "H&ost-Tasten"
+
+msgid "&Window"
+msgstr "&Fenster"
+
+msgid "&Jump"
+msgstr "&Wechseln"
+
+msgid "&Show"
+msgstr "A&nzeigen"
+
+msgid "&Hide"
+msgstr "&Ausblenden"
+
+msgid "&View"
+msgstr "An&sicht"
+
+msgid "Setup V&iew..."
+msgstr "Ansicht &einrichten..."
+
+msgid "&Help"
+msgstr "&Hilfe"
+
+msgid "&Index"
+msgstr "I&ndex"
+
+msgid "&Keyboard"
+msgstr "&Tastatur"
+
+msgid "&Commands"
+msgstr "&Befehle"
+
+msgid "&Procedures"
+msgstr "&Verfahren"
+
+msgid "&Using Help"
+msgstr "&Hilfe verwenden"
+
+msgid "&About OpenPCOMM..."
+msgstr "&Info über OpenPCOMM..."
+
+msgid "Tool Bar"
+msgstr "Symbolleiste"
+
+msgid "&Keys"
+msgstr "&Tasten"
+
+msgid "&Enter"
+msgstr "&Eingabe"
+
+msgid "&Clear"
+msgstr "&Löschen"
+
+msgid "&Reset"
+msgstr "&Grundstellung"
+
+msgid "&Attention"
+msgstr "&Abruf"
+
+msgid "&System Request"
+msgstr "&Systemabfrage"
+
+msgid "Erase to End of &Field"
+msgstr "Löschen bis &Feldende"
+
+msgid "Erase &Input"
+msgstr "E&ingabe löschen"
+
+msgid "&Duplicate"
+msgstr "&Duplizieren"
+
+msgid "Field &Mark"
+msgstr "Feld&marke"
+
+msgid "Cursor Se&lect"
+msgstr "&Cursorauswahl"
+
+msgid "&Test Request"
+msgstr "&Testanforderung"
+
+msgid "&Print"
+msgstr "D&rucken"
+
+msgid "Roll &Up"
+msgstr "&Nach oben blättern"
+
+msgid "Roll Do&wn"
+msgstr "Nach &unten blättern"
+
+msgid "&Field Exit"
+msgstr "&Feld verlassen"
+
+msgid "Field P&lus"
+msgstr "Feld &Plus"
+
+msgid "Field &Minus"
+msgstr "Feld &Minus"
+
+msgid "Field Mar&k"
+msgstr "Feldmar&ke"
+
+msgid "Erase to End of Fiel&d"
+msgstr "Löschen &bis Feldende"
+
+msgid "Cursor Selec&t"
+msgstr "&Cursorauswahl"
+
+msgid "&Escape"
+msgstr "E&scape"
+
+msgid "&Hold Screen"
+msgstr "&Bildschirm anhalten"
+
+msgid "&Break"
+msgstr "&Unterbrechung"
+
+msgid "&Compose"
+msgstr "&Zusammensetzen"
+
+msgid "&Answerback"
+msgstr "&Kennung senden"
+
+msgid "&Find"
+msgstr "Su&chen"
+
+msgid "&Insert Here"
+msgstr "&Hier einfügen"
+
+msgid "&Remove"
+msgstr "&Entfernen"
+
+msgid "&Select"
+msgstr "Aus&wählen"
+
+msgid "&Previous Screen"
+msgstr "&Vorheriger Bildschirm"
+
+msgid "&Next Screen"
+msgstr "&Nächster Bildschirm"
+
+msgid "He&lp"
+msgstr "Hil&fe"
+
+msgid "&Do"
+msgstr "&Ausführen"
+
+msgid "Edit &Mode"
+msgstr "Bearbe&itungsmodus"
+
+msgid "Clear Pa&ge"
+msgstr "Seite &löschen"
+
+msgid "&Transmit"
+msgstr "Übe&rtragen"
+
+msgid "OpenPCOMM Session Manager"
+msgstr "OpenPCOMM-Sitzungsverwaltung"
+
+msgid "&Profiles and groups:"
+msgstr "&Profile und Gruppen:"
+
+msgid "&New Session..."
+msgstr "&Neue Sitzung..."
+
+msgid "&Start"
+msgstr "&Starten"
+
+msgid "&Folder..."
+msgstr "&Ordner..."
+
+msgid "&Active sessions:"
+msgstr "&Aktive Sitzungen:"
+
+msgid "S&how"
+msgstr "An&zeigen"
+
+msgid "S&top"
+msgstr "&Beenden"
+
+msgid "Save as &Group..."
+msgstr "Als &Gruppe speichern..."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "&Language:"
+msgstr "&Sprache:"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Configure Session"
+msgstr "Sitzung konfigurieren"
+
+msgid "&Host type:"
+msgstr "&Hosttyp:"
+
+msgid "Link &type:"
+msgstr "V&erbindungstyp:"
+
+msgid "Link"
+msgstr "Verbindung"
+
+msgid "&Link Parameters..."
+msgstr "&Verbindungsparameter..."
+
+msgid "Session"
+msgstr "Sitzung"
+
+msgid "&Session Parameters..."
+msgstr "&Sitzungsparameter..."
+
+msgid "Link Parameters"
+msgstr "Verbindungsparameter"
+
+msgid "&Host name or address:"
+msgstr "&Hostname oder Adresse:"
+
+msgid "&Port:"
+msgstr "&Port:"
+
+msgid "&Security:"
+msgstr "&Sicherheit:"
+
+msgid "C&ertificates..."
+msgstr "&Zertifikate..."
+
+msgid "&Connect when the session starts"
+msgstr "&Beim Start der Sitzung verbinden"
+
+msgid "Connect &again after an error"
+msgstr "&Nach einem Fehler erneut verbinden"
+
+msgid "&Keep-alive signal:"
+msgstr "&Keep-alive-Signal:"
+
+msgid "seconds"
+msgstr "Sekunden"
+
+msgid "Session Parameters - 3270 Display"
+msgstr "Sitzungsparameter - 3270-Bildschirm"
+
+msgid "&Screen size (rows x columns):"
+msgstr "Bildschirmgröße (Zeilen x &Spalten):"
+
+msgid "Host &code page:"
+msgstr "Host-&Codepage:"
+
+msgid "&LU or pool names:"
+msgstr "&LU- oder Poolnamen:"
+
+msgid "Use &TN3270E if the host has it"
+msgstr "&TN3270E verwenden, wenn der Host es hat"
+
+msgid "Permit &graphics and symbols from the host"
+msgstr "&Grafik und Symbole vom Host zulassen"
+
+msgid "&Express logon application:"
+msgstr "Anwendung für &Expressanmeldung:"
+
+msgid "Express logon uses your certificate in place of a password. Select the certificate in the link parameters."
+msgstr "Die Expressanmeldung verwendet Ihr Zertifikat anstelle eines Kennworts. Wählen Sie das Zertifikat in den Verbindungsparametern aus."
+
+msgid "P&rinter session:"
+msgstr "D&ruckersitzung:"
+
+msgid "Cl&ose the printer session with this session"
+msgstr "&Druckersitzung zusammen mit dieser Sitzung schließen"
+
+msgid "Session Parameters - 5250 Display"
+msgstr "Sitzungsparameter - 5250-Bildschirm"
+
+msgid "&Device names:"
+msgstr "&Gerätenamen:"
+
+msgid "&Printer device:"
+msgstr "Dr&uckergerät:"
+
+msgid "Use &windows and controls from the host"
+msgstr "&Fenster und Steuerelemente vom Host verwenden"
+
+msgid "Automatic sign-on"
+msgstr "Automatische Anmeldung"
+
+msgid "&User name:"
+msgstr "&Benutzername:"
+
+msgid "&Method:"
+msgstr "&Methode:"
+
+msgid "The program asks for the password. It does not save it."
+msgstr "Das Programm fragt nach dem Kennwort. Es speichert das Kennwort nicht."
+
+msgid "Session Parameters - VT Display"
+msgstr "Sitzungsparameter - VT-Bildschirm"
+
+msgid "&Terminal:"
+msgstr "T&erminal:"
+
+msgid "&Character set:"
+msgstr "&Zeichensatz:"
+
+msgid "&Old rows to keep:"
+msgstr "&Alte Zeilen behalten:"
+
+msgid "&Answerback text:"
+msgstr "&Kennungstext:"
+
+msgid "The host can ask for this text. Do not write a password in it."
+msgstr "Der Host kann diesen Text abfragen. Schreiben Sie kein Kennwort hinein."
+
+msgid "&Backspace sends DEL. Without this, it sends BS."
+msgstr "Rücktaste sendet DEL. Andernfalls sendet sie &BS."
+
+msgid "Use the bitmap &font of the ANSI terminal"
+msgstr "Bitmap-Schriftart &des ANSI-Terminals verwenden"
+
+msgid "&Print the text that the host sends to the printer"
+msgstr "&Text drucken, den der Host an den Drucker sendet"
+
+msgid "Permit &local editing. Only the VT340 has it."
+msgstr "&Lokales Bearbeiten zulassen. Nur das VT340 hat es."
+
+msgid "Session Parameters - 3270 Printer"
+msgstr "Sitzungsparameter - 3270-Drucker"
+
+msgid "3270 data (LU type 3)"
+msgstr "3270-Daten (LU-Typ 3)"
+
+msgid "Do not print lines &without data"
+msgstr "&Zeilen ohne Daten nicht drucken"
+
+msgid "Print em&pty positions as spaces at the end of a line"
+msgstr "Leere &Positionen am Zeilenende als Leerzeichen drucken"
+
+msgid "&Form feed at each position, not only at the start of a line"
+msgstr "&Seitenvorschub an jeder Position, nicht nur am Zeilenanfang"
+
+msgid "Form feed prints as a &space"
+msgstr "Seitenvorschub &wird als Leerzeichen gedruckt"
+
+msgid "A &new line after a full line makes an empty line"
+msgstr "Eine &neue Zeile nach einer vollen Zeile ergibt eine Leerzeile"
+
+msgid "All print jobs"
+msgstr "Alle Druckaufträge"
+
+msgid "&Ignore a form feed at the start of a job"
+msgstr "Seitenvorschub am Anfang eines Auftrags &ignorieren"
+
+msgid "T&ransparent data has codes for the printer"
+msgstr "Transparente Daten enthalten Codes &für den Drucker"
+
+msgid "Print wi&de jobs on landscape paper"
+msgstr "Breite Aufträge im Querformat &drucken"
+
+msgid "&End a job after a pause (seconds, 0 is automatic):"
+msgstr "Auftrag nach &einer Pause beenden (Sekunden, 0 ist automatisch):"
+
+msgid "&Join jobs with a shorter pause (seconds, 0 is never):"
+msgstr "&Aufträge mit kürzerer Pause verbinden (Sekunden, 0 ist nie):"
+
+msgid "Session Parameters - 5250 Printer"
+msgstr "Sitzungsparameter - 5250-Drucker"
+
+msgid "&Message queue and library:"
+msgstr "&Nachrichtenwarteschlange und Bibliothek:"
+
+msgid "&Font number on the host:"
+msgstr "&Schriftartnummer auf dem Host:"
+
+msgid "Host Print Transform"
+msgstr "Druckumwandlung durch den Host"
+
+msgid "The &host makes the data for the model of your printer"
+msgstr "Der &Host erzeugt die Daten für das Modell Ihres Druckers"
+
+msgid "M&odel:"
+msgstr "&Modell:"
+
+msgid "&Paper sources 1 and 2:"
+msgstr "&Papierquellen 1 und 2:"
+
+msgid "En&velope:"
+msgstr "&Umschlag:"
+
+msgid "Code page &899"
+msgstr "C&odepage 899"
+
+msgid "C&ustomizing object, library:"
+msgstr "Anpassungsobjekt, &Bibliothek:"
+
+msgid "Print &wide jobs on landscape paper"
+msgstr "Breite Aufträge im &Querformat drucken"
+
+msgid "&End a job after a pause (seconds, 0 is never):"
+msgstr "Auftrag nach &einer Pause beenden (Sekunden, 0 ist nie):"
+
+msgid "Automatic Sign-On"
+msgstr "Automatische Anmeldung"
+
+msgid "&Password:"
+msgstr "&Kennwort:"
+
+msgid "Use the Screen"
+msgstr "Bildschirm verwenden"
+
+msgid "Certificates"
+msgstr "Zertifikate"
+
+msgid "Your certificate"
+msgstr "Ihr Zertifikat"
+
+msgid "&Certificate:"
+msgstr "&Zertifikat:"
+
+msgid "PEM &file:"
+msgstr "&PEM-Datei:"
+
+msgid "&Browse..."
+msgstr "D&urchsuchen..."
+
+msgid "Certificate of the host"
+msgstr "Zertifikat des Hosts"
+
+msgid "The computer must trust the issuer. You can add more issuers from a file."
+msgstr "Der Computer muss dem Aussteller vertrauen. Sie können weitere Aussteller aus einer Datei hinzufügen."
+
+msgid "&Issuer file:"
+msgstr "&Ausstellerdatei:"
+
+msgid "B&rowse..."
+msgstr "&Durchsuchen..."
+
+msgid "Always trusted:"
+msgstr "Immer vertraut:"
+
+msgid "For&get"
+msgstr "&Vergessen"
+
+msgid "Permit &old versions of TLS. They are not safe."
+msgstr "Alte &TLS-Versionen zulassen. Sie sind nicht sicher."
+
+msgid "Certificate Problem"
+msgstr "Zertifikatsproblem"
+
+msgid "&Always trust this certificate in this session"
+msgstr "&Diesem Zertifikat in dieser Sitzung immer vertrauen"
+
+msgid "Co&nnect"
+msgstr "&Verbinden"
+
+msgid "Font"
+msgstr "Schriftart"
+
+msgid "&Font:"
+msgstr "S&chriftart:"
+
+msgid "&Automatic: the font fills the window"
+msgstr "&Automatisch: Die Schriftart füllt das Fenster"
+
+msgid "Fi&xed height in pixels:"
+msgstr "&Feste Höhe in Pixel:"
+
+msgid "Colors"
+msgstr "Farben"
+
+msgid "Color from the &host:"
+msgstr "Farbe vom &Host:"
+
+msgid "&Change..."
+msgstr "Ä&ndern..."
+
+msgid "&Defaults"
+msgstr "&Standardwerte"
+
+msgid "Cursor"
+msgstr "Cursor"
+
+msgid "Shape"
+msgstr "Form"
+
+msgid "&Underline"
+msgstr "&Unterstrich"
+
+msgid "&Half block"
+msgstr "&Halber Block"
+
+msgid "&Block"
+msgstr "&Block"
+
+msgid "B&link"
+msgstr "B&linken"
+
+msgid "&Rule lines:"
+msgstr "H&ilfslinien:"
+
+msgid "Edit Options"
+msgstr "Bearbeitungsoptionen"
+
+msgid "Cut and copy"
+msgstr "Ausschneiden und kopieren"
+
+msgid "Copy only if a &block is marked"
+msgstr "Nur &kopieren, wenn ein Block markiert ist"
+
+msgid "&Keep the mark after an edit function"
+msgstr "&Markierung nach einer Bearbeitungsfunktion behalten"
+
+msgid "Copy &automatically after you mark a block with the mouse"
+msgstr "&Nach dem Markieren mit der Maus automatisch kopieren"
+
+msgid "&Divide a block into cells for a spreadsheet"
+msgstr "Block &für eine Tabellenkalkulation in Zellen aufteilen"
+
+msgid "&Remove the lines of a table"
+msgstr "&Linien einer Tabelle entfernen"
+
+msgid "&Change amounts such as $1,200.00 into numbers"
+msgstr "&Beträge wie $1,200.00 in Zahlen umwandeln"
+
+msgid "Paste in a 3270 or 5250 session"
+msgstr "Einfügen in einer 3270- oder 5250-Sitzung"
+
+msgid "Keep the &columns. Each line starts below the one before."
+msgstr "&Spalten beibehalten. Jede Zeile beginnt unter der vorherigen."
+
+msgid "Continue a &long line in the next row"
+msgstr "Lange &Zeile in der nächsten Zeile fortsetzen"
+
+msgid "&Stop at a protected position"
+msgstr "&An einer geschützten Position anhalten"
+
+msgid "Go from &field to field. A tab, a new line and the end of a field"
+msgstr "&Von Feld zu Feld gehen. Ein Tabulator, eine neue Zeile und das Feldende"
+
+msgid "continue in the next field."
+msgstr "führen zum nächsten Feld."
+
+msgid "Trace"
+msgstr "Protokollierung"
+
+msgid "The trace shows your data. It hides password fields and the characters that you type in a VT session."
+msgstr "Das Protokoll zeigt Ihre Daten. Es verbirgt Kennwortfelder und die Zeichen, die Sie in einer VT-Sitzung eingeben."
+
+msgid "&Record a trace"
+msgstr "&Protokoll aufzeichnen"
+
+msgid "&Save..."
+msgstr "&Speichern..."
+
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+msgid "Keyboard Setup"
+msgstr "Tastatur einrichten"
+
+msgid "Functions of the keys"
+msgstr "Funktionen der Tasten"
+
+msgid "&Standard: Enter sends, and Ctrl+C copies"
+msgstr "&Standard: Eingabe sendet, Strg+C kopiert"
+
+msgid "&Classic: as on a terminal. The right Ctrl key sends"
+msgstr "&Klassisch: wie am Terminal. Die rechte Strg-Taste sendet"
+
+msgid "C&ombined: one layout for 3270 and 5250 sessions"
+msgstr "Kombiniert: &ein Layout für 3270- und 5250-Sitzungen"
+
+msgid "From a &file:"
+msgstr "Aus einer &Datei:"
+
+msgid "C&ustomize..."
+msgstr "&Anpassen..."
+
+msgid "Customize Keyboard"
+msgstr "Tastatur anpassen"
+
+msgid "Select a key with the mouse. A key that is different from the layout has a blue name."
+msgstr "Wählen Sie mit der Maus eine Taste aus. Eine vom Layout abweichende Taste hat einen blauen Namen."
+
+msgid "&Num Lock"
+msgstr "&Num"
+
+msgid "&Default for This Key"
+msgstr "Standard für &diese Taste"
+
+msgid "Default for All &Keys"
+msgstr "&Standard für alle Tasten"
+
+msgid "New &function:"
+msgstr "Neue &Funktion:"
+
+msgid "&Assign"
+msgstr "Z&uweisen"
+
+msgid "Start Recording Macro"
+msgstr "Makroaufzeichnung starten"
+
+msgid "&Name:"
+msgstr "&Name:"
+
+msgid "&Description:"
+msgstr "&Beschreibung:"
+
+msgid "The program records your keys and the functions that you use. It does not record a password. When the macro plays, it asks for the password."
+msgstr "Das Programm zeichnet Ihre Tasten und die verwendeten Funktionen auf. Es zeichnet kein Kennwort auf. Bei der Wiedergabe fragt das Makro nach dem Kennwort."
+
+msgid "Use &express logon"
+msgstr "&Expressanmeldung verwenden"
+
+msgid "&Host application:"
+msgstr "&Hostanwendung:"
+
+msgid "The host gets the user name and the password from your certificate. The macro contains neither of them."
+msgstr "Der Host erhält Benutzername und Kennwort über Ihr Zertifikat. Das Makro enthält beides nicht."
+
+msgid "Record"
+msgstr "Aufzeichnen"
+
+msgid "Start Playing Macro"
+msgstr "Makrowiedergabe starten"
+
+msgid "Play"
+msgstr "Wiedergeben"
+
+msgid "Macro Setup"
+msgstr "Makros einrichten"
+
+msgid "&Edit..."
+msgstr "&Bearbeiten..."
+
+msgid "&Delete"
+msgstr "&Löschen"
+
+msgid "&Play this macro when the session connects:"
+msgstr "&Dieses Makro beim Verbinden der Sitzung wiedergeben:"
+
+msgid "Tool Bar Setup"
+msgstr "Symbolleiste einrichten"
+
+msgid "File:"
+msgstr "Datei:"
+
+msgid "&Save As..."
+msgstr "&Speichern unter..."
+
+msgid "S&tandard"
+msgstr "S&tandard"
+
+msgid "&Buttons on the tool bar:"
+msgstr "S&chaltflächen der Symbolleiste:"
+
+msgid "&Up"
+msgstr "Nach &oben"
+
+msgid "&Down"
+msgstr "Nach &unten"
+
+msgid "D&elete"
+msgstr "&Löschen"
+
+msgid "Buttons of the &program:"
+msgstr "Schaltflächen des &Programms:"
+
+msgid "&Add"
+msgstr "&Hinzufügen"
+
+msgid "&Function of your button:"
+msgstr "Funktion &Ihrer Schaltfläche:"
+
+msgid "Te&xt on the button:"
+msgstr "Text &der Schaltfläche:"
+
+msgid "Add &New"
+msgstr "N&eue hinzufügen"
+
+msgid "&Change"
+msgstr "Ä&ndern"
+
+msgid "Tool Bar Style"
+msgstr "Stil der Symbolleiste"
+
+msgid "The buttons show"
+msgstr "Die Schaltflächen zeigen"
+
+msgid "Pictures &and text"
+msgstr "Bilder &und Text"
+
+msgid "&Pictures"
+msgstr "&Bilder"
+
+msgid "&Text"
+msgstr "&Text"
+
+msgid "Popup Keypad Setup"
+msgstr "Tastenfeld einrichten"
+
+msgid "&Rows:"
+msgstr "&Zeilen:"
+
+msgid "&Columns:"
+msgstr "S&palten:"
+
+msgid "Co&lor..."
+msgstr "F&arbe..."
+
+msgid "&Usual Color"
+msgstr "Ü&bliche Farbe"
+
+msgid "&Function:"
+msgstr "Fu&nktion:"
+
+msgid "Mouse Setup"
+msgstr "Maus einrichten"
+
+msgid "Fu&nctions of the mouse buttons:"
+msgstr "Funktionen &der Maustasten:"
+
+msgid "A click selects a field for the &light pen"
+msgstr "Ein Klick wählt ein Feld für den &Lichtstift aus"
+
+msgid "Hotspots Setup"
+msgstr "Hotspots einrichten"
+
+msgid "A double click on one of these words does a function:"
+msgstr "Ein Doppelklick auf eines dieser Wörter führt eine Funktion aus:"
+
+msgid "An internet &address opens in the web browser"
+msgstr "&Eine Internetadresse wird im Webbrowser geöffnet"
+
+msgid "A &function key, for example PF3 or 3=Exit, presses the key"
+msgstr "Eine &Funktionstaste, zum Beispiel PF3 oder 3=Exit, wird gedrückt"
+
+msgid "The name of a &macro plays the macro"
+msgstr "Der Name eines &Makros gibt das Makro wieder"
+
+msgid "Each other &word goes to the cursor"
+msgstr "Jedes andere &Wort wird an den Cursor geschrieben"
+
+msgid "Each other &place moves the cursor there and presses Enter"
+msgstr "&Jede andere Stelle setzt den Cursor dorthin und drückt Eingabe"
+
+msgid "&Show hotspots"
+msgstr "&Hotspots anzeigen"
+
+msgid "The addresses, the function keys and the macros look like buttons. One click is then sufficient."
+msgstr "Die Adressen, Funktionstasten und Makros sehen wie Schaltflächen aus. Dann genügt ein Klick."
+
+msgid "New Macro"
+msgstr "Neues Makro"
+
+msgid "&Type:"
+msgstr "&Typ:"
+
+msgid "Edit Macro"
+msgstr "Makro bearbeiten"
+
+msgid "&Steps, one in each line:"
+msgstr "&Schritte, einer pro Zeile:"
+
+msgid "&Insert"
+msgstr "&Einfügen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Keyboard and Macro Function"
+msgstr "Tastatur- und Makrofunktion"
+
+msgid "Send File To Host"
+msgstr "Datei an Host senden"
+
+msgid "&PC file:"
+msgstr "&PC-Datei:"
+
+msgid "&Host file:"
+msgstr "H&ostdatei:"
+
+msgid "&Transfer type:"
+msgstr "Ü&bertragungstyp:"
+
+msgid "Te&mplates..."
+msgstr "&Vorlagen..."
+
+msgid "Transfer &list. Without a list, the program uses the file above."
+msgstr "Übertragungsliste. Ohne Liste verwendet &das Programm die Datei oben."
+
+msgid "&Update"
+msgstr "&Aktualisieren"
+
+msgid "&Open List..."
+msgstr "&Liste öffnen..."
+
+msgid "&Save List..."
+msgstr "Liste &speichern..."
+
+msgid "Sen&d"
+msgstr "Se&nden"
+
+msgid "Receive File From Host"
+msgstr "Datei vom Host empfangen"
+
+msgid "&Paste Names"
+msgstr "&Namen einfügen"
+
+msgid "Re&ceive"
+msgstr "E&mpfangen"
+
+msgid "Transfer Status"
+msgstr "Übertragungsstatus"
+
+msgid "PC file:"
+msgstr "PC-Datei:"
+
+msgid "Host file:"
+msgstr "Hostdatei:"
+
+msgid "Progress:"
+msgstr "Fortschritt:"
+
+msgid "Message:"
+msgstr "Meldung:"
+
+msgid "You can close this window. The transfer continues."
+msgstr "Sie können dieses Fenster schließen. Die Übertragung läuft weiter."
+
+msgid "&Stop"
+msgstr "&Beenden"
+
+msgid "FTP Client"
+msgstr "FTP-Client"
+
+msgid "&Host:"
+msgstr "&Host:"
+
+msgid "&User:"
+msgstr "&Benutzer:"
+
+msgid "PC f&older:"
+msgstr "P&C-Ordner:"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Hos&t folder:"
+msgstr "H&ostordner:"
+
+msgid "&Send >"
+msgstr "&Senden >"
+
+msgid "< &Receive"
+msgstr "< &Empfangen"
+
+msgid "File t&ype:"
+msgstr "&Dateityp:"
+
+msgid "&Ask for\nthe names"
+msgstr "&Nach Namen\nfragen"
+
+msgid "Re&fresh"
+msgstr "&Aktualisieren"
+
+msgid "Certificat&e..."
+msgstr "&Zertifikat..."
+
+msgid "Ne&w Folder..."
+msgstr "Ne&uer Ordner..."
+
+msgid "Rena&me..."
+msgstr "U&mbenennen..."
+
+msgid "&Delete..."
+msgstr "&Löschen..."
+
+msgid "Command..."
+msgstr "Befehl..."
+
+msgid "Stop"
+msgstr "Beenden"
+
+msgid "Send Data To IBM i"
+msgstr "Daten an IBM i senden"
+
+msgid "System"
+msgstr "System"
+
+msgid "P&ort:"
+msgstr "P&ort:"
+
+msgid "&Database:"
+msgstr "D&atenbank:"
+
+msgid "&User ID:"
+msgstr "&Benutzer-ID:"
+
+msgid "File on this computer"
+msgstr "Datei auf diesem Computer"
+
+msgid "&File:"
+msgstr "Dat&ei:"
+
+msgid "T&ype:"
+msgstr "T&yp:"
+
+msgid "Code pa&ge:"
+msgstr "&Codepage:"
+
+msgid "Se&parator:"
+msgstr "T&rennzeichen:"
+
+msgid "D&ecimal:"
+msgstr "&Dezimal:"
+
+msgid "&Column names in the first row"
+msgstr "Spaltennamen &in der ersten Zeile"
+
+msgid "Table"
+msgstr "Tabelle"
+
+msgid "T&able:"
+msgstr "Tabe&lle:"
+
+msgid "For example MYLIB/FILE(MEMBER)"
+msgstr "Zum Beispiel MYLIB/FILE(MEMBER)"
+
+msgid "Ope&n Request..."
+msgstr "A&nforderung öffnen..."
+
+msgid "Sa&ve Request..."
+msgstr "An&forderung speichern..."
+
+msgid "&Send"
+msgstr "&Senden"
+
+msgid "Receive Data From IBM i"
+msgstr "Daten von IBM i empfangen"
+
+msgid "Data"
+msgstr "Daten"
+
+msgid "Co&lumns:"
+msgstr "S&palten:"
+
+msgid "&Where:"
+msgstr "Bedin&gung:"
+
+msgid "O&rder by:"
+msgstr "&Sortieren nach:"
+
+msgid "&Most rows:"
+msgstr "Maximale &Zeilen:"
+
+msgid "0 is all"
+msgstr "0 ist alle"
+
+msgid "Use this S&QL statement:"
+msgstr "Diese SQL-Anweisung &verwenden:"
+
+msgid "CCS&ID of columns with the CCSID 65535:"
+msgstr "CCSID der Spalten mit CCSID &65535:"
+
+msgid "65535 gives hexadecimal digits"
+msgstr "65535 ergibt Hexadezimalziffern"
+
+msgid "Column name&s in the first row"
+msgstr "Spaltennamen &in der ersten Zeile"
+
+msgid "Transfer Templates"
+msgstr "Übertragungsvorlagen"
+
+msgid "The first template that fits a file makes the second name and selects the type. The sign * is for any characters."
+msgstr "Die erste passende Vorlage bildet den zweiten Namen und wählt den Typ aus. Das Zeichen * steht für beliebige Zeichen."
+
+msgid "Transfer Types"
+msgstr "Übertragungstypen"
+
+msgid "&Keep"
+msgstr "B&ehalten"
+
+msgid "&Text: change between ASCII and EBCDIC (ASCII)"
+msgstr "&Text: zwischen ASCII und EBCDIC umwandeln (ASCII)"
+
+msgid "Each &line is a record of the host (CRLF)"
+msgstr "&Jede Zeile ist ein Satz des Hosts (CRLF)"
+
+msgid "&Add to the end of the file (APPEND)"
+msgstr "&Am Ende der Datei anfügen (APPEND)"
+
+msgid "New files on the host"
+msgstr "Neue Dateien auf dem Host"
+
+msgid "Record &format:"
+msgstr "Sat&zformat:"
+
+msgid "Record len&gth:"
+msgstr "Satzlän&ge:"
+
+msgid "&Block size:"
+msgstr "&Blockgröße:"
+
+msgid "&Space on the disk:"
+msgstr "&Speicherplatz auf der Platte:"
+
+msgid "&Primary:"
+msgstr "&Primär:"
+
+msgid "Se&condary:"
+msgstr "Se&kundär:"
+
+msgid "Average bloc&k:"
+msgstr "&Mittlerer Block:"
+
+msgid "An empty field is the usual value of the host."
+msgstr "Ein leeres Feld ist der übliche Wert des Hosts."
+
+msgid "&Other options:"
+msgstr "Weitere &Optionen:"
+
+msgid "Transfer Settings"
+msgstr "Übertragungseinstellungen"
+
+msgid "Host &program:"
+msgstr "Ho&stprogramm:"
+
+msgid "&Data set (TSO) or disk (CMS):"
+msgstr "&Datei (TSO) oder Platte (CMS):"
+
+msgid "&Folder on this computer:"
+msgstr "&Ordner auf diesem Computer:"
+
+msgid "Press &Clear before the command:"
+msgstr "&Vor dem Befehl Löschen drücken:"
+
+msgid "Packet &size, in bytes:"
+msgstr "Paketgröße &in Byte:"
+
+msgid "&Time without an answer, in seconds:"
+msgstr "&Zeit ohne Antwort in Sekunden:"
+
+msgid "P&ause between files, in milliseconds:"
+msgstr "&Pause zwischen Dateien in Millisekunden:"
+
+msgid "The time 0 has no limit. Without a folder, the program uses the one of the session file."
+msgstr "Die Zeit 0 hat keine Grenze. Ohne Ordner verwendet das Programm den Ordner der Sitzungsdatei."
+
+msgid "&Protocol:"
+msgstr "&Protokoll:"
+
+msgid "F&iles to send:"
+msgstr "Z&u sendende Dateien:"
+
+msgid "&Add Files..."
+msgstr "&Dateien hinzufügen..."
+
+msgid "&Type this command on the host first:"
+msgstr "&Zuerst diesen Befehl auf dem Host eingeben:"
+
+msgid "C&ontinue a file that is there in part (ZMODEM)"
+msgstr "&Teilweise vorhandene Datei fortsetzen (ZMODEM)"
+
+msgid "&Folder:"
+msgstr "&Ordner:"
+
+msgid "Host fi&les:"
+msgstr "&Hostdateien:"
+
+msgid "&Type the command that starts the program of the host"
+msgstr "&Befehl eingeben, der das Programm des Hosts startet"
+
+msgid "&Ask me when the host starts a ZMODEM transfer"
+msgstr "&Fragen, wenn der Host eine ZMODEM-Übertragung startet"
+
+msgid "Translation Table"
+msgstr "Umsetzungstabelle"
+
+msgid "&Code page of text files on this computer:"
+msgstr "&Codepage der Textdateien auf diesem Computer:"
+
+msgid "Changes to the table"
+msgstr "Änderungen an der Tabelle"
+
+msgid "C&haracter:"
+msgstr "&Zeichen:"
+
+msgid "&Host code (00 to FF):"
+msgstr "Hostcode (00 &bis FF):"
+
+msgid "You can also type a character as a number, for example U+20AC."
+msgstr "Sie können ein Zeichen auch als Zahl eingeben, zum Beispiel U+20AC."
+
+msgid "Printer Setup"
+msgstr "Druckereinrichtung"
+
+msgid "&Printer"
+msgstr "D&rucker"
+
+msgid "P&DF file"
+msgstr "&PDF-Datei"
+
+msgid "&Text file"
+msgstr "&Textdatei"
+
+msgid "Printer"
+msgstr "Drucker"
+
+msgid "&Show the dialog of Windows before each job"
+msgstr "&Vor jedem Auftrag den Windows-Dialog anzeigen"
+
+msgid "Printer definition &file. Without a name, Windows makes the pages."
+msgstr "Druckerdefinitionsdatei. &Ohne Namen erzeugt Windows die Seiten."
+
+msgid "File"
+msgstr "Datei"
+
+msgid "Without a name, the program asks for it each time."
+msgstr "Ohne Namen fragt das Programm jedes Mal danach."
+
+msgid "&Add each job to the end of the text file"
+msgstr "Jeden &Auftrag am Ende der Textdatei anfügen"
+
+msgid "Page Setup"
+msgstr "Seite einrichten"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "&Size of a PDF page:"
+msgstr "&Größe einer PDF-Seite:"
+
+msgid "L&andscape"
+msgstr "&Querformat"
+
+msgid "&Margins (1/100 inch):"
+msgstr "&Ränder (1/100 Zoll):"
+
+msgid "Characters. An empty field is automatic."
+msgstr "Zeichen. Ein leeres Feld ist automatisch."
+
+msgid "Characters per &inch:"
+msgstr "&Zeichen pro Zoll:"
+
+msgid "Lines per i&nch:"
+msgstr "Z&eilen pro Zoll:"
+
+msgid "Characters per &line:"
+msgstr "Zeichen &pro Zeile:"
+
+msgid "Lines per pa&ge:"
+msgstr "Ze&ilen pro Seite:"
+
+msgid "Print Screen"
+msgstr "Bildschirm drucken"
+
+msgid "Screens on &one page:"
+msgstr "&Bildschirme auf einer Seite:"
+
+msgid "Do not print &empty lines"
+msgstr "&Leere Zeilen nicht drucken"
+
+msgid "Print the &colors of the screen"
+msgstr "&Farben des Bildschirms drucken"
+
+msgid "Print Graphics"
+msgstr "Grafik drucken"
+
+msgid "&Size of the picture:"
+msgstr "&Größe des Bildes:"
+
+msgid "Print the &background as white paper"
+msgstr "&Hintergrund als weißes Papier drucken"
+
+msgid "About OpenPCOMM"
+msgstr "Info über OpenPCOMM"
+
+msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
+msgstr "Copyright (c) 2026-2027 die Mitwirkenden von OpenPCOMM.\n\nDieses Programm ist freie Software unter der GNU Affero General Public License, Version 3. Es hat keine Garantie. Es verwendet Code aus x3270, D-Modem, mbedTLS, Lua und clang-retro. Die Datei THIRD-PARTY.md enthält deren Lizenzen.\n\nOpenPCOMM ist kein Produkt von IBM."
+
+msgid "Configure a new session\nNew session"
+msgstr "Neue Sitzung konfigurieren\nNeue Sitzung"
+
+msgid "Open a session from a profile\nOpen session"
+msgstr "Sitzung aus einem Profil öffnen\nSitzung öffnen"
+
+msgid "Save the settings of this session\nSave session"
+msgstr "Einstellungen dieser Sitzung speichern\nSitzung speichern"
+
+msgid "Connect to the host, or end the connection\nConnect"
+msgstr "Mit dem Host verbinden oder die Verbindung beenden\nVerbinden"
+
+msgid "Connect when the session opens\nAutoconnect"
+msgstr "Beim Öffnen der Sitzung verbinden\nAutomatisch verbinden"
+
+msgid "Change the link and session parameters\nConfigure"
+msgstr "Verbindungs- und Sitzungsparameter ändern\nKonfigurieren"
+
+msgid "Start one more session with the same settings\nRun the same"
+msgstr "Weitere Sitzung mit den gleichen Einstellungen starten\nGleiche Sitzung starten"
+
+msgid "Print the text of the screen\nPrint the screen"
+msgstr "Text des Bildschirms drucken\nBildschirm drucken"
+
+msgid "Print a picture of the screen\nPrint graphics"
+msgstr "Bild des Bildschirms drucken\nGrafik drucken"
+
+msgid "Keep a copy of the screen to print it later with others\nAdd to the print collection"
+msgstr "Kopie des Bildschirms behalten, um sie später mit anderen zu drucken\nZur Drucksammlung hinzufügen"
+
+msgid "Print the screens of the collection, and empty the collection\nPrint the collection"
+msgstr "Bildschirme der Sammlung drucken und die Sammlung leeren\nSammlung drucken"
+
+msgid "Empty the print collection\nDelete the collection"
+msgstr "Drucksammlung leeren\nSammlung löschen"
+
+msgid "Select a printer, a PDF file or a text file\nPrinter setup"
+msgstr "Drucker, PDF-Datei oder Textdatei auswählen\nDruckereinrichtung"
+
+msgid "Change the paper, the font and the lines of a printed page\nPage setup"
+msgstr "Papier, Schriftart und Zeilen einer gedruckten Seite ändern\nSeite einrichten"
+
+msgid "Change the size and the background of a printed picture\nGraphics setup"
+msgstr "Größe und Hintergrund eines gedruckten Bildes ändern\nGrafik einrichten"
+
+msgid "Copy the marked block, or the full screen, to the clipboard\nCopy"
+msgstr "Markierten Block oder ganzen Bildschirm in die Zwischenablage kopieren\nKopieren"
+
+msgid "Type the text of the clipboard at the cursor\nPaste"
+msgstr "Text der Zwischenablage am Cursor eingeben\nEinfügen"
+
+msgid "Cancel the last edit function\nUndo"
+msgstr "Letzte Bearbeitungsfunktion rückgängig machen\nRückgängig"
+
+msgid "Move the marked block to the clipboard\nCut"
+msgstr "Markierten Block in die Zwischenablage verschieben\nAusschneiden"
+
+msgid "Add the marked block to the text of the clipboard\nCopy append"
+msgstr "Markierten Block an den Text der Zwischenablage anfügen\nKopieren und anfügen"
+
+msgid "Type the text that the last paste did not use\nPaste next"
+msgstr "Text eingeben, den das letzte Einfügen nicht verwendet hat\nNächsten Teil einfügen"
+
+msgid "Erase the input fields in the marked block\nClear"
+msgstr "Eingabefelder im markierten Block löschen\nLöschen"
+
+msgid "Copy the marked block for Paste Link in a different program\nCopy link"
+msgstr "Markierten Block für eine Verknüpfung in einem anderen Programm kopieren\nVerknüpfung kopieren"
+
+msgid "Remove the mark\nUnmark"
+msgstr "Markierung entfernen\nMarkierung aufheben"
+
+msgid "Mark the full screen\nSelect all"
+msgstr "Ganzen Bildschirm markieren\nAlles markieren"
+
+msgid "Change how copy and paste operate\nEdit options"
+msgstr "Verhalten von Kopieren und Einfügen ändern\nBearbeitungsoptionen"
+
+msgid "Show the text of the clipboard\nShow the clipboard"
+msgstr "Text der Zwischenablage anzeigen\nZwischenablage anzeigen"
+
+msgid "Open the documentation in the web browser\nHelp"
+msgstr "Dokumentation im Webbrowser öffnen\nHilfe"
+
+msgid "Open the list of the keys in the web browser\nKeyboard help"
+msgstr "Liste der Tasten im Webbrowser öffnen\nTastaturhilfe"
+
+msgid "Send files to the host\nSend a file"
+msgstr "Dateien an den Host senden\nDatei senden"
+
+msgid "Receive files from the host\nReceive a file"
+msgstr "Dateien vom Host empfangen\nDatei empfangen"
+
+msgid "Show the progress and the results of the last transfer\nTransfer status"
+msgstr "Fortschritt und Ergebnisse der letzten Übertragung anzeigen\nÜbertragungsstatus"
+
+msgid "Move files to and from an FTP host\nFTP client"
+msgstr "Dateien von und zu einem FTP-Host übertragen\nFTP-Client"
+
+msgid "Change the options for types of files\nTransfer types"
+msgstr "Optionen für Dateitypen ändern\nÜbertragungstypen"
+
+msgid "Change the host type, the time limit and other settings\nTransfer settings"
+msgstr "Hosttyp, Zeitgrenze und andere Einstellungen ändern\nÜbertragungseinstellungen"
+
+msgid "Change how the characters of text files change\nTranslation table"
+msgstr "Umsetzung der Zeichen von Textdateien ändern\nUmsetzungstabelle"
+
+msgid "Use the commands of MVS/TSO for file transfer\nMVS/TSO"
+msgstr "Befehle von MVS/TSO für die Dateiübertragung verwenden\nMVS/TSO"
+
+msgid "Use the commands of VM/CMS for file transfer\nVM/CMS"
+msgstr "Befehle von VM/CMS für die Dateiübertragung verwenden\nVM/CMS"
+
+msgid "Use the commands of CICS for file transfer\nCICS"
+msgstr "Befehle von CICS für die Dateiübertragung verwenden\nCICS"
+
+msgid "Change the functions of the keys\nKeyboard setup"
+msgstr "Funktionen der Tasten ändern\nTastatur einrichten"
+
+msgid "Record your input as a macro\nRecord a macro"
+msgstr "Ihre Eingaben als Makro aufzeichnen\nMakro aufzeichnen"
+
+msgid "Stop the record for a time, or continue it\nPause the record"
+msgstr "Aufzeichnung vorübergehend anhalten oder fortsetzen\nAufzeichnung anhalten"
+
+msgid "End the record and save the macro\nStop the record"
+msgstr "Aufzeichnung beenden und Makro speichern\nAufzeichnung beenden"
+
+msgid "End the record and do not save the macro\nCancel the record"
+msgstr "Aufzeichnung beenden und Makro nicht speichern\nAufzeichnung verwerfen"
+
+msgid "Play a macro\nPlay a macro"
+msgstr "Makro wiedergeben\nMakro wiedergeben"
+
+msgid "Stop the macro that plays\nStop the macro"
+msgstr "Laufendes Makro beenden\nMakro beenden"
+
+msgid "Make, change and delete macros\nMacro setup"
+msgstr "Makros erstellen, ändern und löschen\nMakros einrichten"
+
+msgid "Do a function, type a text or play a macro one time\nKeyboard and macro function"
+msgstr "Einmal eine Funktion ausführen, Text eingeben oder ein Makro wiedergeben\nTastatur- und Makrofunktion"
+
+msgid "Change the font\nFont"
+msgstr "Schriftart ändern\nSchriftart"
+
+msgid "Change the colors\nColors"
+msgstr "Farben ändern\nFarben"
+
+msgid "Change the cursor and the rule lines\nDisplay setup"
+msgstr "Cursor und Hilfslinien ändern\nAnzeige einrichten"
+
+msgid "Show the data of the connection\nTrace"
+msgstr "Daten der Verbindung anzeigen\nProtokollierung"
+
+msgid "Show the certificate of the host\nSecurity"
+msgstr "Zertifikat des Hosts anzeigen\nSicherheit"
+
+msgid "A different program made the file %1."
+msgstr "Ein anderes Programm hat die Datei %1 erstellt."
+
+msgid "The program cannot read the file %1."
+msgstr "Das Programm kann die Datei %1 nicht lesen."
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "The session uses the standard functions."
+msgstr "Die Sitzung verwendet die Standardfunktionen."
+
+msgid "Start Session"
+msgstr "Sitzung starten"
+
+msgid "The program cannot read this file."
+msgstr "Das Programm kann diese Datei nicht lesen."
+
+msgid "52 sessions are active. Close one before you start the next."
+msgstr "52 Sitzungen sind aktiv. Schließen Sie eine, bevor Sie die nächste starten."
+
+msgid "A group cannot have a different group in it."
+msgstr "Eine Gruppe kann keine andere Gruppe enthalten."
+
+msgid "This profile is not for a printer session."
+msgstr "Dieses Profil ist nicht für eine Druckersitzung."
+
+msgid "Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"
+msgstr "Sitzungsprofile und Gruppen (*.ws;*.opg)|*.ws;*.opg|Alle Dateien (*.*)|*.*||"
+
+msgid "Keypad"
+msgstr "Tastenfeld"
+
+msgid "Data requests (*.opr)|*.opr|All files (*.*)|*.*||"
+msgstr "Datenanforderungen (*.opr)|*.opr|Alle Dateien (*.*)|*.*||"
+
+msgid "CSV, for spreadsheets"
+msgstr "CSV, für Tabellenkalkulationen"
+
+msgid "Excel workbook"
+msgstr "Excel-Arbeitsmappe"
+
+msgid "Text with tabs"
+msgstr "Text mit Tabulatoren"
+
+msgid "Text with fixed columns"
+msgstr "Text mit festen Spalten"
+
+msgid "All files (*.*)|*.*||"
+msgstr "Alle Dateien (*.*)|*.*||"
+
+msgid "The file has no data request."
+msgstr "Die Datei enthält keine Datenanforderung."
+
+msgid "Open Request"
+msgstr "Anforderung öffnen"
+
+msgid "Save Request"
+msgstr "Anforderung speichern"
+
+msgid "The program cannot write the file."
+msgstr "Das Programm kann die Datei nicht schreiben."
+
+msgid "Type the name or the address of the host."
+msgstr "Geben Sie den Namen oder die Adresse des Hosts ein."
+
+msgid "The port must be a number from 1 to 65535."
+msgstr "Der Port muss eine Zahl von 1 bis 65535 sein."
+
+msgid "Type the name of the database. On the host, the command WRKRDBDIRE shows it: it is the entry with the location *LOCAL. Usually it is the name of the system."
+msgstr "Geben Sie den Namen der Datenbank ein. Auf dem Host zeigt ihn der Befehl WRKRDBDIRE: Es ist der Eintrag mit dem Standort *LOCAL. Meistens ist es der Name des Systems."
+
+msgid "Type your user ID."
+msgstr "Geben Sie Ihre Benutzer-ID ein."
+
+msgid "Type the name of the table, for example MYLIB/CUSTOMERS."
+msgstr "Geben Sie den Namen der Tabelle ein, zum Beispiel MYLIB/CUSTOMERS."
+
+msgid "Select a file on this computer."
+msgstr "Wählen Sie eine Datei auf diesem Computer aus."
+
+msgid "Without TLS, other computers on the network can read your password and the data. Continue?"
+msgstr "Ohne TLS können andere Computer im Netzwerk Ihr Kennwort und die Daten lesen. Fortfahren?"
+
+msgid "Add the rows to the table"
+msgstr "Zeilen zur Tabelle hinzufügen"
+
+msgid "Replace all rows of the table"
+msgstr "Alle Zeilen der Tabelle ersetzen"
+
+msgid "Make a new table from the file"
+msgstr "Neue Tabelle aus der Datei erstellen"
+
+msgid "The program deletes all rows of %1 before it sends the file. You cannot undo this. Continue?"
+msgstr "Das Programm löscht alle Zeilen von %1, bevor es die Datei sendet. Sie können dies nicht rückgängig machen. Fortfahren?"
+
+msgid "Type the SQL statement, for example SELECT * FROM MYLIB.CUSTOMERS."
+msgstr "Geben Sie die SQL-Anweisung ein, zum Beispiel SELECT * FROM MYLIB.CUSTOMERS."
+
+msgid "The largest number of rows must be a number. Zero gives all rows."
+msgstr "Die maximale Anzahl der Zeilen muss eine Zahl sein. Null ergibt alle Zeilen."
+
+msgid "The program does not know this CCSID."
+msgstr "Das Programm kennt diese CCSID nicht."
+
+msgid "%1 is there already. Replace it?"
+msgstr "%1 ist bereits vorhanden. Ersetzen?"
+
+msgid "The certificate of the host has a problem."
+msgstr "Das Zertifikat des Hosts hat ein Problem."
+
+msgid "Background (neutral)"
+msgstr "Hintergrund (neutral)"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Turquoise"
+msgstr "Türkis"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "White (neutral)"
+msgstr "Weiß (neutral)"
+
+msgid "Black"
+msgstr "Schwarz"
+
+msgid "Deep blue"
+msgstr "Dunkelblau"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Purple"
+msgstr "Violett"
+
+msgid "Pale green"
+msgstr "Hellgrün"
+
+msgid "Pale turquoise"
+msgstr "Helltürkis"
+
+msgid "Grey"
+msgstr "Grau"
+
+msgid "Bright white"
+msgstr "Hellweiß"
+
+msgid "No color: input"
+msgstr "Ohne Farbe: Eingabe"
+
+msgid "No color: bright input"
+msgstr "Ohne Farbe: helle Eingabe"
+
+msgid "No color: protected"
+msgstr "Ohne Farbe: geschützt"
+
+msgid "No color: bright protected"
+msgstr "Ohne Farbe: hell geschützt"
+
+msgid "DEC Multinational"
+msgstr "DEC Multinational"
+
+msgid "ISO 8859-1, Latin 1"
+msgstr "ISO 8859-1, Latin 1"
+
+msgid "ISO 8859-15, Latin 9"
+msgstr "ISO 8859-15, Latin 9"
+
+msgid "Enter a size of 24x80 or larger, for example 43x80. The screen can have up to %1 positions, and up to 255 rows and columns."
+msgstr "Geben Sie eine Größe von 24x80 oder mehr ein, zum Beispiel 43x80. Der Bildschirm kann bis zu %1 Positionen und bis zu 255 Zeilen und Spalten haben."
+
+msgid "Session Parameters"
+msgstr "Sitzungsparameter"
+
+msgid "IBM mainframe, 3270 display"
+msgstr "IBM Mainframe, 3270-Bildschirm"
+
+msgid "IBM i, 5250 display"
+msgstr "IBM i, 5250-Bildschirm"
+
+msgid "Linux, UNIX or OpenVMS, VT display"
+msgstr "Linux, UNIX oder OpenVMS, VT-Bildschirm"
+
+msgid "IBM mainframe, 3270 printer"
+msgstr "IBM Mainframe, 3270-Drucker"
+
+msgid "IBM i, 5250 printer"
+msgstr "IBM i, 5250-Drucker"
+
+msgid "Telnet (TN5250 and TN5250E) over TCP/IP"
+msgstr "Telnet (TN5250 und TN5250E) über TCP/IP"
+
+msgid "Telnet over TCP/IP"
+msgstr "Telnet über TCP/IP"
+
+msgid "Telnet (TN3270 and TN3270E) over TCP/IP"
+msgstr "Telnet (TN3270 und TN3270E) über TCP/IP"
+
+msgid "There is no host name."
+msgstr "Es gibt keinen Hostnamen."
+
+msgid "%1, port %2, %3"
+msgstr "%1, Port %2, %3"
+
+msgid "secure"
+msgstr "sicher"
+
+msgid "not secure"
+msgstr "nicht sicher"
+
+msgid "code page %1"
+msgstr "Codepage %1"
+
+msgid "No security"
+msgstr "Keine Sicherheit"
+
+msgid "TLS at the start"
+msgstr "TLS von Anfang an"
+
+msgid "TLS after the host asks (Telnet)"
+msgstr "TLS auf Anforderung des Hosts (Telnet)"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Send No Operation"
+msgstr "No Operation senden"
+
+msgid "Ask for a Timing Mark"
+msgstr "Timing Mark anfordern"
+
+msgid "Enter the name or the address of the host."
+msgstr "Geben Sie den Namen oder die Adresse des Hosts ein."
+
+msgid "Enter a port from 1 to 65535."
+msgstr "Geben Sie einen Port von 1 bis 65535 ein."
+
+msgid "Enter a time from 5 to 86400 seconds."
+msgstr "Geben Sie eine Zeit von 5 bis 86400 Sekunden ein."
+
+msgid "SHA-1 (password level 2 or 3)"
+msgstr "SHA-1 (Kennwortstufe 2 oder 3)"
+
+msgid "DES (password level 0 or 1)"
+msgstr "DES (Kennwortstufe 0 oder 1)"
+
+msgid "Kerberos, with your Windows account"
+msgstr "Kerberos, mit Ihrem Windows-Konto"
+
+msgid "A name on this host has up to 10 characters."
+msgstr "Ein Name auf diesem Host hat bis zu 10 Zeichen."
+
+msgid "Enter a time from 0 to 32767 seconds."
+msgstr "Geben Sie eine Zeit von 0 bis 32767 Sekunden ein."
+
+msgid "The program can keep up to %1 old rows."
+msgstr "Das Programm kann bis zu %1 alte Zeilen behalten."
+
+msgid "User %1 on %2"
+msgstr "Benutzer %1 auf %2"
+
+msgid "&Text:"
+msgstr "&Text:"
+
+msgid "Enter a height from 4 to 200 pixels."
+msgstr "Geben Sie eine Höhe von 4 bis 200 Pixel ein."
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Vertical"
+msgstr "Vertikal"
+
+msgid "Horizontal and vertical"
+msgstr "Horizontal und vertikal"
+
+msgid "Text files (*.txt)|*.txt|All files (*.*)|*.*||"
+msgstr "Textdateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*||"
+
+msgid "The clipboard has no text."
+msgstr "Die Zwischenablage enthält keinen Text."
+
+msgid "The language of Windows"
+msgstr "Die Sprache von Windows"
+
+msgid "The program uses the language after the next start."
+msgstr "Das Programm verwendet die Sprache nach dem nächsten Start."
+
+msgid "The program cannot write to the clipboard. Try again."
+msgstr "Das Programm kann nicht in die Zwischenablage schreiben. Versuchen Sie es erneut."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Windows cannot make the link."
+msgstr "Windows kann die Verknüpfung nicht erstellen."
+
+msgid "Copy Link"
+msgstr "Verknüpfung kopieren"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Binary"
+msgstr "Binär"
+
+msgid "Files move now. Do you want to stop the transfer?"
+msgstr "Die Dateiübertragung läuft. Möchten Sie die Übertragung beenden?"
+
+msgid "Disco&nnect"
+msgstr "&Trennen"
+
+msgid "There is no connection."
+msgstr "Es besteht keine Verbindung."
+
+msgid "The program connects."
+msgstr "Das Programm stellt die Verbindung her."
+
+msgid "File %1 of %2"
+msgstr "Datei %1 von %2"
+
+msgid "The host works."
+msgstr "Der Host arbeitet."
+
+msgid "%1 of %2 files are complete."
+msgstr "%1 von %2 Dateien sind fertig."
+
+msgid "Ready."
+msgstr "Bereit."
+
+msgid "The connection is closed."
+msgstr "Die Verbindung ist geschlossen."
+
+msgid "Type your user ID. For a host with public files, type anonymous."
+msgstr "Geben Sie Ihre Benutzer-ID ein. Bei einem Host mit öffentlichen Dateien geben Sie anonymous ein."
+
+msgid "Without TLS, other computers on the network can read your password and the files. Continue?"
+msgstr "Ohne TLS können andere Computer im Netzwerk Ihr Kennwort und die Dateien lesen. Fortfahren?"
+
+msgid "Password"
+msgstr "Kennwort"
+
+msgid "Type the password of %1 on %2. The program does not save it."
+msgstr "Geben Sie das Kennwort von %1 auf %2 ein. Das Programm speichert es nicht."
+
+msgid "The connection is secure. This computer trusts the certificate of the host."
+msgstr "Die Verbindung ist sicher. Dieser Computer vertraut dem Zertifikat des Hosts."
+
+msgid "This connection has no security. Other computers on the network can read the files and the password."
+msgstr "Diese Verbindung ist nicht gesichert. Andere Computer im Netzwerk können die Dateien und das Kennwort lesen."
+
+msgid "The connection uses encryption, but the certificate of the host has a problem. You decided to trust it."
+msgstr "Die Verbindung ist verschlüsselt, aber das Zertifikat des Hosts hat ein Problem. Sie haben entschieden, ihm zu vertrauen."
+
+msgid "Error: %1"
+msgstr "Fehler: %1"
+
+msgid "The connection is open."
+msgstr "Die Verbindung ist offen."
+
+msgid "This folder is not there: %1"
+msgstr "Dieser Ordner ist nicht vorhanden: %1"
+
+msgid "%1 of the files are there already. Replace them?"
+msgstr "%1 der Dateien sind bereits vorhanden. Ersetzen?"
+
+msgid "Send File"
+msgstr "Datei senden"
+
+msgid "Receive File"
+msgstr "Datei empfangen"
+
+msgid "Type the new name of %1."
+msgstr "Geben Sie den neuen Namen von %1 ein."
+
+msgid "Select the files first."
+msgstr "Wählen Sie zuerst die Dateien aus."
+
+msgid "The program does not move a complete folder. Open the folder and select the files."
+msgstr "Das Programm überträgt keinen vollständigen Ordner. Öffnen Sie den Ordner und wählen Sie die Dateien aus."
+
+msgid "New Folder"
+msgstr "Neuer Ordner"
+
+msgid "Type the name of the new folder on the host."
+msgstr "Geben Sie den Namen des neuen Ordners auf dem Host ein."
+
+msgid "Select one file or folder of the host first."
+msgstr "Wählen Sie zuerst eine Datei oder einen Ordner des Hosts aus."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Select the files of the host first."
+msgstr "Wählen Sie zuerst die Dateien des Hosts aus."
+
+msgid "The program deletes %1 on the host. You cannot undo this. Continue?"
+msgstr "Das Programm löscht %1 auf dem Host. Sie können dies nicht rückgängig machen. Fortfahren?"
+
+msgid "The program deletes %1 files and folders on the host. You cannot undo this. Continue?"
+msgstr "Das Programm löscht %1 Dateien und Ordner auf dem Host. Sie können dies nicht rückgängig machen. Fortfahren?"
+
+msgid "Command"
+msgstr "Befehl"
+
+msgid "Type a command for the host, for example SITE RECFM=FB LRECL=80."
+msgstr "Geben Sie einen Befehl für den Host ein, zum Beispiel SITE RECFM=FB LRECL=80."
+
+msgid "Do a function"
+msgstr "Funktion ausführen"
+
+msgid "Type a text"
+msgstr "Text eingeben"
+
+msgid "Play a macro"
+msgstr "Makro wiedergeben"
+
+msgid "Do nothing"
+msgstr "Nichts tun"
+
+msgid "Keyboard files (*.kmp)|*.kmp|All files (*.*)|*.*||"
+msgstr "Tastaturdateien (*.kmp)|*.kmp|Alle Dateien (*.*)|*.*||"
+
+msgid "The program cannot read the keyboard file %1. The session uses the standard layout."
+msgstr "Das Programm kann die Tastaturdatei %1 nicht lesen. Die Sitzung verwendet das Standardlayout."
+
+msgid "# and a letter is a control character, for example #M for Return and #[ for Escape. Write ## for one #. Do not write a password here."
+msgstr "# und ein Buchstabe ist ein Steuerzeichen, zum Beispiel #M für Return und #[ für Escape. Schreiben Sie ## für ein #. Schreiben Sie hier kein Kennwort hinein."
+
+msgid "Do not write a password here. The file is not secret."
+msgstr "Schreiben Sie hier kein Kennwort hinein. Die Datei ist nicht geheim."
+
+msgid "Write the name of the macro file without its extension."
+msgstr "Schreiben Sie den Namen der Makrodatei ohne Erweiterung."
+
+msgid "Select a function in the list."
+msgstr "Wählen Sie eine Funktion in der Liste aus."
+
+msgid "Write the text to type."
+msgstr "Schreiben Sie den Text, der eingegeben werden soll."
+
+msgid "Write the name of the macro."
+msgstr "Schreiben Sie den Namen des Makros."
+
+msgid "Functions of the key %1:"
+msgstr "Funktionen der Taste %1:"
+
+msgid "Alone"
+msgstr "Allein"
+
+msgid "With %1"
+msgstr "Mit %1"
+
+msgid "(changed)"
+msgstr "(geändert)"
+
+msgid "All keys get the function of the layout. Do you want to continue?"
+msgstr "Alle Tasten erhalten die Funktion des Layouts. Möchten Sie fortfahren?"
+
+msgid "The program cannot write the file %1."
+msgstr "Das Programm kann die Datei %1 nicht schreiben."
+
+msgid "Select a keyboard file."
+msgstr "Wählen Sie eine Tastaturdatei aus."
+
+msgid "Macro"
+msgstr "Makro"
+
+msgid "Script in Lua"
+msgstr "Skript in Lua"
+
+msgid "Script in VBScript"
+msgstr "Skript in VBScript"
+
+msgid "Write a name for the macro. It is the name of a file, thus it cannot have the characters \\ / : * ? \" < > |"
+msgstr "Schreiben Sie einen Namen für das Makro. Er ist der Name einer Datei und darf deshalb diese Zeichen nicht enthalten: \\ / : * ? \" < > |"
+
+msgid "A macro with the name %1 is there. Do you want to replace it?"
+msgstr "Ein Makro mit dem Namen %1 ist vorhanden. Möchten Sie es ersetzen?"
+
+msgid "Write the name of the host application."
+msgstr "Schreiben Sie den Namen der Hostanwendung."
+
+msgid "There are no macros in this folder."
+msgstr "In diesem Ordner gibt es keine Makros."
+
+msgid "Script. %1"
+msgstr "Skript. %1"
+
+msgid "(none)"
+msgstr "(keins)"
+
+msgid "Do you want to delete the macro %1? You cannot undo this."
+msgstr "Möchten Sie das Makro %1 löschen? Sie können dies nicht rückgängig machen."
+
+msgid "The program cannot delete the file."
+msgstr "Das Programm kann die Datei nicht löschen."
+
+msgid "Edit Macro - %1"
+msgstr "Makro bearbeiten - %1"
+
+msgid "The script %1 can change files and start programs on this computer. Play it only if you know where it comes from.\n\nDo you want to play it?"
+msgstr "Das Skript %1 kann Dateien ändern und Programme auf diesem Computer starten. Geben Sie es nur wieder, wenn Sie wissen, woher es kommt.\n\nMöchten Sie es wiedergeben?"
+
+msgid "Input for a Macro"
+msgstr "Eingabe für ein Makro"
+
+msgid "Stop the Macro"
+msgstr "Makro beenden"
+
+msgid "The macro %1 needs a text for this field."
+msgstr "Das Makro %1 benötigt einen Text für dieses Feld."
+
+msgid "The macro %1 plays."
+msgstr "Das Makro %1 läuft."
+
+msgid "The script %1 plays."
+msgstr "Das Skript %1 läuft."
+
+msgid "The record does not operate now."
+msgstr "Die Aufzeichnung ist angehalten."
+
+msgid "The program records your input."
+msgstr "Das Programm zeichnet Ihre Eingaben auf."
+
+msgid "The macro wants to start this program:\n\n%1\n\nDo you permit it?"
+msgstr "Das Makro möchte dieses Programm starten:\n\n%1\n\nErlauben Sie das?"
+
+msgid "Select the folder that has the session profiles."
+msgstr "Wählen Sie den Ordner mit den Sitzungsprofilen aus."
+
+msgid "Session groups (*.opg)|*.opg||"
+msgstr "Sitzungsgruppen (*.opg)|*.opg||"
+
+msgid "Select the folder for the files of the host."
+msgstr "Wählen Sie den Ordner für die Dateien des Hosts aus."
+
+msgid "Add a file first."
+msgstr "Fügen Sie zuerst eine Datei hinzu."
+
+msgid "This folder is not there. Select a different one."
+msgstr "Dieser Ordner ist nicht vorhanden. Wählen Sie einen anderen aus."
+
+msgid "Standard"
+msgstr "Standard"
+
+msgid "Pad %d"
+msgstr "Feld %d"
+
+msgid "Characters per inch"
+msgstr "Zeichen pro Zoll"
+
+msgid "Lines per inch"
+msgstr "Zeilen pro Zoll"
+
+msgid "Characters per line"
+msgstr "Zeichen pro Zeile"
+
+msgid "Lines per page"
+msgstr "Zeilen pro Seite"
+
+msgid "The default printer of Windows"
+msgstr "Der Standarddrucker von Windows"
+
+msgid "Printer definition files (*.def;*.pdf)|*.def;*.pdf|All files (*.*)|*.*||"
+msgstr "Druckerdefinitionsdateien (*.def;*.pdf)|*.def;*.pdf|Alle Dateien (*.*)|*.*||"
+
+msgid "%1: type a number from %2 to %3. An empty field is automatic."
+msgstr "%1: Geben Sie eine Zahl von %2 bis %3 ein. Ein leeres Feld ist automatisch."
+
+msgid "The margins must be from 0 to %1 hundredths of an inch."
+msgstr "Die Ränder müssen zwischen 0 und %1 Hundertstel Zoll liegen."
+
+msgid "As wide as the paper"
+msgstr "So breit wie das Papier"
+
+msgid "1/%1 of the width"
+msgstr "1/%1 der Breite"
+
+msgid "Windows has no default printer."
+msgstr "Windows hat keinen Standarddrucker."
+
+msgid "Windows does not have the printer %1."
+msgstr "Windows hat den Drucker %1 nicht."
+
+msgid "The printer cannot print the pages."
+msgstr "Der Drucker kann die Seiten nicht drucken."
+
+msgid "The program cannot read the printer definition file %1."
+msgstr "Das Programm kann die Druckerdefinitionsdatei %1 nicht lesen."
+
+msgid "The printer definition file %1 has an error.\n%2"
+msgstr "Die Druckerdefinitionsdatei %1 hat einen Fehler.\n%2"
+
+msgid "The program cannot send the data to the printer."
+msgstr "Das Programm kann die Daten nicht an den Drucker senden."
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Screens in the print collection: %1"
+msgstr "Bildschirme in der Drucksammlung: %1"
+
+msgid "A text file and a printer definition file cannot print a picture. Select a printer without a definition file, or a PDF file, in Printer Setup."
+msgstr "Eine Textdatei und eine Druckerdefinitionsdatei können kein Bild drucken. Wählen Sie in der Druckereinrichtung einen Drucker ohne Definitionsdatei oder eine PDF-Datei aus."
+
+msgid "Correct the problem and select Retry. Cancel removes the print job."
+msgstr "Beheben Sie das Problem und wählen Sie Wiederholen. Abbrechen entfernt den Druckauftrag."
+
+msgid "This script wants to start a session or to move files between this computer and the host. Do you permit it?"
+msgstr "Dieses Skript möchte eine Sitzung starten oder Dateien zwischen diesem Computer und dem Host übertragen. Erlauben Sie das?"
+
+msgid "Automatic: Windows finds the correct one"
+msgstr "Automatisch: Windows findet das richtige"
+
+msgid "From a file"
+msgstr "Aus einer Datei"
+
+msgid "(until %1)"
+msgstr "(bis %1)"
+
+msgid "Certificates (*.pem;*.crt;*.cer)|*.pem;*.crt;*.cer|All files (*.*)|*.*||"
+msgstr "Zertifikate (*.pem;*.crt;*.cer)|*.pem;*.crt;*.cer|Alle Dateien (*.*)|*.*||"
+
+msgid "Select the file with your certificate and its private key."
+msgstr "Wählen Sie die Datei mit Ihrem Zertifikat und dem privaten Schlüssel aus."
+
+msgid "Certificate for"
+msgstr "Zertifikat für"
+
+msgid "Names of the host"
+msgstr "Namen des Hosts"
+
+msgid "Issuer"
+msgstr "Aussteller"
+
+msgid "Valid from"
+msgstr "Gültig ab"
+
+msgid "Valid to"
+msgstr "Gültig bis"
+
+msgid "SHA-256 fingerprint"
+msgstr "SHA-256-Fingerabdruck"
+
+msgid "Protocol"
+msgstr "Protokoll"
+
+msgid "Cipher"
+msgstr "Verschlüsselung"
+
+msgid "Library"
+msgstr "Bibliothek"
+
+msgid "Security of the Connection"
+msgstr "Sicherheit der Verbindung"
+
+msgid "A different computer could read your data and your password. Connect only if you know that the certificate is correct."
+msgstr "Ein anderer Computer könnte Ihre Daten und Ihr Kennwort lesen. Verbinden Sie sich nur, wenn Sie wissen, dass das Zertifikat richtig ist."
+
+msgid "%1, not verified"
+msgstr "%1, nicht überprüft"
+
+msgid "(not saved)"
+msgstr "(nicht gespeichert)"
+
+msgid "Session %1 - %2"
+msgstr "Sitzung %1 - %2"
+
+msgid "Go to this session"
+msgstr "Zu dieser Sitzung wechseln"
+
+msgid "This version does not have the function."
+msgstr "Diese Version hat die Funktion nicht."
+
+msgid "Connecting to %1, port %2..."
+msgstr "Verbindung zu %1, Port %2 wird hergestellt..."
+
+msgid "Connected to %1, port %2."
+msgstr "Verbunden mit %1, Port %2."
+
+msgid "The program tries again."
+msgstr "Das Programm versucht es erneut."
+
+msgid "No answer measured"
+msgstr "Keine Antwort gemessen"
+
+msgid "Host %.2f s, average %.2f s"
+msgstr "Host %.2f s, Mittel %.2f s"
+
+msgid "Not secure"
+msgstr "nicht sicher"
+
+msgid "Secure, %1"
+msgstr "Sicher, %1"
+
+msgid "Save Session"
+msgstr "Sitzung speichern"
+
+msgid "Session profiles (*.ws)|*.ws||"
+msgstr "Sitzungsprofile (*.ws)|*.ws||"
+
+msgid "Do you want to save the changes of this session?"
+msgstr "Möchten Sie die Änderungen dieser Sitzung speichern?"
+
+msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
+msgstr "Das Programm kann den Webbrowser nicht starten. Die Hilfe ist unter dieser Adresse:\n\n%1"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "The new parameters end the connection to the host. Do you want to continue?"
+msgstr "Die neuen Parameter beenden die Verbindung zum Host. Möchten Sie fortfahren?"
+
+msgid "Private Key"
+msgstr "Privater Schlüssel"
+
+msgid "The private key in this file has a password:\n%1"
+msgstr "Der private Schlüssel in dieser Datei hat ein Kennwort:\n%1"
+
+msgid "The settings of this session have no security. Other computers on the network can read the data and the passwords. You can select TLS in the link parameters."
+msgstr "Die Einstellungen dieser Sitzung haben keine Sicherheit. Andere Computer im Netzwerk können die Daten und die Kennwörter lesen. Sie können TLS in den Verbindungsparametern auswählen."
+
+msgid "There is no connection now."
+msgstr "Zurzeit besteht keine Verbindung."
+
+msgid "&Disconnect"
+msgstr "&Trennen"
+
+msgid "PrtScrn"
+msgstr "Druck"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Recv"
+msgstr "Empf."
+
+msgid "Display"
+msgstr "Anzeige"
+
+msgid "Color"
+msgstr "Farbe"
+
+msgid "Map"
+msgstr "Tasten"
+
+msgid "Quit"
+msgstr "Ende"
+
+msgid "Clipbrd"
+msgstr "Ablage"
+
+msgid "Index"
+msgstr "Index"
+
+msgid "(Separator)"
+msgstr "(Trennlinie)"
+
+msgid "Select a function for the button."
+msgstr "Wählen Sie eine Funktion für die Schaltfläche aus."
+
+msgid "Transfer lists (*.srl)|*.srl|All files (*.*)|*.*||"
+msgstr "Übertragungslisten (*.srl)|*.srl|Alle Dateien (*.*)|*.*||"
+
+msgid "Type the two file names, without the character |."
+msgstr "Geben Sie die zwei Dateinamen ohne das Zeichen | ein."
+
+msgid "The list is full."
+msgstr "Die Liste ist voll."
+
+msgid "Transfer"
+msgstr "Übertragung"
+
+msgid "The file has no transfer list."
+msgstr "Die Datei enthält keine Übertragungsliste."
+
+msgid "Open List"
+msgstr "Liste öffnen"
+
+msgid "Add a file to the list first."
+msgstr "Fügen Sie der Liste zuerst eine Datei hinzu."
+
+msgid "Save List"
+msgstr "Liste speichern"
+
+msgid "Record length"
+msgstr "Satzlänge"
+
+msgid "Block size"
+msgstr "Blockgröße"
+
+msgid "Primary space"
+msgstr "Primärer Speicherplatz"
+
+msgid "Secondary space"
+msgstr "Sekundärer Speicherplatz"
+
+msgid "Average block"
+msgstr "Mittlerer Block"
+
+msgid "Usual for the host"
+msgstr "Üblich für den Host"
+
+msgid "Fixed length"
+msgstr "Feste Länge"
+
+msgid "Variable length"
+msgstr "Variable Länge"
+
+msgid "Undefined"
+msgstr "Nicht definiert"
+
+msgid "Tracks"
+msgstr "Spuren"
+
+msgid "Cylinders"
+msgstr "Zylinder"
+
+msgid "Blocks"
+msgstr "Blöcke"
+
+msgid "Type a name without the characters ; and |."
+msgstr "Geben Sie einen Namen ohne die Zeichen ; und | ein."
+
+msgid "%1: the largest number is %2."
+msgstr "%1: Die größte Zahl ist %2."
+
+msgid "Only for VM/CMS and CICS"
+msgstr "Nur für VM/CMS und CICS"
+
+msgid "Always"
+msgstr "Immer"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Packet size"
+msgstr "Paketgröße"
+
+msgid "Time without an answer"
+msgstr "Zeit ohne Antwort"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "%1: type a number from %2 to %3."
+msgstr "%1: Geben Sie eine Zahl von %2 bis %3 ein."
+
+msgid "Type one character, and its host code as two hexadecimal digits."
+msgstr "Geben Sie ein Zeichen und seinen Hostcode als zwei Hexadezimalziffern ein."
+
+msgid "%1 bytes"
+msgstr "%1 Byte"
+
+msgid "%1 in %2 (%3/s)"
+msgstr "%1 in %2 (%3/s)"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Send File Status"
+msgstr "Status beim Senden"
+
+msgid "Receive File Status"
+msgstr "Status beim Empfangen"
+
+msgid "The program cannot read the file."
+msgstr "Das Programm kann die Datei nicht lesen."
+
+msgid "The transfer type is not known."
+msgstr "Der Übertragungstyp ist nicht bekannt."
+
+msgid "Enter"
+msgstr "Eingabe"
+
+msgid "Clear"
+msgstr "Löschen"
+
+msgid "Attention"
+msgstr "Abruf"
+
+msgid "System request"
+msgstr "Systemabfrage"
+
+msgid "Reset"
+msgstr "Grundstellung"
+
+msgid "Cursor up"
+msgstr "Cursor nach oben"
+
+msgid "Cursor down"
+msgstr "Cursor nach unten"
+
+msgid "Cursor left"
+msgstr "Cursor nach links"
+
+msgid "Cursor right"
+msgstr "Cursor nach rechts"
+
+msgid "Cursor up, fast"
+msgstr "Cursor nach oben, schnell"
+
+msgid "Cursor down, fast"
+msgstr "Cursor nach unten, schnell"
+
+msgid "Cursor left, fast"
+msgstr "Cursor nach links, schnell"
+
+msgid "Cursor right, fast"
+msgstr "Cursor nach rechts, schnell"
+
+msgid "Home"
+msgstr "Pos1"
+
+msgid "Tab to the next field"
+msgstr "Tabulator zum nächsten Feld"
+
+msgid "Tab to the field before"
+msgstr "Tabulator zum vorherigen Feld"
+
+msgid "Tab to the next word"
+msgstr "Tabulator zum nächsten Wort"
+
+msgid "Tab to the word before"
+msgstr "Tabulator zum vorherigen Wort"
+
+msgid "End of the field"
+msgstr "Feldende"
+
+msgid "New line"
+msgstr "Neue Zeile"
+
+msgid "Backspace"
+msgstr "Rücktaste"
+
+msgid "Insert"
+msgstr "Einfügen"
+
+msgid "Delete a character"
+msgstr "Zeichen löschen"
+
+msgid "Delete a word"
+msgstr "Wort löschen"
+
+msgid "Erase to the end of the field"
+msgstr "Bis zum Feldende löschen"
+
+msgid "Erase the field"
+msgstr "Feld löschen"
+
+msgid "Erase all input"
+msgstr "Alle Eingaben löschen"
+
+msgid "Dup"
+msgstr "Dup"
+
+msgid "Field mark"
+msgstr "Feldmarke"
+
+msgid "Cursor select"
+msgstr "Cursorauswahl"
+
+msgid "Reverse the screen (Arabic and Hebrew)"
+msgstr "Bildschirm umkehren (Arabisch und Hebräisch)"
+
+msgid "Reverse the field (Arabic and Hebrew)"
+msgstr "Feld umkehren (Arabisch und Hebräisch)"
+
+msgid "Field Exit"
+msgstr "Feld verlassen"
+
+msgid "Field +"
+msgstr "Feld +"
+
+msgid "Field -"
+msgstr "Feld -"
+
+msgid "Print on the host"
+msgstr "Auf dem Host drucken"
+
+msgid "Roll up"
+msgstr "Nach oben blättern"
+
+msgid "Roll down"
+msgstr "Nach unten blättern"
+
+msgid "Test request"
+msgstr "Testanforderung"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Insert here"
+msgstr "Hier einfügen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Select"
+msgstr "Auswählen"
+
+msgid "Previous screen"
+msgstr "Vorheriger Bildschirm"
+
+msgid "Next screen"
+msgstr "Nächster Bildschirm"
+
+msgid "Hold screen"
+msgstr "Bildschirm anhalten"
+
+msgid "Compose"
+msgstr "Zusammensetzen"
+
+msgid "Escape"
+msgstr "Escape"
+
+msgid "Break"
+msgstr "Unterbrechung"
+
+msgid "Answerback"
+msgstr "Kennung senden"
+
+msgid "Local editing on or off"
+msgstr "Lokales Bearbeiten ein oder aus"
+
+msgid "Erase the page (local editing)"
+msgstr "Seite löschen (lokales Bearbeiten)"
+
+msgid "Keypad -"
+msgstr "Ziffernblock -"
+
+msgid "Keypad ,"
+msgstr "Ziffernblock ,"
+
+msgid "Keypad ."
+msgstr "Ziffernblock ."
+
+msgid "Keypad Enter"
+msgstr "Ziffernblock Eingabe"
+
+msgid "Copy and append"
+msgstr "Kopieren und anfügen"
+
+msgid "Copy a link"
+msgstr "Verknüpfung kopieren"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Paste the remainder"
+msgstr "Rest einfügen"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Clear the selected text"
+msgstr "Markierten Text löschen"
+
+msgid "Select all"
+msgstr "Alles markieren"
+
+msgid "Select up"
+msgstr "Nach oben markieren"
+
+msgid "Select down"
+msgstr "Nach unten markieren"
+
+msgid "Select left"
+msgstr "Nach links markieren"
+
+msgid "Select right"
+msgstr "Nach rechts markieren"
+
+msgid "Move the selection up"
+msgstr "Markierung nach oben verschieben"
+
+msgid "Move the selection down"
+msgstr "Markierung nach unten verschieben"
+
+msgid "Move the selection left"
+msgstr "Markierung nach links verschieben"
+
+msgid "Move the selection right"
+msgstr "Markierung nach rechts verschieben"
+
+msgid "Remove the selection"
+msgstr "Markierung entfernen"
+
+msgid "Change the cursor shape"
+msgstr "Cursorform ändern"
+
+msgid "Cursor blink on or off"
+msgstr "Cursorblinken ein oder aus"
+
+msgid "Rule lines"
+msgstr "Hilfslinien"
+
+msgid "Print the screen"
+msgstr "Bildschirm drucken"
+
+msgid "Record a macro"
+msgstr "Makro aufzeichnen"
+
+msgid "Pause the macro"
+msgstr "Makro anhalten"
+
+msgid "Stop the macro"
+msgstr "Makro beenden"
+
+msgid "Show the keypad"
+msgstr "Tastenfeld anzeigen"
+
+msgid "Go to the next session"
+msgstr "Zur nächsten Sitzung wechseln"
+
+msgid "Response time monitor"
+msgstr "Antwortzeitmessung"
+
+msgid "Show older rows"
+msgstr "Ältere Zeilen anzeigen"
+
+msgid "Show newer rows"
+msgstr "Neuere Zeilen anzeigen"
+
+msgid "No function"
+msgstr "Keine Funktion"
+
+msgid "Prev"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Hold"
+msgstr "Halt"
+
+msgid "Do"
+msgstr "Ausführen"
+
+msgid "Tab"
+msgstr "Tab"
+
+msgid "Back Tab"
+msgstr "Rücktab"
+
+msgid "New Line"
+msgstr "Neue Zeile"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Attn"
+msgstr "Abruf"
+
+msgid "SysReq"
+msgstr "SysAbf"
+
+msgid "Roll Up"
+msgstr "Nach oben blättern"
+
+msgid "Roll Down"
+msgstr "Nach unten blättern"
+
+msgid "Erase Input"
+msgstr "Eingabe löschen"
+
+msgid "Cursor Select"
+msgstr "Cursorauswahl"
+
+msgid "Erase EOF"
+msgstr "Lösch EOF"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Wait"
+msgstr "Warten"
+
+msgid "Protected field"
+msgstr "Geschütztes Feld"
+
+msgid "Numbers only"
+msgstr "Nur Zahlen"
+
+msgid "Field is full"
+msgstr "Feld ist voll"
+
+msgid "Not for this field"
+msgstr "Nicht für dieses Feld"
+
+msgid "Letter"
+msgstr "Letter"
+
+msgid "Legal"
+msgstr "Legal"
+
+msgid "Executive"
+msgstr "Executive"
+
+msgid "Ledger"
+msgstr "Ledger"
+
+msgid "Listing"
+msgstr "Listing"
+
+msgid "Append"
+msgstr "Anfügen"
+
+msgid "The system does the query"
+msgstr "Das System führt die Abfrage aus"
+
+msgid "Receiving rows"
+msgstr "Zeilen werden empfangen"
+
+msgid "Reading the columns of the table"
+msgstr "Spalten der Tabelle werden gelesen"
+
+msgid "Deleting the old rows"
+msgstr "Alte Zeilen werden gelöscht"
+
+msgid "Sending rows"
+msgstr "Zeilen werden gesendet"
+
+msgid "Reading the file"
+msgstr "Datei wird gelesen"
+
+msgid "Making the table"
+msgstr "Tabelle wird erstellt"
+
+msgid "Connecting to the system"
+msgstr "Verbindung zum System wird hergestellt"
+
+msgid "United States, Canada, Brazil"
+msgstr "USA, Kanada, Brasilien"
+
+msgid "Germany, Austria"
+msgstr "Deutschland, Österreich"
+
+msgid "Brazil, old"
+msgstr "Brasilien, alt"
+
+msgid "Denmark, Norway"
+msgstr "Dänemark, Norwegen"
+
+msgid "Finland, Sweden"
+msgstr "Finnland, Schweden"
+
+msgid "Italy"
+msgstr "Italien"
+
+msgid "Spain, Latin America"
+msgstr "Spanien, Lateinamerika"
+
+msgid "United Kingdom"
+msgstr "Vereinigtes Königreich"
+
+msgid "France"
+msgstr "Frankreich"
+
+msgid "Arabic"
+msgstr "Arabisch"
+
+msgid "Hebrew"
+msgstr "Hebräisch"
+
+msgid "International"
+msgstr "International"
+
+msgid "Hebrew, old"
+msgstr "Hebräisch, alt"
+
+msgid "Central Europe"
+msgstr "Mitteleuropa"
+
+msgid "Iceland"
+msgstr "Island"
+
+msgid "Greece"
+msgstr "Griechenland"
+
+msgid "Cyrillic, old"
+msgstr "Kyrillisch, alt"
+
+msgid "Japan, Katakana"
+msgstr "Japan, Katakana"
+
+msgid "Korea"
+msgstr "Korea"
+
+msgid "China, simplified"
+msgstr "China, vereinfacht"
+
+msgid "Taiwan, traditional Chinese"
+msgstr "Taiwan, traditionelles Chinesisch"
+
+msgid "Japan, Latin"
+msgstr "Japan, Lateinisch"
+
+msgid "Cyrillic"
+msgstr "Kyrillisch"
+
+msgid "Turkey"
+msgstr "Türkei"
+
+msgid "Open systems"
+msgstr "Offene Systeme"
+
+msgid "Ukraine"
+msgstr "Ukraine"
+
+msgid "You stopped the transfer."
+msgstr "Sie haben die Übertragung beendet."
+
+msgid "The host stopped the transfer."
+msgstr "Der Host hat die Übertragung beendet."
+
+msgid "The host sent data that is not correct."
+msgstr "Der Host hat falsche Daten gesendet."
+
+msgid "The host did not get the data correctly."
+msgstr "Der Host hat die Daten nicht richtig erhalten."
+
+msgid "The host sent a screen that is not correct."
+msgstr "Der Host hat einen falschen Bildschirm gesendet."
+
+msgid "The host sent a status that is not correct."
+msgstr "Der Host hat einen falschen Status gesendet."
+
+msgid "The host sent a length that is not correct."
+msgstr "Der Host hat eine falsche Länge gesendet."
+
+msgid "Line %1: there is no label %2."
+msgstr "Zeile %1: Es gibt keine Marke %2."
+
+msgid "There is no key with the name [%1]."
+msgstr "Es gibt keine Taste mit dem Namen [%1]."
+
+msgid "Line %1: this version does not know the step %2."
+msgstr "Zeile %1: Diese Version kennt den Schritt %2 nicht."
+
+msgid "This line has no \"=\" and no \"EQU\"."
+msgstr "Diese Zeile enthält kein \"=\" und kein \"EQU\"."
+
+msgid "The value of \"%1\" is not correct."
+msgstr "Der Wert von \"%1\" ist nicht richtig."
+
+msgid "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"%1\"."
+msgstr "Diese Version hat nur 3270-, 5250- und VT-Sitzungen. Das Profil hat eine Sitzung vom Typ \"%1\"."
+
+msgid "This version connects a %1 session only with Telnet. The profile uses the link \"%2\"."
+msgstr "Diese Version verbindet eine %1-Sitzung nur über Telnet. Das Profil verwendet die Verbindung \"%2\"."
+
+msgid "The connection ended."
+msgstr "Die Verbindung wurde beendet."
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr "Der Befehl für die Übertragung passt nicht an den Cursor. Gehen Sie zur Befehlszeile des Hosts."
+
+msgid "The printer is for a different display session."
+msgstr "Der Drucker gehört zu einer anderen Bildschirmsitzung."
+
+msgid "A different user has this LU."
+msgstr "Ein anderer Benutzer hat diese LU."
+
+msgid "The host cannot connect this printer to this display session."
+msgstr "Der Host kann diesen Drucker nicht mit dieser Bildschirmsitzung verbinden."
+
+msgid "The host does not know this LU name."
+msgstr "Der Host kennt diesen LU-Namen nicht."
+
+msgid "The host does not permit this screen size."
+msgstr "Der Host lässt diese Bildschirmgröße nicht zu."
+
+msgid "This LU is not for this type of session."
+msgstr "Diese LU ist nicht für diesen Sitzungstyp."
+
+msgid "The host refused the LU for an unknown cause."
+msgstr "Der Host hat die LU aus unbekanntem Grund abgelehnt."
+
+msgid "The host does not let you select an LU."
+msgstr "Der Host lässt keine Auswahl einer LU zu."
+
+msgid "The host refused the LU."
+msgstr "Der Host hat die LU abgelehnt."
+
+msgid "The session started, but the host device has fewer functions."
+msgstr "Die Sitzung wurde gestartet, aber das Hostgerät hat weniger Funktionen."
+
+msgid "The session started."
+msgstr "Die Sitzung wurde gestartet."
+
+msgid "The release of the host is not compatible."
+msgstr "Das Release des Hosts ist nicht kompatibel."
+
+msgid "The host does not permit an automatic sign-on. Use the sign-on screen."
+msgstr "Der Host lässt keine automatische Anmeldung zu. Verwenden Sie den Anmeldebildschirm."
+
+msgid "The automatic sign-on failed because of a system error."
+msgstr "Die automatische Anmeldung ist wegen eines Systemfehlers fehlgeschlagen."
+
+msgid "The host does not know the user name."
+msgstr "Der Host kennt den Benutzernamen nicht."
+
+msgid "The user profile is disabled."
+msgstr "Das Benutzerprofil ist inaktiviert."
+
+msgid "The password is not correct."
+msgstr "Das Kennwort ist nicht richtig."
+
+msgid "The password is too old. Change it on the host."
+msgstr "Das Kennwort ist zu alt. Ändern Sie es auf dem Host."
+
+msgid "The host cannot use this old password. Change it on the host."
+msgstr "Der Host kann dieses alte Kennwort nicht verwenden. Ändern Sie es auf dem Host."
+
+msgid "The password is not correct. One more error disables the user profile."
+msgstr "Das Kennwort ist nicht richtig. Ein weiterer Fehler inaktiviert das Benutzerprofil."
+
+msgid "The host does not have a description for this device."
+msgstr "Der Host hat keine Beschreibung für dieses Gerät."
+
+msgid "The host does not have a description for the controller."
+msgstr "Der Host hat keine Beschreibung für die Steuereinheit."
+
+msgid "The device description is damaged."
+msgstr "Die Gerätebeschreibung ist beschädigt."
+
+msgid "The device is not varied on."
+msgstr "Das Gerät ist nicht angehängt."
+
+msgid "The device is not available. A different session can have it."
+msgstr "Das Gerät ist nicht verfügbar. Möglicherweise verwendet es eine andere Sitzung."
+
+msgid "The device is not correct for this type of session."
+msgstr "Das Gerät ist für diesen Sitzungstyp nicht richtig."
+
+msgid "The host could not start the session."
+msgstr "Der Host konnte die Sitzung nicht starten."
+
+msgid "The session failed."
+msgstr "Die Sitzung ist fehlgeschlagen."
+
+msgid "The controller is not correct for this type of session."
+msgstr "Die Steuereinheit ist für diesen Sitzungstyp nicht richtig."
+
+msgid "The host found no device that agrees with the request."
+msgstr "Der Host hat kein Gerät gefunden, das der Anforderung entspricht."
+
+msgid "You do not have authority for the device."
+msgstr "Sie haben keine Berechtigung für das Gerät."
+
+msgid "The host canceled the job."
+msgstr "Der Host hat den Job abgebrochen."
+
+msgid "The device description is damaged in part."
+msgstr "Die Gerätebeschreibung ist teilweise beschädigt."
+
+msgid "There was a communication error."
+msgstr "Es gab einen Übertragungsfehler."
+
+msgid "The host received a negative response."
+msgstr "Der Host hat eine negative Antwort erhalten."
+
+msgid "The start record was not correct."
+msgstr "Der Startsatz war nicht richtig."
+
+msgid "The host could not make the device."
+msgstr "Der Host konnte das Gerät nicht erstellen."
+
+msgid "The host could not change the device."
+msgstr "Der Host konnte das Gerät nicht ändern."
+
+msgid "The host could not vary the device on or off."
+msgstr "Der Host konnte das Gerät nicht an- oder abhängen."
+
+msgid "The message queue does not exist."
+msgstr "Die Nachrichtenwarteschlange ist nicht vorhanden."
+
+msgid "The host received a start record for a System/36."
+msgstr "Der Host hat einen Startsatz für ein System/36 erhalten."
+
+msgid "The host refused the session."
+msgstr "Der Host hat die Sitzung abgelehnt."
+
+msgid "The host refused the session for a security cause."
+msgstr "Der Host hat die Sitzung aus einem Sicherheitsgrund abgelehnt."
+
+msgid "The host refused the automatic sign-on."
+msgstr "Der Host hat die automatische Anmeldung abgelehnt."
+
+msgid "The automatic configuration failed, or the host does not permit it."
+msgstr "Die automatische Konfiguration ist fehlgeschlagen, oder der Host lässt sie nicht zu."
+
+msgid "The Kerberos name is for a system user profile."
+msgstr "Der Kerberos-Name gehört zu einem Systembenutzerprofil."
+
+msgid "The identity mapping (EIM) of the host has a configuration error."
+msgstr "Die Identitätszuordnung (EIM) des Hosts hat einen Konfigurationsfehler."
+
+msgid "The identity mapping (EIM) of the host does not have your Kerberos name."
+msgstr "Die Identitätszuordnung (EIM) des Hosts enthält Ihren Kerberos-Namen nicht."
+
+msgid "The identity mapping (EIM) of the host has more than one user profile for your Kerberos name."
+msgstr "Die Identitätszuordnung (EIM) des Hosts hat mehr als ein Benutzerprofil für Ihren Kerberos-Namen."
+
+msgid "The host does not have the user profile for your Kerberos name."
+msgstr "Der Host hat das Benutzerprofil für Ihren Kerberos-Namen nicht."
+
+msgid "The host does not have Kerberos."
+msgstr "Der Host hat kein Kerberos."
+
+msgid "The Kerberos name is not correct."
+msgstr "Der Kerberos-Name ist nicht richtig."
+
+msgid "The signature of the Kerberos ticket is not correct."
+msgstr "Die Signatur des Kerberos-Tickets ist nicht richtig."
+
+msgid "The host has no Kerberos credentials."
+msgstr "Der Host hat keine Kerberos-Berechtigungsnachweise."
+
+msgid "The host refused the Kerberos ticket."
+msgstr "Der Host hat das Kerberos-Ticket abgelehnt."
+
+msgid "The Kerberos credentials of the host are not correct."
+msgstr "Die Kerberos-Berechtigungsnachweise des Hosts sind nicht richtig."
+
+msgid "The Kerberos ticket is too old."
+msgstr "Das Kerberos-Ticket ist zu alt."
+
+msgid "Kerberos failed on the host for an unknown cause."
+msgstr "Kerberos ist auf dem Host aus unbekanntem Grund fehlgeschlagen."
+
+msgid "The host sent the response code %1."
+msgstr "Der Host hat den Antwortcode %1 gesendet."
+
+msgid "The host did not start the transfer."
+msgstr "Der Host hat die Übertragung nicht gestartet."
+
+msgid "The host does not answer."
+msgstr "Der Host antwortet nicht."
+
+msgid "The transfer did not start."
+msgstr "Die Übertragung wurde nicht gestartet."
+
+msgid "The host did not want the file."
+msgstr "Der Host wollte die Datei nicht."
+
+msgid "The host sent no file."
+msgstr "Der Host hat keine Datei gesendet."
+
+msgid "The session is not ready for a transfer."
+msgstr "Die Sitzung ist nicht bereit für eine Übertragung."
+
+msgid "The host asked for a secure connection. Select one in the link parameters."
+msgstr "Der Host hat eine sichere Verbindung angefordert. Wählen Sie eine in den Verbindungsparametern aus."
+
+msgid "The host refused the connection."
+msgstr "Der Host hat die Verbindung abgelehnt."
+
+msgid "The host did not answer."
+msgstr "Der Host hat nicht geantwortet."
+
+msgid "There is no route to the host."
+msgstr "Es gibt keine Route zum Host."
+
+msgid "The connection was lost."
+msgstr "Die Verbindung ging verloren."
+
+msgid "Network error %1."
+msgstr "Netzwerkfehler %1."
+
+msgid "This computer has no TCP/IP network."
+msgstr "Dieser Computer hat kein TCP/IP-Netzwerk."
+
+msgid "The host name %1 has no address."
+msgstr "Der Hostname %1 hat keine Adresse."
+
+msgid "The host closed the connection."
+msgstr "Der Host hat die Verbindung geschlossen."
+
+msgid "The program cannot read the file with the certificates of the issuers."
+msgstr "Das Programm kann die Datei mit den Zertifikaten der Aussteller nicht lesen."
+
+msgid "On this computer, the program can use a personal certificate only from a file. Select the file in the settings."
+msgstr "Auf diesem Computer kann das Programm ein persönliches Zertifikat nur aus einer Datei verwenden. Wählen Sie die Datei in den Einstellungen aus."
+
+msgid "The program cannot read the file with your certificate."
+msgstr "Das Programm kann die Datei mit Ihrem Zertifikat nicht lesen."
+
+msgid "The program cannot read your private key. Examine the password."
+msgstr "Das Programm kann Ihren privaten Schlüssel nicht lesen. Prüfen Sie das Kennwort."
+
+msgid "The program cannot use your certificate."
+msgstr "Das Programm kann Ihr Zertifikat nicht verwenden."
+
+msgid "This computer does not give the random numbers that TLS needs."
+msgstr "Dieser Computer liefert nicht die Zufallszahlen, die TLS benötigt."
+
+msgid "TLS cannot start."
+msgstr "TLS kann nicht starten."
+
+msgid "TLS cannot use this host name."
+msgstr "TLS kann diesen Hostnamen nicht verwenden."
+
+msgid "The secure connection did not start."
+msgstr "Die sichere Verbindung wurde nicht gestartet."
+
+msgid "The secure connection ended with an error."
+msgstr "Die sichere Verbindung wurde mit einem Fehler beendet."
+
+msgid "This program uses Kerberos only on Windows."
+msgstr "Dieses Programm verwendet Kerberos nur unter Windows."
+
+msgid "The certificate of the host is not valid yet. Examine the clock of this computer."
+msgstr "Das Zertifikat des Hosts ist noch nicht gültig. Prüfen Sie die Uhr dieses Computers."
+
+msgid "The certificate of the host expired."
+msgstr "Das Zertifikat des Hosts ist abgelaufen."
+
+msgid "The certificate is for a different host, not for %1."
+msgstr "Das Zertifikat ist für einen anderen Host, nicht für %1."
+
+msgid "This computer does not trust the issuer of the certificate of the host."
+msgstr "Dieser Computer vertraut dem Aussteller des Hostzertifikats nicht."
+
+msgid "The certificate of the host uses a method that is not safe now."
+msgstr "Das Zertifikat des Hosts verwendet ein Verfahren, das nicht mehr sicher ist."
+
+msgid "The issuer canceled the certificate of the host."
+msgstr "Der Aussteller hat das Zertifikat des Hosts widerrufen."
+
+msgid "The certificate of the host is not correct."
+msgstr "Das Zertifikat des Hosts ist nicht richtig."
+
+msgid "The host does not use TLS on this port. Examine the port, or start TLS with Telnet."
+msgstr "Der Host verwendet an diesem Port kein TLS. Prüfen Sie den Port oder starten Sie TLS mit Telnet."
+
+msgid "The host does not have a secure connection on this port."
+msgstr "Der Host hat an diesem Port keine sichere Verbindung."
+
+msgid "The host closed the connection before TLS started."
+msgstr "Der Host hat die Verbindung geschlossen, bevor TLS gestartet wurde."
+
+msgid "The host did not start TLS."
+msgstr "Der Host hat TLS nicht gestartet."
+
+msgid "The host and this computer have no common version or cipher of TLS."
+msgstr "Der Host und dieser Computer haben keine gemeinsame TLS-Version oder Verschlüsselung."
+
+msgid "The host refused TLS, or its answer is not correct."
+msgstr "Der Host hat TLS abgelehnt, oder seine Antwort ist nicht richtig."
+
+msgid "Windows cannot use your certificate."
+msgstr "Windows kann Ihr Zertifikat nicht verwenden."
+
+msgid "Windows reports the TLS error %1."
+msgstr "Windows meldet den TLS-Fehler %1."
+
+msgid "Your certificate is not in the Windows store. Insert the smart card, or select a different certificate in the settings."
+msgstr "Ihr Zertifikat ist nicht im Windows-Speicher. Legen Sie die Smartcard ein, oder wählen Sie in den Einstellungen ein anderes Zertifikat aus."
+
+msgid "The host did not send a certificate."
+msgstr "Der Host hat kein Zertifikat gesendet."
+
+msgid "The network does not know the Kerberos service %1."
+msgstr "Das Netzwerk kennt den Kerberos-Dienst %1 nicht."
+
+msgid "Windows has no Kerberos account. Sign on to Windows with your network account."
+msgstr "Windows hat kein Kerberos-Konto. Melden Sie sich mit Ihrem Netzwerkkonto an Windows an."
+
+msgid "Windows did not give a Kerberos ticket for %1 (error %2)."
+msgstr "Windows hat kein Kerberos-Ticket für %1 ausgestellt (Fehler %2)."
+
+msgid "This version of Windows does not have Kerberos."
+msgstr "Diese Version von Windows hat kein Kerberos."
+
+msgid "The host does not have a secure connection for FTP on this port."
+msgstr "Der Host hat an diesem Port keine sichere Verbindung für FTP."
+
+msgid "The name has a character that FTP does not permit."
+msgstr "Der Name enthält ein Zeichen, das FTP nicht zulässt."
+
+msgid "The host asks for an account."
+msgstr "Der Host fragt nach einem Konto."
+
+msgid "The host did not accept the user ID and the password."
+msgstr "Der Host hat die Benutzer-ID und das Kennwort nicht akzeptiert."
+
+msgid "The host does not protect the files with TLS."
+msgstr "Der Host schützt die Dateien nicht mit TLS."
+
+msgid "The host does not use FTP on this port."
+msgstr "Der Host verwendet an diesem Port kein FTP."
+
+msgid "You cannot use the command %1 here. The program sends it when it is necessary."
+msgstr "Sie können den Befehl %1 hier nicht verwenden. Das Programm sendet ihn, wenn er nötig ist."
+
+msgid "The host did not give a port for the data."
+msgstr "Der Host hat keinen Port für die Daten angegeben."
+
+msgid "The data connection has an error."
+msgstr "Die Datenverbindung hat einen Fehler."
+
+msgid "The host closed the connection before the end of the file."
+msgstr "Der Host hat die Verbindung vor dem Ende der Datei geschlossen."
+
+msgid "The program cannot write the file. Examine the space on the disk."
+msgstr "Das Programm kann die Datei nicht schreiben. Prüfen Sie den Platz auf dem Datenträger."
+
+msgid "The host stopped the transfer before the end of the file."
+msgstr "Der Host hat die Übertragung vor dem Ende der Datei beendet."
+
+msgid "The file is not open."
+msgstr "Die Datei ist nicht offen."
+
+msgid "A file with a fixed width for each column does not contain the columns. Use a table that exists."
+msgstr "Eine Datei mit fester Spaltenbreite enthält die Spalten nicht. Verwenden Sie eine vorhandene Tabelle."
+
+msgid "The file has no rows."
+msgstr "Die Datei enthält keine Zeilen."
+
+msgid "The program cannot read this type of file. Save it as a CSV file first."
+msgstr "Das Programm kann diesen Dateityp nicht lesen. Speichern Sie die Datei zuerst als CSV-Datei."
+
+msgid "The table does not have the column %1, which is in the first row of the file."
+msgstr "Die Tabelle hat die Spalte %1 nicht, die in der ersten Zeile der Datei steht."
+
+msgid "Row %1 of the data has more values than the table has columns."
+msgstr "Zeile %1 der Daten hat mehr Werte, als die Tabelle Spalten hat."
+
+msgid "Row %1 of the data: the value %2 is not correct for the column %3."
+msgstr "Zeile %1 der Daten: Der Wert %2 ist für die Spalte %3 nicht richtig."
+
+msgid "The program could not write the file. Possibly the disk is full."
+msgstr "Das Programm konnte die Datei nicht schreiben. Möglicherweise ist der Datenträger voll."
+
+msgid "The server does not accept a user ID and a password from this program."
+msgstr "Der Server akzeptiert von diesem Programm keine Benutzer-ID mit Kennwort."
+
+msgid "The password is expired. Sign on with a display session to change it."
+msgstr "Das Kennwort ist abgelaufen. Melden Sie sich mit einer Bildschirmsitzung an, um es zu ändern."
+
+msgid "A password is necessary."
+msgstr "Ein Kennwort ist erforderlich."
+
+msgid "A user ID is necessary."
+msgstr "Eine Benutzer-ID ist erforderlich."
+
+msgid "The user ID is not correct."
+msgstr "Die Benutzer-ID ist nicht richtig."
+
+msgid "The user ID is not permitted to sign on."
+msgstr "Die Benutzer-ID darf sich nicht anmelden."
+
+msgid "The server did not accept the user ID and the password (code %1)."
+msgstr "Der Server hat die Benutzer-ID und das Kennwort nicht akzeptiert (Code %1)."
+
+msgid "The server does not have a database with this name."
+msgstr "Der Server hat keine Datenbank mit diesem Namen."
+
+msgid "The server could not open the database."
+msgstr "Der Server konnte die Datenbank nicht öffnen."
+
+msgid "You do not have the authority for the database."
+msgstr "Sie haben keine Berechtigung für die Datenbank."
+
+msgid "The server has a version of DRDA that the program does not know."
+msgstr "Der Server hat eine DRDA-Version, die das Programm nicht kennt."
+
+msgid "The data from the server is not DRDA. Examine the port and the security."
+msgstr "Die Daten vom Server sind kein DRDA. Prüfen Sie den Port und die Sicherheit."
+
+msgid "The server ended the connection."
+msgstr "Der Server hat die Verbindung beendet."
+
+msgid "The server does not answer."
+msgstr "Der Server antwortet nicht."
+
+msgid "The server accepts a password only with security. Use TLS for the data transfer."
+msgstr "Der Server akzeptiert ein Kennwort nur mit Sicherheit. Verwenden Sie TLS für die Datenübertragung."
+
+msgid "The server uses a format for data that the program does not know."
+msgstr "Der Server verwendet ein Datenformat, das das Programm nicht kennt."
+
+msgid "The result from the server is not correct."
+msgstr "Das Ergebnis vom Server ist nicht richtig."
+
+msgid "The statement is not a query."
+msgstr "Die Anweisung ist keine Abfrage."
+
+msgid "The server canceled the changes."
+msgstr "Der Server hat die Änderungen verworfen."
+
+msgid "The program cannot receive the type of column %1. Use the function CAST in the statement to get a different type."
+msgstr "Das Programm kann den Typ der Spalte %1 nicht empfangen. Verwenden Sie die Funktion CAST in der Anweisung, um einen anderen Typ zu erhalten."
+
+msgid "The program does not have CCSID %1 of column %2. Use the function CAST in the statement to get CCSID 1208."
+msgstr "Das Programm hat die CCSID %1 der Spalte %2 nicht. Verwenden Sie die Funktion CAST in der Anweisung, um die CCSID 1208 zu erhalten."
+
+msgid "The description of the data from the server is not correct."
+msgstr "Die Beschreibung der Daten vom Server ist nicht richtig."
+
+msgid "The program could not read the file."
+msgstr "Das Programm konnte die Datei nicht lesen."
+
+msgid "An Excel file can have only 1,048,576 rows. Use a different file type, or select less data."
+msgstr "Eine Excel-Datei kann nur 1.048.576 Zeilen haben. Verwenden Sie einen anderen Dateityp, oder wählen Sie weniger Daten aus."
+
+msgid "The number of the plane is not correct."
+msgstr "Die Nummer der Ebene ist nicht richtig."
+
+msgid "This object is not of the correct type."
+msgstr "Dieses Objekt hat nicht den richtigen Typ."
+
+msgid "There is no field with this number."
+msgstr "Es gibt kein Feld mit dieser Nummer."
+
+msgid "The user does not permit this script to use files."
+msgstr "Der Benutzer erlaubt diesem Skript keine Dateien."
+
+msgid "There is no session with this number in the list."
+msgstr "Es gibt keine Sitzung mit dieser Nummer in der Liste."
+
+msgid "The name of a session is one letter."
+msgstr "Der Name einer Sitzung ist ein Buchstabe."
+
+msgid "The script stopped."
+msgstr "Das Skript wurde beendet."
+
+msgid "The macro needs a text for this field."
+msgstr "Das Makro benötigt einen Text für dieses Feld."
+
+msgid "Left click"
+msgstr "Linksklick"
+
+msgid "Right click"
+msgstr "Rechtsklick"
+
+msgid "Middle click"
+msgstr "Mittelklick"
+
+msgid "Left double click"
+msgstr "Linker Doppelklick"
+
+msgid "Right double click"
+msgstr "Rechter Doppelklick"
+
+msgid "Middle double click"
+msgstr "Mittlerer Doppelklick"
+
+msgid "%1, euro"
+msgstr "%1, Euro"
+
+msgid "Keypad %1"
+msgstr "Ziffernblock %1"
+
+msgid "User F%1"
+msgstr "Benutzer-F%1"
+
+msgid "Play the macro %1"
+msgstr "Makro %1 wiedergeben"
+
+msgid "%1 (not in this program)"
+msgstr "%1 (nicht in diesem Programm)"
+
+msgid "Line %1: %2"
+msgstr "Zeile %1: %2"
+
+msgid "%1: %2 rows."
+msgstr "%1: %2 Zeilen."
+
+msgid "%1: 1 row."
+msgstr "%1: 1 Zeile."
+
+msgid "%1 rows are complete."
+msgstr "%1 Zeilen sind fertig."
+
+msgid "1 row is complete."
+msgstr "1 Zeile ist fertig."
+
+msgid "Message"
+msgstr "Meldung"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "History"
+msgstr "Verlauf"

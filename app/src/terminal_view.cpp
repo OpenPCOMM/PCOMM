@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "language.h"
 #include "language_font.h"
 #include "openpcomm/oia.h"
 #include "openpcomm/utf8.h"
@@ -148,9 +149,14 @@ void TerminalView::set_appearance(const Appearance& appearance) {
 /// @param height  The height of a cell in pixels.
 void TerminalView::make_font(int height) {
   font_.DeleteObject();
+  oia_font_.DeleteObject();
   other_fonts_.clear();
-  font_.CreateFont(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, to_window(appearance_.font));
+  const auto create = [height, this](CFont& font, BYTE charset) {
+    font.CreateFont(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, charset, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                    DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, to_window(appearance_.font));
+  };
+  create(font_, DEFAULT_CHARSET);
+  create(oia_font_, program_charset());
   CClientDC dc(this);
   CFont* old = dc.SelectObject(&font_);
   TEXTMETRIC metrics;
@@ -547,11 +553,11 @@ void TerminalView::paint_oia(CDC& dc) {
   CRect client;
   GetClientRect(&client);
   const CRect row(origin_.x, oia_top() + 1, origin_.x + image_.columns() * cell_.cx, oia_top() + 1 + cell_.cy);
-  CFont* old_font = dc.SelectObject(&font_);
+  CFont* old_font = dc.SelectObject(&oia_font_);
   dc.FillSolidRect(origin_.x, oia_top(), row.Width(), 1, color(Color::Blue));
   dc.SetTextColor(color(Color::Turquoise));
   dc.SetBkColor(color(Color::Neutral));
-  CString text = to_window(oia_text(info_, keyboard()));
+  CString text = utf8_to_window(oia_text(info_, keyboard(), translation()));
   dc.ExtTextOut(row.left, row.top, ETO_OPAQUE | ETO_CLIPPED, &row, text, nullptr);
   text.Format(_T("%02d/%03d"), info_.row, info_.column);
   dc.SetTextAlign(TA_RIGHT | TA_TOP);

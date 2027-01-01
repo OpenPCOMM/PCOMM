@@ -305,7 +305,8 @@ other companies is not done.
 4. Double-byte code pages for Japanese, Korean, and Simplified and
    Traditional Chinese, with the Windows input method.
 5. Arabic and Hebrew, with right-to-left screens and Arabic shapes.
-6. Translations of the program. Write new text for each language.
+6. Translations of the program. Write new text for each language. Refer to
+   [Translations](translations.md).
 
 Done when: the graphics and language tests agree with the approved
 pictures.

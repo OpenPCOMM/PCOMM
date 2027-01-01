@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "ftp_dialog.h"
 
+#include "language.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -16,7 +18,7 @@ constexpr UINT kNetworkMessage = WM_APP + 1;
 constexpr UINT_PTR kTimer = 1;
 constexpr UINT kTimerTime = 100, kBusyTime = 15;  // In milliseconds.
 constexpr std::size_t kMostLogLines = 1000;
-const TCHAR* const kTitle = _T("FTP Client");
+const TCHAR* const kTitle = N_("FTP Client");
 
 /// How to move a file.
 enum FileType { kAutomatic, kText, kBinary };
@@ -69,9 +71,9 @@ void FileList::attach(int id, CWnd& dialog) {
   control_.GetClientRect(&area);
   // The list must not need a horizontal bar when it has a vertical one.
   const int width = area.Width() - ::GetSystemMetrics(SM_CXVSCROLL);
-  control_.InsertColumn(0, _T("Name"), LVCFMT_LEFT, width * 35 / 100);
-  control_.InsertColumn(1, _T("Size"), LVCFMT_RIGHT, width * 22 / 100);
-  control_.InsertColumn(2, _T("Time"), LVCFMT_LEFT, width * 43 / 100);
+  control_.InsertColumn(0, tr("Name"), LVCFMT_LEFT, width * 35 / 100);
+  control_.InsertColumn(1, tr("Size"), LVCFMT_RIGHT, width * 22 / 100);
+  control_.InsertColumn(2, tr("Time"), LVCFMT_LEFT, width * 43 / 100);
 }
 
 void FileList::show(std::vector<FtpEntry> entries) {
@@ -141,17 +143,17 @@ void FtpDialog::show(CWnd* parent, const CString& folder) {
 }
 
 BOOL FtpDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), FALSE);
   const FtpSettings& settings = profile_.ftp;
   shown_state_ = -1;
   add_item(IDC_FTP_SECURITY, _T("TLS"), static_cast<int>(FtpSecurity::Explicit));
-  add_item(IDC_FTP_SECURITY, _T("TLS at the start"), static_cast<int>(FtpSecurity::Implicit));
-  add_item(IDC_FTP_SECURITY, _T("No security"), static_cast<int>(FtpSecurity::None));
+  add_item(IDC_FTP_SECURITY, tr("TLS at the start"), static_cast<int>(FtpSecurity::Implicit));
+  add_item(IDC_FTP_SECURITY, tr("No security"), static_cast<int>(FtpSecurity::None));
   select_data(IDC_FTP_SECURITY, static_cast<int>(settings.security));
-  add_item(IDC_FTP_TYPE, _T("Automatic"), kAutomatic);
-  add_item(IDC_FTP_TYPE, _T("Text"), kText);
-  add_item(IDC_FTP_TYPE, _T("Binary"), kBinary);
+  add_item(IDC_FTP_TYPE, tr("Automatic"), kAutomatic);
+  add_item(IDC_FTP_TYPE, tr("Text"), kText);
+  add_item(IDC_FTP_TYPE, tr("Binary"), kBinary);
   select_data(IDC_FTP_TYPE, kAutomatic);
   SetDlgItemText(IDC_FTP_HOST, utf8_to_window(settings.host.empty() ? profile_.host : settings.host));
   SetDlgItemInt(IDC_FTP_PORT, static_cast<UINT>(settings.port), FALSE);
@@ -171,8 +173,8 @@ void FtpDialog::OnDestroy() {
 }
 
 void FtpDialog::OnCancel() {
-  if (active() && MessageBox(_T("Files move now. Do you want to stop the transfer?"), kTitle, MB_YESNO | MB_ICONQUESTION) !=
-                      IDYES) {
+  if (active() && MessageBox(tr("Files move now. Do you want to stop the transfer?"), tr(kTitle),
+                             MB_YESNO | MB_ICONQUESTION) != IDYES) {
     return;
   }
   DestroyWindow();
@@ -254,25 +256,25 @@ void FtpDialog::update() {
   }
   GetDlgItem(IDC_FTP_CERTIFICATE)->EnableWindow(connected);
   GetDlgItem(IDC_FTP_STOP)->EnableWindow(active());
-  SetDlgItemText(IDC_FTP_CONNECT, client_ == nullptr ? _T("Co&nnect") : _T("Disco&nnect"));
+  SetDlgItemText(IDC_FTP_CONNECT, client_ == nullptr ? tr("Co&nnect") : tr("Disco&nnect"));
 }
 
 void FtpDialog::show_progress() {
   CString text;
   if (client_ == nullptr) {
-    text = _T("There is no connection.");
+    text = tr("There is no connection.");
   } else if (!connected_) {
-    text = _T("The program connects.");
+    text = tr("The program connects.");
   } else if (working_ && !current_.name.empty()) {
-    text.Format(_T("File %u of %u: "), done_ + 1, files_);
+    text = tr("File %1 of %2", done_ + 1, files_) + _T(": ");
     const auto time = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start_);
     text += utf8_to_window(current_.name) + _T(": ") + progress_text(client_->bytes(), time);
   } else if (active()) {
-    text = _T("The host works.");
+    text = tr("The host works.");
   } else if (files_ > 0) {
-    text.Format(_T("%u of %u files are complete."), done_ - errors_, files_);
+    text = tr("%1 of %2 files are complete.", done_ - errors_, files_);
   } else {
-    text = _T("Ready.");
+    text = tr("Ready.");
   }
   if (text != progress_) {
     progress_ = text;
@@ -284,7 +286,7 @@ void FtpDialog::show_progress() {
 /// @param text  The text that the user can change.
 /// @return No value if the user does not answer.
 std::optional<std::string> FtpDialog::ask_text(const CString& title, const CString& prompt, const std::string& text) {
-  PasswordDialog dialog(title, prompt, _T("Cancel"), this);
+  PasswordDialog dialog(title, prompt, tr("Cancel"), this);
   dialog.set_visible(true);
   dialog.set_text(utf8_to_window(text));
   if (dialog.DoModal() != IDOK || dialog.text().IsEmpty()) {
@@ -321,38 +323,40 @@ void FtpDialog::read_settings() {
 void FtpDialog::OnConnect() {
   if (client_ != nullptr) {
     disconnect();
-    log(_T("The connection is closed."));
+    log(tr("The connection is closed."));
     update();
     return;
   }
   const auto refuse = [this](int id, const TCHAR* text) {
-    MessageBox(text, kTitle, MB_ICONEXCLAMATION);
+    MessageBox(text, tr(kTitle), MB_ICONEXCLAMATION);
     GetDlgItem(id)->SetFocus();
   };
   const UINT port = GetDlgItemInt(IDC_FTP_PORT, nullptr, FALSE);
   if (trimmed_text(IDC_FTP_HOST).IsEmpty()) {
-    return refuse(IDC_FTP_HOST, _T("Type the name or the address of the host."));
+    return refuse(IDC_FTP_HOST, tr("Type the name or the address of the host."));
   }
   if (port < 1 || port > 65535) {
-    return refuse(IDC_FTP_PORT, _T("The port must be a number from 1 to 65535."));
+    return refuse(IDC_FTP_PORT, tr("The port must be a number from 1 to 65535."));
   }
   if (trimmed_text(IDC_FTP_USER).IsEmpty()) {
-    return refuse(IDC_FTP_USER, _T("Type your user ID. For a host with public files, type anonymous."));
+    return refuse(IDC_FTP_USER, tr("Type your user ID. For a host with public files, type anonymous."));
   }
   read_settings();
   const FtpSettings& settings = profile_.ftp;
   const bool anonymous = settings.user == "anonymous";
   if (settings.security == FtpSecurity::None && !anonymous &&
-      MessageBox(_T("Without TLS, other computers on the network can read your password and the files. Continue?"), kTitle,
-                 MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
+      MessageBox(tr("Without TLS, other computers on the network can read your password and the files. Continue?"),
+                 tr(kTitle), MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
     return;
   }
   FtpLogin login{.host = settings.host, .port = settings.port, .security = settings.security, .user = settings.user,
                  .password = "guest", .tls = profile_.tls};
   login.tls.trusted_certificate = settings.trusted_certificate;
   if (!anonymous) {
-    PasswordDialog password(_T("Password"), _T("Type the password of ") + utf8_to_window(settings.user) + _T(" on ") +
-                            utf8_to_window(settings.host) + _T(". The program does not save it."), _T("Cancel"), this);
+    PasswordDialog password(tr("Password"),
+                            tr("Type the password of %1 on %2. The program does not save it.",
+                               utf8_to_window(settings.user), utf8_to_window(settings.host)),
+                            tr("Cancel"), this);
     if (password.DoModal() != IDOK) {
       return;
     }
@@ -380,11 +384,12 @@ void FtpDialog::OnCertificate() {
     return;
   }
   const TlsInfo info = client_->info();
-  CString text = _T("The connection is secure. This computer trusts the certificate of the host.");
+  CString text = tr("The connection is secure. This computer trusts the certificate of the host.");
   if (profile_.ftp.security == FtpSecurity::None) {
-    text = _T("This connection has no security. Other computers on the network can read the files and the password.");
+    text = tr("This connection has no security. Other computers on the network can read the files and the password.");
   } else if (info.trusted_by_user) {
-    text = _T("The connection uses encryption, but the certificate of the host has a problem. You decided to trust it.");
+    text =
+        tr("The connection uses encryption, but the certificate of the host has a problem. You decided to trust it.");
   }
   HostCertificateDialog(text, info, false, this).DoModal();
 }
@@ -409,12 +414,12 @@ void FtpDialog::failed() {
       return;
     }
   }
-  const CString message = utf8_to_window(client_->message());
-  log(_T("Error: ") + message);
+  const CString message = translated(client_->message());
+  log(tr("Error: %1", message));
   disconnect();
   update();
   if (!is_certificate_problem(problem)) {
-    MessageBox(message, kTitle, MB_ICONEXCLAMATION);
+    MessageBox(message, tr(kTitle), MB_ICONEXCLAMATION);
   }
 }
 
@@ -440,7 +445,7 @@ void FtpDialog::run() {
     failed();
   } else if (client_->state() == State::Ready) {
     if (!std::exchange(connected_, true)) {
-      log(_T("The connection is open."));
+      log(tr("The connection is open."));
       add_list();
     }
     if (std::exchange(working_, false)) {
@@ -487,10 +492,10 @@ void FtpDialog::complete() {
     errors_ += !good;
   }
   if (!good) {
-    log(_T("Error: ") + (name.IsEmpty() ? CString() : name + _T(": ")) + utf8_to_window(client_->message()));
+    log(tr("Error: %1", (name.IsEmpty() ? CString() : name + _T(": ")) + translated(client_->message())));
   } else if (!name.IsEmpty()) {
     const auto time = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start_);
-    log(_T("OK: ") + name + _T(": ") + progress_text(client_->bytes(), time));
+    log(_T("OK: ") + name + _T(": ") + (progress_text(client_->bytes(), time)));
   }
   if (current_.lists) {
     host_.show(good ? client_->entries() : std::vector<FtpEntry>{});
@@ -544,7 +549,7 @@ void FtpDialog::go_local(CString folder) {
 #endif
   const DWORD attributes = ::GetFileAttributes(folder);
   if (folder.IsEmpty() || attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
-    MessageBox(_T("This folder is not there: ") + folder, kTitle, MB_ICONEXCLAMATION);
+    MessageBox(tr("This folder is not there: %1", folder), tr(kTitle), MB_ICONEXCLAMATION);
   } else {
     if (folder != folder_) {
       profile_.ftp.folder = from_window(folder);
@@ -613,11 +618,11 @@ bool FtpDialog::may_replace(const std::vector<std::string>& names) {
   }
   CString text;
   if (names.size() == 1) {
-    text = utf8_to_window(names[0]) + _T(" is there already. Replace it?");
+    text = tr("%1 is there already. Replace it?", utf8_to_window(names[0]));
   } else {
-    text.Format(_T("%u of the files are there already. Replace them?"), static_cast<unsigned>(names.size()));
+    text = tr("%1 of the files are there already. Replace them?", names.size());
   }
-  return MessageBox(text, kTitle, MB_ICONQUESTION | MB_YESNO) == IDYES;
+  return MessageBox(text, tr(kTitle), MB_ICONQUESTION | MB_YESNO) == IDYES;
 }
 
 /// Move the selected files.
@@ -636,8 +641,8 @@ void FtpDialog::transfer(bool send) {
     }
     std::string name = send ? entry.name : safe_file_name(entry.name);
     if (ask) {
-      const auto typed = ask_text(send ? _T("Send File") : _T("Receive File"),
-                                  _T("Type the new name of ") + utf8_to_window(entry.name) + _T("."), name);
+      const auto typed = ask_text(send ? tr("Send File") : tr("Receive File"),
+                                  tr("Type the new name of %1.", utf8_to_window(entry.name)), name);
       if (!typed) {
         return;
       }
@@ -649,8 +654,9 @@ void FtpDialog::transfer(bool send) {
     files.push_back({entry.name, std::move(name)});
   }
   if (files.empty()) {
-    MessageBox(selected.empty() ? _T("Select the files first.")
-                                : _T("The program does not move a complete folder. Open the folder and select the files."),
+    MessageBox(selected.empty()
+                   ? tr("Select the files first.")
+                   : tr("The program does not move a complete folder. Open the folder and select the files."),
                kTitle, MB_ICONINFORMATION);
     return;
   }
@@ -666,7 +672,7 @@ void FtpDialog::transfer(bool send) {
       const CString path = local_path(send ? file.from : file.to);
       auto local = LocalFile::open(path, send ? LocalFile::Mode::Read : LocalFile::Mode::Replace, cause);
       if (local == nullptr) {
-        log(_T("Error: ") + path + _T(": ") + utf8_to_window(cause));
+        log(tr("Error: %1", path + _T(": ") + translated(cause)));
         return false;
       }
       if (send) {
@@ -682,7 +688,7 @@ void FtpDialog::transfer(bool send) {
 }
 
 void FtpDialog::OnNewFolder() {
-  const auto name = ask_text(_T("New Folder"), _T("Type the name of the new folder on the host."), "");
+  const auto name = ask_text(tr("New Folder"), tr("Type the name of the new folder on the host."), "");
   if (name && ready()) {
     add([this, name = *name] { client_->make_folder(name); });
     add_list();
@@ -692,11 +698,11 @@ void FtpDialog::OnNewFolder() {
 void FtpDialog::OnRename() {
   const auto files = host_.selected();
   if (files.size() != 1) {
-    MessageBox(_T("Select one file or folder of the host first."), kTitle, MB_ICONINFORMATION);
+    MessageBox(tr("Select one file or folder of the host first."), tr(kTitle), MB_ICONINFORMATION);
     return;
   }
   const std::string old = files[0].name;
-  const auto name = ask_text(_T("Rename"), _T("Type the new name of ") + utf8_to_window(old) + _T("."), old);
+  const auto name = ask_text(tr("Rename"), tr("Type the new name of %1.", utf8_to_window(old)), old);
   if (name && *name != old && ready()) {
     add([this, old, name = *name] { client_->rename(old, name); });
     add_list();
@@ -706,17 +712,16 @@ void FtpDialog::OnRename() {
 void FtpDialog::OnDelete() {
   const auto files = host_.selected();
   if (files.empty()) {
-    MessageBox(_T("Select the files of the host first."), kTitle, MB_ICONINFORMATION);
+    MessageBox(tr("Select the files of the host first."), tr(kTitle), MB_ICONINFORMATION);
     return;
   }
   CString text;
   if (files.size() == 1) {
-    text = _T("The program deletes ") + utf8_to_window(files[0].name);
+    text = tr("The program deletes %1 on the host. You cannot undo this. Continue?", utf8_to_window(files[0].name));
   } else {
-    text.Format(_T("The program deletes %u files and folders"), static_cast<unsigned>(files.size()));
+    text = tr("The program deletes %1 files and folders on the host. You cannot undo this. Continue?", files.size());
   }
-  text += _T(" on the host. You cannot undo this. Continue?");
-  if (MessageBox(text, kTitle, MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES || !ready()) {
+  if (MessageBox(text, tr(kTitle), MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES || !ready()) {
     return;
   }
   for (const FtpEntry& file : files) {
@@ -726,7 +731,7 @@ void FtpDialog::OnDelete() {
 }
 
 void FtpDialog::OnHostCommand() {
-  const auto line = ask_text(_T("Command"), _T("Type a command for the host, for example SITE RECFM=FB LRECL=80."), "");
+  const auto line = ask_text(tr("Command"), tr("Type a command for the host, for example SITE RECFM=FB LRECL=80."), "");
   if (line && ready()) {
     add([this, line = *line] { client_->command(line); });
     add_list();

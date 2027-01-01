@@ -56,6 +56,7 @@
 #define IDD_DATA_SEND 244
 #define IDD_DATA_RECEIVE 245
 #define IDD_FTP 246
+#define IDD_LANGUAGE 247
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -164,6 +165,7 @@
 #define ID_SESSION_SAVE_AS 32773
 #define ID_SESSION_MANAGER 32774
 #define ID_VIEW_FONT 32775
+#define ID_VIEW_LANGUAGE 33080
 #define ID_VIEW_COLORS 32776
 #define ID_VIEW_CURSOR 32777
 #define ID_VIEW_TRACE 32778
@@ -389,6 +391,7 @@
 #define IDC_FTP_PROGRESS 1361
 #define IDC_FTP_STOP 1362
 #define IDC_HOST_GRAPHICS 1363
+#define IDC_LANGUAGE 1364
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
