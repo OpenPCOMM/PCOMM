@@ -26,6 +26,9 @@ target_compile_options(openpcomm_options INTERFACE
   $<$<AND:$<BOOL:${OPENPCOMM_WERROR}>,$<COMPILE_LANGUAGE:CXX>>:-Werror>)
 target_link_options(openpcomm_options INTERFACE -Wl,--gc-sections)
 
+# CMake has no name for DOS, thus the target tells it.
+string(COMPARE EQUAL "${CLANG_RETRO_TARGET}" dos32 OPENPCOMM_DOS)
+
 enable_testing()
 add_subdirectory(third_party/dmodem-vt)
 add_subdirectory(core)
@@ -35,4 +38,6 @@ if(WIN32)
   add_subdirectory(app)
 elseif(EMSCRIPTEN)
   add_subdirectory(web)
+else()
+  add_subdirectory(dos)
 endif()

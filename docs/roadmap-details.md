@@ -7,7 +7,8 @@ For code and tests from other projects, refer to
 
 ## Rules for all steps
 
-- Write the code in C++ with MFC. Compile it with clang-retro.
+- Write the code in C++, and use MFC for the Windows program. Compile it
+  with clang-retro.
 - Write code from public standards and manuals. Refer to
   [Sources](#sources).
 - Before you copy code from another project, read the
@@ -28,6 +29,7 @@ For code and tests from other projects, refer to
 | `core` | Screens, data streams, code pages, Telnet, printer streams, file transfer protocols | No |
 | `link` | TCP, TLS, serial and SNA connections | No |
 | `app` | Session windows, dialogs, printing, clipboard | Yes |
+| `dos` | The full-screen program for DOS. Refer to [DOS details](dos-details.md) | No |
 | `api` | EHLLAPI, PCSAPI, DDE and automation | Only for automation |
 
 These base classes prevent duplicated code:

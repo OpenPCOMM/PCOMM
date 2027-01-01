@@ -6,6 +6,7 @@ Refer to [Build and test](building.md) to build the programs.
 | --- | --- |
 | `core/core_tests` | Byte-level tests of the protocols, the screens and the code pages |
 | `link/link_tests` | Tests of the TCP link and of the reconnect function |
+| `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/bench` | Measures the time for one screen update |
 

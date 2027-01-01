@@ -142,7 +142,7 @@ bool Profile::operator==(const Profile& other) const {
          vt == other.vt && appearance == other.appearance;
 }
 
-std::string Profile::problem(const IniFile& file) {
+std::string Profile::problem(const IniFile& file, bool has_vt) {
   const std::string link = file.get(kCommunication, "Link", "telnet3270");
   const std::string session = file.get(kCommunication, "Session", "3270");
   const TypeNames& names = names_of(type_of(file));
@@ -152,6 +152,9 @@ std::string Profile::problem(const IniFile& file) {
   if (link != names.link) {
     return "This version connects a " + session + " display only with Telnet. The profile uses the link \"" + link +
            "\".";
+  }
+  if (!has_vt && type_of(file) == SessionType::DisplayVt) {
+    return "This program does not have a VT display. The Windows program has it.";
   }
   if (flag(file.get(names.telnet, "Security", ""), false)) {
     return "The profile uses a secure connection (TLS). This version does not have TLS.";

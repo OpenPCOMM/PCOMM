@@ -1,12 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Install the clang-retro compiler and build its MFC for the Windows targets.
+# Install the clang-retro compiler, and build its MFC for the Windows targets.
 #
 #   tools/setup-windows.sh DIR [TARGET...]
 #
 #   DIR      The directory for the compiler. Set CLANG_RETRO to it later.
-#   TARGET   win7-x64 or win32-picolibc. The default is both.
+#   TARGET   win7-x64, win32-picolibc or dos32. The default is the two
+#            Windows targets. The target dos32 has no MFC.
 #
 # The script keeps the parts that are already in DIR. It needs curl, git,
 # make, tar and xz.
@@ -21,11 +22,12 @@ dir=$(cd "$dir" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 
-# sysroot_of TARGET: print the sysroot that a target uses.
+# sysroot_of TARGET: print the directory of the sysroot that a target uses.
 sysroot_of() {
   case $1 in
-  win7-x64) echo win-vista-x64 ;;
-  win32-picolibc) echo win32-picolibc ;;
+  win7-x64) echo sysroots/win-vista-x64 ;;
+  win32-picolibc) echo sysroots/win32-picolibc ;;
+  dos32) echo i386-msdos ;;
   *) echo "error: unknown target $1" >&2; exit 2 ;;
   esac
 }
@@ -33,7 +35,7 @@ sysroot_of() {
 sysroots=
 for target in "$@"; do
   name=$(sysroot_of "$target")
-  [ -d "$dir/sysroots/$name" ] || sysroots="$sysroots $name"
+  [ -d "$dir/$name" ] || sysroots="$sysroots ${name##*/}"
 done
 if [ -n "$sysroots" ]; then
   curl -fsSL --retry 5 -o "$temp/install.sh" \
@@ -44,6 +46,7 @@ if [ -n "$sysroots" ]; then
 fi
 
 for target in "$@"; do
+  [ "$target" != dos32 ] || continue
   out=$dir/mfc/$target
   [ "$(cat "$out/commit.txt" 2>/dev/null)" = "$commit" ] && continue
   if [ ! -d "$temp/mfc" ]; then

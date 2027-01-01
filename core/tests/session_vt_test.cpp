@@ -196,6 +196,25 @@ TEST(vt_session_characters) {
   CHECK((TesterSession().session.terminal().bitmap_size(U'A') == ScreenSize{0, 0}));
 }
 
+TEST(vt_session_coding_system) {
+  // ESC % @ selects the 8-bit sets, and ESC % G selects UTF-8 (ISO 2022).
+  TesterSession t({.machine = "VT340"});
+  t.host("\x1b%@\x1b-A\x1b~\xe9");
+  CHECK_EQ(t.type(U"é"), bytes("E9"));
+  t.host("\x1b%G\xc3\xa9");
+  CHECK_EQ(t.type(U"é"), bytes("C3 A9"));
+  CHECK_EQ(t.row(1, 2), "éé");
+  // The British set in G1, with G1 in the right half of the code table.
+  TesterSession british({.machine = "VT340", .encoding = VtEncoding::DecMultinational});
+  british.host("\x1b)A\x1b~\xa3#");
+  CHECK_EQ(british.row(1, 2), "£#");
+  // For an ISO set, the sequence has no function.
+  TesterSession latin9({.encoding = VtEncoding::Latin9});
+  latin9.host("\x1b%@\xa4");
+  latin9.host("\xa4");
+  CHECK_EQ(latin9.row(1, 2), "€€");
+}
+
 TEST(vt_session_loaded_characters) {
   // DECDLD: load a bitmap for the code X'21' of the set "@", 8 pixels wide.
   TesterSession t({.bitmap_font = false});

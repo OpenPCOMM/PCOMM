@@ -80,7 +80,9 @@ struct Profile {
   /// Write the settings that are different from the ones in the file.
   void write(IniFile& file) const;
   /// Return the cause if this program cannot use a file, or an empty text.
-  static std::string problem(const IniFile& file);
+  /// @param file    The file.
+  /// @param has_vt  False if the program has no window for a VT display.
+  static std::string problem(const IniFile& file, bool has_vt = true);
 
   /// Return true if the session needs a password before it connects.
   bool wants_password() const { return type == SessionType::Display5250 && !sign_on.user.empty(); }

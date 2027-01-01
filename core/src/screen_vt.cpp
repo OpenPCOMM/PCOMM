@@ -90,9 +90,14 @@ void ScreenVt::reset() {
 // ---------------------------------------------------------------------------
 // Data from the host
 
+/// Return true if the encoding is a set that the VT code does not know.
+bool ScreenVt::uses_iso_set() const {
+  return !machine_.own_characters &&
+         (options_.encoding == VtEncoding::Latin1 || options_.encoding == VtEncoding::Latin9);
+}
+
 void ScreenVt::write(ByteView data) {
-  const bool iso = options_.encoding == VtEncoding::Latin1 || options_.encoding == VtEncoding::Latin9;
-  if (!iso || machine_.own_characters) {
+  if (!uses_iso_set()) {
     feed(data);
     return;
   }
@@ -108,15 +113,19 @@ void ScreenVt::write(ByteView data) {
 /// Give bytes to the VT code.
 void ScreenVt::feed(ByteView data) {
   const int before = history();
-  // A command can change the size of the screen. The bytes after it must
-  // find the new size, and these letters end all commands that do this.
-  constexpr std::string_view kSizeCommands = "hltpc|";
+  // A command can change the size of the screen or the encoding. The bytes
+  // after it must find the new state, and these characters end all commands
+  // that do this.
+  constexpr std::string_view kSizeCommands = "hltpc|@";
   while (!data.empty()) {
     const auto end = std::ranges::find_first_of(data, kSizeCommands);
     const std::size_t count = std::min<std::size_t>(end - data.begin() + 1, data.size());
     dmc_vt_feed(vt_.get(), reinterpret_cast<const char*>(data.data()), static_cast<int>(count));
     data = data.subspan(count);
     follow_size();
+    if (uses_iso_set() && vt_engine_charset(vt_.get()) != DMC_CHARSET_UTF8) {
+      dmc_vt_set_charset(vt_.get(), DMC_CHARSET_UTF8);  // The text stays UTF-8.
+    }
   }
   if (scrolled_ > 0) {
     // Keep the rows that the user reads at their place.
@@ -153,7 +162,8 @@ void ScreenVt::render(std::span<DisplayCell> cells) const {
       dmc_vt_cell(vt_.get(), source, column, &cell);
       const auto has = [&cell](int flag) { return (cell.flags & flag) != 0; };
       *out = DisplayCell{};
-      out->character = cell.ch == 0 || has(DMC_CELL_INVISIBLE) ? U' ' : cell.ch;
+      // A no-break space looks like a space.
+      out->character = cell.ch == 0 || cell.ch == 0xa0 || has(DMC_CELL_INVISIBLE) ? U' ' : cell.ch;
       out->foreground = color_of(cell.fg);
       out->background = color_of(cell.bg);
       out->underline = has(DMC_CELL_UNDERLINE | DMC_CELL_DOUBLE_UNDERLINE | DMC_CELL_CURLY_UNDERLINE);
@@ -243,9 +253,19 @@ Bytes ScreenVt::key(Key key) const {
   return Bytes(buffer, buffer + std::max(count, 0));
 }
 
+/// Return the encoding that the host uses now. It can change from and to
+/// UTF-8.
+VtEncoding ScreenVt::encoding() const {
+  const bool was_utf8 = options_.encoding == VtEncoding::Utf8;
+  const bool is_utf8 = vt_engine_charset(vt_.get()) == DMC_CHARSET_UTF8;
+  return uses_iso_set() || is_utf8 == was_utf8 ? options_.encoding
+         : is_utf8                     ? VtEncoding::Utf8
+                                       : VtEncoding::DecMultinational;
+}
+
 std::optional<Bytes> ScreenVt::character(char32_t character) const {
   if (!machine_.own_characters) {
-    return vt_encode(options_.encoding, character);
+    return vt_encode(encoding(), character);
   }
   char buffer[16];
   const int count = dmc_vt_char_bytes(vt_.get(), character, 0, buffer, sizeof buffer);

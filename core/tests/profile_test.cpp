@@ -69,6 +69,7 @@ TEST(profile_refuses_bad_values) {
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=slan\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=VT\n")).empty());
   CHECK(Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n")).empty());
+  CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n"), false).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=5250\n")).empty());
   CHECK(Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nSecurity=Y\n")).empty());

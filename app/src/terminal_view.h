@@ -97,7 +97,6 @@ class TerminalView : public CWnd {
   void paint_all(CDC& dc, const CRect& area);
   void paint_cells(CDC& dc, int row, int column, int length);
   void paint_oia(CDC& dc);
-  std::string oia_text() const;
   void invert_overlay(CDC& dc);
   void show_overlay(CDC& dc);
   void hide_overlay(CDC& dc);

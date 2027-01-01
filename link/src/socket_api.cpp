@@ -15,6 +15,12 @@
 #include <thread>
 #endif
 
+#ifdef __MSDOS__
+#include <dosnet.h>
+
+#include <mutex>
+#endif
+
 namespace openpcomm::sockets {
 
 namespace {
@@ -27,7 +33,7 @@ std::vector<Address> copy_addresses(addrinfo* list, Free free) {
   std::vector<Address> out;
   for (const addrinfo* item = list; item != nullptr; item = item->ai_next) {
     Address address;
-    if (item->ai_addrlen <= sizeof address.data) {
+    if (static_cast<std::size_t>(item->ai_addrlen) <= sizeof address.data) {
       std::memcpy(&address.data, item->ai_addr, item->ai_addrlen);
       address.size = static_cast<int>(item->ai_addrlen);
       out.push_back(address);
@@ -165,6 +171,14 @@ std::string error_text(int error) {
 bool start() { return true; }
 
 std::vector<Address> find_addresses(const std::string& host, int port) {
+#ifdef __MSDOS__
+  // The start of the network can take many seconds. Do it here, because this
+  // function has its own thread. The other sessions wait for the result.
+  static std::mutex mutex;
+  if (const std::scoped_lock lock(mutex); dosnet_init() != 0) {
+    return {};
+  }
+#endif
   const addrinfo request = tcp_request();
   addrinfo* list = nullptr;
   if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &request, &list) != 0) {

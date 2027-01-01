@@ -108,6 +108,8 @@ class ScreenVt : public Screen {
   };
 
   void feed(ByteView data);
+  VtEncoding encoding() const;
+  bool uses_iso_set() const;
   void follow_size();
 
   Options options_;
