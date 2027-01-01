@@ -153,7 +153,8 @@ bool Profile::operator==(const Profile& other) const {
          keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
-         vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit;
+         vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
+         start_macro == other.start_macro;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -195,6 +196,7 @@ Profile Profile::read(const IniFile& file) {
   const auto own = [&](const std::string& key) { return file.get(kOwn, key, ""); };
   out.tn3270e = flag(own("TN3270E"), out.tn3270e);
   out.express_application = own("ExpressLogon");
+  out.start_macro = own("StartMacro");
   out.associated_printer = own("AssociatedPrinter");
   if (flag(file.get(names.telnet, "Security", ""), false)) {
     out.tls.start = own("TLSStart") == "Telnet" ? TlsStart::Telnet : TlsStart::Immediate;
@@ -288,6 +290,7 @@ void Profile::write(IniFile& file) const {
 
   set(kOwn, "TN3270E", tn3270e != old.tn3270e, flag_text(tn3270e));
   set(kOwn, "ExpressLogon", express_application != old.express_application, express_application);
+  set(kOwn, "StartMacro", start_macro != old.start_macro, start_macro);
   set(names.telnet, "Security", tls.secure() != old.tls.secure(), flag_text(tls.secure()));
   set(kOwn, "TLSStart", tls.secure() && tls.start != old.tls.start,
       tls.start == TlsStart::Telnet ? "Telnet" : "Connect");

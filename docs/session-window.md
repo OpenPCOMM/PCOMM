@@ -26,8 +26,8 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | Display | Change the cursor and the rule lines |
 | Color | Change the colors |
 | Map | Change the functions of the keys. Refer to [The keyboard](keyboard.md) |
-| Record, Stop | Record a macro. Step 8 |
-| Play, Quit | Play a macro. Step 8 |
+| Record, Stop | Record a macro. Refer to [Macros](macros.md) |
+| Play, Quit | Play a macro |
 | Clipbrd | Show the text of the clipboard |
 | Index | Open the documentation in the web browser |
 
@@ -87,7 +87,8 @@ maximum of 255 rows and 255 columns. Its other settings are in the section
 `OpenPCOMM`. Refer to [The VT display](vt.md#settings).
 
 The keys for the keyboard are in [Keyboard details](keyboard-details.md#the-profile).
-The ones for copy and paste are in [Edit details](edit-details.md#the-profile).
+The ones for copy and paste are in [Edit details](edit-details.md#the-profile),
+and the one for macros is in [Macro details](macros-details.md#the-profile).
 
 The section `OpenPCOMM` has the settings that only this program uses:
 

@@ -11,6 +11,7 @@
 #include "app.h"
 #include "dialogs.h"
 #include "keyboard_dialogs.h"
+#include "macro_dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
 #include "printer.h"
@@ -23,6 +24,7 @@ namespace {
 
 constexpr UINT kNetworkMessage = WM_APP + 1;
 constexpr UINT kCertificateMessage = WM_APP + 2;
+constexpr UINT kMacroMessage = WM_APP + 3;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
@@ -65,6 +67,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_WM_INITMENUPOPUP()
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
+  ON_MESSAGE(kMacroMessage, OnMacroQuestion)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
   ON_COMMAND(ID_SESSION_NEW, OnNew)
   ON_COMMAND(ID_SESSION_OPEN, OnOpen)
@@ -76,6 +79,9 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
   ON_UPDATE_COMMAND_UI_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnUpdateEdit)
   ON_COMMAND(ID_EDIT_OPTIONS, OnEditOptions)
+  ON_COMMAND_RANGE(ID_MACRO_FIRST, ID_MACRO_LAST, OnMacro)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_MACRO_FIRST, ID_MACRO_LAST, OnUpdateMacro)
+  ON_COMMAND(ID_ACTION_NOW, OnActionNow)
   ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
@@ -97,7 +103,8 @@ END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
-      profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)) {}
+      profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
+      macros_(*this, view_, profile_) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -141,10 +148,16 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
   view_.set_input_handler([this] { run(); });
   view_.set_action_handler([this](const Action& action) { perform(action); });
+  view_.set_command_listener([this](const Action& action) { record(action); });
   view_.set_mark_handler([this] { editor_.marked(); });
   editor_.set_change_handler([this] {
     run();
     view_.refresh();
+  });
+  macros_.set_folder([this] { return folder(); });
+  macros_.set_change_handler([this] {
+    view_.refresh();
+    update_status();
   });
   SetTimer(kRunTimer, kRunTime, nullptr);
   return 0;
@@ -154,6 +167,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 void SessionFrame::make_connection() {
   print_host_text(true);
   editor_.set_session(nullptr);
+  macros_.set_session(nullptr);
   view_.set_session(nullptr);
   std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   tls_ = nullptr;
@@ -172,6 +186,7 @@ void SessionFrame::make_connection() {
   view_.set_session(&connection_->session());
   editor_.set_settings(profile_.edit);
   editor_.set_session(&connection_->session());
+  macros_.set_session(&connection_->session());
   use_keyboard();
   update_title();
   update_status();
@@ -202,6 +217,10 @@ void SessionFrame::OnKeyboardSetup() {
 
 /// Do a command of the keyboard.
 void SessionFrame::perform(const Action& action) {
+  if (const auto* macro = std::get_if<RunMacro>(&action)) {
+    macros_.play(macro->name);
+    return;
+  }
   const auto* command = std::get_if<Command>(&action);
   if (command == nullptr || editor_.perform(*command)) {
     return;
@@ -213,6 +232,10 @@ void SessionFrame::perform(const Action& action) {
   };
   switch (*command) {
     case Command::PrintScreen: OnPrintScreen(); return;
+    case Command::RecordMacro: macros_.perform(macros_.can(MacroCommand::Record) ? MacroCommand::Record : MacroCommand::Stop); return;
+    case Command::PauseMacro: macros_.perform(MacroCommand::Pause); return;
+    case Command::PlayMacro: macros_.perform(MacroCommand::Play); return;
+    case Command::StopMacro: macros_.perform(MacroCommand::Quit); return;
     case Command::NextSession: {
       const auto& sessions = app().sessions();
       const auto here = std::ranges::find(sessions, this);
@@ -262,7 +285,17 @@ void SessionFrame::run() {
     return;
   }
   running_ = true;
-  if (connection_->run(Connection::Clock::now())) {
+  bool changed = connection_->run(Connection::Clock::now());
+  if (macros_.run()) {
+    // Send the input of the macro now.
+    connection_->run(Connection::Clock::now());
+    changed = true;
+  }
+  if (macros_.has_question() && !macro_asked_) {
+    macro_asked_ = true;
+    PostMessage(kMacroMessage);
+  }
+  if (changed) {
     view_.refresh();
     update_title();
     update_status();
@@ -396,6 +429,9 @@ void SessionFrame::update_status() {
   if (connection_->state() == LinkState::Open && !sign_on_error_.IsEmpty()) {
     text += _T(" ") + sign_on_error_;
   }
+  if (const CString macro = macros_.status(); !macro.IsEmpty()) {
+    text = macro + _T(" ") + text;
+  }
   if (text != status_) {
     status_ = text;
     SetMessageText(text);
@@ -483,6 +519,7 @@ void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
   print_host_text(true);
   editor_.set_session(nullptr);
+  macros_.set_session(nullptr);
   view_.set_session(nullptr);
   tls_ = nullptr;
   connection_.reset();
@@ -522,6 +559,39 @@ void SessionFrame::OnUpdateEdit(CCmdUI* command) {
 void SessionFrame::OnEditOptions() {
   if (EditOptionsDialog(profile_, this).DoModal() == IDOK) {
     editor_.set_settings(profile_.edit);
+  }
+}
+
+/// Write a function to the macro that the user records.
+void SessionFrame::record(const Action& action) {
+  const auto* command = std::get_if<Command>(&action);
+  if (command == nullptr || *command < Command::RecordMacro || *command > Command::StopMacro) {
+    macros_.record(action);
+  }
+}
+
+void SessionFrame::OnMacro(UINT id) { macros_.perform(static_cast<MacroCommand>(id - ID_MACRO_FIRST)); }
+
+void SessionFrame::OnUpdateMacro(CCmdUI* command) {
+  const auto macro = static_cast<MacroCommand>(command->m_nID - ID_MACRO_FIRST);
+  command->Enable(macros_.can(macro));
+  if (macro == MacroCommand::Pause) {
+    command->SetCheck(macros_.paused());
+  }
+}
+
+/// Ask for the text that a macro needs.
+LRESULT SessionFrame::OnMacroQuestion(WPARAM, LPARAM) {
+  macros_.ask();
+  macro_asked_ = false;
+  run();
+  return 0;
+}
+
+/// Do an action that the user selects in a dialog.
+void SessionFrame::OnActionNow() {
+  if (ActionNowDialog dialog(keyboard_of(profile_.type), this); dialog.DoModal() == IDOK) {
+    view_.perform(dialog.action());
   }
 }
 
@@ -638,6 +708,7 @@ void SessionFrame::OnConnect() {
   certificate_asked_ = false;
   sign_on_error_.Empty();
   connection_->connect();
+  macros_.connected();
   view_.refresh();
   update_status();
 }

@@ -439,14 +439,17 @@ BOOL PasswordDialog::OnInitDialog() {
   SetWindowText(title_);
   SetDlgItemText(IDC_USER, text_);
   SetDlgItemText(IDCANCEL, cancel_);
+  if (visible_) {
+    static_cast<CEdit*>(GetDlgItem(IDC_PASSWORD))->SetPasswordChar(0);
+    SetDlgItemText(IDC_PASSWORD_LABEL, _T("&Text:"));
+  }
   return TRUE;
 }
 
 void PasswordDialog::OnOK() {
-  CString text;
-  GetDlgItemText(IDC_PASSWORD, text);
-  for (int i = 0; i < text.GetLength(); ++i) {
-    password_ += static_cast<char>(text[i]);
+  GetDlgItemText(IDC_PASSWORD, typed_);
+  for (int i = 0; i < typed_.GetLength(); ++i) {
+    password_ += static_cast<char>(typed_[i]);
   }
   CDialog::OnOK();
 }

@@ -4,43 +4,12 @@
 #include <algorithm>
 
 #include "ascii.h"
-#include "openpcomm/utf8.h"
+#include "file_text.h"
 
 namespace openpcomm {
 
-namespace {
-
-/// Change UTF-16 text with a byte order mark to UTF-8. Remove the byte
-/// order mark of UTF-8 text.
-std::string decode(const std::string& text) {
-  if (text.starts_with("\xef\xbb\xbf")) {
-    return text.substr(3);
-  }
-  const bool little = text.starts_with("\xff\xfe");
-  if (!little && !text.starts_with("\xfe\xff")) {
-    return text;
-  }
-  const auto unit = [&](std::size_t at) {
-    const auto first = static_cast<unsigned char>(text[at]);
-    const auto second = static_cast<unsigned char>(text[at + 1]);
-    return static_cast<char32_t>(little ? second << 8 | first : first << 8 | second);
-  };
-  std::string out;
-  for (std::size_t at = 2; at + 1 < text.size(); at += 2) {
-    char32_t c = unit(at);
-    if (c >= 0xd800 && c < 0xdc00 && at + 3 < text.size()) {
-      at += 2;
-      c = 0x10000 + ((c - 0xd800) << 10) + (unit(at) & 0x3ff);
-    }
-    append_utf8(out, c);
-  }
-  return out;
-}
-
-}  // namespace
-
 IniFile::IniFile(const std::string& bytes) {
-  const std::string text = decode(bytes);
+  const std::string text = decode_marked_text(bytes);
   std::string section;
   for (std::size_t start = 0; start < text.size();) {
     const std::size_t end = std::min(text.find('\n', start), text.size());

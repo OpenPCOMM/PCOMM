@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "macros.h"
+
+#include <shellapi.h>
+
+#include <algorithm>
+#include <utility>
+
+#include "macro_dialogs.h"
+#include "text.h"
+
+namespace openpcomm {
+
+namespace {
+
+constexpr const TCHAR* kTitle = _T("Macro");
+constexpr const TCHAR* kExtension = _T(".mac");
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// MacroFolder
+
+std::vector<CString> MacroFolder::names() const {
+  std::vector<CString> out;
+  WIN32_FIND_DATA data;
+  const HANDLE search = FindFirstFile(path_ + _T("\\*") + kExtension, &data);
+  if (search == INVALID_HANDLE_VALUE) {
+    return out;
+  }
+  do {
+    if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+      out.push_back(file_title(data.cFileName));
+    }
+  } while (FindNextFile(search, &data));
+  FindClose(search);
+  std::ranges::sort(out, [](const CString& a, const CString& b) { return a.CompareNoCase(b) < 0; });
+  return out;
+}
+
+CString MacroFolder::path_of(const CString& name) const {
+  const bool has_extension = name.Right(4).CompareNoCase(kExtension) == 0;
+  return with_folder(has_extension ? name : name + kExtension, path_);
+}
+
+// ---------------------------------------------------------------------------
+// MacroController
+
+void MacroController::set_session(Session* session) {
+  player_.stop();
+  recorder_.reset();
+  session_ = session;
+}
+
+/// Give the input to the recorder, but not the input of a macro. Then tell
+/// the window about the new state.
+void MacroController::update() {
+  if (session_ != nullptr) {
+    session_->set_listener(recorder_ && !player_.playing() ? &*recorder_ : nullptr);
+  }
+  on_change_();
+}
+
+bool MacroController::can(MacroCommand command) const {
+  switch (command) {
+    case MacroCommand::Record: return session_ != nullptr && !recorder_ && !player_.playing();
+    case MacroCommand::Pause:
+    case MacroCommand::Stop:
+    case MacroCommand::Cancel: return recorder_.has_value();
+    case MacroCommand::Play: return session_ != nullptr && !player_.playing();
+    case MacroCommand::Quit: return player_.playing();
+    case MacroCommand::Setup: return true;
+  }
+  return false;
+}
+
+void MacroController::perform(MacroCommand command) {
+  if (!can(command)) {
+    return;
+  }
+  switch (command) {
+    case MacroCommand::Record: start_record(); break;
+    case MacroCommand::Pause: recorder_->pause(!recorder_->paused(), *session_); break;
+    case MacroCommand::Stop: save_record(); break;
+    case MacroCommand::Cancel: recorder_.reset(); break;
+    case MacroCommand::Play:
+      if (PlayMacroDialog dialog(folder(), &window_); dialog.DoModal() == IDOK) {
+        const std::string name = from_window(dialog.name());
+        record(RunMacro{name});
+        play(name);
+      }
+      break;
+    case MacroCommand::Quit: player_.stop(); break;
+    case MacroCommand::Setup: MacroSetupDialog(profile_, folder(), &window_).DoModal(); break;
+  }
+  update();
+}
+
+void MacroController::start_record() {
+  RecordMacroDialog dialog(folder(), profile_.type == SessionType::Display3270, to_window(profile_.express_application),
+                           &window_);
+  if (dialog.DoModal() == IDOK) {
+    record_path_ = folder().path_of(dialog.name());
+    recorder_.emplace(window_to_utf8(dialog.description()), from_window(dialog.express_application()));
+  }
+}
+
+/// Write the record to its file. If there is an error, the record continues.
+void MacroController::save_record() {
+  if (write_file(record_path_, recorder_->finish(*session_))) {
+    recorder_.reset();
+  } else {
+    window_.MessageBox(_T("The program cannot write the file ") + record_path_ + _T("."), kTitle, MB_ICONEXCLAMATION);
+  }
+}
+
+void MacroController::play(const std::string& name) {
+  if (session_ == nullptr) {
+    return;
+  }
+  if (!player_.start(name, *session_)) {
+    window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
+  }
+  update();
+}
+
+void MacroController::connected() {
+  if (!profile_.start_macro.empty() && !player_.playing()) {
+    play(profile_.start_macro);
+  }
+}
+
+bool MacroController::run() {
+  if (!player_.playing() || session_ == nullptr) {
+    return false;
+  }
+  player_.run(*session_, MacroPlayer::Clock::now());
+  if (!player_.playing()) {
+    update();
+    if (!player_.error().empty()) {
+      window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
+    }
+  }
+  return true;
+}
+
+void MacroController::ask() {
+  const auto question = player_.question();
+  if (!question) {
+    return;
+  }
+  PasswordDialog dialog(_T("Input for a Macro"),
+                        _T("The macro ") + utf8_to_window(player_.name()) + _T(" needs a text for this field."),
+                        _T("Stop the Macro"), &window_);
+  dialog.set_visible(!question->hidden);
+  const bool answered = dialog.DoModal() == IDOK;
+  // The macro can end while the dialog shows.
+  if (player_.question()) {
+    if (answered) {
+      player_.answer(window_to_utf8(dialog.text()));
+    } else {
+      player_.stop();
+      update();
+    }
+  }
+}
+
+void MacroController::record(const Action& action) {
+  if (recorder_ && !player_.playing()) {
+    recorder_->add(action, *session_);
+  }
+}
+
+CString MacroController::status() const {
+  if (player_.playing()) {
+    return _T("The macro ") + utf8_to_window(player_.name()) + _T(" plays.");
+  }
+  if (recorder_) {
+    return (recorder_->paused() ? _T("The record does not operate now: ") : _T("The program records your input: ")) +
+           file_title(record_path_) + _T(".");
+  }
+  return {};
+}
+
+std::optional<std::string> MacroController::load_macro(const std::string& name) {
+  return read_file(folder().path_of(to_window(name)));
+}
+
+void MacroController::do_command(Command command) { view_.perform(command); }
+
+/// Start a program after the user permits it. A macro file can come from a
+/// different person.
+bool MacroController::run_program(const std::string& command) {
+  const CString text = utf8_to_window(command);
+  if (window_.MessageBox(_T("The macro wants to start this program:\n\n") + text + _T("\n\nDo you permit it?"), kTitle,
+                         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+    return false;
+  }
+  STARTUPINFO start{};
+  start.cb = sizeof start;
+  PROCESS_INFORMATION process{};
+  CString line = text;  // Windows can change the text.
+  const BOOL started = CreateProcess(nullptr, line.GetBuffer(0), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &process);
+  line.ReleaseBuffer();
+  if (started) {
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+  }
+  return started != FALSE;
+}
+
+}  // namespace openpcomm

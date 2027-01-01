@@ -111,4 +111,9 @@ CString file_title(const CString& path) {
   return dot > 0 ? name.Left(dot) : name;
 }
 
+CString with_folder(const CString& file, const CString& folder) {
+  const bool has_path = file.Find(_T(':')) >= 0 || file.Left(1) == _T("\\") || file.Left(1) == _T("/");
+  return has_path ? file : folder + _T("\\") + file;
+}
+
 }  // namespace openpcomm

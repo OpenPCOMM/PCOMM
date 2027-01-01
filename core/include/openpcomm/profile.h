@@ -107,6 +107,8 @@ struct Profile {
   Appearance appearance;
   KeyboardSettings keyboard;
   EditSettings edit;
+  /// The macro that starts when the user connects, or an empty text.
+  std::string start_macro;
 
   bool operator==(const Profile& other) const;
 

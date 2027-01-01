@@ -23,11 +23,11 @@ BEGIN
   SEPARATOR
   BUTTON ID_KEYBOARD_SETUP
   SEPARATOR
-  BUTTON ID_LATER_RECORD
-  BUTTON ID_LATER_STOP
+  BUTTON ID_MACRO_RECORD
+  BUTTON ID_MACRO_STOP
   SEPARATOR
-  BUTTON ID_LATER_PLAY
-  BUTTON ID_LATER_QUIT
+  BUTTON ID_MACRO_PLAY
+  BUTTON ID_MACRO_QUIT
   SEPARATOR
   BUTTON ID_CLIPBOARD_VIEW
   SEPARATOR
@@ -132,7 +132,7 @@ BEGIN
   END
   POPUP "As&sist"
   BEGIN
-    MENUITEM "Keyboard/Macro &Function...", ID_LATER_KEY_FUNCTION
+    MENUITEM "Keyboard/Macro &Function...", ID_ACTION_NOW
     MENUITEM SEPARATOR
     MENUITEM "&Display Popup Keypad", ID_LATER_KEYPAD
     MENUITEM SEPARATOR
@@ -140,10 +140,15 @@ BEGIN
     MENUITEM "&Popup Keypad Setup...", ID_LATER_KEYPAD_SETUP
     MENUITEM "&Hotspots Setup...", ID_LATER_HOTSPOTS
     MENUITEM "&Mouse Setup...", ID_LATER_MOUSE
-    MENUITEM "M&acro Setup...", ID_LATER_MACRO_SETUP
+    MENUITEM "M&acro Setup...", ID_MACRO_SETUP
     MENUITEM SEPARATOR
-    MENUITEM "Start Re&cording Macro...", ID_LATER_RECORD
-    MENUITEM "Start P&laying Macro...", ID_LATER_PLAY
+    MENUITEM "Start Re&cording Macro...", ID_MACRO_RECORD
+    MENUITEM "Pa&use Recording Macro", ID_MACRO_PAUSE
+    MENUITEM "S&top Recording Macro", ID_MACRO_STOP
+    MENUITEM "Ca&ncel Recording Macro", ID_MACRO_CANCEL
+    MENUITEM SEPARATOR
+    MENUITEM "Start P&laying Macro...", ID_MACRO_PLAY
+    MENUITEM "&Quit Playing Macro", ID_MACRO_QUIT
     MENUITEM SEPARATOR
     // The window puts the keys of the session here. Keep this popup last.
     POPUP "Host K&eys"
@@ -396,7 +401,7 @@ CAPTION "Automatic Sign-On"
 FONT 8, "MS Sans Serif"
 BEGIN
   LTEXT "", IDC_USER, 7, 7, 206, 16, SS_NOPREFIX
-  LTEXT "&Password:", -1, 7, 26, 50, 8
+  LTEXT "&Password:", IDC_PASSWORD_LABEL, 7, 26, 50, 8
   EDITTEXT IDC_PASSWORD, 60, 24, 153, 13, ES_PASSWORD | ES_AUTOHSCROLL
   DEFPUSHBUTTON "OK", IDOK, 77, 53, 50, 14
   PUSHBUTTON "Use the Screen", IDCANCEL, 131, 53, 82, 14
@@ -563,6 +568,94 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 323, 227, 50, 14
 END
 
+IDD_RECORD_MACRO DIALOG 0, 0, 260, 158
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Start Recording Macro"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Name:", -1, 7, 9, 60, 8
+  EDITTEXT IDC_MACRO_NAME, 70, 7, 183, 13, ES_AUTOHSCROLL
+  LTEXT "&Description:", -1, 7, 27, 60, 8
+  EDITTEXT IDC_MACRO_DESCRIPTION, 70, 25, 183, 13, ES_AUTOHSCROLL
+  LTEXT "The program records your keys and the functions that you use. It does not record a password. When the macro plays, it asks for the password.", -1, 7, 46, 246, 26
+  AUTOCHECKBOX "Use &express logon", IDC_MACRO_EXPRESS, 7, 78, 246, 10
+  LTEXT "&Host application:", -1, 18, 94, 70, 8
+  EDITTEXT IDC_MACRO_APPLICATION, 90, 92, 80, 13, ES_AUTOHSCROLL
+  LTEXT "The host gets the user name and the password from your certificate. The macro contains neither of them.", -1, 18, 110, 235, 18
+  DEFPUSHBUTTON "Record", IDOK, 149, 137, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 203, 137, 50, 14
+END
+
+IDD_PLAY_MACRO DIALOG 0, 0, 220, 160
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Start Playing Macro"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "", IDC_MACRO_FOLDER, 7, 7, 206, 8, SS_NOPREFIX
+  LISTBOX IDC_MACROS, 7, 19, 206, 94, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  LTEXT "", IDC_MACRO_DESCRIPTION, 7, 117, 206, 16, SS_NOPREFIX
+  DEFPUSHBUTTON "Play", IDOK, 109, 139, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 163, 139, 50, 14
+END
+
+IDD_MACRO_SETUP DIALOG 0, 0, 260, 186
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Macro Setup"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "", IDC_MACRO_FOLDER, 7, 7, 246, 8, SS_NOPREFIX
+  LISTBOX IDC_MACROS, 7, 19, 184, 94, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  PUSHBUTTON "&New...", IDC_MACRO_NEW, 197, 19, 56, 14
+  PUSHBUTTON "&Edit...", IDC_MACRO_EDIT, 197, 37, 56, 14
+  PUSHBUTTON "&Delete", IDC_MACRO_DELETE, 197, 55, 56, 14
+  LTEXT "", IDC_MACRO_DESCRIPTION, 7, 117, 246, 16, SS_NOPREFIX
+  LTEXT "&Play this macro when the session connects:", -1, 7, 137, 246, 8
+  COMBOBOX IDC_START_MACRO, 7, 148, 184, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  DEFPUSHBUTTON "OK", IDOK, 149, 167, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 203, 167, 50, 14
+END
+
+IDD_MACRO_NAME DIALOG 0, 0, 200, 50
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "New Macro"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Name:", -1, 7, 9, 40, 8
+  EDITTEXT IDC_MACRO_NAME, 50, 7, 143, 13, ES_AUTOHSCROLL
+  DEFPUSHBUTTON "OK", IDOK, 89, 29, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 143, 29, 50, 14
+END
+
+IDD_EDIT_MACRO DIALOG 0, 0, 380, 220
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Edit Macro"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Steps, one in each line:", -1, 7, 7, 200, 8
+  EDITTEXT IDC_MACRO_TEXT, 7, 18, 206, 176, ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL
+  LTEXT "&Function:", -1, 223, 7, 150, 8
+  COMBOBOX IDC_ACTION_KIND, 223, 18, 150, 70, CBS_DROPDOWNLIST | WS_TABSTOP
+  LISTBOX IDC_ACTION_LIST, 223, 35, 150, 136, LBS_SORT | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  EDITTEXT IDC_ACTION_TEXT, 223, 35, 150, 13, ES_AUTOHSCROLL
+  LTEXT "", IDC_ACTION_HELP, 223, 52, 150, 40, SS_NOPREFIX
+  PUSHBUTTON "&Insert", IDC_MACRO_INSERT, 223, 176, 60, 14
+  DEFPUSHBUTTON "Save", IDOK, 269, 200, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 323, 200, 50, 14
+END
+
+IDD_ACTION_NOW DIALOG 0, 0, 200, 176
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Keyboard and Macro Function"
+FONT 8, "MS Sans Serif"
+BEGIN
+  COMBOBOX IDC_ACTION_KIND, 7, 7, 186, 70, CBS_DROPDOWNLIST | WS_TABSTOP
+  LISTBOX IDC_ACTION_LIST, 7, 24, 186, 124, LBS_SORT | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  EDITTEXT IDC_ACTION_TEXT, 7, 24, 186, 13, ES_AUTOHSCROLL
+  LTEXT "", IDC_ACTION_HELP, 7, 41, 186, 32, SS_NOPREFIX
+  DEFPUSHBUTTON "OK", IDOK, 89, 155, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 143, 155, 50, 14
+END
+
 IDD_ABOUT DIALOG 0, 0, 230, 110
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "About OpenPCOMM"
@@ -603,10 +696,14 @@ BEGIN
   ID_LATER_SEND "Send a file to the host. This version does not have the function.\nSend a file (not available yet)"
   ID_LATER_RECEIVE "Receive a file from the host. This version does not have the function.\nReceive a file (not available yet)"
   ID_KEYBOARD_SETUP "Change the functions of the keys\nKeyboard setup"
-  ID_LATER_RECORD "Record the keys that you press as a macro. This version does not have the function.\nRecord a macro (not available yet)"
-  ID_LATER_STOP "End the record and save the macro. This version does not have the function.\nStop the record (not available yet)"
-  ID_LATER_PLAY "Play a macro. This version does not have the function.\nPlay a macro (not available yet)"
-  ID_LATER_QUIT "Stop the macro that plays. This version does not have the function.\nStop the macro (not available yet)"
+  ID_MACRO_RECORD "Record your input as a macro\nRecord a macro"
+  ID_MACRO_PAUSE "Stop the record for a time, or continue it\nPause the record"
+  ID_MACRO_STOP "End the record and save the macro\nStop the record"
+  ID_MACRO_CANCEL "End the record and do not save the macro\nCancel the record"
+  ID_MACRO_PLAY "Play a macro\nPlay a macro"
+  ID_MACRO_QUIT "Stop the macro that plays\nStop the macro"
+  ID_MACRO_SETUP "Make, change and delete macros\nMacro setup"
+  ID_ACTION_NOW "Do a function, type a text or play a macro one time\nKeyboard and macro function"
   ID_VIEW_FONT "Change the font\nFont"
   ID_VIEW_COLORS "Change the colors\nColors"
   ID_VIEW_CURSOR "Change the cursor and the rule lines\nDisplay setup"

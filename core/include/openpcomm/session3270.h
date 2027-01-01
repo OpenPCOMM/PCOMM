@@ -30,13 +30,14 @@ class Session3270 : public TextSession, private Tn3270Receiver {
 
   void point(int position) override;
   OperatorInfo info() const override;
+  const FieldScreen* fields() const override;
   bool take_alarm() override { return terminal_.take_alarm(); }
 
   /// Use express logon for a host application. The host must know the
   /// certificate of the user. It then replaces the texts )USR.ID( and
   /// )PSS.WD( on a logon screen with a user name and a password for one use.
   /// @param application  The name of the application, or an empty text.
-  void set_express_application(const std::string& application) { telnet_.set_express_application(application); }
+  void set_express_application(const std::string& application) override { telnet_.set_express_application(application); }
 
   /// Return the terminal, for tests and for the programming interfaces.
   Terminal3270& terminal() { return terminal_; }

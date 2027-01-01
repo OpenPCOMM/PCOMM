@@ -30,7 +30,9 @@ class ActionDialog : public CDialog {
   /// @param keyboards  The keyboards of the functions to show, from
   ///                   KeyboardSet.
   /// @param parent     The owner window.
-  ActionDialog(UINT id, int keyboards, CWnd* parent) : CDialog(id, parent), keyboards_(keyboards) {}
+  /// @param first      The action that shows first.
+  ActionDialog(UINT id, int keyboards, CWnd* parent, Action first = {})
+      : CDialog(id, parent), keyboards_(keyboards), first_(std::move(first)) {}
 
  protected:
   BOOL OnInitDialog() override;
@@ -39,13 +41,14 @@ class ActionDialog : public CDialog {
   /// Return the action of the controls.
   /// @return No value if it is not complete. Then the user sees a message.
   std::optional<Action> read_action();
+  /// Return true if a text can have control characters.
+  bool has_controls() const { return keyboards_ == kOnVt; }
   afx_msg void OnKind();
   DECLARE_MESSAGE_MAP()
 
  private:
-  /// Return true if a text can have control characters.
-  bool has_controls() const { return keyboards_ == kOnVt; }
   int keyboards_;
+  Action first_;
 };
 
 /// Gives a function to each key.

@@ -30,6 +30,11 @@ void FieldScreen::shift_right(int empty) {
   }
 }
 
+bool FieldScreen::hides_input() const {
+  const auto field = input_field();
+  return field && !is_attribute(field->start) && is_hidden(field->start);
+}
+
 std::vector<Bytes> FieldScreen::hidden_text() const {
   constexpr std::uint8_t kSpace = 0x40;
   std::vector<Bytes> words;

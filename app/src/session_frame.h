@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "editor.h"
+#include "macros.h"
 #include "openpcomm/connection.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
@@ -75,6 +76,10 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnEdit(UINT id);
   afx_msg void OnUpdateEdit(CCmdUI* command);
   afx_msg void OnEditOptions();
+  afx_msg void OnMacro(UINT id);
+  afx_msg void OnUpdateMacro(CCmdUI* command);
+  afx_msg LRESULT OnMacroQuestion(WPARAM wparam, LPARAM lparam);
+  afx_msg void OnActionNow();
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();
   afx_msg void OnUpdateToggleConnection(CCmdUI* command);
@@ -97,6 +102,7 @@ class SessionFrame : public CFrameWnd {
   void use_keyboard();
   CString folder() const;
   void perform(const Action& action);
+  void record(const Action& action);
   void open_document(const CString& name);
   void run();
   void print_host_text(bool end);
@@ -120,6 +126,7 @@ class SessionFrame : public CFrameWnd {
   PrintJob print_job_;
   TerminalView view_;
   Editor editor_;
+  MacroController macros_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   SessionToolbar toolbar_;
   CStatusBar status_bar_;
@@ -128,6 +135,7 @@ class SessionFrame : public CFrameWnd {
   CString security_;
   CString sign_on_error_;  ///< The cause if Windows gave no Kerberos ticket.
   bool certificate_asked_ = false;  ///< The user decided about the certificate.
+  bool macro_asked_ = false;  ///< The dialog for the input of a macro opens or shows.
   bool running_ = false;
 };
 
