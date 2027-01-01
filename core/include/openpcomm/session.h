@@ -6,6 +6,7 @@
 #include <chrono>
 #include <deque>
 #include <string>
+#include <string_view>
 #include <variant>
 
 #include "openpcomm/bytes.h"
@@ -56,6 +57,11 @@ class Session {
   void key(Key key);
   /// Type a character. It also waits while the host works.
   void type(char32_t character);
+  /// Type text from the clipboard. It stops at the first error of the
+  /// operator, for example at a protected field.
+  /// @param text  The text, in UTF-8. Control characters in it have no
+  ///              function, but a new line and a tab operate.
+  virtual void paste(std::string_view text);
   /// Move the cursor to a position.
   virtual void point(int position) = 0;
   /// Do the function of a mouse button. In most sessions, only the left
@@ -109,6 +115,10 @@ class Session {
   virtual bool must_wait() const = 0;
   /// Return true to keep the keys that the user presses while the host works.
   virtual bool keeps_keys() const { return true; }
+  /// Return the key that goes to the next line of pasted text.
+  virtual Key next_line_key() const { return Key::NewLine; }
+  /// Return the character for a tab in pasted text.
+  virtual char32_t pasted_tab() const { return U' '; }
 
  private:
   void do_waiting_keys();

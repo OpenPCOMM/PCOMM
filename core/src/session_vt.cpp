@@ -40,6 +40,7 @@ void SessionVt::on_connected() {
   screen_.reset();
   compose_.cancel();
   held_text_.clear();
+  line_.clear();
   held_ = false;
   connected_ = true;
 }
@@ -133,10 +134,60 @@ void SessionVt::send(ByteView data) {
     return;
   }
   screen_.scroll_to_end();
+  if (telnet_.line_mode()) {
+    edit_line(data);
+    return;
+  }
+  // The host can stop the line mode before the user completes a line.
+  send_line({});
   telnet_.send(data);
   if (telnet_.local_echo()) {
-    screen_.write(data);
-    screen_.take_replies();
+    show_local(data);
+  }
+}
+
+/// Show characters that the host does not echo.
+void SessionVt::show_local(ByteView data) {
+  screen_.write(data);
+  screen_.take_replies();
+}
+
+/// Send the line that the user typed.
+/// @param end  The bytes that go after the line.
+void SessionVt::send_line(ByteView end) {
+  Bytes data;
+  for (const Bytes& character : std::exchange(line_, {})) {
+    append(data, character);
+  }
+  // The line can be a password.
+  trace().hide(data);
+  append(data, end);
+  if (!data.empty()) {
+    telnet_.send(data);
+  }
+}
+
+/// Use a key for a host that reads complete lines. Such a host does not
+/// know Backspace, and it needs CR LF at the end of the line.
+/// @param data  The bytes of the key.
+void SessionVt::edit_line(ByteView data) {
+  constexpr std::uint8_t kBackspace = 0x08, kReturn = 0x0d, kSpace = 0x20, kDelete = 0x7f;
+  static constexpr std::uint8_t kLineEnd[] = {'\r', '\n'}, kErase[] = {'\b', ' ', '\b'};
+  const std::uint8_t first = data[0];
+  if (first == kReturn) {
+    send_line(kLineEnd);
+    show_local(kLineEnd);
+  } else if (first == kBackspace || first == kDelete) {
+    if (!line_.empty()) {
+      line_.pop_back();
+      show_local(kErase);
+    }
+  } else if (first < kSpace || (first >= 0x80 && first < 0xa0)) {
+    // A control character or a function key does not wait for the line end.
+    send_line(data);
+  } else {
+    line_.emplace_back(data.begin(), data.end());
+    show_local(data);
   }
 }
 
@@ -210,6 +261,18 @@ void SessionVt::do_type(char32_t character) {
     send(*data);
   } else {
     alarm_ = true;
+  }
+}
+
+void SessionVt::paste(std::string_view text) {
+  const auto send_text = [this](std::string_view sequence) { telnet_.send(Bytes(sequence.begin(), sequence.end())); };
+  const bool marked = info().inhibit == Inhibit::None && !screen_.editing() && screen_.wants_marked_paste();
+  if (marked) {
+    send_text("\x1b[200~");
+  }
+  Session::paste(text);
+  if (marked) {
+    send_text("\x1b[201~");
   }
 }
 

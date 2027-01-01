@@ -311,6 +311,9 @@ TEST(vt_session_hold_screen) {
 TEST(vt_session_local_echo) {
   SessionVt session({});
   session.connected({});
+  // The host suppresses Go Ahead, thus it reads characters and not lines.
+  session.receive(bytes("FF FB 03"), {});
+  session.take_output();
   session.type(U'a');
   CHECK_EQ(session.take_output(), bytes("'a'"));
   CHECK_EQ(test::screen_text(session.screen(), 1, 1, 2), "a ");
@@ -318,6 +321,49 @@ TEST(vt_session_local_echo) {
   session.type(U'b');
   CHECK(session.info().inhibit == Inhibit::NotConnected);
   CHECK_EQ(session.take_output(), Bytes{});
+}
+
+TEST(vt_session_line_mode) {
+  // The 3215 console of Hercules asks for the echo of the terminal. It reads
+  // lines that end with CR LF, and CR NUL removes the line.
+  SessionVt session({});
+  session.connected({});
+  session.receive(bytes("FF FD 18 FF FD 01"), {});
+  CHECK_EQ(session.take_output(), bytes("FF FB 18 FF FC 01"));
+  const auto type = [&](std::u32string_view text) {
+    for (const char32_t c : text) {
+      session.type(c);
+    }
+  };
+  type(U"logoff");
+  for (int i = 0; i < 2; ++i) {
+    session.key(Key::Backspace);
+  }
+  type(U"n \u00e9x");
+  session.key(Key::Backspace);
+  CHECK_EQ(session.take_output(), Bytes{});
+  CHECK_EQ(test::screen_text(session.screen(), 1, 1, 8), "logon \u00e9 ");
+  session.key(Key::Enter);
+  CHECK_EQ(session.take_output(), bytes("'logon ' C3 A9 0D 0A"));
+  CHECK_EQ(session.info().row, 2);
+  CHECK_EQ(session.info().column, 1);
+  // Backspace cannot go into the text of the host.
+  session.receive(bytes("'> '"), {});
+  session.key(Key::Backspace);
+  CHECK_EQ(test::screen_text(session.screen(), 2, 1, 2), "> ");
+  CHECK_EQ(session.info().column, 3);
+  // An empty line also goes to the host.
+  session.key(Key::Enter);
+  CHECK_EQ(session.take_output(), bytes("0D 0A"));
+  // A control character sends the line immediately.
+  type(U"ab");
+  session.type(U'\x03');
+  CHECK_EQ(session.take_output(), bytes("'ab' 03"));
+  // The host starts to echo. The line that it does not have goes first.
+  type(U"c");
+  session.receive(bytes("FF FB 01"), {});
+  type(U"d");
+  CHECK_EQ(session.take_output(), bytes("FF FD 01 'cd'"));
 }
 
 TEST(vt_session_answerback_and_bell) {
@@ -400,4 +446,28 @@ TEST(vt_session_local_editing_needs_permission) {
   CHECK_EQ(t.key(Key::EditMode), Bytes{});
   CHECK(!t.session.info().editing);
   CHECK_EQ(t.type(U"a"), bytes("'a'"));
+}
+
+TEST(vt_session_pastes_text) {
+  TesterSession t({.machine = "xterm"});
+  const auto paste = [&t](std::string_view text) {
+    t.session.paste(text);
+    const Bytes out = t.session.take_output();
+    return std::string(out.begin(), out.end());
+  };
+  // A control sequence in the text must not operate at the host.
+  CHECK_EQ(paste("ls\t\x1b[201~\x03\r\n\xc3\xa4\n"), "ls\t[201~\r\xc3\xa4");
+  t.host("\x1b[?2004h");
+  CHECK_EQ(paste("a\nb\n"), "\x1b[200~a\rb\x1b[201~");
+  t.session.key(Key::HoldScreen);
+  t.session.take_output();
+  CHECK_EQ(paste("a"), "");
+}
+
+TEST(vt_screen_text) {
+  TesterSession t({.machine = "VT420"});
+  t.host("one  \r\n\x1b#6two\r\n\x1b[8mhidden");
+  CHECK_EQ(t.session.screen().text(), "one\r\ntwo\r\n");
+  t.host("\x1b[2J");
+  CHECK_EQ(t.session.screen().text(), "");
 }

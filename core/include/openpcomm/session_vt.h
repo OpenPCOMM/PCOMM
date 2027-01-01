@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "openpcomm/screen_vt.h"
 #include "openpcomm/session.h"
@@ -30,6 +31,9 @@ class SessionVt : public Session {
   /// Send the mouse event, if the host asked for it. Else the wheel moves
   /// the view to older or newer rows.
   void mouse(const MouseEvent& event) override;
+  /// Type text from the clipboard. If the host asked for it, control
+  /// sequences show the start and the end of the text.
+  void paste(std::string_view text) override;
   KeyboardType keyboard() const override { return KeyboardType::KeyboardVt; }
   const Screen& screen() const override { return screen_; }
   OperatorInfo info() const override;
@@ -49,10 +53,15 @@ class SessionVt : public Session {
   void do_key(Key key) override;
   void do_type(char32_t character) override;
   bool must_wait() const override { return false; }
+  Key next_line_key() const override { return Key::Enter; }
+  char32_t pasted_tab() const override { return U'\t'; }
 
   void on_text(ByteView text);
   void show(ByteView text);
   void send(ByteView data);
+  void show_local(ByteView data);
+  void edit_line(ByteView data);
+  void send_line(ByteView end);
   void send_replies();
   bool edit(Key key);
   void toggle_hold();
@@ -66,6 +75,7 @@ class SessionVt : public Session {
   bool alarm_ = false;
   bool held_ = false;  ///< Hold Screen is on.
   Bytes held_text_;    ///< The text that came while Hold Screen was on.
+  std::vector<Bytes> line_;  ///< The characters of the line that the host does not have yet.
 };
 
 }  // namespace openpcomm

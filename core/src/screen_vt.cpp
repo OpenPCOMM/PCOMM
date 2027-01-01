@@ -226,6 +226,8 @@ std::uint32_t ScreenVt::bitmap_row(char32_t character, int row) const {
 // ---------------------------------------------------------------------------
 // The keyboard and the mouse
 
+bool ScreenVt::wants_marked_paste() const { return dmc_vt_bracketed_paste(vt_.get()) != 0; }
+
 VtKeyboard::Modes ScreenVt::key_modes() const {
   const vt_key_modes modes = vt_engine_key_modes(vt_.get());
   VtKeyboard::Modes out;

@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+#include "openpcomm/utf8.h"
+
 namespace openpcomm {
 
 void Session::connected(Clock::time_point now) {
@@ -85,6 +87,29 @@ void Session::type(char32_t character) {
 void Session::keep(std::variant<Key, char32_t> item) {
   if (keeps_keys() && waiting_.size() < kMaxWaitingKeys) {
     waiting_.push_back(item);
+  }
+}
+
+void Session::paste(std::string_view text) {
+  // The last end of a line is not one more line.
+  if (text.ends_with('\n')) {
+    text.remove_suffix(1);
+  }
+  if (text.ends_with('\r')) {
+    text.remove_suffix(1);
+  }
+  while (!text.empty() && info().inhibit == Inhibit::None) {
+    const char32_t character = take_utf8(text);
+    if (character == U'\r' || character == U'\n') {
+      if (character == U'\r' && text.starts_with('\n')) {
+        text.remove_prefix(1);
+      }
+      key(next_line_key());
+    } else if (character == U'\t') {
+      type(pasted_tab());
+    } else if (character >= 0x20 && (character < 0x7f || character > 0x9f)) {
+      type(character);
+    }
   }
 }
 

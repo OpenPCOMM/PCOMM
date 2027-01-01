@@ -32,6 +32,7 @@ class TextSession : public Session {
 
   void on_connected() override;
   void on_disconnected() override { connected_ = false; }
+  Key next_line_key() const override { return text_mode() ? Key::Enter : Key::NewLine; }
   bool is_connected() const { return connected_; }
   bool text_shown() const { return text_shown_; }
   /// Show text from the host.

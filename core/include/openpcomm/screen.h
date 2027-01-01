@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace openpcomm {
@@ -96,6 +97,11 @@ class Screen {
   /// Write all cells for a view.
   /// @param cells  The output. It must have size() cells.
   virtual void render(std::span<DisplayCell> cells) const = 0;
+
+  /// Return the characters of all rows as text, in UTF-8. Each row ends with
+  /// CR LF and has no spaces at its end. Hidden characters are spaces. The
+  /// empty rows at the end are not in the text.
+  std::string text() const;
 
   /// Return the size of the bitmap of a character, in pixels.
   /// @return The size 0 if the screen has no bitmap for the character.
