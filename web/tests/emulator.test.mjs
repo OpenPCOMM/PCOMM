@@ -52,7 +52,7 @@ function receive(session, bytes) {
  */
 function text(session) {
   session.update();
-  return Array.from(session.cells()).filter((_, index) => index % 4 === 0).map((code) => String.fromCodePoint(code)).join("");
+  return Array.from(session.cells()).filter((_, index) => index % 5 === 0).map((code) => String.fromCodePoint(code)).join("");
 }
 
 const START_3270 = [IAC, DO, TTYPE, IAC, SB, TTYPE, SEND, IAC, SE, IAC, DO, EOR_OPTION, IAC, WILL, EOR_OPTION, IAC, DO, BINARY, IAC, WILL, BINARY];

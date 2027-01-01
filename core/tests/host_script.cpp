@@ -84,8 +84,12 @@ std::optional<Bytes> parse_bytes(const std::string& text) {
     i += word.size();
     if (const auto name = kNames.find(word); name != kNames.end()) {
       out.push_back(name->second);
-    } else if (word.size() == 2 && std::isxdigit(word[0]) && std::isxdigit(word[1])) {
-      out.push_back(static_cast<std::uint8_t>(std::stoi(word, nullptr, 16)));
+    } else if (word.size() % 2 == 0 && std::all_of(word.begin(), word.end(), [](unsigned char c) {
+                 return std::isxdigit(c) != 0;
+               })) {
+      for (std::size_t digit = 0; digit < word.size(); digit += 2) {
+        out.push_back(static_cast<std::uint8_t>(std::stoi(word.substr(digit, 2), nullptr, 16)));
+      }
     } else {
       return std::nullopt;
     }

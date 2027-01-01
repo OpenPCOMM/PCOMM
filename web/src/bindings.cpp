@@ -99,6 +99,7 @@ EMSCRIPTEN_BINDINGS(openpcomm) {
       .function("takeAlarm", &WebSession::take_alarm)
       .function("update", &WebSession::update)
       .function("cells", &WebSession::cells)
+      .function("graphics", &WebSession::graphics)
       .function("info", &WebSession::info);
 }
 

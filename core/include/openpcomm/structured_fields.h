@@ -43,10 +43,11 @@ class StructuredFields {
   virtual void send_query_reply(Bytes fields) = 0;
 
   /// Add the end of a query reply for the character sets: the host code page
-  /// and the APL set.
+  /// and the APL set. Each set has 7 bytes, and more sets can follow.
   /// @param out         The reply. It has the size of a character already.
   /// @param charset_id  The IDs of the host code page.
-  static void append_character_sets(Bytes& out, std::uint32_t charset_id);
+  /// @param formats     The types of symbols that the host can load.
+  static void append_character_sets(Bytes& out, std::uint32_t charset_id, std::uint32_t formats = 0);
 };
 
 }  // namespace openpcomm

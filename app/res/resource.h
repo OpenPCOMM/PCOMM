@@ -388,6 +388,7 @@
 #define IDC_FTP_LOG 1360
 #define IDC_FTP_PROGRESS 1361
 #define IDC_FTP_STOP 1362
+#define IDC_HOST_GRAPHICS 1363
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

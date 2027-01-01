@@ -14,6 +14,31 @@ Block Block::between(int row1, int column1, int row2, int column2) {
   return {top, left, bottom - top + 1, right - left + 1};
 }
 
+std::vector<std::uint32_t> CellPicture::to_rgb(std::uint32_t ink, std::uint32_t paper,
+                                               std::span<const std::uint32_t, kColorCount> palette) const {
+  std::vector<std::uint32_t> out(pixels.size());
+  std::ranges::transform(pixels, out.begin(), [&](Color pixel) {
+    return pixel == kInk ? ink : pixel == kPaper ? paper : openpcomm::to_rgb(pixel, palette);
+  });
+  return out;
+}
+
+CellPicture Screen::pictures(int position, int count) const {
+  CellPicture out;
+  for (int cell = 0; cell < count; ++cell) {
+    const CellPicture part = picture(position + cell);
+    if (cell == 0) {
+      out = CellPicture(part.columns * count, part.rows);
+    }
+    // All pictures of a screen have the same size.
+    for (int row = 0; row < std::min(part.rows, out.rows); ++row) {
+      std::copy_n(&part.pixels[static_cast<std::size_t>(row) * part.columns], part.columns,
+                  &out.at(cell * part.columns, row));
+    }
+  }
+  return out;
+}
+
 std::vector<std::u32string> Screen::characters(const Block& block) const {
   std::vector<DisplayCell> cells(static_cast<std::size_t>(size()));
   render(cells);

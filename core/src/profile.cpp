@@ -169,6 +169,7 @@ bool Profile::operator==(const Profile& other) const {
          keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
+         host_graphics == other.host_graphics &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
          pointer == other.pointer && print == other.print && transfer == other.transfer && ftp == other.ftp &&
          host_print == other.host_print && printer_device == other.printer_device &&
@@ -218,6 +219,7 @@ Profile Profile::read(const IniFile& file) {
 
   const auto own = [&](const std::string& key) { return file.get(kOwn, key, ""); };
   out.tn3270e = flag(own("TN3270E"), out.tn3270e);
+  out.host_graphics = flag(own("HostGraphics"), out.host_graphics);
   out.express_application = own("ExpressLogon");
   out.start_macro = own("StartMacro");
   out.permits_programs = flag(own("PermitPrograms"), true);
@@ -335,6 +337,7 @@ void Profile::write(IniFile& file) const {
   set(names.session, "HostCodePage", code_page != old.code_page, page);
 
   set(kOwn, "TN3270E", tn3270e != old.tn3270e, flag_text(tn3270e));
+  set(kOwn, "HostGraphics", host_graphics != old.host_graphics, flag_text(host_graphics));
   set(kOwn, "ExpressLogon", express_application != old.express_application, express_application);
   set(kOwn, "StartMacro", start_macro != old.start_macro, start_macro);
   set(kOwn, "PermitPrograms", permits_programs != old.permits_programs, flag_text(permits_programs));
@@ -443,6 +446,7 @@ int Profile::max_positions(SessionType type) {
 Session3270::Options Profile::options3270() const {
   Session3270::Options out;
   out.terminal.alternate = screen_size;
+  out.terminal.graphics = host_graphics;
   if (const CodePage* page = CodePage::find(code_page)) {
     out.terminal.codepage = page;
   }

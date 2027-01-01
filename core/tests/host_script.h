@@ -15,7 +15,7 @@
 namespace test {
 
 /// Read bytes from the notation of the scripts.
-/// @param text  Hexadecimal bytes, names such as IAC or DO, 'ASCII text' and
+/// @param text  Hexadecimal numbers of one or more bytes, names such as IAC or DO, 'ASCII text' and
 ///              "EBCDIC text", with spaces between them.
 /// @return No value if the text has an error.
 std::optional<openpcomm::Bytes> parse_bytes(const std::string& text);

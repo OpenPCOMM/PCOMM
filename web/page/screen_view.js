@@ -2,7 +2,8 @@
 // Draws the screen of a session as text in the page.
 
 // The numbers of each cell. Refer to WebSession::cells().
-const CELL = 4;
+const CELL = 5;
+const INK = 0x2000000, PAPER = 0x2000001;
 const REVERSE = 1, UNDERLINE = 2, BLINK = 4, SEPARATOR = 16, BOLD = 32, ITALIC = 64;
 
 // The size of a cell, as parts of the font size. The line-drawing characters
@@ -70,10 +71,28 @@ function colorStyle(color) {
   return color < 0x1000000 ? `var(--color-${color})` : `#${(color & 0xffffff).toString(16).padStart(6, "0")}`;
 }
 
+/**
+ * Changes the graphics of a session to the pixels of a canvas.
+ * @param {Uint32Array} pixels The colors. Refer to WebSession::graphics().
+ * @param {number} ink The color of the characters, as 0xRRGGBB.
+ * @param {number[]} colors The colors of the profile.
+ * @returns {Uint8ClampedArray} Red, green, blue and opacity for each pixel.
+ */
+export function canvasPixels(pixels, ink, colors) {
+  const out = new Uint8ClampedArray(pixels.length * 4);
+  pixels.forEach((pixel, index) => {
+    if (pixel === PAPER) return;
+    const color = pixel === INK ? ink : colors[pixel] ?? pixel;
+    out.set([color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff, 0xff], index * 4);
+  });
+  return out;
+}
+
 /** Draws the cells, the cursor and the operator information area. */
 export class ScreenView {
   #rows = [];
   #columns = 0;
+  #colors = [];
   #cursor = document.createElement("div");
   #information = document.createElement("div");
 
@@ -94,6 +113,7 @@ export class ScreenView {
    * @param {{colors: number[], cursor: number, cursorBlink: boolean}} profile The settings.
    */
   setAppearance({ colors, cursor, cursorBlink }) {
+    this.#colors = colors;
     colors.forEach((color, index) => {
       this.screen.style.setProperty(`--color-${index}`, `#${color.toString(16).padStart(6, "0")}`);
     });
@@ -111,7 +131,7 @@ export class ScreenView {
     const columns = session.columns();
     if (session.rows() !== this.#rows.length || columns !== this.#columns) this.#resize(session.rows(), columns);
     const cells = session.cells();
-    for (const row of changed) this.#rows[row].replaceChildren(...this.#runs(cells, row));
+    for (const row of changed) this.#rows[row].replaceChildren(...this.#runs(session, cells, row));
     this.#cursor.style.left = `${(info.column - 1) * CHARACTER_WIDTH}em`;
     this.#cursor.style.top = `${(info.row - 1) * LINE_HEIGHT}em`;
     this.#information.textContent = informationText(info, columns);
@@ -163,11 +183,12 @@ export class ScreenView {
 
   /**
    * Makes the elements of one row. Cells with the same look share one element.
+   * @param {object} session The WebSession object.
    * @param {Uint32Array} cells The cells of the screen.
    * @param {number} row The row, from 0.
    * @returns {HTMLElement[]} The elements.
    */
-  #runs(cells, row) {
+  #runs(session, cells, row) {
     const runs = [];
     const end = (row + 1) * this.#columns * CELL;
     let text = "";
@@ -177,14 +198,33 @@ export class ScreenView {
       text += String.fromCodePoint(character);
       const next = at + CELL;
       const same = next < end && cells[next + 1] === cells[start + 1] && cells[next + 2] === cells[start + 2] &&
-        cells[next + 3] === cells[start + 3] && !needsOwnCell(character) && !needsOwnCell(cells[next]);
+        cells[next + 3] === cells[start + 3] && !cells[next + 4] === !cells[start + 4] && !needsOwnCell(character) && !needsOwnCell(cells[next]);
       if (!same) {
-        runs.push(this.#run(text, cells[start + 1], cells[start + 2], cells[start + 3]));
+        const run = this.#run(text, cells[start + 1], cells[start + 2], cells[start + 3]);
+        if (cells[start + 4]) {
+          const color = cells[start + (cells[start + 1] & REVERSE ? 3 : 2)];
+          run.append(this.#canvas(session.graphics(start / CELL, (next - start) / CELL), color));
+        }
+        runs.push(run);
         text = "";
         start = next;
       }
     }
     return runs;
+  }
+
+  /**
+   * Makes the picture behind the characters of cells.
+   * @param {{columns: number, rows: number, pixels: Uint32Array}} graphics The pixels.
+   * @param {number} foreground The number of the color of the characters.
+   * @returns {HTMLCanvasElement} The element.
+   */
+  #canvas({ columns, rows, pixels }, foreground) {
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas, { width: columns, height: rows });
+    const ink = this.#colors[foreground] ?? foreground;
+    canvas.getContext("2d").putImageData(new ImageData(canvasPixels(pixels, ink, this.#colors), columns, rows), 0, 0);
+    return canvas;
   }
 
   /**

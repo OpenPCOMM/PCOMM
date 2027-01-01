@@ -9,6 +9,8 @@
 #include "openpcomm/bytes.h"
 #include "openpcomm/codepage.h"
 #include "openpcomm/field_screen.h"
+#include "openpcomm/graphics3270.h"
+#include "openpcomm/symbol_sets.h"
 #include "openpcomm/tn3270e.h"
 
 namespace openpcomm {
@@ -38,6 +40,7 @@ struct ExtendedAttributes {
   std::uint8_t foreground = 0;
   std::uint8_t background = 0;
   std::uint8_t charset = 0;
+  std::uint8_t transparency = 0;
 
   bool operator==(const ExtendedAttributes&) const = default;
 
@@ -87,6 +90,16 @@ class Screen3270 : public FieldScreen {
   void set_reply_mode(ReplyMode mode, Bytes types = {});
   /// Return the reply mode.
   ReplyMode reply_mode() const { return reply_mode_; }
+  /// Show the symbols and the graphics of the host.
+  /// @param symbols  The symbols, or nullptr. They must live longer than the
+  ///                 screen.
+  void use_symbols(const SymbolSets* symbols) { symbols_ = symbols; }
+  /// Return the graphics behind the characters. use_symbols() must come
+  /// first.
+  Graphics3270& graphics();
+  /// Remove the graphics.
+  void erase_graphics() { graphics_.reset(); }
+
   /// Use 16-bit addresses, as Create Partition can ask.
   void set_wide_addresses(bool wide) { wide_addresses_ = wide; }
 
@@ -121,6 +134,7 @@ class Screen3270 : public FieldScreen {
   bool can_select(int position) const override;
   bool is_attribute(int position) const override { return cells_[position].is_attribute; }
   void render(std::span<DisplayCell> cells) const override;
+  CellPicture picture(int position) const override;
 
   /// The 3270 form of an address. Small screens use 12 bits.
   /// @param position  The position.
@@ -150,9 +164,13 @@ class Screen3270 : public FieldScreen {
   void move_text_cursor();
   void append_address(Bytes& out, int position) const;
   void append_cell(Bytes& out, const Cell& cell, ExtendedAttributes& last) const;
-  DisplayCell display(const Cell& cell, const Cell* field) const;
+  DisplayCell display(int position, const Cell* field) const;
+  ExtendedAttributes attributes_of(const Cell& cell, const Cell* field) const;
+  const SymbolSets::Store* symbols_of(const ExtendedAttributes& attributes) const;
 
   const CodePage& codepage_;
+  const SymbolSets* symbols_ = nullptr;
+  std::optional<Graphics3270> graphics_;
   std::vector<Cell> cells_;
   int attribute_count_ = 0;
   ReplyMode reply_mode_ = ReplyMode::Field;

@@ -13,9 +13,56 @@ namespace {
 constexpr int kMinColumns = 80, kMaxColumns = 132;
 constexpr int kMaxPitch = kInch / 10, kMaxHeight = kInch / 6;
 
-/// Return true if a line has no visible character.
-bool is_empty(const std::vector<PrintRun>& line) {
-  return std::ranges::all_of(line, [](const PrintRun& run) {
+/// A pixel without ink in a PrintScreen.
+constexpr std::uint32_t kNoInk = 0x1000000;
+
+/// Return a color that is visible on paper. White text needs a dark
+/// background, thus it is black on paper.
+std::uint32_t on_paper(std::uint32_t color, const PageSetup& setup) {
+  return !setup.color || color == 0xffffff ? 0 : color;
+}
+
+/// Add a picture to a line. It becomes a part of the last one if it is at its
+/// right side.
+void add_picture(PrintLine& line, PrintPicture picture) {
+  if (line.pictures.empty() || line.pictures.back().x + line.pictures.back().width != picture.x ||
+      line.pictures.back().rows != picture.rows) {
+    line.pictures.push_back(std::move(picture));
+    return;
+  }
+  PrintPicture& last = line.pictures.back();
+  std::vector<std::uint32_t> pixels;
+  pixels.reserve(last.pixels.size() + picture.pixels.size());
+  for (int row = 0; row < last.rows; ++row) {
+    for (const PrintPicture* part : {&std::as_const(last), &std::as_const(picture)}) {
+      const auto start = part->pixels.begin() + static_cast<std::ptrdiff_t>(row) * part->columns;
+      pixels.insert(pixels.end(), start, start + part->columns);
+    }
+  }
+  last.pixels = std::move(pixels);
+  last.columns += picture.columns;
+  last.width += picture.width;
+}
+
+/// Remove the right side of a picture.
+/// @param cells  The number of cells that stay.
+void cut(PrintPicture& picture, int cells) {
+  if (picture.width <= cells) {
+    return;
+  }
+  const int columns = picture.columns / picture.width * cells;
+  for (int row = 0; row < picture.rows; ++row) {
+    std::copy_n(picture.pixels.begin() + static_cast<std::ptrdiff_t>(row) * picture.columns, columns,
+                picture.pixels.begin() + static_cast<std::ptrdiff_t>(row) * columns);
+  }
+  picture.pixels.resize(static_cast<std::size_t>(columns) * picture.rows);
+  picture.columns = columns;
+  picture.width = cells;
+}
+
+/// Return true if a line has no picture and no visible character.
+bool is_empty(const PrintLine& line) {
+  return line.pictures.empty() && std::ranges::all_of(line.runs, [](const PrintRun& run) {
     return !run.style.reverse && !run.style.underline && run.text.find_first_not_of(U' ') == std::u32string::npos;
   });
 }
@@ -60,38 +107,53 @@ PrintScreen::PrintScreen(const Screen& screen, const Block& block, const Palette
   const int first = std::max(block.column, 0), end = std::min(block.column + block.columns, screen.columns());
   columns_ = end - first;
   for (int row = std::max(block.row, 0); row < std::min(block.row + block.rows, screen.rows()); ++row) {
-    std::vector<PrintRun>& line = lines_.emplace_back();
-    const DisplayCell* const source = &cells[static_cast<std::size_t>(row) * screen.columns()];
+    PrintLine& line = lines_.emplace_back();
+    const int start = row * screen.columns();
+    const DisplayCell* const source = &cells[start];
     // A large character uses two places on the screen and on the paper.
     const int scale = source->line == LineSize::Normal ? 1 : 2;
     for (int column = first / scale; column < (end + scale - 1) / scale;) {
       const DisplayCell& cell = source[column];
       PrintStyle style{cell.bold || cell.intense, cell.underline, cell.reverse, scale == 2, in_color(cell.foreground)};
+      if (cell.picture != 0) {
+        // The pixels have the colors, thus the cell needs no background.
+        std::uint32_t ink = style.color, paper = kNoInk;
+        if (style.reverse && cell.character == U' ') {
+          std::swap(ink, paper);
+          style.reverse = false;
+        }
+        const CellPicture picture = screen.picture(start + column);
+        add_picture(line, {column * scale - first, 0, scale, 1, picture.columns, picture.rows,
+                           picture.to_rgb(ink, paper, palette)});
+      }
       // The top half of a double height already prints the characters.
       const char32_t character = cell.line == LineSize::DoubleBottom ? U' ' : cell.character;
       const int width = scale * (cell.wide ? 2 : 1);
       const int at = column * scale - first;
-      const bool joins = !line.empty() && width == 1 && line.back().pitch == 1 && line.back().style == style;
+      const bool joins =
+          !line.runs.empty() && width == 1 && line.runs.back().pitch == 1 && line.runs.back().style == style;
       if (!joins) {
-        line.push_back({at, 0, width, 1, style, {}});
+        line.runs.push_back({at, 0, width, 1, style, {}});
       }
-      line.back().text.push_back(character);
+      line.runs.back().text.push_back(character);
       column += cell.wide ? 2 : 1;
     }
   }
 }
 
-std::vector<std::vector<PrintRun>> PrintScreen::lines(const PageSetup& setup) const {
-  std::vector<std::vector<PrintRun>> out;
-  for (const auto& line : lines_) {
+std::vector<PrintLine> PrintScreen::lines(const PageSetup& setup) const {
+  std::vector<PrintLine> out;
+  for (const PrintLine& line : lines_) {
     if (setup.skip_empty && is_empty(line)) {
       continue;
     }
     out.push_back(line);
-    for (PrintRun& run : out.back()) {
-      // White text needs a dark background. On paper it is black.
-      if (!setup.color || run.style.color == 0xffffff) {
-        run.style.color = 0;
+    for (PrintRun& run : out.back().runs) {
+      run.style.color = on_paper(run.style.color, setup);
+    }
+    for (PrintPicture& picture : out.back().pictures) {
+      for (std::uint32_t& pixel : picture.pixels) {
+        pixel = pixel == kNoInk ? 0xffffff : on_paper(pixel, setup);
       }
     }
   }
@@ -100,7 +162,7 @@ std::vector<std::vector<PrintRun>> PrintScreen::lines(const PageSetup& setup) co
 
 std::vector<PrintPage> print_screens(std::span<const PrintScreen> screens, const PageSetup& setup, PaperSize paper) {
   // All screens have the same size of characters.
-  std::vector<std::vector<std::vector<PrintRun>>> copies;
+  std::vector<std::vector<PrintLine>> copies;
   int columns = 0;
   std::size_t longest = 0;
   for (const PrintScreen& screen : screens) {
@@ -126,12 +188,23 @@ std::vector<PrintPage> print_screens(std::span<const PrintScreen> screens, const
       ++line;
     }
     ++count;
-    for (auto& runs : copy) {
+    for (PrintLine& source : copy) {
       if (line == grid.lines) {
         new_page();
         count = 1;
       }
-      for (PrintRun& run : runs) {
+      for (PrintPicture& picture : source.pictures) {
+        if (picture.x >= grid.columns) {
+          break;
+        }
+        cut(picture, grid.columns - picture.x);
+        picture.x = grid.left + picture.x * grid.pitch;
+        picture.y = grid.top + line * grid.height;
+        picture.width *= grid.pitch;
+        picture.height *= grid.height;
+        out.back().pictures.push_back(std::move(picture));
+      }
+      for (PrintRun& run : source.runs) {
         if (run.x >= grid.columns) {
           break;
         }

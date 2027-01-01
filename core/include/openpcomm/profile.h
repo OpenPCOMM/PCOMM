@@ -119,6 +119,7 @@ struct Profile {
   ScreenSize screen_size;
   int code_page = 37;
   bool tn3270e = true;
+  bool host_graphics = true;  ///< A 3270 host can load symbols and draw graphics.
   /// The host application for express logon on a 3270 display, or an empty
   /// text.
   std::string express_application;

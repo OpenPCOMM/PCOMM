@@ -22,6 +22,9 @@ constexpr int kMaxPartitions = 16;
 // between the points, in millimeters as a fraction.
 constexpr int kCellWidth = 9, kCellHeight = 12;
 constexpr std::uint8_t kPointDistance[] = {0x00, 0x0a, 0x02, 0xe5, 0x00, 0x02, 0x00, 0x6f};
+// The same for a 3179 G terminal, which has graphics.
+constexpr int kGraphicCellHeight = LoadedSymbol::kHeight;
+constexpr std::uint8_t kGraphicPointDistance[] = {0x00, 0x01, 0x00, 0x03, 0x00, 0x04, 0x00, 0x09};
 
 /// Return the AID of a key, or 0 if the key does not send data.
 std::uint8_t aid_of(Key key) {
@@ -89,6 +92,7 @@ void Terminal3270::reset() {
   aid_ = kNoAid;
   insert_mode_ = alarm_ = print_ = text_mode_ = false;
   output_.clear();
+  symbols_->clear();
   use_one_partition();
 }
 
@@ -106,6 +110,15 @@ void Terminal3270::set_sizes(ScreenSize normal, ScreenSize alternate) {
 // ---------------------------------------------------------------------------
 // Partitions
 
+/// Make a screen that shows the symbols of the host.
+std::unique_ptr<Screen3270> Terminal3270::make_screen(ScreenSize size) const {
+  auto out = std::make_unique<Screen3270>(size.rows, size.columns, *options_.codepage);
+  if (options_.graphics) {
+    out->use_symbols(symbols_.get());
+  }
+  return out;
+}
+
 /// Remove all partitions and make the screen that the terminal has without
 /// partition commands.
 void Terminal3270::use_one_partition() {
@@ -113,7 +126,7 @@ void Terminal3270::use_one_partition() {
   explicit_ = false;
   active_id_ = 0;
   Partition partition;
-  partition.screen = std::make_unique<Screen3270>(normal_.rows, normal_.columns, *options_.codepage);
+  partition.screen = make_screen(normal_);
   partitions_.emplace(0, std::move(partition));
   set_size(normal_.rows, normal_.columns);
 }
@@ -164,6 +177,23 @@ void Terminal3270::render(std::span<DisplayCell> cells) const {
   }
 }
 
+CellPicture Terminal3270::picture(int position) const {
+  if (!explicit_) {
+    return active().screen->picture(position);
+  }
+  const int row = position / columns(), column = position % columns();
+  CellPicture out;
+  // The last partition at the position is the one that render() shows.
+  for (const auto& [pid, partition] : partitions_) {
+    const Block window{partition.view_row, partition.view_column, partition.view_rows, partition.view_columns};
+    if (window.contains(row, column)) {
+      out = partition.screen->picture((partition.first_row + row - window.row) * partition.screen->columns() +
+                                      partition.first_column + column - window.column);
+    }
+  }
+  return out;
+}
+
 /// Do Create Partition.
 /// @param data  The data, from the partition number.
 CommandResult Terminal3270::create_partition(ByteView data) {
@@ -189,7 +219,7 @@ CommandResult Terminal3270::create_partition(ByteView data) {
   if (!valid) {
     return CommandResult::BadCommand;
   }
-  partition.screen = std::make_unique<Screen3270>(size.rows, size.columns, *options_.codepage);
+  partition.screen = make_screen(size);
   partition.screen->set_wide_addresses(wide);
   if (!explicit_) {
     // The first partition replaces the usual screen.
@@ -369,6 +399,8 @@ CommandResult Terminal3270::structured_field(std::uint8_t id, ByteView data) {
     case kCreatePartition: return create_partition(data);
     case kOutbound3270: return outbound_3270(data);
     case kDataTransfer: receive_transfer(data); return CommandResult::Done;
+    case kLoadSymbols: return options_.graphics ? symbols_->load(data) : CommandResult::BadCommand;
+    case kLongId: return graphics_field(data);
     default: break;
   }
   // The other fields start with the number of a partition.
@@ -429,6 +461,19 @@ void Terminal3270::send_structured(Bytes record) {
   }
 }
 
+/// Do a field with graphics.
+/// @param data  The second byte of the type, the partition number and the data.
+CommandResult Terminal3270::graphics_field(ByteView data) {
+  using Type = Graphics3270::FieldType;
+  Partition* partition = data.size() < 2 ? nullptr : find_partition(data[1]);
+  const Type type = data.empty() ? Type{} : static_cast<Type>(data[0]);
+  if (partition == nullptr || !options_.graphics ||
+      (type != Type::Data && type != Type::Picture && type != Type::Control)) {
+    return CommandResult::BadCommand;
+  }
+  return partition->screen->graphics().receive(type, data.subspan(2));
+}
+
 /// Do Set Reply Mode.
 /// @param data  The partition number, the mode and the attribute types.
 CommandResult Terminal3270::set_reply_mode(ByteView data) {
@@ -482,6 +527,9 @@ Bytes Terminal3270::query_codes() const {
     append(out, Bytes{kColor, kHighlighting});
   }
   append(out, Bytes{kReplyModes, kDataManagement, kImplicitPartition});
+  if (options_.graphics) {
+    append(out, Bytes{kTransparencyValues, kSegment, kProcedure, kLineTypes, kGraphicColor, kGraphicSymbolSets});
+  }
   return out;
 }
 
@@ -495,6 +543,7 @@ void Terminal3270::send_query_reply(Bytes fields) {
 /// @param code  The type.
 void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
   const ScreenSize size = options_.alternate;
+  const int cell_height = options_.graphics ? kGraphicCellHeight : kCellHeight;
   const auto add = [&](std::initializer_list<std::uint8_t> bytes) { out.insert(out.end(), bytes); };
   switch (code) {
     case kUsableArea:
@@ -502,8 +551,8 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       append16(out, size.columns);
       append16(out, size.rows);
       add({0x01});  // The distances are in millimeters.
-      append(out, kPointDistance);
-      add({kCellWidth, kCellHeight});
+      append(out, options_.graphics ? kGraphicPointDistance : kPointDistance);
+      add({kCellWidth, static_cast<std::uint8_t>(cell_height)});
       append16(out, size.rows * size.columns);
       break;
     case kAlphanumericPartitions:
@@ -513,8 +562,19 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       add({0x00});
       break;
     case kCharacterSets:
-      add({0x82, 0x00, kCellWidth, kCellHeight});
-      append_character_sets(out, options_.codepage->charset_id());
+      if (!options_.graphics) {
+        add({0x82, 0x00, kCellWidth, kCellHeight});
+        append_character_sets(out, options_.codepage->charset_id());
+        break;
+      }
+      // The host can load symbols with the usual size or a smaller one.
+      add({0xf2, 0x40, kCellWidth, kGraphicCellHeight});
+      append_character_sets(out, options_.codepage->charset_id(), SymbolSets::kFormats);
+      for (const SymbolSets::Store& store : symbols_->stores()) {
+        if (!store.is_for_graphics) {
+          add({store.number, static_cast<std::uint8_t>(store.has_colors ? 0xc0 : 0x80), store.id, 0, 0, 0, 0});
+        }
+      }
       break;
     case kColor:
       add({0x00, 16, 0x00, 0xf4});  // 16 colors. The default color is green.
@@ -539,7 +599,53 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       append16(out, size.columns);
       append16(out, size.rows);
       break;
+    // The replies for graphics are the ones of a 3179 G terminal.
+    case kTransparencyValues: add({2, 0x00, 0xf0, kOpaque, kOpaque}); break;
+    case kSegment:
+      // The orders of level 2. The terminal does not keep segments.
+      add({0x00, 0x02, 0x00, 0x00, 0x00, 0xff, 0xff});
+      add({5, 0x02, 0x00, 0x80, 0x00});  // It can paint behind a picture.
+      add({5, 0x02, 0x04, 0x80, 0x00});  // It can draw the boundary of an area.
+      break;
+    case kProcedure:
+      add({0x00, 0x01, 0x00, 0x00, 0x00, 0xff, 0xff, 0x06, 0x00, 0x06, 0x00});
+      add({6, 0x01, 0xff, 0xff, 0xff, 0xf0});
+      break;
+    case kLineTypes:
+      add({0x00, 9, 0, 7});
+      for (std::uint8_t type = 1; type <= 8; ++type) {
+        add({type, type});
+      }
+      break;
+    case kGraphicColor:
+      // Green on black, and 8 colors with one intensity.
+      add({0x00, 0x04, 0x00, 0x01, 0xff, 0x00, 0x08, 0x00, 0x08});
+      for (std::uint8_t color = 0; color < 8; ++color) {
+        add({0x00, color, static_cast<std::uint8_t>(color >> 1 & 1), static_cast<std::uint8_t>(color & 1),
+             static_cast<std::uint8_t>(color >> 2), 0x00});
+      }
+      break;
+    case kGraphicSymbolSets: append_symbol_stores(out); break;
     default: break;
+  }
+}
+
+/// Add the data of the query reply for the symbols in the graphics.
+void Terminal3270::append_symbol_stores(Bytes& out) const {
+  constexpr std::uint8_t kDefinition = 0x01, kFormatGroup = 2;
+  const auto add = [&](std::initializer_list<std::uint8_t> bytes) { out.insert(out.end(), bytes); };
+  add({0x70, 0x80, kCellWidth, kGraphicCellHeight, 0x01, 0x00, kFormatGroup});
+  for (const std::uint32_t formats : {std::uint32_t{0}, SymbolSets::kFormats}) {
+    append16(out, static_cast<int>(formats >> 16));
+    append16(out, static_cast<int>(formats & 0xffff));
+  }
+  // The usual characters. The host cannot use them as a pattern.
+  add({16, kDefinition, 0, 0x10, 0x00, 0x80, 0x80, 0, 0, kCellWidth, kGraphicCellHeight, 0});
+  append16(out, static_cast<int>(options_.codepage->charset_id() >> 16));
+  append16(out, static_cast<int>(options_.codepage->charset_id() & 0xffff));
+  for (const SymbolSets::Store& store : symbols_->stores()) {
+    add({11, kDefinition, store.number, static_cast<std::uint8_t>(store.has_colors ? 0xc0 : 0x80), store.id, 0, 0,
+         kFormatGroup, kFormatGroup, kCellWidth, kGraphicCellHeight});
   }
 }
 
@@ -581,6 +687,7 @@ void Terminal3270::clear_key() {
     // The screen keeps its size.
     active_screen().erase(rows(), columns());
   }
+  active_screen().erase_graphics();
   text_start_ = 0;
   send_aid(kClear);
 }

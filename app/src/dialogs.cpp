@@ -390,6 +390,7 @@ BOOL ParametersDialog::OnInitDialog() {
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  CheckDlgButton(IDC_HOST_GRAPHICS, profile_.host_graphics);
   SetDlgItemText(IDC_EXPRESS, to_window(profile_.express_application));
   show_printer_session();
   return TRUE;
@@ -402,6 +403,7 @@ void ParametersDialog::OnOK() {
   profile_.code_page = selected_data(IDC_CODE_PAGE);
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
+  profile_.host_graphics = IsDlgButtonChecked(IDC_HOST_GRAPHICS) != 0;
   profile_.express_application = from_window(trimmed_text(IDC_EXPRESS));
   read_printer_session();
   CDialog::OnOK();

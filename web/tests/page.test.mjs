@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { GatewaySocket, gatewayUrl } from "../page/gateway_socket.js";
 import { compareInput, findKey } from "../page/keyboard.js";
 import { ProfileStore } from "../page/profile_store.js";
-import { inhibitText } from "../page/screen_view.js";
+import { canvasPixels, inhibitText } from "../page/screen_view.js";
 
 /**
  * Makes a key event.
@@ -64,6 +64,11 @@ test("the store keeps sessions, and damaged data gives none", () => {
 test("an operator error shows its number", () => {
   assert.equal(inhibitText({ inhibit: "OperatorError", errorCode: 5 }), "Error 5");
   assert.equal(inhibitText({ inhibit: "", errorCode: 0 }), "");
+});
+
+test("the pixels of graphics have the colors of the profile", () => {
+  const pixels = canvasPixels(Uint32Array.of(1, 0x2000000, 0x2000001, 0x1000203), 0xffeedd, [0, 0x4060ff]);
+  assert.deepEqual([...pixels], [0x40, 0x60, 0xff, 0xff, 0xff, 0xee, 0xdd, 0xff, 0, 0, 0, 0, 0, 2, 3, 0xff]);
 });
 
 test("events of an old socket have no effect", (context) => {

@@ -9,7 +9,7 @@ namespace openpcomm {
 namespace {
 
 /// The quantity of numbers for each cell. Refer to WebSession::cells().
-constexpr std::size_t kCellNumbers = 4;
+constexpr std::size_t kCellNumbers = 5;
 
 /// Return the look of a cell, without its colors, as one number.
 std::uint32_t pack_look(const DisplayCell& cell) {
@@ -96,6 +96,7 @@ emscripten::val WebSession::update() {
       out[1] = pack_look(cell);
       out[2] = static_cast<std::uint32_t>(cell.foreground);
       out[3] = static_cast<std::uint32_t>(cell.background);
+      out[4] = cell.picture;
     }
     if (run.row != last) {
       last = run.row;
@@ -107,6 +108,17 @@ emscripten::val WebSession::update() {
 
 emscripten::val WebSession::cells() const {
   return emscripten::val(emscripten::typed_memory_view(cells_.size(), cells_.data()));
+}
+
+emscripten::val WebSession::graphics(int position, int count) const {
+  const CellPicture picture = session().screen().pictures(position, count);
+  const auto* const pixels = reinterpret_cast<const std::uint32_t*>(picture.pixels.data());
+  emscripten::val out = emscripten::val::object();
+  out.set("columns", picture.columns);
+  out.set("rows", picture.rows);
+  // The page gets a copy, because the picture ends here.
+  out.set("pixels", emscripten::val(emscripten::typed_memory_view(picture.pixels.size(), pixels)).call<emscripten::val>("slice"));
+  return out;
 }
 
 emscripten::val WebSession::info() const {

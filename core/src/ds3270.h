@@ -36,6 +36,7 @@ enum AttributeType : std::uint8_t {
   kForeground = 0x42,
   kCharacterSet = 0x43,
   kBackground = 0x45,
+  kTransparency = 0x46,  ///< Shows or hides the graphics behind a character.
   kField = 0xc0,
 };
 
@@ -44,6 +45,11 @@ enum Highlight : std::uint8_t { kBlink = 0xf1, kReverse = 0xf2, kUnderscore = 0x
 
 /// The character set ID of the APL and line-drawing set.
 inline constexpr std::uint8_t kAplSet = 0xf1;
+
+/// The value of kTransparency that hides the graphics.
+inline constexpr std::uint8_t kOpaque = 0xff;
+/// The color that shows the three planes of a symbol.
+inline constexpr std::uint8_t kNeutralColor = 0xf7;
 
 /// The attention identifiers that are not one key.
 enum Aid : std::uint8_t {
@@ -108,6 +114,7 @@ enum StructuredFieldId : std::uint8_t {
   kResetPartition = 0x00,
   kReadPartitionField = 0x01,
   kEraseReset = 0x03,
+  kLoadSymbols = 0x06,
   kSetReplyMode = 0x09,
   kSetWindowOrigin = 0x0b,
   kCreatePartition = 0x0c,
@@ -133,6 +140,13 @@ enum QueryCode : std::uint8_t {
   kFileLimits = 0x9f,
   kDeviceCharacteristics = 0xa0,
   kImplicitPartition = 0xa6,
+  kTransparencyValues = 0xa8,
+  kSegment = 0xb0,
+  kProcedure = 0xb1,
+  kLineTypes = 0xb2,
+  kPort = 0xb3,
+  kGraphicColor = 0xb4,
+  kGraphicSymbolSets = 0xb6,
   kNullReply = 0xff,
 };
 

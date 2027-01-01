@@ -57,6 +57,49 @@ void measure_screen(const char* name, ScreenSize size, int field_length) {
   });
 }
 
+/// Make an Object Picture field with one segment.
+/// @param count  The number of shapes.
+/// @param add    Adds the orders of one shape, from its number.
+template <typename Add>
+Bytes graphics_field(int count, Add add) {
+  Bytes orders;
+  for (int i = 0; i < count; ++i) {
+    add(orders, i);
+  }
+  Bytes out{0xf3};
+  append16(out, static_cast<int>(orders.size()) + 21);
+  append(out, Bytes{0x0f, 0x10, 0x00, 0xc0, 0x00, 0x70, 0x0c, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00});
+  append16(out, static_cast<int>(orders.size()));
+  append(out, Bytes(4));
+  append(out, orders);
+  return out;
+}
+
+/// Measure the vector graphics of a 3270 host.
+void measure_graphics() {
+  std::printf("3270 vector graphics, 720 x 384 pixels\n");
+  Terminal3270 terminal{{}};
+  const auto point = [](Bytes& out, int number) {
+    append16(out, number * 137 % 700 - 350);
+    append16(out, number * 91 % 380 - 190);
+  };
+  const Bytes lines = graphics_field(1000, [&](Bytes& out, int i) {
+    append(out, Bytes{0x0a, static_cast<std::uint8_t>(1 + i % 7), 0xc1, 8});
+    point(out, i);
+    point(out, 3 * i + 1);
+  });
+  const Bytes areas = graphics_field(100, [&](Bytes& out, int i) {
+    append(out, Bytes{0x28, static_cast<std::uint8_t>(1 + i % 16), 0x68, 0xc0, 0xc1, 16});
+    for (int corner = 0; corner < 4; ++corner) {
+      point(out, i + corner);
+    }
+    append(out, Bytes{0x60, 2, 0, 0});
+  });
+  measure("  1000 lines", [&] { terminal.receive(lines); });
+  measure("  100 areas with patterns", [&] { terminal.receive(areas); });
+  measure("  the pictures of all cells", [&] { terminal.pictures(0, terminal.size()); });
+}
+
 /// Make a Write to Display that clears and fills the screen.
 /// @param size         The size of the screen.
 /// @param field_count  The number of input fields in each row.
@@ -189,6 +232,7 @@ void measure_transfer() {
 }  // namespace
 
 int main() {
+  measure_graphics();
   measure_transfer();
   measure_print_job();
   measure_screen_vt("lines", repeat([](int i) { return "The line " + std::to_string(i) + " of a log file, with some words in it.\r\n"; }));

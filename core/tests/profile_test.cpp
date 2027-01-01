@@ -65,7 +65,7 @@ TEST(profile_writes_all_settings) {
   Profile profile;
   profile.host = "::1";
   profile.port = 3270;
-  profile.auto_connect = profile.auto_reconnect = profile.tn3270e = false;
+  profile.auto_connect = profile.auto_reconnect = profile.tn3270e = profile.host_graphics = false;
   profile.keep_alive = {KeepAlive::Method::TimingMark, std::chrono::seconds(30)};
   profile.lu_names = "A B,C";
   profile.screen_size = {62, 160};
