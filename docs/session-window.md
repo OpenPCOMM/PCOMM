@@ -109,6 +109,8 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | `SessionType` | `Printer` for a [printer session](host-printing-details.md#the-profile) |
 | `TN3270E` | `N` prevents TN3270E |
 | `AssociatedPrinter` | The printer device for a 5250 display |
+| `PrinterSession` | The profile of the [printer session](host-printing-details.md#the-printer-of-a-display-session) that starts with the display |
+| `PrinterSessionCloses` | `N` keeps the printer session open when the display closes |
 | `Enhanced5250` | `N` prevents windows and controls from the host |
 | `TLSStart` | `Connect` starts TLS first. `Telnet` waits until the host asks for it |
 | `TLSTrust` | The SHA-256 fingerprint of a certificate that you always trust |

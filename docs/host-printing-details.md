@@ -51,6 +51,21 @@ The host sends a print record, and the program answers with Print Complete. The
 program reads all data at once. Thus it answers before the job prints, and a
 problem of the Windows printer does not go to the host.
 
+## The printer of a display session
+
+`PrinterStart` finds the time to start the printer session: when the display
+has a name from the host, or shows its first screen. Then the window of the
+display opens the printer session.
+
+| Host | Link |
+| --- | --- |
+| TN3270E | If the printer session has no LU name, it asks with ASSOCIATE for the printer of the display. The host must have this pair in its configuration |
+| TN5250E | The display sends the device name of the printer in `IBMASSOCPRT`. The name comes from `Printer device`, or from the profile of the printer session |
+
+If a host gives the display a different name after a new connection, the
+printer session connects again with this name. If the same printer session is
+open already, the display uses it.
+
 ## The end of a job
 
 | Cause | When |

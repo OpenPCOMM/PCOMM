@@ -33,8 +33,9 @@ class SessionFrame : public CFrameWnd {
   SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile);
 
   /// Make and show the window. Connect if the profile asks for it.
+  /// @param active  True if the keyboard input goes to the new window.
   /// @return False if there is an error. Then the object is deleted.
-  bool open();
+  bool open(bool active = true);
 
   /// Return the short name of the session.
   TCHAR letter() const { return letter_; }
@@ -42,6 +43,12 @@ class SessionFrame : public CFrameWnd {
   const CString& path() const { return path_; }
   /// Return one line about the session for the session manager.
   CString summary() const;
+  /// Return true if this printer session can print for a display.
+  /// @param display_lu  The name of the display.
+  bool can_print_for(const std::string& display_lu) const;
+  /// Connect the printer session for a display.
+  /// @param display_lu  The name of the display, or an empty text.
+  void print_for(const std::string& display_lu);
   /// Return the view.
   TerminalView& view() { return view_; }
   /// Save the profile. Ask for a name if it has none.
@@ -91,6 +98,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnUpdateMacro(CCmdUI* command);
   afx_msg LRESULT OnMacroQuestion(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnScriptCall(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnStartPrinter(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnScriptEnded(WPARAM wparam, LPARAM lparam);
   afx_msg void OnActionNow();
   afx_msg void OnShowKeypad() { pointer_.toggle_keypad(); }
@@ -150,6 +158,9 @@ class SessionFrame : public CFrameWnd {
   std::unique_ptr<Connection> connection_;
   TlsLink* tls_ = nullptr;  ///< The secure link, which connection_ owns, or nullptr.
   PrintJob print_job_;
+  PrinterStart printer_start_;
+  std::string display_name_;  ///< The name of this display for its printer session.
+  SessionFrame* printer_ = nullptr;  ///< The printer session. It can be closed already.
   TerminalView view_;
   Editor editor_;
   MacroController macros_;

@@ -39,6 +39,11 @@ class ProfileDialog : public CDialog {
   /// Fill the combo box IDC_FACE with the fonts that have a fixed width.
   /// @param current  The name of the font to select.
   void show_fonts(const std::string& current);
+  /// Show the printer session of a display and the list of the profiles for
+  /// printers.
+  void show_printer_session();
+  /// Write the printer session to the profile.
+  void read_printer_session();
   /// Fill the combo box of the code pages and select the one of the profile.
   void show_code_pages();
 
