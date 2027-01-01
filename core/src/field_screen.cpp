@@ -30,6 +30,13 @@ void FieldScreen::shift_right(int empty) {
   }
 }
 
+std::uint8_t FieldScreen::field_attribute(int position) const {
+  const auto field = field_at(position);
+  const bool hidden = field && is_hidden(field->start);
+  return static_cast<std::uint8_t>((field && field->is_protected ? 0x20 : 0) | (field && field->is_numeric ? 0x10 : 0) |
+                                   (hidden ? 0x0c : 0));
+}
+
 bool FieldScreen::hides_input() const {
   const auto field = input_field();
   return field && !is_attribute(field->start) && is_hidden(field->start);

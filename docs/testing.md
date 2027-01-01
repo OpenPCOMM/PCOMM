@@ -8,6 +8,7 @@ Refer to [Build and test](building.md) to build the programs.
 | `link/link_tests` | Tests of the TCP link and of the reconnect function |
 | `tls/tls_tests` | Tests of secure connections, with a TLS host in the same program. Refer to [Secure connections](security.md#tests) |
 | `tls/tls_bench` | Measures the start of TLS and the speed of the data |
+| `script/script_tests` | Tests of the script objects with Lua. Refer to [Script details](scripts-details.md#tests) |
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/vectors5250` | Compares this project with a recorded IBM controller. Refer to [Compare with Solstice](#compare-with-solstice) |
@@ -204,9 +205,18 @@ session to `127.0.0.1`, port 2323.
 
 [Hercules](https://github.com/SDL-Hercules-390/hyperion) is an emulator of
 IBM mainframes. Its file `console.c` is the host side of TN3270. The
-comparison of January 2027 read this file and did not run Hercules. Thus a
-test with a real connection is still necessary. The license of Hercules is
-the Q Public License. Do not copy its code.
+license of Hercules is the Q Public License. Do not copy its code.
+
+`tools/test-hercules.py` starts Hercules without an operating system for
+each test, and connects a session to it. The test puts a small channel program into the
+storage of Hercules. Then it compares the screen of the session and the
+data that Hercules received.
+
+    tools/test-hercules.py build/linux/core/replay hercules
+
+If Hercules is not installed, give the directory of its device modules with
+`--modules`. The ten tests passed with Hercules 4.9.1 in January 2027. They
+do not replace a test with an operating system.
 
 The scripts `hercules-3270.txt` and `hercules-refused.txt` send the same
 sequence of commands as Hercules, with data that we wrote.
@@ -223,6 +233,9 @@ sequence of commands as Hercules, with data that we wrote.
 
 These limits of Hercules have an effect on a session:
 
+- It does not see that a session stopped while its device has an interrupt
+  that the operating system did not read. Until then, it refuses a new
+  session for the same device.
 - It reads a group name with a maximum of four hexadecimal digits, for
   example `FACE`, as a device number.
 - It stops the connection when it refuses an LU name. It does not ask for

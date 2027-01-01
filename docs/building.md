@@ -1,6 +1,7 @@
 # Build and test
 
-The project has six parts. `core`, `link` and `tls` are libraries without MFC.
+The project has seven parts. `core`, `link`, `tls` and `script` are libraries
+without MFC.
 `app` is the Windows program, `dos` is the DOS program, and `web` is the
 web page. You build all parts on Linux.
 
@@ -15,7 +16,7 @@ You need CMake 3.24 or later, Ninja and a C++20 compiler.
 Use the preset `linux-asan` to also find memory errors. CI uses it.
 [Tests and measurements](testing.md) tells how to add a test.
 
-The first configuration downloads the source of mbedTLS, approximately
+The first configuration downloads the source of mbedTLS and Lua, approximately
 7 MB. To keep the file for other builds, set `OPENPCOMM_DOWNLOADS` to a
 directory.
 

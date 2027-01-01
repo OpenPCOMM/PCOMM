@@ -71,6 +71,9 @@ class Macro {
   /// @param bytes     The content of the file.
   /// @param controls  True for a VT session. Refer to parse_action().
   static Macro read(const std::string& bytes, bool controls);
+  /// Make a macro from text with the names of keys in brackets, for example
+  /// user[tab]. Two brackets [[ are one bracket.
+  static Macro from_keys(std::string_view text);
   /// Return the text of a macro file in UTF-8, for an editor.
   static std::string text_of(const std::string& bytes);
 
@@ -132,6 +135,9 @@ class MacroPlayer {
   /// @param session  The session.
   /// @return False if there is an error. Refer to error().
   bool start(const std::string& name, Session& session);
+  /// Start the keys of a text. Refer to Macro::from_keys().
+  /// @return False if there is an error.
+  bool start_keys(std::string_view text);
   /// Stop the macro.
   void stop();
   /// Do the steps that do not have to wait.

@@ -6,7 +6,7 @@ runs:
     - uses: actions/cache@v6
       with:
         path: ~/.cache/openpcomm-downloads
-        key: downloads-${{ hashFiles('third_party/mbedtls/CMakeLists.txt') }}
+        key: downloads-${{ hashFiles('third_party/*/CMakeLists.txt') }}
     - shell: bash
       run: |
         mkdir -p ~/.cache/openpcomm-downloads

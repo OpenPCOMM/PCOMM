@@ -11,6 +11,7 @@
 
 #include "openpcomm/macro.h"
 #include "openpcomm/profile.h"
+#include "script_runner.h"
 #include "terminal_view.h"
 
 namespace openpcomm {
@@ -36,12 +37,22 @@ class MacroFolder {
 };
 
 /// Records and plays the macros of one session.
-class MacroController : private MacroPlayer::Owner {
+class MacroController : private ScriptOwner {
  public:
   /// @param window   The window of the session.
   /// @param view     The view, which does the functions of a macro.
   /// @param profile  The settings of the session.
-  MacroController(CWnd& window, TerminalView& view, Profile& profile) : window_(window), view_(view), profile_(profile) {}
+  /// @param name     The short name of the session.
+  MacroController(CWnd& window, TerminalView& view, Profile& profile, const std::string& name)
+      : window_(window), view_(view), profile_(profile), script_(window, kCallMessage, kEndedMessage, *this, name) {}
+
+  /// The messages of a script to the window. The window gives the first one to
+  /// script_call() and the second one to script_ended().
+  static constexpr UINT kCallMessage = WM_APP + 10, kEndedMessage = WM_APP + 11;
+  /// Do a function for a script.
+  LRESULT script_call(LPARAM parameter) { return script_.call(parameter); }
+  /// Learn that a script ended.
+  void script_ended();
 
   /// Select the session. The controller does not own it. A macro and a
   /// record end.
@@ -50,6 +61,9 @@ class MacroController : private MacroPlayer::Owner {
   void set_folder(std::function<CString()> folder) { folder_ = std::move(folder); }
   /// Set the function to call after the state or the session changed.
   void set_change_handler(std::function<void()> handler) { on_change_ = std::move(handler); }
+
+  /// Set the function that connects to the host or ends the connection.
+  void set_connect_handler(std::function<void(bool)> handler) { connect_ = std::move(handler); }
 
   /// Do a command of the menu.
   void perform(MacroCommand command);
@@ -80,6 +94,14 @@ class MacroController : private MacroPlayer::Owner {
   void do_command(Command command) override;
   bool run_program(const std::string& command) override;
 
+  Session* script_session() override { return session_; }
+  void connect_script(bool connect) override { connect_(connect); }
+  std::optional<std::string> ask_script(const std::string& prompt, bool hidden) override;
+
+  /// Return true if a macro or a script plays.
+  bool playing() const { return player_.playing() || script_.running(); }
+  bool permits(const Script& script, const CString& name);
+  std::optional<std::string> ask_text(const CString& prompt, bool hidden);
   MacroFolder folder() const { return MacroFolder(folder_()); }
   void start_record();
   void save_record();
@@ -90,8 +112,11 @@ class MacroController : private MacroPlayer::Owner {
   Profile& profile_;
   std::function<CString()> folder_;
   std::function<void()> on_change_;
+  std::function<void(bool)> connect_;
   Session* session_ = nullptr;
   MacroPlayer player_{*this};
+  ScriptRunner script_;
+  std::vector<std::string> permitted_;  ///< The sources of the scripts that the user permitted.
   std::optional<MacroRecorder> recorder_;
   CString record_path_;  ///< The file for the record.
 };

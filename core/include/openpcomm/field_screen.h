@@ -50,6 +50,11 @@ class FieldScreen : public Screen {
   /// Return true if a position holds a field attribute.
   virtual bool is_attribute(int position) const = 0;
 
+  /// Return a field attribute with the bits of a 3270: protected X'20',
+  /// numeric X'10', hidden X'0C' and modified X'01'.
+  /// @param position  The position of the attribute.
+  virtual std::uint8_t field_attribute(int position) const;
+
   /// Return the words in the input fields that do not show their characters,
   /// for example passwords. The codes are the ones for the host.
   std::vector<Bytes> hidden_text() const;

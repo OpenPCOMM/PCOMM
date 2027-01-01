@@ -11,15 +11,42 @@ namespace {
 
 constexpr const TCHAR* kTitle = _T("Macro Setup");
 
-/// Ask for the name of a new file.
+/// The start of a new file.
+struct NewMacro {
+  const TCHAR* name;
+  const char* text;
+};
+
+constexpr NewMacro kNewMacros[] = {
+    {_T("Macro"), "Description =\r\n[wait app]\r\n"},
+    {_T("Script in Lua"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=LUA\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
+                          "autECLSession.SetConnectionByName(ThisSessionName)\r\n"
+                          "autECLSession.autECLOIA.WaitForAppAvailable()\r\n"},
+    {_T("Script in VBScript"), "[PCOMM SCRIPT HEADER]\r\nLANGUAGE=VBSCRIPT\r\nDESCRIPTION=\r\n[PCOMM SCRIPT SOURCE]\r\n"
+                               "Option Explicit\r\nautECLSession.SetConnectionByName(ThisSessionName)\r\n"
+                               "autECLSession.autECLOIA.WaitForAppAvailable\r\n"},
+};
+
+/// Ask for the name and the type of a new file.
 class NameDialog : public CDialog {
  public:
   explicit NameDialog(CWnd* parent) : CDialog(IDD_MACRO_NAME, parent) {}
   /// Return the name without spaces at its ends.
   const CString& name() const { return name_; }
+  /// Return the start of the file.
+  const char* start() const { return kNewMacros[type_].text; }
 
  protected:
+  BOOL OnInitDialog() override {
+    CDialog::OnInitDialog();
+    for (const NewMacro& item : kNewMacros) {
+      types().AddString(item.name);
+    }
+    types().SetCurSel(0);
+    return TRUE;
+  }
   void OnOK() override {
+    type_ = types().GetCurSel();
     GetDlgItemText(IDC_MACRO_NAME, name_);
     name_.TrimLeft();
     name_.TrimRight();
@@ -27,6 +54,8 @@ class NameDialog : public CDialog {
   }
 
  private:
+  CComboBox& types() { return *static_cast<CComboBox*>(GetDlgItem(IDC_MACRO_LANGUAGE)); }
+  int type_ = 0;
   CString name_;
 };
 
@@ -133,7 +162,7 @@ void MacroListDialog::show_selected() {
   const CString name = selected();
   CString text = name.IsEmpty() ? _T("There are no macros in this folder.") : _T("");
   if (const auto content = name.IsEmpty() ? std::nullopt : read_file(folder_.path_of(name))) {
-    text = is_script(*content) ? CString(_T("This file is a script."))
+    text = is_script(*content) ? _T("Script. ") + utf8_to_window(Script::read(*content).description)
                                : utf8_to_window(Macro::read(*content, keyboard_of(profile_.type) == KeyboardType::KeyboardVt).description());
   }
   SetDlgItemText(IDC_MACRO_DESCRIPTION, text);
@@ -196,8 +225,10 @@ void MacroSetupDialog::show_selected() {
 }
 
 /// Change a macro, then show the list again.
-void MacroSetupDialog::edit(const CString& name) {
-  if (EditMacroDialog(folder_.path_of(name), keyboard_of(profile_.type), this).DoModal() == IDOK) {
+/// @param name     The name.
+/// @param content  The text of the file.
+void MacroSetupDialog::edit(const CString& name, const std::string& content) {
+  if (EditMacroDialog(folder_.path_of(name), content, keyboard_of(profile_.type), this).DoModal() == IDOK) {
     const CString start = trimmed_text(IDC_START_MACRO);
     show_names(name);
     show_start_macro(start == _T("(none)") ? CString() : start);
@@ -207,17 +238,15 @@ void MacroSetupDialog::edit(const CString& name) {
 void MacroSetupDialog::OnNew() {
   NameDialog dialog(this);
   if (dialog.DoModal() == IDOK && is_good_name(dialog.name(), folder_, *this)) {
-    edit(dialog.name());
+    edit(dialog.name(), dialog.start());
   }
 }
 
 void MacroSetupDialog::OnEdit() {
   const CString name = selected();
   const auto content = name.IsEmpty() ? std::nullopt : read_file(folder_.path_of(name));
-  if (content && is_script(*content)) {
-    MessageBox(_T("This file is a script. Use a text editor to change it."), kTitle, MB_ICONINFORMATION);
-  } else if (!name.IsEmpty()) {
-    edit(name);
+  if (content) {
+    edit(name, *content);
   }
 }
 
@@ -246,8 +275,8 @@ BEGIN_MESSAGE_MAP(EditMacroDialog, ActionDialog)
   ON_LBN_DBLCLK(IDC_ACTION_LIST, OnInsert)
 END_MESSAGE_MAP()
 
-EditMacroDialog::EditMacroDialog(CString path, KeyboardType type, CWnd* parent)
-    : ActionDialog(IDD_EDIT_MACRO, set_of(type), parent, Key::Enter), path_(std::move(path)) {}
+EditMacroDialog::EditMacroDialog(CString path, std::string content, KeyboardType type, CWnd* parent)
+    : ActionDialog(IDD_EDIT_MACRO, set_of(type), parent, Key::Enter), path_(std::move(path)), content_(std::move(content)) {}
 
 BOOL EditMacroDialog::OnInitDialog() {
   ActionDialog::OnInitDialog();
@@ -255,12 +284,9 @@ BOOL EditMacroDialog::OnInitDialog() {
   font_.CreatePointFont(90, _T("Courier New"));
   text().SetFont(&font_);
   // The control needs the line ends of Windows.
-  CString content = _T("Description =\r\n[wait app]\r\n");
-  if (const auto old = read_file(path_)) {
-    content = utf8_to_window(Macro::text_of(*old));
-    content.Replace(_T("\r\n"), _T("\n"));
-    content.Replace(_T("\n"), _T("\r\n"));
-  }
+  CString content = utf8_to_window(Macro::text_of(content_));
+  content.Replace(_T("\r\n"), _T("\n"));
+  content.Replace(_T("\n"), _T("\r\n"));
   text().SetWindowText(content);
   const int end = text().GetWindowTextLength();
   text().SetSel(end, end);
@@ -276,18 +302,26 @@ void EditMacroDialog::OnInsert() {
   }
   int start = 0, end = 0;
   text().GetSel(start, end);
-  const CString line = utf8_to_window(action_text(*action, has_controls()));
+  const std::string bytes = window_to_utf8(content());
+  const CString line = utf8_to_window(is_script(bytes) ? Script::read(bytes).line_of(*action)
+                                                       : action_text(*action, has_controls()));
   const bool line_start = text().LineIndex(text().LineFromChar(start)) == start;
   text().ReplaceSel((line_start ? _T("") : _T("\r\n")) + line + (line_start ? _T("\r\n") : _T("")), TRUE);
   text().SetFocus();
 }
 
+/// Return the text of the control.
+CString EditMacroDialog::content() {
+  CString out;
+  text().GetWindowText(out);
+  return out;
+}
+
 void EditMacroDialog::OnOK() {
-  CString content;
-  text().GetWindowText(content);
-  const std::string bytes = window_to_utf8(content);
-  if (const Macro macro = Macro::read(bytes, has_controls()); !macro.error().empty()) {
-    MessageBox(utf8_to_window(macro.error()), kTitle, MB_ICONEXCLAMATION);
+  const std::string bytes = window_to_utf8(content());
+  // A script tells its errors when it plays.
+  if (const std::string error = is_script(bytes) ? std::string() : Macro::read(bytes, has_controls()).error(); !error.empty()) {
+    MessageBox(utf8_to_window(error), kTitle, MB_ICONEXCLAMATION);
   } else if (!write_file(path_, bytes)) {
     MessageBox(_T("The program cannot write the file ") + path_ + _T("."), kTitle, MB_ICONEXCLAMATION);
   } else {

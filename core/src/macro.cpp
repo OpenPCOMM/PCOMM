@@ -238,6 +238,35 @@ Macro Macro::read(const std::string& bytes, bool controls) {
   return out;
 }
 
+Macro Macro::from_keys(std::string_view text) {
+  Macro out;
+  std::string typed;
+  const auto add = [&out](Action action) { out.steps_.push_back({1, std::move(action)}); };
+  const auto end_text = [&] {
+    if (!typed.empty()) {
+      add(TypeText{std::exchange(typed, {})});
+    }
+  };
+  while (!text.empty() && out.error_.empty()) {
+    const std::size_t end = text.find(']');
+    if (text.front() != '[' || text.starts_with("[[") || end == std::string_view::npos) {
+      typed += text.front();
+      text.remove_prefix(text.starts_with("[[") ? 2 : 1);
+      continue;
+    }
+    const std::string_view name = text.substr(1, end - 1);
+    if (const auto function = function_from_name(name)) {
+      end_text();
+      add(std::visit([](auto value) { return Action(value); }, *function));
+    } else {
+      out.error_ = "There is no key with the name [" + std::string(name) + "].";
+    }
+    text.remove_prefix(end + 1);
+  }
+  end_text();
+  return out;
+}
+
 std::string Macro::text_of(const std::string& bytes) { return decode_text(bytes); }
 
 const Macro::Label* Macro::find(const std::string& name) const {
@@ -335,6 +364,17 @@ bool MacroPlayer::start(const std::string& name, Session& session) {
   return open(name, session);
 }
 
+bool MacroPlayer::start_keys(std::string_view text) {
+  stop();
+  Macro macro = Macro::from_keys(text);
+  error_ = macro.error();
+  if (!error_.empty()) {
+    return false;
+  }
+  frames_.push_back({{}, std::move(macro)});
+  return true;
+}
+
 void MacroPlayer::stop() {
   frames_.clear();
   question_.reset();
@@ -379,7 +419,10 @@ void MacroPlayer::fail(const std::string& reason) {
   if (!frames_.empty()) {
     const Frame& frame = frames_.back();
     name_ = frame.name;
-    error_ = "Macro " + frame.name + ". Line " + std::to_string(frame.macro.steps()[frame.next].line) + ": " + reason;
+    // Keys from a script have no name and no lines.
+    error_ = frame.name.empty() ? reason
+                                : "Macro " + frame.name + ". Line " +
+                                      std::to_string(frame.macro.steps()[frame.next].line) + ": " + reason;
   }
   stop();
 }

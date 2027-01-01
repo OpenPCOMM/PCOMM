@@ -48,6 +48,7 @@ CString MacroFolder::path_of(const CString& name) const {
 
 void MacroController::set_session(Session* session) {
   player_.stop();
+  script_.finish();
   recorder_.reset();
   session_ = session;
 }
@@ -56,19 +57,19 @@ void MacroController::set_session(Session* session) {
 /// the window about the new state.
 void MacroController::update() {
   if (session_ != nullptr) {
-    session_->set_listener(recorder_ && !player_.playing() ? &*recorder_ : nullptr);
+    session_->set_listener(recorder_ && !playing() ? &*recorder_ : nullptr);
   }
   on_change_();
 }
 
 bool MacroController::can(MacroCommand command) const {
   switch (command) {
-    case MacroCommand::Record: return session_ != nullptr && !recorder_ && !player_.playing();
+    case MacroCommand::Record: return session_ != nullptr && !recorder_ && !playing();
     case MacroCommand::Pause:
     case MacroCommand::Stop:
     case MacroCommand::Cancel: return recorder_.has_value();
-    case MacroCommand::Play: return session_ != nullptr && !player_.playing();
-    case MacroCommand::Quit: return player_.playing();
+    case MacroCommand::Play: return session_ != nullptr && !playing();
+    case MacroCommand::Quit: return playing();
     case MacroCommand::Setup: return true;
   }
   return false;
@@ -90,7 +91,10 @@ void MacroController::perform(MacroCommand command) {
         play(name);
       }
       break;
-    case MacroCommand::Quit: player_.stop(); break;
+    case MacroCommand::Quit:
+      player_.stop();
+      script_.stop();
+      break;
     case MacroCommand::Setup: MacroSetupDialog(profile_, folder(), &window_).DoModal(); break;
   }
   update();
@@ -115,19 +119,59 @@ void MacroController::save_record() {
 }
 
 void MacroController::play(const std::string& name) {
-  if (session_ == nullptr) {
+  if (session_ == nullptr || script_.running()) {
     return;
   }
-  if (!player_.start(name, *session_)) {
+  if (const auto content = load_macro(name); content && is_script(*content)) {
+    player_.stop();
+    if (Script script = Script::read(*content); permits(script, utf8_to_window(name))) {
+      script_.start(std::move(script), name);
+    }
+  } else if (!player_.start(name, *session_)) {
     window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
   }
   update();
 }
 
 void MacroController::connected() {
-  if (!profile_.start_macro.empty() && !player_.playing()) {
+  if (!profile_.start_macro.empty() && !playing()) {
     play(profile_.start_macro);
   }
+}
+
+/// Return true if the user permits a script. Lua has no functions for files and
+/// programs, but the languages of Windows have them.
+bool MacroController::permits(const Script& script, const CString& name) {
+  if (script.language == "LUA" || std::ranges::count(permitted_, script.source) != 0) {
+    return true;
+  }
+  if (window_.MessageBox(_T("The script ") + name + _T(" can change files and start programs on this computer. ")
+                         _T("Play it only if you know where it comes from.\n\nDo you want to play it?"), kTitle,
+                         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+    return false;
+  }
+  permitted_.push_back(script.source);
+  return true;
+}
+
+void MacroController::script_ended() {
+  const std::string error = script_.ended();
+  update();
+  if (!error.empty()) {
+    window_.MessageBox(utf8_to_window(script_.name() + ". " + error), kTitle, MB_ICONEXCLAMATION);
+  }
+}
+
+std::optional<std::string> MacroController::ask_script(const std::string& prompt, bool hidden) {
+  return ask_text(utf8_to_window(prompt), hidden);
+}
+
+/// Ask the user for a text.
+/// @return No value if the user does not answer.
+std::optional<std::string> MacroController::ask_text(const CString& prompt, bool hidden) {
+  PasswordDialog dialog(_T("Input for a Macro"), prompt, _T("Stop the Macro"), &window_);
+  dialog.set_visible(!hidden);
+  return dialog.DoModal() == IDOK ? std::optional(window_to_utf8(dialog.text())) : std::nullopt;
 }
 
 bool MacroController::run() {
@@ -149,15 +193,12 @@ void MacroController::ask() {
   if (!question) {
     return;
   }
-  PasswordDialog dialog(_T("Input for a Macro"),
-                        _T("The macro ") + utf8_to_window(player_.name()) + _T(" needs a text for this field."),
-                        _T("Stop the Macro"), &window_);
-  dialog.set_visible(!question->hidden);
-  const bool answered = dialog.DoModal() == IDOK;
+  const auto answer = ask_text(_T("The macro ") + utf8_to_window(player_.name()) + _T(" needs a text for this field."),
+                               question->hidden);
   // The macro can end while the dialog shows.
   if (player_.question()) {
-    if (answered) {
-      player_.answer(window_to_utf8(dialog.text()));
+    if (answer) {
+      player_.answer(*answer);
     } else {
       player_.stop();
       update();
@@ -166,7 +207,7 @@ void MacroController::ask() {
 }
 
 void MacroController::record(const Action& action) {
-  if (recorder_ && !player_.playing()) {
+  if (recorder_ && !playing()) {
     recorder_->add(action, *session_);
   }
 }
@@ -174,6 +215,9 @@ void MacroController::record(const Action& action) {
 CString MacroController::status() const {
   if (player_.playing()) {
     return _T("The macro ") + utf8_to_window(player_.name()) + _T(" plays.");
+  }
+  if (script_.running()) {
+    return _T("The script ") + utf8_to_window(script_.name()) + _T(" plays.");
   }
   if (recorder_) {
     return (recorder_->paused() ? _T("The record does not operate now: ") : _T("The program records your input: ")) +
