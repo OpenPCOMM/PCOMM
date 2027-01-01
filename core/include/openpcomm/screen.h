@@ -52,8 +52,11 @@ struct DisplayCell {
   bool blink = false;
   bool intense = false;
   bool separator = false;  ///< True for a vertical line between the columns.
+  bool strike = false;
   bool bold = false;
   bool italic = false;
+  bool bitmap = false;  ///< True if the screen has a bitmap for the character.
+  bool wide = false;    ///< True if the character also uses the next cell.
   LineSize line = LineSize::Normal;  ///< The same value in all cells of a row.
   bool attribute = false;  ///< True for the position of a field attribute.
 
@@ -82,6 +85,8 @@ class Screen {
   int size() const { return rows_ * columns_; }
   /// Return the number of rows and columns.
   ScreenSize screen_size() const { return {rows_, columns_}; }
+  /// Return false if the host hides the cursor.
+  virtual bool cursor_visible() const { return true; }
   /// Return the position of the cursor. Row 1, column 1 is position 0.
   int cursor() const { return cursor_; }
   /// Move the cursor.

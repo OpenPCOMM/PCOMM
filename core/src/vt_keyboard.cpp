@@ -69,14 +69,6 @@ constexpr std::u32string_view kPairs[] = {
 /// Return a small ASCII letter as a capital letter.
 constexpr char32_t capital(char32_t c) { return c >= U'a' && c <= U'z' ? c - 32 : c; }
 
-/// Return the value of a hexadecimal digit, or -1.
-constexpr int hex_digit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  return -1;
-}
-
 /// The number that the codes use for each function key, F1 to F20. F1 to F5
 /// do a function in the terminal and send nothing.
 constexpr int kFunctionNumbers[] = {0, 0, 0, 0, 0, 17, 18, 19, 20, 21, 23, 24, 25, 26, 28, 29, 31, 32, 33, 34};
@@ -96,6 +88,9 @@ char32_t vt_decode(VtEncoding encoding, std::uint8_t byte) {
   if (byte < 0x80) {
     return byte;
   }
+  if (byte < 0xa0) {
+    return byte;  // The 8-bit controls.
+  }
   switch (encoding) {
     case VtEncoding::DecMultinational: return decode_with(kDecMultinational, byte);
     case VtEncoding::Latin1: return byte;
@@ -108,13 +103,16 @@ std::optional<Bytes> vt_encode(VtEncoding encoding, char32_t character) {
   if (character < 0x80) {
     return Bytes{static_cast<std::uint8_t>(character)};
   }
+  if (character == kUnknown) {
+    return std::nullopt;
+  }
   if (encoding == VtEncoding::Utf8) {
     std::string text;
     append_utf8(text, character);
     return Bytes(text.begin(), text.end());
   }
   // The user types one character at a time, thus a search is fast enough.
-  for (int code = 0xa0; code <= 0xff && character != kUnknown; ++code) {
+  for (int code = 0xa0; code <= 0xff; ++code) {
     if (vt_decode(encoding, static_cast<std::uint8_t>(code)) == character) {
       return Bytes{static_cast<std::uint8_t>(code)};
     }
@@ -174,69 +172,7 @@ std::optional<char32_t> VtCompose::type(char32_t character) {
     return std::nullopt;
   }
   state_ = State::Off;
-  return find(first_, character).value_or(0);
-}
-
-// ---------------------------------------------------------------------------
-// The keys that the host defines
-
-void VtUserKeys::load(std::string_view definitions, bool clear_all, bool lock) {
-  if (locked_) {
-    return;
-  }
-  if (clear_all) {
-    clear();
-  }
-  while (!definitions.empty()) {
-    const std::size_t end = std::min(definitions.find(';'), definitions.size());
-    if (!load_item(definitions.substr(0, end))) {
-      break;
-    }
-    definitions.remove_prefix(std::min(end + 1, definitions.size()));
-  }
-  locked_ = lock;
-}
-
-/// Load the text of one key.
-/// @param item  The number of the key, a slash and the hexadecimal digits.
-/// @return False if the item has an error. Then the load stops.
-bool VtUserKeys::load_item(std::string_view item) {
-  const std::size_t slash = item.find('/');
-  if (slash == std::string_view::npos || slash == 0 || slash > 2) {
-    return item.empty();
-  }
-  int number = 0;
-  for (const char c : item.substr(0, slash)) {
-    if (c < '0' || c > '9') {
-      return false;
-    }
-    number = number * 10 + c - '0';
-  }
-  const auto found = std::ranges::find(kFunctionNumbers, number);
-  if (number == 0 || found == std::end(kFunctionNumbers)) {
-    return false;
-  }
-  Bytes& text = texts_[static_cast<std::size_t>(found - std::begin(kFunctionNumbers))];
-  text.clear();
-
-  const std::string_view digits = item.substr(slash + 1);
-  std::size_t used = digits.size() / 2;
-  for (const Bytes& other : texts_) {
-    used += other.size();
-  }
-  if (digits.size() % 2 != 0 || used > kCapacity) {
-    return false;
-  }
-  Bytes value;
-  for (std::size_t i = 0; i < digits.size(); i += 2) {
-    const int high = hex_digit(digits[i]), low = hex_digit(digits[i + 1]);
-    if (high < 0 || low < 0) {
-      return false;
-    }
-    value.push_back(static_cast<std::uint8_t>(high * 16 + low));
-  }
-  text = std::move(value);
-  return true;
+  return find(first_, character).value_or(kUnknown);
 }
 
 // ---------------------------------------------------------------------------
@@ -302,9 +238,6 @@ Bytes VtKeyboard::return_key() const { return modes.new_line ? Bytes{0x0d, 0x0a}
 Bytes VtKeyboard::key(Key key) const {
   if (const auto index = index_in(key, Key::F1, Key::F20)) {
     return function_key(*index + 1);
-  }
-  if (const auto index = index_in(key, Key::UserF1, Key::UserF20)) {
-    return modes.level == Level::Vt200 ? user_keys.text(*index + 1) : Bytes{};
   }
   if (const auto index = index_in(key, Key::Keypad0, Key::Keypad9)) {
     return keypad_key(static_cast<char>('0' + *index), static_cast<char>('p' + *index));

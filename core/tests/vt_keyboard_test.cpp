@@ -146,54 +146,5 @@ TEST(vt_compose) {
   CHECK(!c.active());
   c.start();
   c.type(U'q');
-  CHECK_EQ(static_cast<int>(*c.type(U'q')), 0);
-}
-
-TEST(vt_user_defined_keys) {
-  VtKeyboard k;
-  VtUserKeys& user = k.user_keys;
-  user.load("17/48656C6c6f;34/0D", true, false);
-  CHECK_EQ(k.key(Key::UserF6), bytes("'Hello'"));
-  CHECK_EQ(k.key(Key::UserF20), bytes("0D"));
-  CHECK_EQ(k.key(Key::UserF7), Bytes{});
-  // An error stops the load. The keys before it stay.
-  user.load("18/41;19/4;20/42", false, false);
-  CHECK_EQ(k.key(Key::UserF7), bytes("'A'"));
-  CHECK_EQ(k.key(Key::UserF9), Bytes{});
-  for (const char* bad : {"22/41", "/41", "0/41", "177/41", "x/41", "18/4G", "18"}) {
-    user.load(bad, false, false);
-  }
-  CHECK_EQ(k.key(Key::UserF6), bytes("'Hello'"));
-  // A VT100 does not have these texts.
-  k.modes.level = VtKeyboard::Level::Vt100;
-  CHECK_EQ(k.key(Key::UserF6), Bytes{});
-  k.modes.level = VtKeyboard::Level::Vt200;
-  // The lock stops each change until the user unlocks the keys.
-  user.load("17/42", false, true);
-  user.load("17/43", true, false);
-  CHECK(user.locked());
-  CHECK_EQ(k.key(Key::UserF6), bytes("'B'"));
-  user.unlock();
-  user.load("", true, false);
-  CHECK_EQ(k.key(Key::UserF6), Bytes{});
-}
-
-TEST(vt_user_defined_keys_space) {
-  // The example of the manual: F6 has 120 bytes, F7 has 110 and F8 has 20.
-  const auto text = [](int count) {
-    std::string out;
-    for (int i = 0; i < count; ++i) out += "41";
-    return out;
-  };
-  VtUserKeys user;
-  user.load("17/" + text(120) + ";18/" + text(110) + ";19/" + text(20), true, false);
-  const std::string change = "19/" + text(40) + ";17/41;18/41";
-  user.load(change, false, false);
-  CHECK_EQ(user.text(8).size(), 0u);
-  CHECK_EQ(user.text(6).size(), 120u);
-  user.load(change, true, false);
-  CHECK_EQ(user.text(8).size(), 40u);
-  CHECK_EQ(user.text(6).size(), 1u);
-  user.load("17/" + text(257), true, false);
-  CHECK_EQ(user.text(6).size(), 0u);
+  CHECK_EQ(static_cast<int>(*c.type(U'q')), 0xfffd);
 }

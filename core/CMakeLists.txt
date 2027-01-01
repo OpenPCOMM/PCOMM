@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # core: screens, data streams, code pages and Telnet. No Windows functions.
 
-file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB sources CONFIGURE_DEPENDS src/*.cpp src/*.c)
 add_library(core STATIC ${sources})
 target_include_directories(core PUBLIC include)
-target_link_libraries(core PRIVATE openpcomm_options)
+target_link_libraries(core PRIVATE openpcomm_options dmodem_vt)
 
 if(NOT CMAKE_CROSSCOMPILING)
   file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp)
