@@ -108,6 +108,11 @@ password for one use. A [macro](macros-details.md#express-logon) can do this.
 cannot send data to an incorrect host. After a problem with the
 certificate or the settings, it does not connect again automatically.
 
+`TlsLink::session()` gives the data to continue a session, and
+`TlsLink::resume()` uses it in a new connection. Only the
+[FTP client](transfer-ftp-details.md#tls) does this. The program does not write this data to
+a file.
+
 ### The TLS library
 
 | Condition | Library |

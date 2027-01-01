@@ -94,6 +94,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_SEND, ID_TRANSFER_RECEIVE, OnUpdateTransfer)
   ON_COMMAND(ID_TRANSFER_STATUS, OnTransferStatus)
   ON_UPDATE_COMMAND_UI(ID_TRANSFER_STATUS, OnUpdateTransferStatus)
+  ON_COMMAND(ID_TRANSFER_FTP, OnTransferFtp)
   ON_COMMAND(ID_TRANSFER_TYPES, OnTransferTypes)
   ON_COMMAND(ID_TRANSFER_SETTINGS, OnTransferSettings)
   ON_COMMAND(ID_TRANSFER_TABLE, OnTransferTable)
@@ -142,7 +143,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
-      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), toolbar_(*this, profile_) {}
+      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), ftp_(profile_), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open(bool active) {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -434,14 +435,11 @@ LRESULT SessionFrame::OnCertificate(WPARAM, LPARAM) {
     return 0;
   }
   const TlsInfo info = tls_->info();
-  const CString text = to_window(problem_text(tls_->problem(), profile_.host)) +
-                       _T(" A different computer could read your data and your password. ")
-                       _T("Connect only if you know that the certificate is correct.");
-  HostCertificateDialog dialog(text, info, true, this);
-  if (dialog.DoModal() != IDOK) {
+  const CertificateAnswer answer = ask_certificate(tls_->problem(), profile_.host, info, this);
+  if (answer == CertificateAnswer::No) {
     return 0;
   }
-  if (dialog.always()) {
+  if (answer == CertificateAnswer::Always) {
     profile_.tls.trusted_certificate = info.certificate.fingerprint;
   }
   tls_->trust(info.certificate.fingerprint);
@@ -665,7 +663,7 @@ bool SessionFrame::save_as() {
 }
 
 void SessionFrame::OnClose() {
-  if (transfers_.active() && MessageBox(_T("Files move now. Do you want to stop the transfer?"), title_,
+  if ((transfers_.active() || ftp_.active()) && MessageBox(_T("Files move now. Do you want to stop the transfer?"), title_,
                                         MB_YESNO | MB_ICONQUESTION) != IDYES) {
     return;
   }

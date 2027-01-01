@@ -170,7 +170,7 @@ bool Profile::operator==(const Profile& other) const {
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
-         pointer == other.pointer && print == other.print && transfer == other.transfer &&
+         pointer == other.pointer && print == other.print && transfer == other.transfer && ftp == other.ftp &&
          host_print == other.host_print && printer_device == other.printer_device &&
          printer_link == other.printer_link && start_macro == other.start_macro;
 }
@@ -247,6 +247,7 @@ Profile Profile::read(const IniFile& file) {
 
   out.print = PrintSettings::read(file, kOwn);
   out.transfer = TransferSettings::read(file);
+  out.ftp = FtpSettings::read(file);
   out.host_print = read_host_print(file);
   out.printer_device = read_printer_device(file);
 
@@ -369,6 +370,7 @@ void Profile::write(IniFile& file) const {
   print.write(file, kOwn);
   write_host_print(host_print, file);
   transfer.write(file);
+  ftp.write(file);
   write_printer_device(printer_device, file);
 
   const Appearance& look = appearance;

@@ -55,6 +55,7 @@
 #define IDD_MODEM_SETTINGS 243
 #define IDD_DATA_SEND 244
 #define IDD_DATA_RECEIVE 245
+#define IDD_FTP 246
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -362,6 +363,32 @@
 #define IDC_DATA_OPEN 1337
 #define IDC_DATA_SAVE 1338
 
+// The window of the FTP client.
+#define IDC_FTP_HOST 1339
+#define IDC_FTP_PORT 1340
+#define IDC_FTP_SECURITY 1341
+#define IDC_FTP_USER 1342
+#define IDC_FTP_CONNECT 1343
+#define IDC_FTP_CERTIFICATE 1344
+#define IDC_FTP_LOCAL_FOLDER 1345
+#define IDC_FTP_LOCAL_UP 1346
+#define IDC_FTP_LOCAL_LIST 1347
+#define IDC_FTP_HOST_FOLDER 1348
+#define IDC_FTP_HOST_UP 1349
+#define IDC_FTP_HOST_LIST 1350
+#define IDC_FTP_SEND 1351
+#define IDC_FTP_RECEIVE 1352
+#define IDC_FTP_TYPE 1353
+#define IDC_FTP_ASK 1354
+#define IDC_FTP_NEW 1355
+#define IDC_FTP_RENAME 1356
+#define IDC_FTP_DELETE 1357
+#define IDC_FTP_COMMAND 1358
+#define IDC_FTP_REFRESH 1359
+#define IDC_FTP_LOG 1360
+#define IDC_FTP_PROGRESS 1361
+#define IDC_FTP_STOP 1362
+
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
 #define ID_KEY_FIRST 32800
@@ -471,6 +498,7 @@
 #define ID_TRANSFER_TSO 33076
 #define ID_TRANSFER_CMS 33077
 #define ID_TRANSFER_CICS 33078
+#define ID_TRANSFER_FTP 33079
 
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.

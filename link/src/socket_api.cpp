@@ -78,6 +78,12 @@ DWORD WINAPI thread_main(void* argument) {
 
 }  // namespace
 
+Address with_port(Address address, int port) {
+  // The port has the same place in the addresses of IPv4 and IPv6.
+  reinterpret_cast<sockaddr_in&>(address.data).sin_port = htons(static_cast<unsigned short>(port));
+  return address;
+}
+
 #ifdef _WIN32
 
 bool start() {

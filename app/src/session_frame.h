@@ -9,6 +9,7 @@
 
 #include "../res/resource.h"
 #include "editor.h"
+#include "ftp_dialog.h"
 #include "macros.h"
 #include "openpcomm/connection.h"
 #include "openpcomm/ini_file.h"
@@ -100,6 +101,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnUpdateTransferTypes(CCmdUI* command) { command->Enable(transfers_.has_types()); }
   afx_msg void OnTransferStatus() { transfers_.show_status(); }
   afx_msg void OnUpdateTransferStatus(CCmdUI* command) { command->Enable(transfers_.has_status()); }
+  afx_msg void OnTransferFtp() { ftp_.show(this, folder()); }
   afx_msg void OnTransferTypes() { transfers_.types_setup(); }
   afx_msg void OnTransferSettings() { transfers_.settings_setup(); }
   afx_msg void OnTransferTable() { transfers_.table_setup(); }
@@ -181,6 +183,7 @@ class SessionFrame : public CFrameWnd {
   PointerController pointer_;
   PrintController printing_;
   TransferController transfers_;
+  FtpDialog ftp_;
   ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;

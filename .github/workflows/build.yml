@@ -27,6 +27,7 @@ jobs:
       script: ${{ steps.find.outputs.script }}
       modem: ${{ steps.find.outputs.modem }}
       sql: ${{ steps.find.outputs.sql }}
+      ftp: ${{ steps.find.outputs.ftp }}
       app: ${{ steps.find.outputs.app }}
       dos: ${{ steps.find.outputs.dos }}
       web: ${{ steps.find.outputs.web }}
@@ -43,7 +44,7 @@ jobs:
   linux:
     name: Tests on Linux
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.sql == 'true' || needs.changes.outputs.dos == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.sql == 'true' || needs.changes.outputs.ftp == 'true' || needs.changes.outputs.dos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,6 +62,7 @@ jobs:
           SCRIPT: ${{ needs.changes.outputs.script }}
           MODEM: ${{ needs.changes.outputs.modem }}
           SQL: ${{ needs.changes.outputs.sql }}
+          FTP: ${{ needs.changes.outputs.ftp }}
           DOS: ${{ needs.changes.outputs.dos }}
         run: |
           tests=
@@ -70,6 +72,7 @@ jobs:
           if [ "$SCRIPT" = true ]; then tests="$tests script_tests"; fi
           if [ "$MODEM" = true ]; then tests="$tests modem_tests"; fi
           if [ "$SQL" = true ]; then tests="$tests sql_tests"; fi
+          if [ "$FTP" = true ]; then tests="$tests ftp_tests"; fi
           if [ "$DOS" = true ]; then tests="$tests dos_tests"; fi
           echo "TESTS=${tests# }" >> "$GITHUB_ENV"
       - name: Build

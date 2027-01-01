@@ -40,6 +40,8 @@ bool start();
 /// @param port  The TCP port.
 /// @return The addresses in the order to try them. Empty if there are none.
 std::vector<Address> find_addresses(const std::string& host, int port);
+/// Return the address of a different port of the same computer.
+Address with_port(Address address, int port);
 /// Run a function in its own thread. Nothing waits for its end.
 void run_in_thread(std::function<void()> function);
 

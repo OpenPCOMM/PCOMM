@@ -59,6 +59,11 @@ void TcpLink::open() {
     return;
   }
   set_state(LinkState::Connecting);
+  if (known_ != nullptr) {
+    lookup_ = known_;
+    connect_next("");
+    return;
+  }
   lookup_ = std::make_shared<Lookup>();
   sockets::run_in_thread([lookup = lookup_, host = host_, port = port_] {
     lookup->addresses = sockets::find_addresses(host, port);
@@ -66,10 +71,23 @@ void TcpLink::open() {
   });
 }
 
+std::unique_ptr<Link> TcpLink::other_port(int port) const {
+  if (state() != LinkState::Open) {
+    return nullptr;
+  }
+  auto out = std::make_unique<TcpLink>(host_, port);
+  out->known_ = std::make_shared<Lookup>();
+  out->known_->addresses.push_back(sockets::with_port(lookup_->addresses[next_address_ - 1], port));
+  out->known_->done = true;
+  return out;
+}
+
 void TcpLink::close() {
   socket_.reset();
   lookup_.reset();
   queue_.clear();
+  finishing_ = false;
+  ended_ = false;
   next_address_ = 0;
   set_state(LinkState::Closed);
 }
@@ -176,6 +194,18 @@ void TcpLink::send_queue() {
     sent += static_cast<std::size_t>(count);
   }
   queue_.erase(queue_.begin(), queue_.begin() + static_cast<std::ptrdiff_t>(sent));
+  if (finishing_ && queue_.empty()) {
+    finishing_ = false;
+    constexpr int kSendDirection = 1;  // SD_SEND or SHUT_WR.
+    ::shutdown(socket_->get(), kSendDirection);
+  }
+}
+
+void TcpLink::finish() {
+  finishing_ = true;
+  if (state() == LinkState::Open) {
+    send_queue();
+  }
 }
 
 /// Read the data that arrived.
@@ -190,6 +220,7 @@ std::vector<std::uint8_t> TcpLink::receive() {
     }
     if (count == 0) {
       fail("The host closed the connection.");
+      ended_ = true;
     } else if (const int error = sockets::last_error(); !sockets::is_waiting(error)) {
       fail(sockets::error_text(error));
     }
