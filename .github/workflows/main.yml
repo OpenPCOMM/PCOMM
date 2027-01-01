@@ -45,3 +45,22 @@ jobs:
           gh release create "$TAG" openpcomm-web.zip openpcomm-web.zip.sha256 --prerelease \
             --target "$GITHUB_SHA" --title "Web page ${TAG#web-v}" \
             --notes "The files of the web page. To use the page, refer to docs/web.md."
+
+  # The pre-release "latest-build" has the programs of the newest commit.
+  latest-build:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: latest-build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - run: tools/package-latest.sh artifacts packages
+      - uses: ./.github/actions/latest-build
+        with:
+          files: packages
+          notes: .github/latest-build.md
