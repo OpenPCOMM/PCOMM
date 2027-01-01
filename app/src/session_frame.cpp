@@ -137,6 +137,11 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
   ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
   ON_COMMAND(ID_APP_ABOUT, OnAbout)
+  ON_COMMAND(ID_PERMIT_PROGRAMS, OnPermitPrograms)
+  ON_UPDATE_COMMAND_UI(ID_PERMIT_PROGRAMS, OnUpdatePermitPrograms)
+  ON_COMMAND(ID_SAVE_ON_EXIT, OnSaveOnExit)
+  ON_UPDATE_COMMAND_UI(ID_SAVE_ON_EXIT, OnUpdateSaveOnExit)
+  ON_MESSAGE(kProgramMessage, OnProgramRequest)
 END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
@@ -145,7 +150,9 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
       pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), ftp_(profile_), toolbar_(*this, profile_) {}
 
-bool SessionFrame::open(bool active) {
+/// Make the window in its place. It does not show.
+/// @return False if there is an error. Then the object is deleted.
+bool SessionFrame::make_window() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
     return false;
   }
@@ -161,6 +168,13 @@ bool SessionFrame::open(bool active) {
     MoveWindow(&place);
   } else {
     fit_window();
+  }
+  return true;
+}
+
+bool SessionFrame::open(bool active) {
+  if (!make_window()) {
+    return false;
   }
   ShowWindow(active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
   UpdateWindow();
@@ -200,6 +214,8 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   printing_.set_folder([this] { return folder(); });
   transfers_.set_folder([this] { return folder(); });
   printing_.set_title([this] { return title_; });
+  view_.set_key_filter([this](std::uint32_t code) { return app().programs().service().take_key(*this, code); });
+  view_.set_alarm_handler([this] { app().programs().service().alarm(*this); });
   pointer_.set_text_handler([this](const CString& text) { SetMessageText(text); });
   macros_.set_connect_handler([this](bool connect) {
     if (connect != connection_->wanted()) {
@@ -247,6 +263,7 @@ void SessionFrame::make_connection() {
   macros_.set_session(&connection_->session());
   pointer_.set_session(&connection_->session());
   transfers_.set_session(&connection_->session());
+  app().programs().service().attach(*this);
   response_time_ = {};
   pointer_.use_settings();
   use_keyboard();
@@ -356,8 +373,13 @@ void SessionFrame::run() {
   running_ = true;
   measure_response();
   bool changed = connection_->run(Connection::Clock::now());
+  // A program can wait for a change by the host or by the user.
+  app().programs().service().changed(*this, changed);
+  if (idle_limit_.ended(connection_->session().info(), changed, IdleLimit::Clock::now())) {
+    OnDisconnect();
+  }
   changed = print_host_data(false) || changed;
-  transfers_.run();
+  transfers_.run(changed);
   if (transfers_.has_request()) {
     PostMessage(kTransferMessage);
   }
@@ -529,6 +551,9 @@ void SessionFrame::update_title() {
   if (const std::string host = connection_->session().title(); !host.empty()) {
     title += _T(" - ") + to_window(host);
   }
+  if (!program_title_.IsEmpty()) {
+    title = program_title_;
+  }
   if (title != title_) {
     title_ = title;
     SetWindowText(title);
@@ -663,6 +688,9 @@ bool SessionFrame::save_as() {
 }
 
 void SessionFrame::OnClose() {
+  if (app().programs().service().closing(*this)) {
+    return;  // A program decides.
+  }
   if ((transfers_.active() || ftp_.active()) && MessageBox(_T("Files move now. Do you want to stop the transfer?"), title_,
                                         MB_YESNO | MB_ICONQUESTION) != IDYES) {
     return;
@@ -671,7 +699,11 @@ void SessionFrame::OnClose() {
   const auto place = profile_.appearance.window;
   read_window_state();
   saved_.appearance.window = profile_.appearance.window;
-  if (!(profile_ == saved_)) {
+  if (profile_.save_on_exit && !(profile_ == saved_) && !path_.IsEmpty()) {
+    if (!save()) {
+      return;
+    }
+  } else if (!(profile_ == saved_)) {
     const int answer = MessageBox(_T("Do you want to save the changes of this session?"), title_,
                                   MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDCANCEL || (answer == IDYES && !save())) {

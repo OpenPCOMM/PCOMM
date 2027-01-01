@@ -23,6 +23,8 @@ class ApiTransport {
   /// Wait before the next question about an event.
   virtual void sleep(std::chrono::milliseconds time) = 0;
   virtual Clock::time_point now() = 0;
+  /// Return true if the program does not want to wait longer.
+  virtual bool stopped() { return false; }
 };
 
 /// The requests of one program as functions.
@@ -71,12 +73,12 @@ class ApiClient {
   /// Ask again and again until a function returns true.
   /// @param limit  The longest time, or no value for no limit.
   /// @param done   The function.
-  /// @return False if the time ended.
+  /// @return False if the time ended, or if the program stopped the wait.
   template <typename Done>
   bool wait(std::optional<std::chrono::milliseconds> limit, Done done) {
     const auto start = transport_.now();
     while (!done()) {
-      if (limit && transport_.now() - start >= *limit) {
+      if (transport_.stopped() || (limit && transport_.now() - start >= *limit)) {
         return false;
       }
       transport_.sleep(kPause);

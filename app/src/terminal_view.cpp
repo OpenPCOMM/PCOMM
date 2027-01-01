@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "terminal_view.h"
 
+#include "openpcomm/api_types.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -240,6 +242,9 @@ void TerminalView::refresh() {
   const auto runs = image_.update(screen);
   if (session_->take_alarm()) {
     MessageBeep(MB_OK);
+    if (on_alarm_) {
+      on_alarm_();
+    }
   }
   const OperatorInfo info = session_->info();
   const bool info_changed = info != info_;
@@ -674,7 +679,7 @@ void TerminalView::OnKillFocus(CWnd* next) {
 }
 
 void TerminalView::press(Key key) {
-  if (session_ != nullptr) {
+  if (session_ != nullptr && !(key_filter_ && key_filter_(api_key(key)))) {
     session_->key(key);
     if (on_input_) {
       on_input_();
@@ -685,6 +690,9 @@ void TerminalView::press(Key key) {
 
 /// Type a character in the session.
 void TerminalView::type(char32_t character) {
+  if (key_filter_ && key_filter_(character)) {
+    return;
+  }
   session_->type(character);
   if (on_input_) {
     on_input_();

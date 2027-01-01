@@ -1,0 +1,11 @@
+LIBRARY WHLAPI32.DLL
+EXPORTS
+  WinHLLAPI @1
+  WinHLLAPIAsync
+  WinHLLAPICancelAsyncRequest
+  WinHLLAPIStartup
+  WinHLLAPICleanup
+  WinHLLAPIIsBlocking
+  WinHLLAPISetBlockingHook
+  WinHLLAPIUnhookBlockingHook
+  WinHLLAPICancelBlockingCall

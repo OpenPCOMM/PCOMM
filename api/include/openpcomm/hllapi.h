@@ -116,6 +116,18 @@ class Hllapi {
   /// @param position  The position on the screen. Gets the return code.
   void call(int function, char* data, int& length, int& position);
 
+  /// Use the connection and the options of a different object, which has the
+  /// same client number. Then a thread can do a function in the background.
+  void continue_from(const Hllapi& other) {
+    connected_ = other.connected_;
+    options_ = other.options_;
+  }
+  /// Send the events of the next functions as messages to a window.
+  /// @param notice  The message, or no value for the way in the data string.
+  void set_notice(std::optional<ApiNotice> notice) { notice_ = std::move(notice); }
+  /// Return the session of the last file transfer, or 0.
+  char transfer_session() const { return transfer_session_; }
+
   const HllapiOptions& options() const { return options_; }
   /// Return the session of the last Connect Presentation Space, or 0.
   char connected() const { return connected_; }
@@ -241,6 +253,8 @@ class Hllapi {
   Layout layout_;
   HllapiOptions options_;
   char connected_ = 0;
+  char transfer_session_ = 0;
+  std::optional<ApiNotice> notice_;
   std::vector<char> windows_;  ///< The sessions of Connect Window Services.
   std::map<std::pair<char, ApiWatch>, Watch> watches_;
   int next_task_ = 1;

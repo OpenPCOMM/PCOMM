@@ -17,6 +17,14 @@ bool needs_screen(ApiOperation operation) {
   return std::ranges::count(kList, operation) > 0;
 }
 
+/// Return true if a program can do an operation when the user does not permit
+/// programs to use the session.
+bool is_control(ApiOperation operation) {
+  using enum ApiOperation;
+  constexpr ApiOperation kList[] = {Describe, Connect, LimitIdle, Stop};
+  return std::ranges::count(kList, operation) > 0;
+}
+
 /// Return true if an operation changes the window.
 bool needs_window(ApiOperation operation) {
   return operation == ApiOperation::SetWindow || operation == ApiOperation::Rename;
@@ -94,6 +102,9 @@ ApiReply SessionService::answer(const ApiRequest& request) {
     }
     return request.operation == ApiOperation::Events ? events(request, known->second, false) : ApiReply{ApiResult::Closed};
   }
+  if (!session->describe().permitted && !is_control(request.operation)) {
+    return {ApiResult::NoSession};
+  }
   State& state = states_[request.session];
   if (state.ended) {
     state = {};  // This is a new session with the letter of an old one.
@@ -165,6 +176,7 @@ ApiReply SessionService::use_session(const ApiRequest& request, ServiceSession& 
     case ApiOperation::CancelTransfer: session.cancel_transfer(); return {};
     case ApiOperation::Play: return {session.play(request.text)};
     case ApiOperation::Connect: return {session.connect(request.numbers[0] != 0)};
+    case ApiOperation::LimitIdle: session.limit_idle(std::chrono::minutes(request.numbers[0])); return {};
     case ApiOperation::Stop: return {host_.stop(session, static_cast<ApiSave>(request.numbers[0]))};
     case ApiOperation::GetWindow: return {.data = to_bytes(session.window())};
     case ApiOperation::SetWindow: {

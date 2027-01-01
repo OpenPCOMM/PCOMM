@@ -1,0 +1,3 @@
+LIBRARY EHLAPI32.DLL
+EXPORTS
+  hllapi @1

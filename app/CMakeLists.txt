@@ -8,7 +8,7 @@ add_executable(openpcomm WIN32 ${sources})
 openpcomm_add_resources(openpcomm res/openpcomm.rc
   ${CMAKE_CURRENT_SOURCE_DIR}/res/resource.h ${CMAKE_CURRENT_SOURCE_DIR}/res/openpcomm.ico
   ${CMAKE_CURRENT_SOURCE_DIR}/res/toolbar.bmp)
-target_link_libraries(openpcomm PRIVATE core link tls script modem sql ftp mfc openpcomm_options)
+target_link_libraries(openpcomm PRIVATE core api link tls script modem sql ftp mfc openpcomm_options)
 target_include_directories(openpcomm PRIVATE src)
 if(WIN32)
   # The resource compiler does not read the configuration file of the target,

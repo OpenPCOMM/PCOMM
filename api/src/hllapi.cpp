@@ -4,6 +4,7 @@
 #include "openpcomm/hllapi.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 #include "hllapi_data.h"
@@ -309,7 +310,8 @@ int Hllapi::set_cursor(Call& call) {
 // Data about the sessions and the program
 
 int Hllapi::query_sessions(Call& call) {
-  const auto sessions = client_.sessions();
+  auto sessions = client_.sessions();
+  std::erase_if(sessions, [](const ApiSession& session) { return !session.permitted; });
   const int size = enhanced() ? 16 : 12;
   const int count = static_cast<int>(sessions.size());
   const int space = std::exchange(call.length, count);
@@ -428,7 +430,9 @@ int Hllapi::start_watch(Call& call, ApiWatch watch, int option, int function) {
   const bool all_keys = option != 0;
   ApiNotice notice;
   Watch item;
-  if (mode == 'M') {
+  if (notice_) {
+    notice = *notice_;
+  } else if (mode == 'M') {
     item.task = next_task_++;
     notice = {ApiNotice::Kind::Message, data.value(window_place), system_.message(),
               static_cast<std::uint64_t>(item.task), static_cast<std::uint16_t>(function), {}};
@@ -643,6 +647,18 @@ int Hllapi::lock(Call& call, ApiLock lock) {
 int Hllapi::lock_screen(Call& call) { return lock(call, ApiLock::Screen); }
 int Hllapi::lock_window(Call& call) { return lock(call, ApiLock::Window); }
 
+/// Return the code for a message of the transfer program of the host, for
+/// example 3 for TRANS03 and 101 for INW0001.
+static int code_of_message(const std::string& message) {
+  for (const auto& [name, first] : {std::pair<const char*, int>{"TRANS", 0}, {"INW", 100}}) {
+    if (const std::size_t place = message.find(name); place != std::string::npos) {
+      const int number = std::atoi(message.c_str() + place + std::char_traits<char>::length(name));
+      return number > 0 ? first + number : 0;
+    }
+  }
+  return 0;
+}
+
 /// Move a file and wait for the end.
 int Hllapi::transfer(Call& call, bool send) {
   const auto text = text_of(call);
@@ -671,15 +687,17 @@ int Hllapi::transfer(Call& call, bool send) {
   if (result != ApiResult::Ok) {
     return hllapi_code_of(result);
   }
+  transfer_session_ = session;
   ApiProgress progress;
   client_.wait(std::nullopt, [&] {
     progress = client_.progress(session);
     return progress.state != ApiProgress::State::Running;
   });
+  // The number in the message of the host is the return code.
+  const int host_code = code_of_message(progress.message);
   switch (progress.state) {
-    // The host tells in its message if it divided records.
-    case ApiProgress::State::Complete:
-      return progress.message.find("TRANS04") != std::string::npos ? kBusy : kTransferComplete;
+    case ApiProgress::State::Complete: return host_code != 0 ? host_code : kTransferComplete;
+    case ApiProgress::State::Failed: return host_code > kTransferComplete ? host_code : kSystemError;
     case ApiProgress::State::NoFile: return kInhibited;
     case ApiProgress::State::Cancelled: return kCancelled;
     case ApiProgress::State::None: return kSessionStopped;

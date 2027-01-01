@@ -73,6 +73,8 @@ class MacroController : private ScriptOwner {
   bool paused() const { return recorder_ && recorder_->paused(); }
   /// Play a macro. If there is an error, the user sees a message.
   void play(const std::string& name);
+  /// Return true if there is a macro with a name.
+  bool has(const std::string& name) { return session_ != nullptr && load_macro(name).has_value(); }
   /// Play the macro of the settings after the user connects.
   void connected();
 

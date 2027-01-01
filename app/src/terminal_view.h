@@ -49,6 +49,18 @@ class TerminalView : public CWnd {
   /// Set the function to call after the user pressed a key.
   void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
 
+  /// Set the function that gets each key of the user before the session.
+  /// @param filter  Gets the code of the key for programs. It returns true if
+  ///                the session must not do the key.
+  void set_key_filter(std::function<bool(std::uint32_t)> filter) { key_filter_ = std::move(filter); }
+  /// Set the function to call after the host sounded the alarm.
+  void set_alarm_handler(std::function<void()> handler) { on_alarm_ = std::move(handler); }
+
+  /// Return the size of one character.
+  CSize cell_size() const { return cell_; }
+  /// Return the rectangle of the characters, without the information area.
+  CRect screen_rect() const { return {origin_, CSize(image_.columns() * cell_.cx, image_.rows() * cell_.cy)}; }
+
   /// Paint the parts that changed after the last call.
   void refresh();
   /// Do a key function, as the keyboard does.
@@ -151,6 +163,8 @@ class TerminalView : public CWnd {
   std::function<void(const Action&)> on_action_;
   std::function<void(const Action&)> on_command_;
   std::function<void()> on_mark_;
+  std::function<void()> on_alarm_;
+  std::function<bool(std::uint32_t)> key_filter_;
   std::function<bool(const MouseClick&, int)> on_click_;
   std::function<std::vector<CellRun>()> hotspot_source_;
   std::vector<CellRun> hotspots_;  ///< The places that show as buttons.

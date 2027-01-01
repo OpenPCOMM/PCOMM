@@ -254,7 +254,7 @@ class Host:
         while True:
             text = b"".join(address(80 * row + 1) + line[:78].encode("cp037") for row, line in enumerate(lines[-22:]))
             place = 80 * len(lines[-22:])
-            self.terminal.send(b"\xf5\xc3" + text + address(place) + b"\x1d\x40\x13" + address(1919) + b"\x1d\x40")
+            self.terminal.send(b"\xf5\xc3" + text + address(place) + b"\x1d\x40\x13" + address(1919) + b"\x1d\x60")
             record = self.terminal.receive()
             command = re.sub(rb"\x11..", b"", record[3:]).decode("cp037").replace("\0", "").strip()
             if record[0] != ENTER or not command:

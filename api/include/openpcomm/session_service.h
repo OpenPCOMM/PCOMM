@@ -31,6 +31,8 @@ class ServiceSession {
   virtual void beep() {}
   /// Connect to the host, or disconnect.
   virtual ApiResult connect(bool) { return ApiResult::NotSupported; }
+  /// Disconnect after a time without an application of the host.
+  virtual void limit_idle(std::chrono::minutes) {}
   /// Start a macro.
   virtual ApiResult play(const std::string&) { return ApiResult::NotSupported; }
   /// Do a function of the program.

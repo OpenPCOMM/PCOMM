@@ -51,7 +51,7 @@ void ApiSession::archive(Archive& archive) {
   archive.value(rows);
   archive.value(columns);
   archive.value(code_page);
-  for (bool* flag : {&connected, &wanted, &color, &secure}) {
+  for (bool* flag : {&connected, &wanted, &color, &permitted, &secure}) {
     archive.value(*flag);
   }
   archive.text(host);

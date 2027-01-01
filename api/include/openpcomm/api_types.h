@@ -56,6 +56,7 @@ enum class ApiOperation : std::uint8_t {
   CancelTransfer,
   Play,           ///< Start a macro. Text: its name.
   Connect,        ///< Connect to the host or disconnect. Numbers: 1 or 0.
+  LimitIdle,      ///< Limit the time without an application of the host. Numbers: the minutes, or 0.
   Start,          ///< Start a session. Text: the profile. Numbers: the ApiShow. Returns the letter.
   Stop,           ///< Stop a session. Numbers: the ApiSave.
   GetWindow,      ///< Return an ApiWindow.
@@ -141,6 +142,7 @@ struct ApiSession {
   bool connected = false;   ///< There is a connection to the host.
   bool wanted = false;      ///< The session connects or has a connection.
   bool color = true;
+  bool permitted = true;    ///< The user permits programs to use the screen and the keyboard.
   std::string host = {};
   int port = 23;
   std::string lu_name = {};
