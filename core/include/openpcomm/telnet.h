@@ -23,7 +23,7 @@ inline constexpr std::uint8_t kEor = 239, kSe = 240, kNop = 241, kBreak = 243, k
 namespace option {
 inline constexpr std::uint8_t kBinary = 0, kEcho = 1, kSuppressGoAhead = 3, kTimingMark = 6,
                               kTerminalType = 24, kEndOfRecord = 25, kWindowSize = 31, kNewEnviron = 39,
-                              kTn3270e = 40;
+                              kTn3270e = 40, kStartTls = 46;
 }  // namespace option
 
 /// One variable for the NEW-ENVIRON option.
@@ -76,6 +76,8 @@ class Telnet {
   virtual bool accept_local(std::uint8_t opt) const = 0;
   /// Tell if the host can use an option that it offers (WILL).
   virtual bool accept_remote(std::uint8_t opt) const = 0;
+  /// Use WILL, WONT, DO or DONT from the host.
+  virtual void on_option(std::uint8_t verb, std::uint8_t opt);
   /// Use the data between the commands. The escape bytes are removed.
   virtual void on_data(ByteView data) = 0;
   /// Use the end of a record (EOR).
@@ -121,7 +123,6 @@ class Telnet {
   void send_option(std::uint8_t verb, std::uint8_t opt);
   void request(State& state, std::uint8_t opt, bool enable, std::uint8_t on, std::uint8_t off);
   void on_offer(State& state, std::uint8_t opt, bool enable, bool accept, std::uint8_t on, std::uint8_t off);
-  void on_option(std::uint8_t verb, std::uint8_t opt);
   void on_suboption();
   void send_environment(ByteView request);
 

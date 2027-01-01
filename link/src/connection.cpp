@@ -32,7 +32,7 @@ void Connection::disconnect() {
 /// @param error  The cause.
 void Connection::on_lost(Clock::time_point now, std::string error) {
   error_ = std::move(error);
-  wanted_ = auto_reconnect_;
+  wanted_ = auto_reconnect_ && link_->can_retry();
   next_try_ = now + wait_;
   wait_ = std::min(wait_ * 2, kLongestWait);
 }

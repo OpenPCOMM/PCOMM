@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The changes to the default settings of the cryptography library of mbedTLS.
+
+// The program keeps no keys on the disk.
+#undef MBEDTLS_PSA_CRYPTO_STORAGE_C
+#undef MBEDTLS_PSA_ITS_FILE_C
+#undef MBEDTLS_LMS_C
+#undef MBEDTLS_NIST_KW_C
+#undef MBEDTLS_SELF_TEST
+#undef PSA_WANT_KEY_TYPE_ARIA
+#undef PSA_WANT_KEY_TYPE_CAMELLIA
+#undef PSA_WANT_ALG_JPAKE
+#undef PSA_WANT_ALG_TLS12_ECJPAKE_TO_PMS
+#undef PSA_WANT_ALG_RIPEMD160
+
+// The DNS lookup and the trace of other sessions can use a different thread,
+// but TLS always operates in the thread of the windows. Thus mbedTLS needs no
+// locks.
+
+#ifdef _WIN32
+// tls_platform.cpp has these functions. The ones of mbedTLS do not operate on
+// Windows before Vista.
+#undef MBEDTLS_PSA_BUILTIN_GET_ENTROPY
+#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
+#define MBEDTLS_PLATFORM_GMTIME_R_ALT
+#endif
