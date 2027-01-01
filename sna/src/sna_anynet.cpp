@@ -43,6 +43,13 @@ Bytes service_mode(const std::string& name) {
   return out;
 }
 
+/// Return the sense data in an UNBIND.
+std::uint32_t unbind_cause(ByteView unit) {
+  constexpr std::size_t kSenseAt = 2, kSize = 6;
+  constexpr std::uint8_t kHasSense = 0xfe;
+  return unit.size() >= kSize && unit[1] == kHasSense ? read32(unit, kSenseAt) : std::uint32_t{kUnavailableResource};
+}
+
 /// Return the sense data for the cause in a negative response.
 std::uint32_t sense_of(const Command& response) {
   constexpr std::size_t kCodeAt = 2, kSize = 4;
@@ -364,6 +371,9 @@ void AnyNetCarrier::send(const Unit& unit) {
     answer_datagram(answer);
     session.link->close();
     session.over = true;
+  } else if (request == code::kUnbind && session.phase == Phase::Accepts) {
+    // This is the negative answer to a BIND with an identifier.
+    answer_bind(session, session.bind.make_response(unbind_cause(unit.data)));
   } else if (request == code::kUnbind) {
     session.phase = Phase::Ends;
     session.waiting.clear();

@@ -339,7 +339,8 @@ TEST(anynet_accepts_a_session_of_the_host) {
   connect("03 AA BC ");
   const Unit second = test.unit();
   CHECK(second.address == (SessionAddress{2, 1, false}));
-  test.carrier->send(second.make_response(0x08350006));
+  // An UNBIND with the sense data has the same effect as this response.
+  test.carrier->send(make_request(second.address, Category::Session, bytes("32 FE 08 35 00 06")));
   CHECK_EQ(test.sent(1),
            words(bytes(command("80 EA", "10 " + kOwn + kHost + "03 AA BC " + kRequirements +
                                             "05 08 00 06 01 01 0A 02 00 0E 00 01 EF 90 00 08 35 00 06 31 18 00 00 05 01 "
