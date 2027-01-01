@@ -6,6 +6,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace openpcomm {
 
@@ -15,6 +16,31 @@ namespace openpcomm {
 CString to_window(const std::string& text);
 /// Change text from Windows to text for the libraries.
 std::string from_window(const CString& text);
+
+/// Add a character to text in UTF-16. A large character needs two units.
+/// @param out        The text: a container of wchar_t.
+/// @param character  The Unicode number of the character.
+template <typename Text>
+void append_utf16(Text& out, char32_t character) {
+  if (character < 0x10000) {
+    out.push_back(static_cast<wchar_t>(character));
+  } else {
+    out.push_back(static_cast<wchar_t>(0xd7c0 + (character >> 10)));
+    out.push_back(static_cast<wchar_t>(0xdc00 | (character & 0x3ff)));
+  }
+}
+
+// Windows 95 does not know UTF-8, thus these two functions do not use it.
+
+/// Change UTF-8 to UTF-16.
+std::wstring to_wide(std::string_view text);
+/// Change UTF-16 to UTF-8.
+std::string to_utf8(std::wstring_view text);
+
+/// Change UTF-16 to the code page of Windows.
+std::string to_ansi(const std::wstring& text);
+/// Change text in the code page of Windows to UTF-16.
+std::wstring from_ansi(const std::string& text);
 
 /// Read a complete file.
 /// @return No value if there is an error.

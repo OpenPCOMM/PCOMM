@@ -224,3 +224,19 @@ TEST(telnet_request_has_no_loop) {
   CHECK(telnet.local_enabled(option::kBinary));
   CHECK_EQ(telnet.data, bytes("'a' ff 'b'"));
 }
+
+TEST(paste_types_lines_in_fields) {
+  Session3270 session({});
+  negotiate(session);
+  // Two input fields, in rows 1 and 2, and a hidden one in row 3.
+  session.receive(bytes("f5 c3 11 40 40 1d 40 13 11 c1 50 1d 40 11 c2 60 1d 4c c1 c2 11 c3 f0 1d 60 IAC EOR"), kStart);
+  session.paste("ab\tc\x1b\r\nd\n");
+  CHECK(session.info().inhibit == Inhibit::None);
+  const std::string text = session.screen().text();
+  CHECK_EQ(text, " ab c\r\n d\r\n");
+  // The text stops at the protected field.
+  session.point(3 * 80 + 1);
+  session.paste("xy\nz");
+  CHECK(session.info().inhibit == Inhibit::ProtectedField);
+  CHECK_EQ(session.screen().text(), text);
+}

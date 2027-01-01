@@ -85,6 +85,9 @@ class ScreenVt : public Screen {
   /// Return the number of old rows that the terminal keeps.
   int history() const;
 
+  /// Return true if the host wants to know the start and the end of pasted
+  /// text (mode 2004 of xterm).
+  bool wants_marked_paste() const;
   /// Return the modes for the keyboard.
   VtKeyboard::Modes key_modes() const;
   /// Return the bytes of a key that VtKeyboard does not have: a key with a

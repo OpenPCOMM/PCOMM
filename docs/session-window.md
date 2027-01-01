@@ -13,6 +13,35 @@ time, the first program opens the profile and the second program stops.
 
 Without a file name, the program opens the session manager.
 
+## Toolbar
+
+The toolbar and the menus have the order of IBM Personal Communications.
+
+| Button | Function |
+| --- | --- |
+| PrtScrn | Print the text of the screen on the default printer |
+| Copy | Copy the text of the screen to the clipboard |
+| Paste | Type the text of the clipboard at the cursor |
+| Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
+| Display | Change the cursor and the rule lines |
+| Color | Change the colors |
+| Map | Change the functions of the keys. Step 8 |
+| Record, Stop | Record a macro. Step 8 |
+| Play, Quit | Play a macro. Step 8 |
+| Clipbrd | Show the text of the clipboard |
+| Index | Open the documentation in the web browser |
+
+A grey button or a grey menu item has no function in this version.
+
+Copy and PrtScrn use the full screen, because you cannot select a part of it
+in this version. They do not include hidden text, for example a password.
+
+When you paste, each new line of the text goes to the next input line. In a
+VT session it is the Enter key. Control characters in the text have no
+function. The paste stops if the cursor is not in an input field.
+
+To hide the toolbar, clear `Appearance > Tool Bar > Show Tool Bar`.
+
 ## Keys
 
 You cannot change the keys in this version. Step 8 of the
@@ -66,7 +95,8 @@ The keys of a VT session are in [The VT display](vt.md#keys). That page
 also tells how the host prints and how you edit a screen before you send it. Shift+Page Up,
 Shift+Page Down, the mouse wheel and the scroll bar show old rows.
 
-The `Keys` menu also has the keys that a small keyboard does not have.
+The menu `Assist > Host Keys` also has the keys that a small keyboard does
+not have.
 
 ## Profiles
 
