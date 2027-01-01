@@ -134,6 +134,47 @@ TEST(read_commands) {
   }
 }
 
+TEST(read_buffer_after_test_request) {
+  Tester t;
+  t.host("f5 c3 1d 40 \"A\" 13");
+  CHECK_EQ(t.press(Key::SysReq), bytes("01 6c 61 02"));
+  t.host("f6");
+  CHECK_EQ(t.reply(), bytes("01 6c 61 02"));
+  t.host("f2");
+  const Bytes reply = t.reply();
+  CHECK_EQ(Bytes(reply.begin(), reply.begin() + 6), bytes("f0 40 c2 1d 40 \"A\""));
+  CHECK_EQ(reply.size(), 3u + 1920u + 1u);
+}
+
+TEST(read_buffer_restores_screen) {
+  // Hercules saves a screen with Read Buffer. To restore it, Hercules sends
+  // the same data in an Erase/Write, then the cursor position.
+  for (const char* mode : {"00", "01", "02 41 42 43 45"}) {
+    Tester t;
+    t.host("f5 c2 1d 60 \"TITLE\" 29 02 c0 40 42 f2 \"INPUT\" 28 42 f6 \"X\" 08 a2 28 00 00 11 5b 5f 1d f0 \"END\" 11 40 c8 13");
+    const auto before = t.cells();
+    t.host(std::string("f3 00 00 09 00 ") + mode);
+    t.host("f2");
+    const Bytes saved = t.reply();
+    Bytes restore = bytes("f5 c2");
+    restore.insert(restore.end(), saved.begin() + 3, saved.end());
+    restore.push_back(0x11);
+    restore.insert(restore.end(), saved.begin() + 1, saved.begin() + 3);
+    restore.push_back(0x13);
+    CHECK(t.terminal.receive(restore) == CommandResult::Done);
+    CHECK_EQ(t.terminal.cursor(), 8);
+    const auto after = t.cells();
+    for (std::size_t i = 0; i < after.size(); ++i) {
+      CHECK(after[i].character == before[i].character && after[i].attribute == before[i].attribute);
+    }
+    // The read after the restore gives the same data. The Erase/Write resets
+    // the reply mode, thus set it again.
+    t.host(std::string("f3 00 00 09 00 ") + mode);
+    t.host("f2");
+    CHECK(t.reply() == saved);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Orders
 

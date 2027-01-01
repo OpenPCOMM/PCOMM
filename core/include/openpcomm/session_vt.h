@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "openpcomm/screen_vt.h"
 #include "openpcomm/session.h"
@@ -53,6 +54,9 @@ class SessionVt : public Session {
   void on_text(ByteView text);
   void show(ByteView text);
   void send(ByteView data);
+  void show_local(ByteView data);
+  void edit_line(ByteView data);
+  void send_line(ByteView end);
   void send_replies();
   bool edit(Key key);
   void toggle_hold();
@@ -66,6 +70,7 @@ class SessionVt : public Session {
   bool alarm_ = false;
   bool held_ = false;  ///< Hold Screen is on.
   Bytes held_text_;    ///< The text that came while Hold Screen was on.
+  std::vector<Bytes> line_;  ///< The characters of the line that the host does not have yet.
 };
 
 }  // namespace openpcomm

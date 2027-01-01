@@ -148,6 +148,37 @@ session to `127.0.0.1`, port 2323.
 
     tools/host-telnet.py vttest
 
+## Compare with Hercules
+
+[Hercules](https://github.com/SDL-Hercules-390/hyperion) is an emulator of
+IBM mainframes. Its file `console.c` is the host side of TN3270. The
+comparison of January 2027 read this file and did not run Hercules. Thus a
+test with a real connection is still necessary. The license of Hercules is
+the Q Public License. Do not copy its code.
+
+The scripts `hercules-3270.txt` and `hercules-refused.txt` send the same
+sequence of commands as Hercules, with data that we wrote.
+
+| Function of Hercules | Result |
+| --- | --- |
+| It sends the first screen and does not wait for the answers to the options | Correct |
+| It has no TN3270E | Correct. The session uses TN3270 |
+| It asks for a different terminal type if it does not know the first one | All types that this project sends are in its list |
+| An LU name is a device number or a group name, for example `0C0` | Correct |
+| It sends Read Buffer and Read Modified without a key, and waits for the data | Correct, but Read Buffer after SysReq gave incorrect data. This is corrected |
+| It restores a screen with the data of Read Buffer | Correct in the three reply modes |
+| The 3215 and 1052 consoles read lines that end with CR LF. CR NUL removes the line | A VT session lost each line. This is corrected |
+
+These limits of Hercules have an effect on a session:
+
+- It reads a group name with a maximum of four hexadecimal digits, for
+  example `FACE`, as a device number.
+- It stops the connection when it refuses an LU name. It does not ask for
+  the next name in the list.
+- It accepts only the printer type `IBM-3287-1`.
+- It sends Write Structured Field only to a terminal type that ends with
+  `-E`, or to `IBM-DYNAMIC`.
+
 ## Measurements
 
 `core/bench` makes its own screens. These times are from a Linux
