@@ -112,6 +112,9 @@ class FieldScreen : public Screen {
   /// Return the last position of an input field.
   virtual int last_in_field(const Field& field) const { return wrap(field.start + field.length - 1); }
 
+  /// Return the number of positions that the fast cursor keys move.
+  virtual int fast_step() const { return 2; }
+
   /// Return the input field of the cursor. A screen without fields is one
   /// large input field.
   /// @return No value if the user cannot type at the cursor.

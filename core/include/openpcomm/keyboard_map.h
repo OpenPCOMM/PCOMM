@@ -81,6 +81,10 @@ class KeyboardMap {
   const Action* find(const KeyChord& chord) const;
   /// Return the function of a key in the layout, or nullptr.
   const Action* find_default(const KeyChord& chord) const;
+  /// Find a key that has a function. A key without Shift, Ctrl and Alt comes
+  /// first.
+  /// @return The position 0 if no key has the function.
+  KeyChord find_chord(const Action& action) const;
   /// Return true if the function of a key is not the one of the layout.
   bool is_changed(const KeyChord& chord) const { return changes_.contains(chord); }
   /// Give a function to a key.
@@ -90,6 +94,8 @@ class KeyboardMap {
 
   /// Return the type of keyboard.
   KeyboardType type() const { return type_; }
+  /// Return true if a text can have control characters.
+  bool has_controls() const { return type_ == KeyboardType::KeyboardVt; }
   /// Return the layout that the map starts from.
   KeyboardLayout layout() const { return layout_; }
   /// Return the keys that are different from the layout.

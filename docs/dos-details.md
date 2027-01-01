@@ -48,8 +48,9 @@ The program reads the keys with the BIOS functions 10h and 11h of INT 16h.
 The BIOS gives no key for Ctrl or Alt alone. `ModifierWatch` finds them from
 the state in the BIOS data area.
 
-`dos/ui/key_map.cpp` has one table for the functions, the `Keys` menu and the
-help.
+`chord_of()` in `dos/ui/key_map.cpp` changes a code of the BIOS into the
+number of a key. The `KeyboardMap` of the session gives the function. The
+`Keys` menu and the help use the same map.
 
 ## Display
 

@@ -9,6 +9,7 @@
 #include "dialog.h"
 #include "files.h"
 #include "key_map.h"
+#include "openpcomm/utf8.h"
 #include "openpcomm/version.h"
 
 namespace openpcomm::dos {
@@ -206,20 +207,64 @@ void Program::handle_session(const Event& event) {
     if (*tap == ModifierTap::Alt) {
       open_first_menu();
     } else if (session != nullptr) {
-      session->key(control_key(*tap == ModifierTap::RightControl, session->keyboard()));
+      perform(*slot, slot->keyboard.find(chord_of(*tap == ModifierTap::RightControl)));
     }
     return;
   }
   const auto& press = std::get<KeyPress>(event);
   if (press.scan == scan::kControlTab && !slots_.empty()) {
     show((current_ + 1) % static_cast<int>(slots_.size()));
-  } else if (const auto key = session == nullptr ? std::nullopt : find_key(press, session->keyboard())) {
-    session->key(*key);
+  } else if (slot != nullptr && perform(*slot, slot->keyboard.find(chord_of(press)))) {
+    return;
   } else if (press.modifiers.alt && press.character == 0) {
     open_menu(MenuBar::letter_of(press));
   } else if (session != nullptr && press.is_text()) {
     session->type(from_cp437(press.character));
   }
+}
+
+/// Do the action of a key.
+/// @param action  The action, or nullptr.
+/// @return False if this program does not have the action.
+bool Program::perform(Slot& slot, const Action* action) {
+  Session& session = slot.connection->session();
+  if (action == nullptr) {
+    return false;
+  }
+  if (const auto* key = std::get_if<Key>(action)) {
+    session.key(*key);
+  } else if (const auto* typed = std::get_if<TypeText>(action)) {
+    for (std::string_view text = typed->text; !text.empty();) {
+      session.type(take_utf8(text));
+    }
+  } else if (*action == Action(Command::NextSession)) {
+    show((current_ + 1) % static_cast<int>(slots_.size()));
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/// Read the keyboard file of a session, or use its layout.
+void Program::load_keyboard(Slot& slot) {
+  const KeyboardSettings& settings = slot.profile.keyboard;
+  const KeyboardType type = slot.connection->session().keyboard();
+  slot.keyboard = KeyboardMap(type, settings.layout);
+  if (!settings.file.empty()) {
+    // A file from a Windows computer has a directory that is not here. Then
+    // look in the directory of the sessions.
+    auto text = read_file(full_path(settings.file));
+    if (!text) {
+      text = read_file(full_path(settings.file.substr(settings.file.find_last_of("\\/:") + 1)));
+    }
+    if (text) {
+      slot.keyboard = KeyboardMap::read(IniFile(*text), type);
+    } else {
+      message("Keyboard", "The program cannot read the keyboard file " + settings.file +
+                              ". The session uses the standard layout.");
+    }
+  }
+  add_dos_keys(slot.keyboard);
 }
 
 void Program::open_first_menu() { push(std::make_unique<MenuBar>(menus(), 0)); }
@@ -260,7 +305,7 @@ std::vector<Menu> Program::menus() {
     const KeyboardType keyboard = slot->connection->session().keyboard();
     for (const KeyName& name : key_names(keyboard)) {
       keys.items.push_back({name.label, [this, key = name.key] { current()->connection->session().key(key); },
-                            shortcut(name.key, keyboard)});
+                            shortcut(name.key, current()->keyboard)});
     }
     Menu windows{"&Window", {{"&Next session", [this] { show((current_ + 1) % static_cast<int>(slots_.size())); },
                               "Ctrl+Tab", slots_.size() > 1},
@@ -336,6 +381,7 @@ void Program::make_connection(Slot& slot) {
   session->set_keep_alive(slot.profile.keep_alive);
   slot.connection = std::make_unique<Connection>(environment_.make_link(slot.profile), std::move(session),
                                                  slot.profile.auto_reconnect);
+  load_keyboard(slot);
 }
 
 void Program::connect(Slot& slot) {
@@ -589,19 +635,23 @@ void Program::show_keys() {
   const KeyboardType keyboard = current()->connection->session().keyboard();
   std::vector<std::string> lines;
   const auto add = [&lines](std::string key, const std::string& function) {
-    key.resize(16, ' ');
+    key.resize(18, ' ');
     lines.push_back(key + function);
+  };
+  const auto add_key = [&](Key key, const std::string& function) {
+    add(shortcut(key, current()->keyboard), function);
   };
   for (const KeyName& name : key_names(keyboard)) {
     std::string label = name.label;
     label.erase(std::ranges::find(label, '&'));
-    add(shortcut(name.key, keyboard), label);
+    add_key(name.key, label);
   }
   add("F1 to F12", "PF1 to PF12");
   add("Shift+F1 to F12", "PF13 to PF24");
-  add("Shift+Enter", "New line");
-  add("Tab, Shift+Tab", "Next field, previous field");
-  add("Insert", "Insert mode");
+  add_key(Key::NewLine, "New line");
+  add_key(Key::Tab, "Next field");
+  add_key(Key::BackTab, "Previous field");
+  add_key(Key::Insert, "Insert mode");
   add("Alt", "Menu");
   add("Ctrl+Tab", "Next session");
   push(std::make_unique<ListWindow>("Keyboard", lines, nullptr));

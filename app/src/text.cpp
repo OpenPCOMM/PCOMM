@@ -56,6 +56,16 @@ std::string to_utf8(std::wstring_view text) {
   return out;
 }
 
+CString utf8_to_window(std::string_view text) { return CString(to_wide(text).c_str()); }
+
+std::string window_to_utf8(const CString& text) {
+#ifdef UNICODE
+  return to_utf8(static_cast<LPCTSTR>(text));
+#else
+  return to_utf8(from_ansi(static_cast<LPCTSTR>(text)));
+#endif
+}
+
 std::string to_ansi(const std::wstring& text) {
   const int size = static_cast<int>(text.size());
   std::string out(WideCharToMultiByte(CP_ACP, 0, text.data(), size, nullptr, 0, nullptr, nullptr), '\0');

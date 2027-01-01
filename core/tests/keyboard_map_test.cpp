@@ -41,7 +41,7 @@ TEST(action_names_of_other_programs) {
 
 TEST(action_text_and_characters) {
   const auto typed = [](std::string_view text) {
-    const Action action = parse_action(text);
+    const Action action = parse_action(text, true);
     const auto* type = std::get_if<TypeText>(&action);
     return type == nullptr ? std::string("?") : type->text;
   };
@@ -55,8 +55,11 @@ TEST(action_text_and_characters) {
   CHECK_EQ(typed("\"50##\""), "50#");
   // The text in a file gives the same action again.
   for (const std::string text : {"a", "\"", "#", "\x1b[1m", "50 # \x7f", "'"}) {
-    CHECK_EQ(typed(action_text(TypeText{text})), text);
+    CHECK_EQ(typed(action_text(TypeText{text}, true)), text);
   }
+  // Only a VT keyboard has control characters.
+  CHECK_EQ(parse_action("\"C#M\"") == Action(TypeText{"C#M"}), true);
+  CHECK_EQ(action_text(TypeText{"C#M"}), "\"C#M\"");
   CHECK_EQ(action_text(parse_action("macro  SEND")), "macro SEND");
 }
 
@@ -153,6 +156,9 @@ TEST(keyboard_file) {
 
   map.set(parse_chord("KEY112"), Key::Help);
   map.set(parse_chord("KEY113"), {});
+  CHECK_EQ(chord_name(map.find_chord(Key::Help)), "F1");
+  CHECK_EQ(map.find_chord(Key::Pf1).position, 0);
+  CHECK_EQ(chord_name(map.find_chord(Key::Pf13)), "Shift+F1");
   map.reset(parse_chord("A-KEY32"));
   const std::string out = map.to_file(file).text();
   CHECK_EQ(out,

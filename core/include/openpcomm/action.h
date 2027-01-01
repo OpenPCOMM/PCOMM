@@ -68,11 +68,15 @@ std::span<const NamedAction> named_actions();
 std::optional<std::variant<Key, Command>> function_from_name(std::string_view name);
 
 /// Read an action of a keyboard file.
-/// @param text  For example [enter], "text", 'x', ansi 5b or macro NAME.
-Action parse_action(std::string_view text);
+/// @param text      For example [enter], "text", 'x', ansi 5b or macro NAME.
+/// @param controls  True for a VT keyboard. Then # and a letter in a text are
+///                  a control character, for example #M, and ## is one #.
+Action parse_action(std::string_view text, bool controls = false);
 /// Return the text of an action for a file.
-std::string action_text(const Action& action);
+/// @param controls  True for a VT keyboard.
+std::string action_text(const Action& action, bool controls = false);
 /// Return the text of an action for the user.
-std::string action_label(const Action& action);
+/// @param controls  True for a VT keyboard.
+std::string action_label(const Action& action, bool controls = false);
 
 }  // namespace openpcomm

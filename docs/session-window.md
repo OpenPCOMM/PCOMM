@@ -25,7 +25,7 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
 | Display | Change the cursor and the rule lines |
 | Color | Change the colors |
-| Map | Change the functions of the keys. Step 8 |
+| Map | Change the functions of the keys. Refer to [The keyboard](keyboard.md) |
 | Record, Stop | Record a macro. Step 8 |
 | Play, Quit | Play a macro. Step 8 |
 | Clipbrd | Show the text of the clipboard |
@@ -44,45 +44,8 @@ To hide the toolbar, clear `Appearance > Tool Bar > Show Tool Bar`.
 
 ## Keys
 
-You cannot change the keys in this version. Step 8 of the
-[roadmap](roadmap.md) adds that function.
-
-These are the keys of a 3270 session:
-
-| Key | Function |
-| --- | --- |
-| Enter, or the right Ctrl key alone | Enter |
-| Left Ctrl key alone | Reset |
-| Shift+Enter | New line |
-| Tab, Shift+Tab | Next field, previous field |
-| F1 to F12 | PF1 to PF12 |
-| Shift+F1 to Shift+F12 | PF13 to PF24 |
-| Page Up, or Alt+Insert | PA1 |
-| Page Down, or Alt+Home | PA2 |
-| Alt+Page Up | PA3 |
-| Pause | Clear |
-| Esc | Attn |
-| Shift+Esc | SysReq |
-| End | Erase to the end of the field |
-| Alt+End | Erase all input |
-| Insert | Insert mode |
-| Shift+Insert | Dup |
-| Shift+Home | Field mark |
-| Ctrl+F3 | Cursor select |
-
-A 5250 session has these differences:
-
-| Key | Function |
-| --- | --- |
-| Right Ctrl key alone | Field Exit |
-| Keypad + and keypad - | Field Plus, Field Minus |
-| F1 to F12, Shift+F1 to Shift+F12 | Command keys 1 to 24 |
-| Page Up | Roll Down |
-| Page Down | Roll Up |
-| Alt+Insert, Alt+Home | PA1, PA2 |
-| Alt+F1 | Help |
-| Ctrl+P | Print |
-| Alt+Page Up | PA3 |
+To see the keys of each session and to change them, refer to
+[The keyboard](keyboard.md).
 
 If you make an error in a 5250 session, the last row shows its number and
 the reason. Press Reset, then continue. To get help from the host for the
@@ -92,8 +55,9 @@ The mouse moves the cursor. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
 The keys of a VT session are in [The VT display](vt.md#keys). That page
-also tells how the host prints and how you edit a screen before you send it. Shift+Page Up,
-Shift+Page Down, the mouse wheel and the scroll bar show old rows.
+also tells how the host prints and how you edit a screen before you send
+it. Shift+Page Up, Shift+Page Down, the mouse wheel and the scroll bar show
+old rows.
 
 The menu `Assist > Host Keys` also has the keys that a small keyboard does
 not have.
@@ -123,6 +87,8 @@ keys. Its device names are in the key `WorkStationID`, and not in
 A VT session has the sections `TelnetVT` and `VT`. Its screen size has a
 maximum of 255 rows and 255 columns. Its other settings are in the section
 `OpenPCOMM`. Refer to [The VT display](vt.md#settings).
+
+The keys for the keyboard are in [Keyboard details](keyboard-details.md#the-profile).
 
 The section `OpenPCOMM` has the settings that only this program uses:
 

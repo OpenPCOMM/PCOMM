@@ -235,6 +235,8 @@ class Screen5250 : public FieldScreen {
   void archive(Archive& archive, std::span<const ScreenSize> sizes);
 
  protected:
+  // A 5250 display moves the cursor faster than a 3270 display.
+  int fast_step() const override { return 3; }
   bool is_hidden(int position) const override;
   void copy_cell(int to, int from) override;
   void set_modified(int position, bool modified) override;

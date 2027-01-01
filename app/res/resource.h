@@ -23,6 +23,8 @@
 #define IDD_CERTIFICATES 212
 #define IDD_HOST_CERTIFICATE 213
 #define IDD_CLIPBOARD 214
+#define IDD_KEYBOARD 215
+#define IDD_CUSTOMIZE_KEYBOARD 216
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -105,6 +107,25 @@
 
 #define IDC_CLIPBOARD_TEXT 1130
 
+#define IDC_LAYOUT_STANDARD 1140
+#define IDC_LAYOUT_CLASSIC 1141
+#define IDC_LAYOUT_COMBINED 1142
+#define IDC_LAYOUT_FILE 1143
+#define IDC_KEYBOARD_FILE 1144
+#define IDC_KEYBOARD_BROWSE 1145
+#define IDC_CUSTOMIZE 1146
+#define IDC_KEYBOARD_PICTURE 1147
+#define IDC_KEY_TEXT 1148
+#define IDC_CHORDS 1149
+#define IDC_ACTION_KIND 1150
+#define IDC_ACTION_LIST 1151
+#define IDC_ACTION_TEXT 1152
+#define IDC_ASSIGN 1153
+#define IDC_RESET_KEY 1154
+#define IDC_RESET_ALL 1155
+#define IDC_NUM_LOCK 1156
+#define IDC_ACTION_HELP 1157
+
 // The commands of the session window.
 #define ID_SESSION_NEW 32770
 #define ID_SESSION_OPEN 32771
@@ -177,12 +198,14 @@
 #define ID_WINDOW_FIRST 32850
 #define ID_WINDOW_LAST 32901
 
+// The commands of step 8 of the roadmap.
+#define ID_KEYBOARD_SETUP 32960
+
 // The commands that have no function yet. The window shows them in grey.
 // When a command gets its function, give it a name of its own.
 #define ID_LATER_FIRST 32910
 #define ID_LATER_SEND 32910
 #define ID_LATER_RECEIVE 32911
-#define ID_LATER_MAP 32912
 #define ID_LATER_RECORD 32913
 #define ID_LATER_STOP 32914
 #define ID_LATER_PLAY 32915

@@ -386,7 +386,7 @@ KeyboardMap KeyboardMap::read(const IniFile& file, KeyboardType type) {
                             : static_cast<KeyboardLayout>(found - std::begin(kLayoutNames)));
   for (const auto& [key, value] : file.entries(kSection)) {
     if (const KeyChord chord = parse_chord(key); chord.position != 0) {
-      out.set(chord, parse_action(value));
+      out.set(chord, parse_action(value, out.has_controls()));
     }
   }
   return out;
@@ -405,14 +405,14 @@ IniFile KeyboardMap::to_file(IniFile file) const {
     if (chord.position == 0) {
       continue;
     }
-    if (const auto found = missing.find(chord); found != missing.end() && parse_action(value) == found->second) {
+    if (const auto found = missing.find(chord); found != missing.end() && parse_action(value, has_controls()) == found->second) {
       missing.erase(found);
     } else {
       file.remove(kSection, key);
     }
   }
   for (const auto& [chord, action] : missing) {
-    file.set(kSection, chord_text(chord), action_text(action));
+    file.set(kSection, chord_text(chord), action_text(action, has_controls()));
   }
   return file;
 }
@@ -426,6 +426,20 @@ const Action* KeyboardMap::find(const KeyChord& chord) const {
 const Action* KeyboardMap::find_default(const KeyChord& chord) const {
   const auto found = defaults_.find(chord);
   return found == defaults_.end() ? nullptr : &found->second;
+}
+
+KeyChord KeyboardMap::find_chord(const Action& action) const {
+  const auto cost = [](const KeyChord& chord) { return chord.shift + 2 * chord.control + 2 * chord.alt; };
+  KeyChord best;
+  for (const auto* map : {&defaults_, &changes_}) {
+    for (const auto& [chord, item] : *map) {
+      const bool valid = item == action && find(chord) != nullptr && *find(chord) == action;
+      if (valid && (best.position == 0 || cost(chord) < cost(best))) {
+        best = chord;
+      }
+    }
+  }
+  return best;
 }
 
 void KeyboardMap::set(const KeyChord& chord, Action action) {

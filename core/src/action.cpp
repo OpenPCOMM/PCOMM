@@ -246,7 +246,7 @@ std::optional<std::variant<Key, Command>> function_from_name(std::string_view na
   return std::nullopt;
 }
 
-Action parse_action(std::string_view text) {
+Action parse_action(std::string_view text, bool controls) {
   text = ascii::trim(text);
   const std::string lower = ascii::lower(text);
   if (text.empty() || lower == "[none]") {
@@ -261,7 +261,7 @@ Action parse_action(std::string_view text) {
     if (text.ends_with(quote) && text != "'") {
       text.remove_suffix(1);
     }
-    return TypeText{quote == '"' ? read_controls(text) : std::string(text)};
+    return TypeText{controls && quote == '"' ? read_controls(text) : std::string(text)};
   } else if (lower.starts_with("macro ")) {
     return RunMacro{std::string(ascii::trim(text.substr(6)))};
   } else if (lower.starts_with("ansi ")) {
@@ -277,26 +277,26 @@ Action parse_action(std::string_view text) {
   return UnknownAction{std::string(text)};
 }
 
-std::string action_text(const Action& action) {
+std::string action_text(const Action& action, bool controls) {
   const auto function = [](auto value) {
     const NamedAction* named = find_named(value);
     return named != nullptr ? "[" + std::string(named->name) + "]" : std::string("[none]");
   };
   return std::visit(Overloaded{[](std::monostate) { return std::string("[none]"); },
-                               [](const TypeText& item) { return '"' + write_controls(item.text) + '"'; },
+                               [controls](const TypeText& item) { return '"' + (controls ? write_controls(item.text) : item.text) + '"'; },
                                [](const RunMacro& item) { return "macro " + item.name; },
                                [](const UnknownAction& item) { return item.text; }, function},
                     action);
 }
 
-std::string action_label(const Action& action) {
+std::string action_label(const Action& action, bool controls) {
   const auto function = [](auto value) {
     const NamedAction* named = find_named(value);
     return std::string(named != nullptr ? named->label : "No function");
   };
   return std::visit(
       Overloaded{[](std::monostate) { return std::string("No function"); },
-                 [](const TypeText& item) { return "Type \"" + write_controls(item.text) + '"'; },
+                 [controls](const TypeText& item) { return "Type " + action_text(item, controls); },
                  [](const RunMacro& item) { return "Play the macro " + item.name; },
                  [](const UnknownAction& item) { return item.text + " (not in this program)"; }, function},
       action);

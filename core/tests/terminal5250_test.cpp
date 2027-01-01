@@ -1022,7 +1022,7 @@ TEST(word_and_field_keys_5250) {
   t.press(Key::PreviousWord);
   CHECK_EQ(t.cursor(), "2,5");
   t.press(Key::FastUp);
-  CHECK_EQ(t.cursor(), "24,5");
+  CHECK_EQ(t.cursor(), "23,5");
   t.press(Key::FastDown);
   t.press(Key::DeleteWord);
   CHECK_EQ(t.text(2, 2, 6), "ab    ");

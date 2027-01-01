@@ -229,7 +229,8 @@ void FieldScreen::move_cursor(int row_count, int column_count) {
 /// Return true if a position shows no character.
 bool FieldScreen::is_blank(int position) const {
   constexpr std::uint8_t kSpace = 0x40;
-  return is_attribute(position) || code_at(position) == 0 || code_at(position) == kSpace;
+  // The codes below the space are attributes of a 5250 screen and controls.
+  return is_attribute(position) || code_at(position) <= kSpace;
 }
 
 /// Find the start of a word. The search goes around the screen one time.
@@ -277,13 +278,12 @@ int FieldScreen::word_length() const {
 }
 
 std::optional<KeySteps> FieldScreen::steps_of(Key key) const {
-  constexpr int kFast = 2;
   const auto field = input_field();
   switch (key) {
-    case Key::FastUp: return KeySteps{{}, Key::Up, kFast};
-    case Key::FastDown: return KeySteps{{}, Key::Down, kFast};
-    case Key::FastLeft: return KeySteps{{}, Key::Left, kFast};
-    case Key::FastRight: return KeySteps{{}, Key::Right, kFast};
+    case Key::FastUp: return KeySteps{{}, Key::Up, fast_step()};
+    case Key::FastDown: return KeySteps{{}, Key::Down, fast_step()};
+    case Key::FastLeft: return KeySteps{{}, Key::Left, fast_step()};
+    case Key::FastRight: return KeySteps{{}, Key::Right, fast_step()};
     case Key::NextWord: return KeySteps{word_start(1)};
     case Key::PreviousWord: return KeySteps{word_start(-1)};
     case Key::EndOfField: return KeySteps{field ? end_of_text(*field) : cursor()};

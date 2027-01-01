@@ -60,6 +60,7 @@ class Program {
     Profile saved;     ///< The settings in the file.
     Profile profile;   ///< The settings now.
     std::unique_ptr<Connection> connection;
+    KeyboardMap keyboard;  ///< The functions of the keys.
   };
 
   // The display.
@@ -69,6 +70,8 @@ class Program {
   std::string status_text(const Slot& slot) const;
   void push(std::unique_ptr<Layer> layer);
   void message(const std::string& title, const std::string& text);
+  bool perform(Slot& slot, const Action* action);
+  void load_keyboard(Slot& slot);
 
   // The events.
   void handle(const Event& event);

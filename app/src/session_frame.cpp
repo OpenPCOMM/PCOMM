@@ -11,6 +11,7 @@
 #include "app.h"
 #include "clipboard.h"
 #include "dialogs.h"
+#include "keyboard_dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
 #include "printer.h"
@@ -83,6 +84,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
   ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
+  ON_COMMAND(ID_KEYBOARD_SETUP, OnKeyboardSetup)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
   ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
   ON_COMMAND(ID_APP_ABOUT, OnAbout)
@@ -133,6 +135,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   // The text in the resources is only for the width.
   status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
   view_.set_input_handler([this] { run(); });
+  view_.set_action_handler([this](const Action& action) { perform(action); });
   SetTimer(kRunTimer, kRunTime, nullptr);
   return 0;
 }
@@ -156,9 +159,61 @@ void SessionFrame::make_connection() {
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);
   view_.set_session(&connection_->session());
-  show_keys_menu();
+  use_keyboard();
   update_title();
   update_status();
+}
+
+/// Return the folder for files without a path: the one of the profile.
+CString SessionFrame::folder() const {
+  const int end = path_.ReverseFind(_T('\\'));
+  return end < 0 ? app().folder() : path_.Left(end);
+}
+
+/// Use the keys that the settings select.
+void SessionFrame::use_keyboard() {
+  CString error;
+  keyboard_ = load_keyboard(profile_, folder(), error);
+  view_.set_keyboard(keyboard_);
+  show_keys_menu();
+  if (!error.IsEmpty()) {
+    MessageBox(error, _T("Keyboard Setup"), MB_ICONEXCLAMATION);
+  }
+}
+
+void SessionFrame::OnKeyboardSetup() {
+  if (KeyboardDialog(profile_, folder(), this).DoModal() == IDOK) {
+    use_keyboard();
+  }
+}
+
+/// Do a command of the keyboard.
+void SessionFrame::perform(const Action& action) {
+  const auto* command = std::get_if<Command>(&action);
+  if (command == nullptr) {
+    return;
+  }
+  Appearance& look = profile_.appearance;
+  /// Return the value after a value, or the first one.
+  const auto after = [](auto value, int count) {
+    return static_cast<decltype(value)>((static_cast<int>(value) + 1) % count);
+  };
+  switch (*command) {
+    case Command::Copy: OnCopy(); return;
+    case Command::Paste: OnPaste(); return;
+    case Command::PrintScreen: OnPrintScreen(); return;
+    case Command::NextSession: {
+      const auto& sessions = app().sessions();
+      const auto here = std::ranges::find(sessions, this);
+      (here + 1 == sessions.end() ? sessions.front() : *(here + 1))->ActivateFrame();
+      return;
+    }
+    case Command::CursorShape: look.cursor = after(look.cursor, 3); break;
+    case Command::CursorBlink: look.cursor_blink = !look.cursor_blink; break;
+    case Command::RuleLines: look.rule_lines = after(look.rule_lines, 4); break;
+    default: return;
+  }
+  view_.set_appearance(look);
 }
 
 /// Show the keys of the type of session in the menu Assist > Host Keys.
@@ -169,7 +224,20 @@ void SessionFrame::show_keys_menu() {
   CMenu source;
   source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
   // The popup must not be in two menus, because each one deletes it.
-  const HMENU popup = source.GetSubMenu(0)->m_hMenu;
+  CMenu& keys = *source.GetSubMenu(0);
+  for (UINT i = 0; i < keys.GetMenuItemCount(); ++i) {
+    // Show the PC key that has the same function.
+    const UINT id = keys.GetMenuItemID(static_cast<int>(i));
+    if (id < ID_KEY_FIRST || id > ID_KEY_LAST) {
+      continue;
+    }
+    if (const KeyChord chord = keyboard_.find_chord(kMenuKeys[id - ID_KEY_FIRST]); chord.position != 0) {
+      CString text;
+      keys.GetMenuString(i, text, MF_BYPOSITION);
+      keys.ModifyMenu(i, MF_BYPOSITION | MF_STRING, id, text + _T("\t") + to_window(chord_name(chord)));
+    }
+  }
+  const HMENU popup = keys.m_hMenu;
   source.RemoveMenu(0, MF_BYPOSITION);
   CMenu& assist = *GetMenu()->GetSubMenu(kAssistMenu);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
@@ -475,7 +543,7 @@ void SessionFrame::OnJump(UINT id) {
 }
 
 void SessionFrame::OnHelpIndex() { open_document(_T("README.md")); }
-void SessionFrame::OnHelpKeys() { open_document(_T("docs/session-window.md#keys")); }
+void SessionFrame::OnHelpKeys() { open_document(_T("docs/keyboard.md")); }
 
 /// Show a document of the project in the web browser.
 /// @param name  The path of the document in the project.
