@@ -8,8 +8,10 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/hotspot.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/keyboard_map.h"
+#include "openpcomm/print_settings.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
 #include "openpcomm/session3270.h"
@@ -17,6 +19,7 @@
 #include "openpcomm/session_vt.h"
 #include "openpcomm/table.h"
 #include "openpcomm/tls_settings.h"
+#include "openpcomm/toolbar_layout.h"
 
 namespace openpcomm {
 
@@ -37,10 +40,13 @@ struct Appearance {
   bool cursor_blink = true;
   RuleLines rule_lines = RuleLines::None;
   bool toolbar = true;
+  bool response_time = false;  ///< The status bar shows how fast the host answers.
   bool status_bar = true;
   /// The place of the window: left, top, width and height. The width 0 is
   /// for a place that Windows selects.
   std::array<int, 4> window{};
+  std::string toolbar_file;  ///< A toolbar file, or an empty text for the standard toolbar.
+  ToolbarStyle toolbar_style = ToolbarStyle::PicturesAndText;
 
   bool operator==(const Appearance&) const = default;
 
@@ -77,6 +83,17 @@ struct EditSettings {
   bool operator==(const EditSettings&) const = default;
 };
 
+/// The settings of the keypad and of the mouse.
+struct PointerSettings {
+  std::string keypad_file;  ///< A keypad file, or an empty text for the standard keypad.
+  std::string mouse_file;   ///< A mouse file, or an empty text for the standard functions.
+  /// A click in a field for the light pen selects it, without a key.
+  bool light_pen = false;
+  HotspotSettings hotspots;
+
+  bool operator==(const PointerSettings&) const = default;
+};
+
 /// The settings of one session. The file format is the one of the `.ws`
 /// files that users already have. The settings that this format does not
 /// have are in the section [OpenPCOMM].
@@ -107,6 +124,8 @@ struct Profile {
   Appearance appearance;
   KeyboardSettings keyboard;
   EditSettings edit;
+  PointerSettings pointer;
+  PrintSettings print;
   /// The macro that starts when the user connects, or an empty text.
   std::string start_macro;
 

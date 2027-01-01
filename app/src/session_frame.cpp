@@ -14,7 +14,6 @@
 #include "macro_dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
-#include "printer.h"
 #include "security_dialogs.h"
 #include "text.h"
 
@@ -78,12 +77,32 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_SESSION_MANAGER, OnManager)
   ON_COMMAND(ID_SESSION_SAME, OnRunSame)
   ON_COMMAND(ID_SCREEN_PRINT, OnPrintScreen)
+  ON_COMMAND(ID_PRINT_PICTURE, OnPrintPicture)
+  ON_COMMAND(ID_PRINT_COLLECT, OnPrintCollect)
+  ON_COMMAND(ID_PRINT_COLLECTION, OnPrintCollection)
+  ON_COMMAND(ID_PRINT_CLEAR_COLLECTION, OnPrintClearCollection)
+  ON_UPDATE_COMMAND_UI(ID_PRINT_COLLECTION, OnUpdatePrintCollection)
+  ON_UPDATE_COMMAND_UI(ID_PRINT_CLEAR_COLLECTION, OnUpdatePrintCollection)
+  ON_COMMAND(ID_PRINT_SETUP, OnPrintSetup)
+  ON_COMMAND(ID_PRINT_PAGE_SETUP, OnPrintPageSetup)
+  ON_COMMAND(ID_PRINT_PICTURE_SETUP, OnPrintPictureSetup)
   ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
   ON_UPDATE_COMMAND_UI_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnUpdateEdit)
   ON_COMMAND(ID_EDIT_OPTIONS, OnEditOptions)
   ON_COMMAND_RANGE(ID_MACRO_FIRST, ID_MACRO_LAST, OnMacro)
   ON_UPDATE_COMMAND_UI_RANGE(ID_MACRO_FIRST, ID_MACRO_LAST, OnUpdateMacro)
   ON_COMMAND(ID_ACTION_NOW, OnActionNow)
+  ON_COMMAND(ID_KEYPAD_SHOW, OnShowKeypad)
+  ON_UPDATE_COMMAND_UI(ID_KEYPAD_SHOW, OnUpdateShowKeypad)
+  ON_COMMAND(ID_KEYPAD_SETUP, OnKeypadSetup)
+  ON_COMMAND(ID_HOTSPOTS_SETUP, OnHotspotsSetup)
+  ON_COMMAND(ID_MOUSE_SETUP, OnMouseSetup)
+  ON_COMMAND(ID_TOOLBAR_SETUP, OnToolbarSetup)
+  ON_COMMAND(ID_TOOLBAR_STYLE, OnToolbarStyle)
+  ON_COMMAND(ID_TOOLBAR_LOAD, OnToolbarLoad)
+  ON_COMMAND(ID_TOOLBAR_SAVE, OnToolbarSave)
+  ON_COMMAND_RANGE(ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarAction)
+  ON_NOTIFY_EX_RANGE(TTN_NEEDTEXT, ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarTip)
   ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
@@ -106,7 +125,8 @@ END_MESSAGE_MAP()
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
-      macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))) {}
+      macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
+      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -114,7 +134,7 @@ bool SessionFrame::open() {
   }
   make_connection();
   const Appearance& look = profile_.appearance;
-  ShowControlBar(&toolbar_, look.toolbar, FALSE);
+  ShowControlBar(&toolbar_.bar(), look.toolbar, FALSE);
   ShowControlBar(&status_bar_, look.status_bar, FALSE);
   const CRect place(CPoint(look.window[0], look.window[1]), CSize(look.window[2], look.window[3]));
   // The display can be smaller than at the time of the last start.
@@ -140,14 +160,16 @@ BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
 }
 
 int SessionFrame::OnCreate(LPCREATESTRUCT create) {
-  static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_SECURITY};
+  toolbar_.set_folder([this] { return folder(); });
+  static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_RESPONSE, ID_INDICATOR_SECURITY};
   if (CFrameWnd::OnCreate(create) == -1 || !view_.create(this, AFX_IDW_PANE_FIRST) ||
-      !toolbar_.create(this) || !status_bar_.Create(this) ||
+      !toolbar_.use_settings() || !status_bar_.Create(this) ||
       !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
     return -1;
   }
   // The text in the resources is only for the width.
   status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
+  show_response_time();
   view_.set_input_handler([this] { run(); });
   view_.set_action_handler([this](const Action& action) { perform(action); });
   view_.set_command_listener([this](const Action& action) { record(action); });
@@ -157,6 +179,10 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
     view_.refresh();
   });
   macros_.set_folder([this] { return folder(); });
+  pointer_.set_folder([this] { return folder(); });
+  printing_.set_folder([this] { return folder(); });
+  printing_.set_title([this] { return title_; });
+  pointer_.set_text_handler([this](const CString& text) { SetMessageText(text); });
   macros_.set_connect_handler([this](bool connect) {
     if (connect != connection_->wanted()) {
       OnToggleConnection();
@@ -175,6 +201,7 @@ void SessionFrame::make_connection() {
   print_host_text(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
+  pointer_.set_session(nullptr);
   view_.set_session(nullptr);
   std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
   tls_ = nullptr;
@@ -194,6 +221,9 @@ void SessionFrame::make_connection() {
   editor_.set_settings(profile_.edit);
   editor_.set_session(&connection_->session());
   macros_.set_session(&connection_->session());
+  pointer_.set_session(&connection_->session());
+  response_time_ = {};
+  pointer_.use_settings();
   use_keyboard();
   update_title();
   update_status();
@@ -249,6 +279,11 @@ void SessionFrame::perform(const Action& action) {
       (here + 1 == sessions.end() ? sessions.front() : *(here + 1))->ActivateFrame();
       return;
     }
+    case Command::ShowKeypad: pointer_.toggle_keypad(); return;
+    case Command::ResponseTime:
+      look.response_time = !look.response_time;
+      show_response_time();
+      return;
     case Command::CursorShape: look.cursor = after(look.cursor, 3); break;
     case Command::CursorBlink: look.cursor_blink = !look.cursor_blink; break;
     case Command::RuleLines: look.rule_lines = after(look.rule_lines, 4); break;
@@ -292,6 +327,7 @@ void SessionFrame::run() {
     return;
   }
   running_ = true;
+  measure_response();
   bool changed = connection_->run(Connection::Clock::now());
   if (macros_.run()) {
     // Send the input of the macro now.
@@ -307,6 +343,7 @@ void SessionFrame::run() {
     update_title();
     update_status();
   }
+  measure_response();
   editor_.update_links();
   print_host_text(false);
   if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
@@ -362,7 +399,7 @@ void SessionFrame::print_host_text(bool end) {
   if (text.empty()) {
     return;
   }
-  if (const CString error = print_text(title_, text); !error.IsEmpty() && !end) {
+  if (const CString error = printing_.print_text(text); !error.IsEmpty() && !end) {
     SetMessageText(error);
   }
 }
@@ -413,6 +450,8 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
     text = status_;
   } else if (id >= ID_WINDOW_FIRST && id <= ID_WINDOW_LAST) {
     text = _T("Go to this session");
+  } else if (const Action* action = toolbar_.action(id)) {
+    text = utf8_to_window(action_label(*action)) + _T(".");
   } else {
     CFrameWnd::GetMessageString(id, text);
     if (text.IsEmpty() && id >= ID_LATER_FIRST && id <= ID_LATER_LAST) {
@@ -446,6 +485,33 @@ void SessionFrame::update_status() {
   update_security();
 }
 
+/// Look if the host answered a request.
+void SessionFrame::measure_response() {
+  if (response_time_.update(connection_->session().info().inhibit, ResponseTime::Clock::now())) {
+    show_response_time();
+  }
+}
+
+/// Show in the status bar how fast the host answers.
+void SessionFrame::show_response_time() {
+  CString text;
+  if (response_time_.count() == 0) {
+    text = _T("No answer measured");
+  } else {
+    const auto seconds = [](ResponseTime::Time time) { return static_cast<double>(time.count()) / 1000; };
+    text.Format(_T("Host %.2f s, average %.2f s"), seconds(response_time_.last()), seconds(response_time_.average()));
+  }
+  const int pane = status_bar_.CommandToIndex(ID_INDICATOR_RESPONSE);
+  // Without the monitor, the pane has no width.
+  const bool shown = profile_.appearance.response_time;
+  CClientDC dc(&status_bar_);
+  CFont* old_font = dc.SelectObject(status_bar_.GetFont());
+  const int width = dc.GetTextExtent(_T("Host 00.00 s, average 00.00 s")).cx;
+  dc.SelectObject(old_font);
+  status_bar_.SetPaneInfo(pane, ID_INDICATOR_RESPONSE, shown ? SBPS_NORMAL : SBPS_NOBORDERS, shown ? width : 0);
+  status_bar_.SetPaneText(pane, shown ? text : CString());
+}
+
 /// Show in the status bar if the connection is secure.
 void SessionFrame::update_security() {
   CString text;
@@ -466,7 +532,7 @@ void SessionFrame::update_security() {
 /// Copy the state of the window to the settings.
 void SessionFrame::read_window_state() {
   Appearance& look = profile_.appearance;
-  look.toolbar = toolbar_.IsWindowVisible() != 0;
+  look.toolbar = toolbar_.bar().IsWindowVisible() != 0;
   look.status_bar = status_bar_.IsWindowVisible() != 0;
   look.window = window_place(*this);
 }
@@ -527,6 +593,7 @@ void SessionFrame::OnDestroy() {
   print_host_text(true);
   editor_.set_session(nullptr);
   macros_.set_session(nullptr);
+  pointer_.set_session(nullptr);
   view_.set_session(nullptr);
   tls_ = nullptr;
   connection_.reset();
@@ -548,12 +615,6 @@ void SessionFrame::OnRunSame() {
     app().copy_session(profile_, this);
   } else {
     app().start(path_, this);
-  }
-}
-
-void SessionFrame::OnPrintScreen() {
-  if (const CString error = print_text(title_, connection_->session().screen().text()); !error.IsEmpty()) {
-    MessageBox(error, _T("Print Screen"), MB_ICONEXCLAMATION);
   }
 }
 
@@ -615,6 +676,26 @@ void SessionFrame::OnActionNow() {
   if (ActionNowDialog dialog(keyboard_of(profile_.type), this); dialog.DoModal() == IDOK) {
     view_.perform(dialog.action());
   }
+}
+
+void SessionFrame::OnToolbarAction(UINT id) {
+  if (const Action* action = toolbar_.action(id)) {
+    // The action can change the toolbar.
+    const Action copy = *action;
+    view_.perform(copy);
+  }
+}
+
+/// Give the text for the small window above a button of the user.
+BOOL SessionFrame::OnToolbarTip(UINT, NMHDR* header, LRESULT* result) {
+  const Action* action = toolbar_.action(static_cast<UINT>(header->idFrom));
+  if (action == nullptr) {
+    return FALSE;
+  }
+  auto& tip = *reinterpret_cast<TOOLTIPTEXT*>(header);
+  lstrcpyn(tip.szText, utf8_to_window(action_label(*action)), static_cast<int>(std::size(tip.szText)));
+  *result = 0;
+  return TRUE;
 }
 
 void SessionFrame::OnClipboard() { ClipboardDialog(this).DoModal(); }
@@ -694,7 +775,7 @@ void SessionFrame::fit_window() {
   GetWindowRect(&window);
   CSize size = window.Size() + view_.ideal_size() - view.Size();
   if (look.toolbar) {
-    size.cx = std::max<int>(size.cx, toolbar_.full_width() + window.Width() - view.Width());
+    size.cx = std::max<int>(size.cx, toolbar_.bar().full_width() + window.Width() - view.Width());
   }
   SetWindowPos(nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER);
   view_.set_appearance(profile_.appearance);

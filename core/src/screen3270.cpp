@@ -483,14 +483,25 @@ Bytes Screen3270::read_buffer() const {
 // ---------------------------------------------------------------------------
 // Light pen and control point text
 
-std::optional<std::uint8_t> Screen3270::select(int position) {
+/// The signs at the start of a field that the light pen can select.
+constexpr std::uint8_t kQuestion = 0x6f, kGreater = 0x6e, kAmpersand = 0x50, kSpace = 0x40;
+
+bool Screen3270::can_select(int position) const {
   const auto attribute = find_attribute(position);
   if (!attribute || cells_[position].is_attribute || !cells_[*attribute].field.is_detectable()) {
+    return false;
+  }
+  const std::uint8_t designator = cells_[next(*attribute)].code;
+  return designator == kQuestion || designator == kGreater || designator == kNull || designator == kSpace ||
+         designator == kAmpersand;
+}
+
+std::optional<std::uint8_t> Screen3270::select(int position) {
+  if (!can_select(position)) {
     return std::nullopt;
   }
-  const int first = next(*attribute);
+  const int first = next(*find_attribute(position));
   std::uint8_t& designator = cells_[first].code;
-  constexpr std::uint8_t kQuestion = 0x6f, kGreater = 0x6e, kAmpersand = 0x50, kSpace = 0x40;
   switch (designator) {
     case kQuestion:
       designator = kGreater;

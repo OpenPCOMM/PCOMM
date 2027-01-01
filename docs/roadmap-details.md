@@ -233,6 +233,12 @@ tests that are not done.
 
 Done when: a recorded sign-on macro operates for each host type.
 
+The tasks are complete. [Keyboard details](keyboard-details.md),
+[edit details](edit-details.md), [macro details](macros-details.md),
+[script details](scripts-details.md), [mouse details](mouse-details.md) and
+[toolbar details](toolbar-details.md) have the files and the tests. A test on
+real Windows and the use of Paste Link with Office are not done.
+
 ## 9. Printing
 
 1. Print Screen with page setup, more than one screen on a page, and a

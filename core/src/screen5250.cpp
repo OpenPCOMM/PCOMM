@@ -115,6 +115,11 @@ std::uint8_t Screen5250::attribute_before(int position) const {
   return ds5250::kNormal;
 }
 
+bool Screen5250::can_select(int position) const {
+  const int index = find_field(position);
+  return index >= 0 && !fields_[index].bypass() && fields_[index].pen();
+}
+
 bool Screen5250::is_hidden(int position) const {
   return (attribute_before(position) & kHiddenBits) == kHiddenBits;
 }

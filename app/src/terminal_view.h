@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "openpcomm/keyboard_map.h"
+#include "openpcomm/mouse_map.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/session.h"
 
@@ -37,6 +38,14 @@ class TerminalView : public CWnd {
   void set_action_handler(std::function<void(const Action&)> handler) { on_action_ = std::move(handler); }
   /// Set the function to call after the user marked a block with the mouse.
   void set_mark_handler(std::function<void()> handler) { on_mark_ = std::move(handler); }
+  /// Set the function that gets each click before the session.
+  /// @param handler  Gets the position from 0. It returns true if the click
+  ///                 had a function.
+  void set_click_handler(std::function<bool(const MouseClick&, int)> handler) { on_click_ = std::move(handler); }
+  /// Show places as buttons.
+  /// @param source  Returns the places after each change of the screen, or an
+  ///                empty function.
+  void set_hotspots(std::function<std::vector<CellRun>()> source);
   /// Set the function to call after the user pressed a key.
   void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
 
@@ -44,6 +53,8 @@ class TerminalView : public CWnd {
   void refresh();
   /// Do a key function, as the keyboard does.
   void press(Key key);
+  /// Move the cursor to a position, as a click does.
+  void click(int position);
   /// Do the action of a key, of a button or of the mouse.
   void perform(const Action& action);
   /// Set the function that learns about each function of the program and each
@@ -55,6 +66,8 @@ class TerminalView : public CWnd {
   void set_mark(std::optional<Block> block);
   /// Return the size that the window needs for the font.
   CSize ideal_size() const;
+  /// Return a picture of the screen, without the cursor and the mark.
+  PrintPicture picture();
   /// Paint the full screen many times.
   /// @return The time for one full screen, in milliseconds.
   double measure_paint();
@@ -128,7 +141,8 @@ class TerminalView : public CWnd {
   CPoint cell_at(CPoint point) const;
   bool mark_command(Command command);
   void release_mark_button(CPoint point);
-  void tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, CPoint point);
+  void paint_hotspots(CDC& dc);
+  void tell_mouse(MouseEvent::Button button, MouseEvent::Action action, bool shift, int position);
   void send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point);
 
   Session* session_ = nullptr;
@@ -137,6 +151,9 @@ class TerminalView : public CWnd {
   std::function<void(const Action&)> on_action_;
   std::function<void(const Action&)> on_command_;
   std::function<void()> on_mark_;
+  std::function<bool(const MouseClick&, int)> on_click_;
+  std::function<std::vector<CellRun>()> hotspot_source_;
+  std::vector<CellRun> hotspots_;  ///< The places that show as buttons.
   KeyboardMap keyboard_map_;
   ScreenImage image_;
   OperatorInfo info_;
@@ -161,6 +178,7 @@ class TerminalView : public CWnd {
   /// What the left button does while it is down.
   enum class Drag : std::uint8_t { None, Press, Mark, Move };
   Drag drag_ = Drag::None;
+  bool drag_control_ = false;  ///< Ctrl was down when the button went down.
   bool drag_shift_ = false;    ///< Shift was down when the button went down.
   CPoint drag_from_;           ///< The cell where the button went down: column and row.
   std::optional<Block> mark_;

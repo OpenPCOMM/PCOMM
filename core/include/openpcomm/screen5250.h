@@ -200,6 +200,7 @@ class Screen5250 : public FieldScreen {
   // --- Editing ---
 
   std::optional<Field> field_at(int position) const override;
+  bool can_select(int position) const override;
   bool is_attribute(int) const override { return false; }
   /// Return true if a position of a field holds the sign of a number.
   bool is_sign_position(int position) const;

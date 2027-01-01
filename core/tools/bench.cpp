@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <string>
 
+#include "openpcomm/hotspot.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/screen_vt.h"
@@ -55,6 +56,9 @@ void measure_screen(const char* name, ScreenSize size, int field_length) {
   ScreenImage image;
   image.update(terminal);
   measure("  find the changed cells", [&] { image.update(terminal); });
+  const HotspotSettings settings;
+  const HotspotFinder finder(settings, KeyboardType::Keyboard3270, {});
+  measure("  find the hotspots", [&] { finder.find_all(terminal.active_screen()); });
   measure("  make the reply of Enter", [&] { terminal.active_screen().read_modified(); });
   measure("  Tab", [&] { terminal.active_screen().tab(); });
   measure("  Back Tab", [&] { terminal.active_screen().back_tab(); });

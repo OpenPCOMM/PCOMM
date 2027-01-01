@@ -29,7 +29,7 @@ if(WIN32)
   # The MFC headers name most of the libraries to link.
   target_include_directories(mfc SYSTEM INTERFACE "${mfc_include}")
   target_link_directories(mfc INTERFACE "${OPENPCOMM_MFC_DIR}/lib")
-  target_link_libraries(mfc INTERFACE ole32 oleaut32 uuid)
+  target_link_libraries(mfc INTERFACE ole32 oleaut32 uuid winspool)
 else()
   target_include_directories(mfc SYSTEM INTERFACE "${mfc_include}/winport" "${mfc_include}")
   find_package(Threads REQUIRED)

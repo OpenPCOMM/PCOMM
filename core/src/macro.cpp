@@ -241,7 +241,11 @@ Macro Macro::read(const std::string& bytes, bool controls) {
 Macro Macro::from_keys(std::string_view text) {
   Macro out;
   std::string typed;
-  const auto add = [&out](Action action) { out.steps_.push_back({1, std::move(action)}); };
+  const auto add = [&out](Action action) {
+    MacroStep& step = out.steps_.emplace_back();
+    step.line = 1;
+    step.what = std::move(action);
+  };
   const auto end_text = [&] {
     if (!typed.empty()) {
       add(TypeText{std::exchange(typed, {})});

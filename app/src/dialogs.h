@@ -36,6 +36,9 @@ class ProfileDialog : public CDialog {
   /// Write the size in the combo box to the profile.
   /// @return False if the size is not correct. Then the user sees a message.
   bool read_size();
+  /// Fill the combo box IDC_FACE with the fonts that have a fixed width.
+  /// @param current  The name of the font to select.
+  void show_fonts(const std::string& current);
   /// Fill the combo box of the code pages and select the one of the profile.
   void show_code_pages();
 

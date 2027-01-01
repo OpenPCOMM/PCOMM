@@ -13,7 +13,10 @@
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
+#include "openpcomm/response_time.h"
 #include "openpcomm/tls_link.h"
+#include "pointer.h"
+#include "printing.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
 
@@ -72,7 +75,15 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnConfigure();
   afx_msg void OnInitMenuPopup(CMenu* menu, UINT index, BOOL system);
   afx_msg void OnRunSame();
-  afx_msg void OnPrintScreen();
+  afx_msg void OnPrintScreen() { printing_.print_screen(connection_->session().screen()); }
+  afx_msg void OnPrintPicture() { printing_.print_picture(); }
+  afx_msg void OnPrintCollect() { printing_.collect(connection_->session().screen()); }
+  afx_msg void OnPrintCollection() { printing_.print_collection(); }
+  afx_msg void OnPrintClearCollection() { printing_.clear_collection(); }
+  afx_msg void OnUpdatePrintCollection(CCmdUI* command) { command->Enable(printing_.collected() > 0); }
+  afx_msg void OnPrintSetup() { printing_.printer_setup(); }
+  afx_msg void OnPrintPageSetup() { printing_.page_setup(); }
+  afx_msg void OnPrintPictureSetup() { printing_.picture_setup(); }
   afx_msg void OnEdit(UINT id);
   afx_msg void OnUpdateEdit(CCmdUI* command);
   afx_msg void OnEditOptions();
@@ -82,6 +93,17 @@ class SessionFrame : public CFrameWnd {
   afx_msg LRESULT OnScriptCall(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnScriptEnded(WPARAM wparam, LPARAM lparam);
   afx_msg void OnActionNow();
+  afx_msg void OnShowKeypad() { pointer_.toggle_keypad(); }
+  afx_msg void OnUpdateShowKeypad(CCmdUI* command) { command->SetCheck(pointer_.has_keypad()); }
+  afx_msg void OnKeypadSetup() { pointer_.keypad_setup(); }
+  afx_msg void OnHotspotsSetup() { pointer_.hotspots_setup(); }
+  afx_msg void OnMouseSetup() { pointer_.mouse_setup(); }
+  afx_msg void OnToolbarSetup() { toolbar_.setup(); }
+  afx_msg void OnToolbarStyle() { toolbar_.style(); }
+  afx_msg void OnToolbarLoad() { toolbar_.load(); }
+  afx_msg void OnToolbarSave() { toolbar_.save(); }
+  afx_msg void OnToolbarAction(UINT id);
+  afx_msg BOOL OnToolbarTip(UINT id, NMHDR* header, LRESULT* result);
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();
   afx_msg void OnUpdateToggleConnection(CCmdUI* command);
@@ -111,6 +133,8 @@ class SessionFrame : public CFrameWnd {
   void update_title();
   void update_status();
   void update_security();
+  void show_response_time();
+  void measure_response();
   std::string kerberos_ticket_of_host();
   bool ask_passwords();
   void edit_appearance(CDialog&& dialog);
@@ -129,8 +153,11 @@ class SessionFrame : public CFrameWnd {
   TerminalView view_;
   Editor editor_;
   MacroController macros_;
+  PointerController pointer_;
+  PrintController printing_;
+  ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
-  SessionToolbar toolbar_;
+  ToolbarController toolbar_;
   CStatusBar status_bar_;
   CString title_;
   CString status_;

@@ -23,7 +23,7 @@ The toolbar and the menus have the order of IBM Personal Communications.
 
 | Button | Function |
 | --- | --- |
-| PrtScrn | Print the text of the screen on the default printer |
+| PrtScrn | Print the text of the screen. Refer to [Print](printing.md) |
 | Copy | Copy the marked block, or the full screen |
 | Paste | Type the text of the clipboard at the cursor |
 | Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
@@ -43,6 +43,17 @@ include hidden text, for example a password.
 
 To hide the toolbar, clear `Appearance > Tool Bar > Show Tool Bar`.
 
+### Change the toolbar
+
+Press the right mouse button on the toolbar, then select `Tool Bar Setup`. You
+can add, move and delete buttons. You can also make your own buttons: each one
+presses a key, types a text or plays a macro. `Tool Bar Style` selects pictures,
+text or both.
+
+The program keeps the buttons in a file, thus more than one session can use the
+same toolbar. Save the profile to keep the changes for the next start.
+[Toolbar details](toolbar-details.md) has the format of the file.
+
 ## Keys
 
 To see the keys of each session and to change them, refer to
@@ -53,8 +64,9 @@ the reason. Press Reset, then continue. To get help from the host for the
 error, press Help first.
 
 A click moves the cursor. If you move the mouse while the button is down, you
-mark a block. In a 5250 session it also selects choices,
-presses buttons and moves scroll bars.
+mark a block. In a 5250 session a click also selects choices, presses buttons
+and moves scroll bars. [The mouse and the keypad](mouse.md) tells how to use the
+right mouse button, and the words on the screen that operate as buttons.
 
 The keys of a VT session are in [The VT display](vt.md#keys). That page
 also tells how the host prints and how you edit a screen before you send
@@ -117,8 +129,10 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | `CursorBlink` | `Y` or `N` |
 | `RuleLines` | 0 none, 1 horizontal, 2 vertical, 3 both |
 | `Toolbar`, `StatusBar` | `Y` or `N` |
+| `ToolbarFile`, `ToolbarStyle` | Refer to [Toolbar details](toolbar-details.md) |
 | `Color0` and higher | A color, `RRGGBB` in hexadecimal |
 | `Window` | Left, top, width and height |
+| `Print...` | Refer to [Print details](printing-details.md) |
 
 The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
