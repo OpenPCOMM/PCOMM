@@ -5,7 +5,11 @@
 #include <utility>
 
 #include "../res/resource.h"
+#include "data_dialogs.h"
+#include "data_job.h"
+#include "dialogs.h"
 #include "modem_dialogs.h"
+#include "security_dialogs.h"
 #include "text.h"
 #include "transfer_dialogs.h"
 
@@ -163,6 +167,7 @@ void TransferStatusDialog::update(const TransferJob& queue, bool send) {
 
 void TransferController::set_session(Session* session) {
   session_ = session;
+  data_ = nullptr;
   queue_.reset();
   if (status_.m_hWnd != nullptr) {
     status_.ShowWindow(SW_HIDE);
@@ -252,11 +257,60 @@ std::unique_ptr<TransferJob> TransferController::ask_modem(bool send, bool reque
       }));
 }
 
+/// Ask for a table and a file of a 5250 session.
+/// @return No object if there is nothing to do.
+std::unique_ptr<TransferJob> TransferController::ask_data(bool send) {
+  DataRequest& request = requests_[send];
+  if (request.host.empty()) {
+    request.host = profile_.host;
+    request.user = profile_.sign_on.user;
+    request.binary_ccsid = profile_.code_page;
+  }
+  std::unique_ptr<DataDialog> dialog;
+  if (send) {
+    dialog = std::make_unique<SendDataDialog>(profile_, request, local_folder(), &frame_);
+  } else {
+    dialog = std::make_unique<ReceiveDataDialog>(profile_, request, local_folder(), &frame_);
+  }
+  if (dialog->DoModal() != IDOK) {
+    return nullptr;
+  }
+  request = dialog->request();
+  PasswordDialog password(_T("Password"), _T("Type the password of ") + utf8_to_window(request.user) + _T(" on ") +
+                          utf8_to_window(request.host) + _T(". The program does not save it."), _T("Cancel"), &frame_);
+  if (password.DoModal() != IDOK || session_ == nullptr) {
+    return nullptr;
+  }
+  auto job = std::make_unique<DataJob>(
+      *session_, DataJob::Options{send, request, window_to_utf8(password.text()), profile_.tls,
+                                  with_folder(to_window(request.file), local_folder()), frame_.m_hWnd, wake_message_});
+  data_ = job.get();
+  return job;
+}
+
+/// Ask the user if the program can use the certificate of the database.
+void TransferController::answer_certificate() {
+  const CString text = to_window(problem_text(data_->problem(), data_->host())) +
+                       _T(" A different computer could read your data and your password. ")
+                       _T("Connect only if you know that the certificate is correct.");
+  HostCertificateDialog dialog(text, data_->info(), true, &frame_);
+  const bool trust = dialog.DoModal() == IDOK;
+  // The user can close the session while the question is open.
+  if (data_ == nullptr || !data_->asks()) {
+    return;
+  }
+  if (trust && dialog.always()) {
+    requests_[send_].trusted_certificate = data_->info().certificate.fingerprint;
+  }
+  data_->answer(trust);
+  show_status();  // The question was in front of the window.
+}
+
 void TransferController::transfer(bool send) {
   if (active()) {
     show_status();
   } else {
-    start(is_vt() ? ask_modem(send, false) : ask(send), send);
+    start(is_vt() ? ask_modem(send, false) : is_data() ? ask_data(send) : ask(send), send);
   }
 }
 
@@ -280,7 +334,8 @@ void TransferController::start(std::unique_ptr<TransferJob> job, bool send) {
 }
 
 bool TransferController::has_request() {
-  return !asked_ && session_ != nullptr && session_->transfer_request() != ZmodemDetector::Request::None;
+  return !asked_ && session_ != nullptr &&
+         ((data_ != nullptr && data_->asks()) || session_->transfer_request() != ZmodemDetector::Request::None);
 }
 
 void TransferController::answer_request() {
@@ -288,6 +343,11 @@ void TransferController::answer_request() {
     return;
   }
   asked_ = true;
+  if (data_ != nullptr && data_->asks()) {
+    answer_certificate();
+    asked_ = false;
+    return;
+  }
   const bool send = session_->transfer_request() == ZmodemDetector::Request::HostReceives;
   start(ask_modem(send, true), send);
   // After a start, there is no request. Else the host must stop its program.

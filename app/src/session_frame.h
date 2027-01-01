@@ -96,6 +96,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnPrintPictureSetup() { printing_.picture_setup(); }
   afx_msg void OnTransfer(UINT id) { transfers_.transfer(id == ID_TRANSFER_SEND); }
   afx_msg void OnUpdateTransfer(CCmdUI* command) { command->Enable(transfers_.available()); }
+  afx_msg void OnUpdateTransferSettings(CCmdUI* command) { command->Enable(transfers_.has_settings()); }
   afx_msg void OnUpdateTransferTypes(CCmdUI* command) { command->Enable(transfers_.has_types()); }
   afx_msg void OnTransferStatus() { transfers_.show_status(); }
   afx_msg void OnUpdateTransferStatus(CCmdUI* command) { command->Enable(transfers_.has_status()); }
