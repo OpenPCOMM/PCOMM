@@ -223,4 +223,75 @@ void FieldScreen::move_cursor(int row_count, int column_count) {
   set_cursor(cursor() + row_count * columns() + column_count);
 }
 
+// ---------------------------------------------------------------------------
+// Words
+
+/// Return true if a position shows no character.
+bool FieldScreen::is_blank(int position) const {
+  constexpr std::uint8_t kSpace = 0x40;
+  return is_attribute(position) || code_at(position) == 0 || code_at(position) == kSpace;
+}
+
+/// Find the start of a word. The search goes around the screen one time.
+/// @param direction  1 for the next word, or -1 for the one before.
+int FieldScreen::word_start(int direction) const {
+  for (int count = 1; count <= size(); ++count) {
+    const int position = wrap(cursor() + direction * count + size());
+    if (!is_blank(position) && is_blank(previous(position))) {
+      return position;
+    }
+  }
+  return cursor();
+}
+
+/// Return the position after the last character in a field. A full field
+/// gives its last position.
+int FieldScreen::end_of_text(const Field& field) const {
+  int position = last_in_field(field);
+  if (!is_blank(position)) {
+    return position;
+  }
+  while (position != field.start && is_blank(previous_in_field(position))) {
+    position = previous_in_field(position);
+  }
+  return position;
+}
+
+/// Return the number of characters from the cursor to the next word of the
+/// same field. At the end of the field the number is 0.
+int FieldScreen::word_length() const {
+  const int last = last_position();
+  int length = 0;
+  bool in_space = false;
+  for (int position = cursor();; position = next_in_field(position)) {
+    if (in_space && !is_blank(position)) {
+      return length;
+    }
+    in_space = in_space || is_blank(position);
+    ++length;
+    if (position == last) {
+      // Blanks at the end have no function for the user.
+      return in_space && is_blank(cursor()) ? 0 : length;
+    }
+  }
+}
+
+std::optional<KeySteps> FieldScreen::steps_of(Key key) const {
+  constexpr int kFast = 2;
+  const auto field = input_field();
+  switch (key) {
+    case Key::FastUp: return KeySteps{{}, Key::Up, kFast};
+    case Key::FastDown: return KeySteps{{}, Key::Down, kFast};
+    case Key::FastLeft: return KeySteps{{}, Key::Left, kFast};
+    case Key::FastRight: return KeySteps{{}, Key::Right, kFast};
+    case Key::NextWord: return KeySteps{word_start(1)};
+    case Key::PreviousWord: return KeySteps{word_start(-1)};
+    case Key::EndOfField: return KeySteps{field ? end_of_text(*field) : cursor()};
+    // Outside an input field, these two keys show the usual error.
+    case Key::EraseField: return KeySteps{field ? std::optional(field->start) : std::nullopt, Key::EraseEndOfField, 1};
+    case Key::DeleteWord: return KeySteps{{}, Key::Delete, field ? word_length() : 1};
+    default: return std::nullopt;
+  }
+}
+
 }  // namespace openpcomm

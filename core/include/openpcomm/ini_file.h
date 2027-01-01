@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace openpcomm {
@@ -25,6 +26,11 @@ class IniFile {
   std::string get(const std::string& section, const std::string& key, const std::string& fallback) const;
   /// Set a value. The function adds the section and the key if necessary.
   void set(const std::string& section, const std::string& key, const std::string& value);
+
+  /// Return all keys of a section with their values, in the order of the file.
+  std::vector<std::pair<std::string, std::string>> entries(const std::string& section) const;
+  /// Remove a key. The other lines stay.
+  void remove(const std::string& section, const std::string& key);
 
   /// Return the bytes of the file, with the line ends of Windows.
   std::string text() const;

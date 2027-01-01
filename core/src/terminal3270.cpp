@@ -682,6 +682,14 @@ void Terminal3270::key(Key key) {
     return;
   }
   Screen3270& screen = active_screen();
+  if (const auto steps = screen.steps_of(key)) {
+    screen.set_cursor(steps->position.value_or(screen.cursor()));
+    for (int i = 0; i < steps->count; ++i) {
+      this->key(steps->key);
+    }
+    update_cursor();
+    return;
+  }
   screen.set_insert_mode(insert_mode_);
   if (const std::uint8_t aid = aid_of(key); aid != 0) {
     send_aid(aid);

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
 
 namespace openpcomm {
@@ -25,6 +26,14 @@ struct Field {
   int length = 0;  ///< The number of positions. A field can wrap at the end.
   bool is_protected = false;
   bool is_numeric = false;
+};
+
+/// How to do a key with simpler keys: first move the cursor, then press a
+/// key some times.
+struct KeySteps {
+  std::optional<int> position;  ///< The new position of the cursor, if it moves.
+  Key key = Key::Reset;
+  int count = 0;  ///< How often to press the key.
 };
 
 /// The keyboard functions that are the same for all screens with fields.
@@ -68,6 +77,11 @@ class FieldScreen : public Screen {
   virtual void new_line();
   /// Move the cursor by a number of rows and columns. It wraps.
   void move_cursor(int rows, int columns);
+
+  /// Return the steps of a key that moves the cursor or erases text more
+  /// than one position at a time.
+  /// @return No value for all other keys.
+  std::optional<KeySteps> steps_of(Key key) const;
 
   /// Return true if the keyboard inserts characters.
   bool insert_mode() const { return insert_mode_; }
@@ -121,6 +135,11 @@ class FieldScreen : public Screen {
   void skip_attributes();
 
  private:
+  bool is_blank(int position) const;
+  int word_start(int direction) const;
+  int end_of_text(const Field& field) const;
+  int word_length() const;
+
   bool insert_mode_ = false;
 };
 

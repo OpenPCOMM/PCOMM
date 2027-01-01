@@ -555,3 +555,44 @@ TEST(random_data_is_safe) {
     }
   }
 }
+
+TEST(word_and_field_keys_3270) {
+  Tester t;
+  // A protected text, then an input field from 11 to 29.
+  t.host("F5 C3 " + at(0) + "1D F0 \"MENU ONE\"" + at(10) + "1D 40 \"ab  cde f\"" + at(30) + "1D F0 \"end\"");
+  const auto cursor = [&] { return t.terminal.cursor(); };
+  t.terminal.point(11);
+  t.press(Key::NextWord);
+  CHECK_EQ(cursor(), 15);
+  t.press(Key::NextWord);
+  CHECK_EQ(cursor(), 19);
+  t.press(Key::PreviousWord);
+  CHECK_EQ(cursor(), 15);
+  t.press(Key::DeleteWord);
+  CHECK_EQ(t.text(11, 6), "ab  f ");
+  t.press(Key::EndOfField);
+  CHECK_EQ(cursor(), 16);
+  t.press(Key::FastLeft);
+  CHECK_EQ(cursor(), 14);
+  t.press(Key::FastDown);
+  CHECK_EQ(cursor(), 174);
+  // Outside an input field, the keyboard locks.
+  t.press(Key::DeleteWord);
+  CHECK_EQ(t.terminal.inhibit() == Inhibit::ProtectedField, true);
+  t.press(Key::Reset);
+  t.terminal.point(13);
+  t.press(Key::EraseField);
+  CHECK_EQ(cursor(), 11);
+  CHECK_EQ(t.text(11, 6), "      ");
+  t.press(Key::EndOfField);
+  CHECK_EQ(cursor(), 11);
+  // The word at the end of the full field.
+  t.type("0123456789 abcdefgh");
+  CHECK_EQ(t.terminal.inhibit() == Inhibit::None, true);
+  t.terminal.point(22);
+  t.press(Key::EndOfField);
+  CHECK_EQ(cursor(), 29);
+  t.terminal.point(22);
+  t.press(Key::DeleteWord);
+  CHECK_EQ(t.text(11, 19), "0123456789         ");
+}
