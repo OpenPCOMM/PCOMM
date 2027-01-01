@@ -176,6 +176,33 @@ TEST(text_in_parts) {
   CHECK_EQ(TransferText({}).to_host(Bytes{0xc3}, true).size(), 1u);
 }
 
+TEST(two_byte_text) {
+  // The host makes X'0E' X'4481' X'4482' X'0F' from the text, thus the
+  // program sends the ASCII that gives these bytes.
+  TransferText::Options options;
+  options.host = CodePage::find(939);
+  const std::string local = "a\xe3\x81\x82\xe3\x81\x83" "b\r\n\xe3\x81\x82";
+  TransferText text(options);
+  Bytes sent;
+  const Bytes bytes = ascii(local);
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    append(sent, text.to_host(Bytes{bytes[i]}, i + 1 == bytes.size()));
+  }
+  CHECK_EQ(sent.size(), 14u);
+  CHECK_EQ(int(sent[1]), 0x0e);
+  CHECK_EQ(int(sent[2]), int(sent[4]));
+  CHECK_EQ(int(sent[6]), 0x0f);
+  CHECK_EQ(int(sent[13]), 0x0f);
+  Bytes back;
+  for (const std::uint8_t byte : sent) {
+    append(back, text.to_local(Bytes{byte}));
+  }
+  CHECK_EQ(back, bytes);
+  // A short record ends in a pair, without the Shift In.
+  CHECK_EQ(text.to_local(Bytes(sent.begin() + 1, sent.begin() + 3)), Bytes{});
+  CHECK_EQ(text.to_local(ascii("\r\nb")), ascii("\r\nb"));
+}
+
 TEST(text_with_line_feeds) {
   // Each part has one byte, so the parts divide each CR LF.
   TransferText::Options options;

@@ -85,6 +85,15 @@ test("update() gives only the rows that changed", () => {
   session.delete();
 });
 
+test("a two-byte character uses two cells", () => {
+  const { session } = open("[Telnet3270]\r\nHostName=host\r\n[3270]\r\nHostCodePage=939\r\n");
+  receive(session, START_3270);
+  receive(session, [0xf5, 0xc3, 0x11, 0x40, 0x40, 0x0e, 0x45, 0x62, 0x0f, 0xc1, IAC, EOR]);
+  assert.equal(text(session).slice(0, 5), " \u65e5  A");
+  assert.equal(session.cells()[5 + 1] & 128, 128);
+  session.delete();
+});
+
 test("a 5250 session has a 5250 keyboard", () => {
   const { session } = open("[Communication]\r\nLink=telnet5250\r\nSession=5250\r\n");
   assert.equal(session.info().is5250, true);

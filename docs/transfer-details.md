@@ -205,4 +205,5 @@ never divides a byte between two screens.
 ## Not available
 
 - The import and export functions for CICS, and IDP files.
-- Double-byte character sets, with their host program.
+- The host program IND$FILE for double-byte character sets. The usual one
+  transfers [two-byte text](languages-details.md#file-transfer).

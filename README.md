@@ -17,7 +17,8 @@ to and from spreadsheets. You can also use [FTP](docs/transfer-ftp.md).
 On Windows, [other programs](docs/interfaces.md) can control a session.
 Connections can be [secure](docs/security.md), with TLS and certificates. The [roadmap](docs/roadmap.md) shows the order.
 
-OpenPCOMM shows the [charts and pictures](docs/graphics.md) of a host.
+OpenPCOMM shows the [charts and pictures](docs/graphics.md) of a host,
+and [Chinese, Japanese and Korean](docs/languages.md) text.
 
 You can also use OpenPCOMM in a browser. Refer to
 [the web page](docs/web.md).

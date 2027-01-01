@@ -58,8 +58,8 @@ class WebSession {
   /// Return the last picture. Each cell has five numbers: the character,
   /// the look, the foreground color, the background color and the number of
   /// its graphics, which is 0 if it has none. The bits of the look are
-  /// reverse, underline, blink, intense, separator, bold and italic, from the
-  /// lowest bit. The view is correct until the next call of a function
+  /// reverse, underline, blink, intense, separator, bold, italic and wide,
+  /// from the lowest bit. A wide character also uses the next cell. The view is correct until the next call of a function
   /// in this class.
   emscripten::val cells() const;
   /// Return the graphics of cells side by side. Each cell must have some.

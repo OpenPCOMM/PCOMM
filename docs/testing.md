@@ -91,6 +91,7 @@ page. The unit is 1/1440 inch.
 | Line | Function |
 | --- | --- |
 | `set KEY=VALUE` | A key of the section `[printers]` of a profile |
+| `codepage NUMBER` | The host code page. The usual one is 37 |
 | `scs BYTES`, `lu3 BYTES` | A record with SCS data, or with a 3270 command |
 | `scs5250 BYTES` | SCS data for a 5250 printer |
 | `end` | The end of a job |

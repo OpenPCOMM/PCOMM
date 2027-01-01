@@ -288,7 +288,8 @@ void Printer3270::print_lines(std::span<const DisplayCell> cells, int length) {
       pages_.style = style_of(cell);
       if (cell.character != U' ' || cell.underline || cell.reverse) {
         pages_.to_column(at - start + 1);
-        pages_.put(cell.character);
+        pages_.put(cell.character, cell.wide);
+        at += cell.wide;
         last = at + 1;
       }
     }
@@ -351,7 +352,8 @@ void Printer3270::print_stream(std::span<const DisplayCell> cells) {
       default:
         print_empty();
         pages_.style = style_of(cell);
-        pages_.put(cell.character);
+        pages_.put(cell.character, cell.wide);
+        at += cell.wide;
         break;
     }
   }

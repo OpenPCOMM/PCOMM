@@ -67,6 +67,8 @@ class Screen3270 : public FieldScreen {
   /// @param codepage  The host code page. It must live longer than the screen.
   Screen3270(int rows, int columns, const CodePage& codepage);
 
+  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
+
   /// Clear the screen and change its size. The reply mode does not change.
   void erase(int rows, int columns);
   /// Do the orders and the data of a Write command.
@@ -150,7 +152,6 @@ class Screen3270 : public FieldScreen {
   void put_code(int position, std::uint8_t code) override;
   void copy_cell(int to, int from) override { cells_[to] = cells_[from]; }
   void set_modified(int position, bool modified) override;
-  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
   CellRole role_at(int position) const override;
   void put_double(int left, int right, std::uint16_t code) override;
 

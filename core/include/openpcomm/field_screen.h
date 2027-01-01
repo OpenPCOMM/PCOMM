@@ -119,6 +119,8 @@ class FieldScreen : public Screen {
   /// @param numeric    True if a numeric field accepts the character.
   /// @return No value if the code page does not have the character.
   std::optional<EditResult> type_character(char32_t character, const CodePage& codepage, bool numeric);
+  /// Return true if the screen can have two-byte characters.
+  virtual bool has_double_byte() const { return false; }
   /// Return the part of a character that each position has.
   std::vector<CellPart> cell_parts() const;
   /// Return how the field of the cursor marks its two-byte characters.
@@ -168,8 +170,6 @@ class FieldScreen : public Screen {
     bool is_double = false;  ///< True if the cell has an attribute for a two-byte character.
   };
 
-  /// Return true if the screen can have two-byte characters.
-  virtual bool has_double_byte() const { return false; }
   /// Return the function of a position. Position -1 gives the state before the
   /// first position.
   virtual CellRole role_at(int position) const {

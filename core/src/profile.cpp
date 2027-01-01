@@ -459,10 +459,13 @@ Session3270::Options Profile::options3270() const {
 Session5250::Options Profile::options5250() const {
   Session5250::Options out;
   out.terminal.model = *Model5250::find(screen_size.columns == 132 ? "3477-FC" : "3179-2");
-  out.terminal.model.enhanced = enhanced;
   if (const CodePage* page = CodePage::find(code_page)) {
     out.terminal.codepage = page;
+    if (page->double_byte() != nullptr) {
+      out.terminal.model = *Model5250::find("5555-C01");
+    }
   }
+  out.terminal.model.enhanced = enhanced;
   out.connection.device_names = split_names(lu_names);
   out.connection.associated_printer = associated_printer;
   if (sign_on.active()) {

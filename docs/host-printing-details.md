@@ -33,7 +33,8 @@ printers (RFC 1646) and sends the status after each record.
 
 ## The 5250 connection
 
-The terminal type is `IBM-3812-1`. The program sends the settings of the
+The terminal type is `IBM-3812-1`. With a code page for two-byte characters and
+without Host Print Transform, it is `IBM-5553-B01`. The program sends the settings of the
 printer as environment variables (RFC 4777, section 8):
 
 | Variable | Setting | Sent |
@@ -42,6 +43,7 @@ printer as environment variables (RFC 4777, section 8):
 | `IBMMSGQNAME`, `IBMMSGQLIB` | The message queue and its library | Always |
 | `IBMFONT` | The number of the font | Always |
 | `IBMTRANSFORM` | Host Print Transform | Always |
+| `IBMIGCFEAT` | The language of the two-byte characters | With a code page for two-byte characters |
 | `IBMMFRTYPMDL` | The model | With Host Print Transform |
 | `IBMPPRSRC1`, `IBMPPRSRC2`, `IBMENVELOPE` | The paper sources | With Host Print Transform |
 | `IBMASCII899` | The printer has code page 899 | With Host Print Transform |

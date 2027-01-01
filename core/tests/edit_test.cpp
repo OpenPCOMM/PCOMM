@@ -16,12 +16,21 @@ constexpr const char* kNegotiation =
     "IAC DO TERMINAL-TYPE IAC SB TERMINAL-TYPE 01 IAC SE IAC DO END-OF-RECORD IAC WILL END-OF-RECORD IAC DO BINARY "
     "IAC WILL BINARY";
 
+/// Return the options of a session with a code page.
+Session3270::Options options_for(int code_page) {
+  Session3270::Options out;
+  out.terminal.codepage = CodePage::find(code_page);
+  return out;
+}
+
 /// A 3270 session that shows a screen.
 struct Session3270Test {
-  Session3270 session{{}};
+  Session3270 session;
 
-  /// @param screen  The data of the Write command, without the end of record.
-  explicit Session3270Test(const std::string& screen) {
+  /// @param screen     The data of the Write command, without the end of record.
+  /// @param code_page  The host code page.
+  explicit Session3270Test(const std::string& screen, int code_page = 37)
+      : session(options_for(code_page)) {
     session.connected(kStart);
     session.receive(bytes(kNegotiation), kStart);
     session.receive(bytes(screen + " IAC EOR"), kStart);
@@ -86,6 +95,23 @@ TEST(paste_keeps_the_columns) {
   t.session.point(6);
   CHECK_EQ(t.session.paste("54321xyz", {.stop_at_protected = true}), 5u);
   CHECK_EQ(t.row(1, 7, 5), "54321");
+}
+
+TEST(paste_two_byte_characters) {
+  // The label stays between its columns, and each wide character uses two.
+  Session3270Test t("f5 c3 11 40 40 29 02 c0 40 fe 01 13 11 40 4a 1d 60 \"BB\" 11 40 4d 29 02 c0 40 fe 01 11 40 5a 1d 60", 939);
+  const auto codes = [&t](int first, int count) {
+    const Bytes all = dynamic_cast<const FieldScreen&>(t.session.screen()).codes();
+    return test::words(ByteView(all).subspan(static_cast<std::size_t>(first), static_cast<std::size_t>(count)));
+  };
+  CHECK_EQ(t.session.paste("a\xe6\x97\xa5\xe3\x82\xa2" "bxx\xe3\x82\xa2"), 14u);
+  CHECK_EQ(codes(1, 9), "81 0e 45 62 43 81 0f 82 a7");
+  CHECK_EQ(codes(11, 2), "c2 c2");
+  CHECK_EQ(codes(14, 4), "0e 43 81 0f");
+  // The copy has one character for two columns.
+  CHECK_EQ(t.session.screen().text({0, 1, 1, 9}), "a \xe6\x97\xa5\xe3\x82\xa2 bx");
+  t.session.undo();
+  CHECK_EQ(codes(1, 9), "00 00 00 00 00 00 00 00 00");
 }
 
 TEST(paste_gives_an_error_if_nothing_fits) {

@@ -10,6 +10,9 @@ namespace openpcomm {
 
 namespace {
 
+/// The place of the second column of a wide character. It is not in the text.
+constexpr char32_t kSecondColumn = 0;
+
 /// Write one page as lines.
 /// @param page  The page.
 /// @param out   The text that the function adds the lines to.
@@ -26,14 +29,19 @@ void write_lines(const PrintPage& page, std::string& out) {
     }
     Line& line = lines[run.y];
     line.height = std::max(line.height, run.height);
-    std::size_t column = static_cast<std::size_t>(std::max((run.x - page.left + run.pitch / 2) / run.pitch, 0));
-    line.text.resize(std::max(line.text.size(), column + run.text.size()), U' ');
+    const std::size_t step = run.wide ? 2 : 1;
+    const int width = std::max(run.pitch / static_cast<int>(step), 1);
+    std::size_t column = static_cast<std::size_t>(std::max((run.x - page.left + width / 2) / width, 0));
+    line.text.resize(std::max(line.text.size(), column + run.text.size() * step), U' ');
     for (const char32_t c : run.text) {
       // A space on top of a character does not remove it from the paper.
       if (c != U' ') {
         line.text[column] = c;
+        if (run.wide) {
+          line.text[column + 1] = kSecondColumn;
+        }
       }
-      ++column;
+      column += step;
     }
   }
   int expected = page.top;
@@ -42,7 +50,9 @@ void write_lines(const PrintPage& page, std::string& out) {
       out += "\r\n";
     }
     for (const char32_t c : line.text.substr(0, line.text.find_last_not_of(U' ') + 1)) {
-      append_utf8(out, c);
+      if (c != kSecondColumn) {
+        append_utf8(out, c);
+      }
     }
     out += "\r\n";
     expected = y + line.height;

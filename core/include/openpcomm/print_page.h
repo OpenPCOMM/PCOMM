@@ -49,6 +49,7 @@ struct PrintRun {
   /// Bytes that go to the printer without a change. Then there is no text.
   /// Only an output for a printer definition file uses them.
   Bytes data{};
+  bool wide = false;  ///< True if each character uses two columns of the text.
 
   bool operator==(const PrintRun&) const = default;
 };

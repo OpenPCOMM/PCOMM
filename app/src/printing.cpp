@@ -54,7 +54,7 @@ CString PageSender::send_to_printer(const CString& title, const Layout& layout) 
     return settings_.ask ? CString() : printer_problem();
   }
   const PrintDocument document{window_to_utf8(title), layout(printer->paper())};
-  return printer->print(document, to_window(settings_.page.font)) ? CString()
+  return printer->print(document, to_window(settings_.page.font), code_page_) ? CString()
                                                                   : CString(_T("The printer cannot print the pages."));
 }
 
@@ -120,7 +120,7 @@ CString PageSender::send_to_file(const CString& title, const Layout& layout) con
   const CString path = file_path(pdf ? _T("pdf") : _T("txt"));
   const PaperSize paper = settings_.page.paper.landscape(settings_.page.landscape);
   const PrintDocument document{window_to_utf8(title), layout(paper)};
-  const auto output = pdf ? std::unique_ptr<PrintOutput>(new PdfOutput(font_file(to_window(settings_.page.font))))
+  const auto output = pdf ? std::unique_ptr<PrintOutput>(new PdfOutput(font_file(to_window(settings_.page.font)), code_page_))
                           : std::unique_ptr<PrintOutput>(new TextOutput);
   return write(path, output->write(document), pdf ? nullptr : "\f");
 }

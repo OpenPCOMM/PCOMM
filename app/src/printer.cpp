@@ -10,6 +10,7 @@
 #include <map>
 #include <tuple>
 
+#include "asian_font.h"
 #include "symbols.h"
 #include "text.h"
 
@@ -85,8 +86,9 @@ class PagePainter {
  public:
   /// @param dc    The printer.
   /// @param font  The name of the font.
-  PagePainter(CDC& dc, const CString& font)
-      : dc_(dc), font_(font), dots_(dc.GetDeviceCaps(LOGPIXELSX), dc.GetDeviceCaps(LOGPIXELSY)),
+  /// @param code_page  The host code page, for the font of wide characters.
+  PagePainter(CDC& dc, const CString& font, int code_page)
+      : dc_(dc), font_(font), asian_charset_(asian_charset(code_page)), dots_(dc.GetDeviceCaps(LOGPIXELSX), dc.GetDeviceCaps(LOGPIXELSY)),
         offset_(dc.GetDeviceCaps(PHYSICALOFFSETX), dc.GetDeviceCaps(PHYSICALOFFSETY)) {}
 
   /// Draw one page.
@@ -163,20 +165,22 @@ class PagePainter {
   CFont& font(const PrintRun& run) {
     const int height = MulDiv(font_size(run), dots_.cy, kInch);
     const int width = run.style.stretched ? MulDiv(run.pitch, dots_.cx, kInch) : 0;
-    std::unique_ptr<CFont>& out = fonts_[{height, width, run.style.bold}];
+    const BYTE charset = run.wide || std::ranges::any_of(run.text, is_asian_half) ? asian_charset_ : DEFAULT_CHARSET;
+    std::unique_ptr<CFont>& out = fonts_[{height, width, run.style.bold, charset}];
     if (!out) {
       out = std::make_unique<CFont>();
       out->CreateFont(-std::max(height, 1), width, 0, 0, run.style.bold ? FW_BOLD : FW_NORMAL, FALSE, FALSE, FALSE,
-                      DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, font_);
+                      charset, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, font_);
     }
     return *out;
   }
 
   CDC& dc_;
   CString font_;
+  BYTE asian_charset_;  ///< The character set of the wide characters.
   CSize dots_;     ///< The dots of the printer in one inch.
   CPoint offset_;  ///< The part of the paper that the printer cannot use.
-  std::map<std::tuple<int, int, bool>, std::unique_ptr<CFont>> fonts_;
+  std::map<std::tuple<int, int, bool, BYTE>, std::unique_ptr<CFont>> fonts_;
 };
 
 }  // namespace
@@ -224,8 +228,8 @@ PaperSize WindowsPrinter::paper() const {
           MulDiv(dc_.GetDeviceCaps(PHYSICALHEIGHT), kInch, dc_.GetDeviceCaps(LOGPIXELSY))};
 }
 
-bool WindowsPrinter::print(const PrintDocument& document, const CString& font) {
-  PagePainter painter(dc_, font);
+bool WindowsPrinter::print(const PrintDocument& document, const CString& font, int code_page) {
+  PagePainter painter(dc_, font, code_page);
   bool good = dc_.StartDoc(utf8_to_window(document.title)) > 0;
   if (!good) {
     return false;
@@ -275,10 +279,16 @@ Bytes font_file(const CString& name) {
   CClientDC dc(nullptr);
   CFont* const old = dc.SelectObject(&font);
   Bytes out;
-  const DWORD size = ::GetFontData(dc.m_hDC, 0, 0, nullptr, 0);
-  if (size != GDI_ERROR && size > 0) {
-    out.resize(size);
-    if (::GetFontData(dc.m_hDC, 0, 0, out.data(), size) != size) {
+  // Many fonts for Chinese, Japanese and Korean are in a collection. Without
+  // the first code, Windows gives tables with the wrong places.
+  constexpr DWORD kCollection = 0x66637474;  // "ttcf"
+  for (const DWORD table : {kCollection, DWORD{0}}) {
+    const DWORD size = ::GetFontData(dc.m_hDC, table, 0, nullptr, 0);
+    if (size != GDI_ERROR && size > 0) {
+      out.resize(size);
+      if (::GetFontData(dc.m_hDC, table, 0, out.data(), size) == size) {
+        break;
+      }
       out.clear();
     }
   }

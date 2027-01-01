@@ -246,6 +246,7 @@ class Session {
   void do_waiting_keys();
   void check_command();
   bool type_at(int position, char32_t character);
+  static int after_pasted(const FieldScreen& screen, int position);
   std::size_t paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules, const Block& area,
                          int first_column);
   std::size_t paste_fields(FieldScreen& screen, std::string_view text);

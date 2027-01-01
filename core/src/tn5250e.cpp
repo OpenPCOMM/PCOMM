@@ -22,6 +22,7 @@ constexpr int kStartup = 0x8000, kPrinterIn = 0x0101, kPrinterOut = 0x0102;
 constexpr std::uint8_t kLastOfChain = 0x08, kFirstOfChain = 0x10, kPrint = 1;
 
 constexpr const char* kPrinterType = "IBM-3812-1";
+constexpr const char* kDoubleBytePrinterType = "IBM-5553-B01";
 const std::string kSeedName = "IBMRSEED", kDeviceName = "DEVNAME", kSendResponse = "IBMSENDCONFREC";
 
 // A record that is longer than this is an error of the host.
@@ -44,6 +45,22 @@ std::string keyboard_type(int code_page) {
   }
   const auto found = types.find(code_page);
   return found == types.end() ? "USB" : found->second;
+}
+
+/// Return the letter of a language with two-byte characters, from RFC 4777,
+/// section 8.
+/// @return 0 if the code page has only one-byte characters.
+char double_byte_language(int code_page) {
+  const CodePage* const page = CodePage::find(code_page);
+  if (page == nullptr || page->double_byte() == nullptr) {
+    return 0;
+  }
+  switch (keyboard_type(code_page)[0]) {
+    case 'K': return code_page == 930 || code_page == 1390 ? 'J' : 'K';
+    case 'R': return 'S';
+    case 'T': return 'C';
+    default: return 'J';
+  }
 }
 
 /// Change EBCDIC to ASCII and remove the blanks at the end.
@@ -181,7 +198,15 @@ bool Tn5250e::accept_remote(std::uint8_t opt) const {
   }
 }
 
-std::string Tn5250e::next_terminal_type() { return options_.printer ? kPrinterType : options_.terminal_type; }
+std::string Tn5250e::next_terminal_type() {
+  if (!options_.printer) {
+    return options_.terminal_type;
+  }
+  // With Host Print Transform, the host makes the data for the model. It then
+  // wants the type of the one-byte printer.
+  const bool double_byte = double_byte_language(options_.code_page) != 0 && !options_.printer->transform.value_or(false);
+  return double_byte ? kDoubleBytePrinterType : kPrinterType;
+}
 
 void Tn5250e::set_password(const std::string& password) {
   if (options_.sign_on) {
@@ -258,6 +283,9 @@ void Tn5250e::add_printer(std::vector<EnvironmentVariable>& out) const {
   number("IBMPPRSRC1", printer.paper_source1);
   number("IBMPPRSRC2", printer.paper_source2);
   number("IBMENVELOPE", printer.envelope);
+  if (const char language = double_byte_language(options_.code_page)) {
+    text("IBMIGCFEAT", std::string("2424") + language + '0');
+  }
   if (printer.ascii899) {
     text("IBMASCII899", *printer.ascii899 ? "1" : "0");
   }

@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "input_method.h"
 #include "openpcomm/keyboard_map.h"
 #include "openpcomm/mouse_map.h"
 #include "openpcomm/profile.h"
@@ -28,7 +29,10 @@ class TerminalView : public CWnd {
   /// @param id      The number of the window.
   BOOL create(CWnd* parent, UINT id);
   /// Select the session to show. The view does not own it.
-  void set_session(Session* session);
+  /// @param session    The session, or nullptr.
+  /// @param code_page  The host code page, or 0. It selects the font for wide
+  ///                   characters.
+  void set_session(Session* session, int code_page = 0);
   /// Set the font, the colors and the cursor.
   void set_appearance(const Appearance& appearance);
   /// Set the functions of the keys.
@@ -98,6 +102,8 @@ class TerminalView : public CWnd {
   afx_msg void OnKeyUp(UINT key, UINT repeat, UINT flags);
   afx_msg void OnSysKeyDown(UINT key, UINT repeat, UINT flags);
   afx_msg void OnChar(UINT character, UINT repeat, UINT flags);
+  afx_msg LRESULT OnStartComposition(WPARAM first, LPARAM second);
+  afx_msg LRESULT OnComposition(WPARAM first, LPARAM changes);
   afx_msg void OnLButtonDown(UINT flags, CPoint point) {
     send_mouse(MouseEvent::Button::Left, MouseEvent::Action::Press, flags, point);
   }
@@ -136,7 +142,7 @@ class TerminalView : public CWnd {
   void make_font(int height);
   void place_cells();
   CRect cell_rect(int row, int column, int length = 1) const;
-  CFont& font_for(const DisplayCell& cell);
+  CFont& font_for(const DisplayCell& cell, bool asian);
   int oia_top() const;
   COLORREF color(Color value) const;
 
@@ -149,6 +155,8 @@ class TerminalView : public CWnd {
   void scroll(int rows);
   void show_scroll_bar();
   void type(char32_t character);
+  void type_unit(wchar_t unit);
+  void place_input_method();
   void key_down(UINT key, UINT flags);
   bool handle_key(UINT key, UINT flags);
   KeyboardType keyboard() const;
@@ -176,7 +184,7 @@ class TerminalView : public CWnd {
   KeyboardMap keyboard_map_;
   ScreenImage image_;
   OperatorInfo info_;
-  void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text);
+  void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool asian);
   void paint_pictures(CDC& dc, const CRect& cells, int position, int count, COLORREF foreground, COLORREF background);
   void paint_bitmap(CDC& dc, const CRect& cell, char32_t character, bool bold, COLORREF foreground,
                     COLORREF background);
@@ -187,6 +195,7 @@ class TerminalView : public CWnd {
   std::map<int, CFont> other_fonts_;
   CSize cell_{8, 16};
   int ascent_ = 12;
+  BYTE asian_charset_ = DEFAULT_CHARSET;  ///< The character set of the wide characters.
   CPoint origin_;
   bool has_blink_ = false;     ///< The screen has blinking characters.
   bool blink_hidden_ = false;  ///< The blinking characters do not show now.
@@ -195,6 +204,9 @@ class TerminalView : public CWnd {
   bool overlay_has_cursor_ = true;  ///< The host did not hide the cursor.
   std::pair<int, int> scroll_bar_{-1, -1};  ///< The values that it shows: old rows and place.
   CPoint overlay_;             ///< The cell of the cursor: column and row.
+  bool overlay_is_wide_ = false;  ///< The cursor is on a character with two cells.
+  InputMethod input_method_{*this};
+  wchar_t first_unit_ = 0;     ///< The first half of a character that came in two messages.
   /// What the left button does while it is down.
   enum class Drag : std::uint8_t { None, Press, Mark, Move };
   Drag drag_ = Drag::None;

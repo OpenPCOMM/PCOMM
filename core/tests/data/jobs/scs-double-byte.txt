@@ -1,0 +1,13 @@
+# The two-byte characters X'4481' and X'4482' (code page 939) use two columns
+# each, and the shift codes one column each. An attribute with the set X'F8'
+# selects pairs without the shift codes.
+codepage 939
+scs 81 0e 44 81 44 82 0f 82 15
+scs 28 43 f8 44 81 28 43 00 81 15
+job
+page 19008 15840
+run 0 0 144 240 |a
+run 288 0 288 240 |あい
+run 1008 0 144 240 |b
+run 0 240 288 240 |あ
+run 288 240 144 240 |a

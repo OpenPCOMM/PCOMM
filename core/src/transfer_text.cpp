@@ -106,6 +106,15 @@ std::uint8_t TransferText::host_byte(char32_t character) const {
   return code ? tables::kIndEbcdicToAscii[*code] : '?';
 }
 
+/// Start or end a part with two-byte characters for the host.
+/// @param wide  True before a two-byte character.
+void TransferText::shift(Bytes& out, bool wide) {
+  if (std::exchange(wide_to_host_, wide) != wide) {
+    // The table of IND$FILE does not change these codes.
+    out.push_back(wide ? kShiftOut : kShiftIn);
+  }
+}
+
 /// Add one character for the host.
 void TransferText::add(Bytes& out, char32_t character) {
   constexpr char32_t kByteOrderMark = 0xfeff;
@@ -116,6 +125,19 @@ void TransferText::add(Bytes& out, char32_t character) {
     out.push_back('\r');
   }
   last_ = character;
+  const DoubleBytePage* const pairs = options_.host->double_byte();
+  const auto is_changed = [&] {
+    return std::ranges::find(options_.changes, character, &TranslationChanges::value_type::first) != options_.changes.end();
+  };
+  if (pairs != nullptr && character >= to_host_.size() && !options_.host->from_unicode(character) && !is_changed()) {
+    if (const auto code = pairs->from_unicode(character)) {
+      shift(out, true);
+      out.push_back(tables::kIndEbcdicToAscii[*code >> 8]);
+      out.push_back(tables::kIndEbcdicToAscii[*code & 0xff]);
+      return;
+    }
+  }
+  shift(out, false);
   out.push_back(character < to_host_.size() ? to_host_[character] : host_byte(character));
 }
 
@@ -127,6 +149,9 @@ Bytes TransferText::to_host(ByteView text, bool last) {
       const char32_t character = options_.local->to_unicode(byte);
       add(out, character == 0 && byte != 0 ? U'?' : character);
     }
+    if (last) {
+      shift(out, false);
+    }
     return out;
   }
   rest_.append(text.begin(), text.end());
@@ -135,13 +160,43 @@ Bytes TransferText::to_host(ByteView text, bool last) {
     add(out, take_utf8(left));
   }
   rest_.erase(0, rest_.size() - left.size());
+  if (last) {
+    shift(out, false);
+  }
   return out;
+}
+
+/// Use a byte from the host if it is part of two-byte characters.
+/// @return False if the byte is a character of one byte.
+bool TransferText::take_pair(Bytes& out, std::uint8_t byte) {
+  if (byte == kShiftOut || byte == kShiftIn || (wide_to_local_ && (byte == '\r' || byte == '\n'))) {
+    // A record that is too short can end without the Shift In.
+    wide_to_local_ = byte == kShiftOut;
+    half_.reset();
+    return byte == kShiftOut || byte == kShiftIn;
+  }
+  if (!wide_to_local_) {
+    return false;
+  }
+  if (!half_) {
+    half_ = byte;
+    return true;
+  }
+  const int code = tables::kIndAsciiToEbcdic[*half_] << 8 | tables::kIndAsciiToEbcdic[byte];
+  half_.reset();
+  const char32_t character = options_.host->double_byte()->to_unicode(static_cast<std::uint16_t>(code));
+  options_.local->append(out, character == 0 ? U'?' : character);
+  return true;
 }
 
 Bytes TransferText::to_local(ByteView data) {
   Bytes out;
   out.reserve(data.size() + data.size() / 16);
+  const bool has_pairs = options_.host->double_byte() != nullptr;
   for (const std::uint8_t byte : data) {
+    if (has_pairs && take_pair(out, byte)) {
+      continue;
+    }
     if (options_.lines && byte == kEndOfFile) {
       continue;
     }

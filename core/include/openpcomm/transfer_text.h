@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,7 +53,8 @@ using TranslationChanges = std::vector<std::pair<char32_t, std::uint8_t>>;
 /// Changes the text of one file. The transfer program IND$FILE changes ASCII
 /// to EBCDIC with a fixed table, and it does not know the code page of the
 /// user. This class makes the ASCII for which the host gets the correct
-/// EBCDIC, and the opposite. The parts of a file can have any size.
+/// EBCDIC, and the opposite. Each byte of a two-byte character also goes
+/// through that table. The parts of a file can have any size.
 class TransferText {
  public:
   /// The settings.
@@ -80,6 +82,8 @@ class TransferText {
  private:
   std::uint8_t host_byte(char32_t character) const;
   void add(Bytes& out, char32_t character);
+  void shift(Bytes& out, bool wide);
+  bool take_pair(Bytes& out, std::uint8_t byte);
 
   Options options_;
   std::array<std::uint8_t, 256> to_host_{};  ///< For the first 256 characters of Unicode.
@@ -88,6 +92,9 @@ class TransferText {
   char32_t last_ = 0;
   bool carriage_return_ = false;  ///< A CR from the host that can be the start of CR LF.
   bool first_ = true;
+  bool wide_to_host_ = false;  ///< The host data is after a Shift Out.
+  bool wide_to_local_ = false;
+  std::optional<std::uint8_t> half_;  ///< The first byte of a pair from the host.
 };
 
 }  // namespace openpcomm

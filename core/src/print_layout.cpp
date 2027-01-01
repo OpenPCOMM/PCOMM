@@ -133,7 +133,7 @@ PrintScreen::PrintScreen(const Screen& screen, const Block& block, const Palette
       const bool joins =
           !line.runs.empty() && width == 1 && line.runs.back().pitch == 1 && line.runs.back().style == style;
       if (!joins) {
-        line.runs.push_back({at, 0, width, 1, style, {}});
+        line.runs.push_back({at, 0, width, 1, style, {}, {}, cell.wide});
       }
       line.runs.back().text.push_back(character);
       column += cell.wide ? 2 : 1;
@@ -211,6 +211,7 @@ std::vector<PrintPage> print_screens(std::span<const PrintScreen> screens, const
         PrintRun place = grid.run(run.x, line);
         place.pitch = run.pitch * grid.pitch;
         place.style = run.style;
+        place.wide = run.wide;
         place.text = std::move(run.text);
         place.text.resize(std::min<std::size_t>(place.text.size(), (grid.columns - run.x + run.pitch - 1) / run.pitch));
         out.back().runs.push_back(std::move(place));
