@@ -21,11 +21,19 @@ NEGOTIATION = bytes([IAC, 253, 24, IAC, 253, 25, IAC, 251, 25, IAC, 253, 0, IAC,
 SEND_TYPE = bytes([IAC, 250, 24, 1, IAC, 240])
 
 
+# The names that a script can use for a byte.
+NAMES = {"IAC": 255, "DONT": 254, "DO": 253, "WONT": 252, "WILL": 251, "SB": 250, "SE": 240, "EOR": 239,
+         "BINARY": 0, "TERMINAL-TYPE": 24, "END-OF-RECORD": 25, "NEW-ENVIRON": 39, "TN3270E": 40}
+
+
 def parse(text):
     """Return the bytes for the notation of the host scripts."""
     out = bytearray()
-    for part in re.findall(r'"[^"]*"|\S+', text):
-        out += part[1:-1].encode("cp037") if part[0] == '"' else bytes.fromhex(part)
+    for part in re.findall(r'"[^"]*"|\'[^\']*\'|\S+', text):
+        if part[0] in "\"'":
+            out += part[1:-1].encode("cp037" if part[0] == '"' else "ascii")
+        else:
+            out += bytes([NAMES[part]]) if part in NAMES else bytes.fromhex(part)
     return bytes(out)
 
 

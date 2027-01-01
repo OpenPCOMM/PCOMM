@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "key_map.h"
+#include "openpcomm/oia.h"
 #include "openpcomm/vt_keyboard.h"
 #include "symbols.h"
 #include "text.h"
@@ -17,22 +18,6 @@ constexpr UINT_PTR kBlinkTimer = 1;
 constexpr UINT kBlinkTime = 500;  // Milliseconds.
 constexpr int kMinFontHeight = 4;
 constexpr UINT kExtended = 0x0100;  // A flag of the keys at the right side.
-
-/// Return the OIA text for a locked keyboard.
-const char* inhibit_text(Inhibit inhibit) {
-  switch (inhibit) {
-    case Inhibit::None: return "";
-    case Inhibit::NotConnected: return "X  Not connected";
-    case Inhibit::Wait: return "X  Wait";
-    case Inhibit::System: return "X  System";
-    case Inhibit::ProtectedField: return "X  Protected field";
-    case Inhibit::NumericOnly: return "X  Numbers only";
-    case Inhibit::FieldFull: return "X  Field is full";
-    case Inhibit::NotSupported: return "X  No function";
-    case Inhibit::OperatorError: return "X  Error ";
-  }
-  return "";
-}
 
 /// Paint a symbol in a cell. A row of large characters shows one half of it.
 /// @param line  The size of the row. The other parameters are the same as
@@ -349,29 +334,6 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
   dc.SelectObject(old_font);
 }
 
-/// Return the text of the OIA, without the cursor position.
-std::string TerminalView::oia_text() const {
-  std::string out;
-  switch (info_.owner) {
-    case OperatorInfo::Owner::None: out = "  "; break;
-    case OperatorInfo::Owner::Text: out = "N "; break;
-    case OperatorInfo::Owner::Application: out = info_.enhanced ? "EA" : "TA"; break;
-    case OperatorInfo::Owner::ControlPoint: out = "ES"; break;
-  }
-  out += "     ";
-  out += inhibit_text(info_.inhibit);
-  if (info_.inhibit == Inhibit::OperatorError && info_.error_code != 0) {
-    out += std::to_string(info_.error_code);
-  }
-  out.resize(std::max<std::size_t>(out.size() + 2, 32), ' ');
-  out += info_.insert ? "Insert  " : "        ";
-  if (session_ != nullptr && session_->keyboard() == KeyboardType::Keyboard5250) {
-    out += info_.message_waiting ? "Message  " : "         ";
-    out += info_.system_request ? "SysReq  " : "        ";
-  }
-  return out + info_.lu_name;
-}
-
 /// Paint the operator information area.
 void TerminalView::paint_oia(CDC& dc) {
   CRect client;
@@ -381,7 +343,7 @@ void TerminalView::paint_oia(CDC& dc) {
   dc.FillSolidRect(origin_.x, oia_top(), row.Width(), 1, color(Color::Blue));
   dc.SetTextColor(color(Color::Turquoise));
   dc.SetBkColor(color(Color::Neutral));
-  CString text = to_window(oia_text());
+  CString text = to_window(oia_text(info_, keyboard()));
   dc.ExtTextOut(row.left, row.top, ETO_OPAQUE | ETO_CLIPPED, &row, text, nullptr);
   text.Format(_T("%02d/%03d"), info_.row, info_.column);
   dc.SetTextAlign(TA_RIGHT | TA_TOP);

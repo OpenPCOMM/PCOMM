@@ -1,7 +1,8 @@
 # Build and test
 
-The project has four parts. `core` and `link` are libraries without MFC.
-`app` is the Windows program, and `web` is the web page. You build all parts on Linux.
+The project has five parts. `core` and `link` are libraries without MFC.
+`app` is the Windows program, `dos` is the DOS program, and `web` is the
+web page. You build all parts on Linux.
 
 ## Run the tests
 
@@ -40,6 +41,10 @@ in `.github/workflows/build.yml`.
 
 The 32-bit program uses `win32-picolibc` and not `win95-crtdll`, because
 it then needs no C library from Windows.
+
+## Build the DOS program
+
+Refer to [DOS details](dos-details.md#build).
 
 ## Build the web page
 

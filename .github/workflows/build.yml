@@ -20,6 +20,7 @@ jobs:
       core: ${{ steps.find.outputs.core }}
       link: ${{ steps.find.outputs.link }}
       app: ${{ steps.find.outputs.app }}
+      dos: ${{ steps.find.outputs.dos }}
       web: ${{ steps.find.outputs.web }}
       build: ${{ steps.find.outputs.build }}
     steps:
@@ -34,7 +35,7 @@ jobs:
   linux:
     name: Tests on Linux
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.dos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -43,19 +44,23 @@ jobs:
         with:
           packages: ccache ninja-build
           name: linux
-      - name: Build
+      - name: Select the tests
         env:
           CORE: ${{ needs.changes.outputs.core }}
+          LINK: ${{ needs.changes.outputs.link }}
+          DOS: ${{ needs.changes.outputs.dos }}
+        run: |
+          tests=
+          if [ "$CORE" = true ]; then tests="$tests core_tests"; fi
+          if [ "$LINK" = true ]; then tests="$tests link_tests"; fi
+          if [ "$DOS" = true ]; then tests="$tests dos_tests"; fi
+          echo "TESTS=${tests# }" >> "$GITHUB_ENV"
+      - name: Build
         run: |
           cmake --preset linux-asan -DOPENPCOMM_WERROR=ON
-          if [ "$CORE" = true ]; then targets="core_tests link_tests"; else targets=link_tests; fi
-          cmake --build --preset linux-asan --target $targets
+          cmake --build --preset linux-asan --target $TESTS
       - name: Test
-        env:
-          CORE: ${{ needs.changes.outputs.core }}
-        run: |
-          if [ "$CORE" = true ]; then filter=.; else filter=^link; fi
-          ctest --preset linux-asan -R "$filter"
+        run: ctest --preset linux-asan -R "^(${TESTS// /|})$"
 
   web:
     name: Web page
@@ -141,6 +146,51 @@ jobs:
           path: |
             build/${{ matrix.target }}/app/openpcomm.exe
             window.png
+            LICENSE
+            THIRD-PARTY.md
+            licenses
+            BRANCHES.txt
+
+  dos:
+    name: Program for DOS
+    needs: changes
+    if: needs.changes.outputs.dos == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: ccache ninja-build qemu-system-x86 mtools
+          name: dos32
+      - uses: ./.github/actions/windows-toolchain
+        with:
+          target: dos32
+      - name: Build
+        run: |
+          cmake --preset dos32 -DOPENPCOMM_WERROR=ON
+          cmake --build --preset dos32
+      # FreeDOS and its drivers. The script examines their checksums.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/openpcomm-dos
+          key: freedos-${{ hashFiles('tools/dos_machine.py') }}
+      - name: Use the program in FreeDOS
+        run: tools/dos-smoke.py build/dos32/dos/openpcom.exe --picture screen.png
+      - name: Get the licenses of the runtime libraries
+        run: |
+          cp -r ~/clang-retro/i386-msdos/share/licenses licenses
+          # The program contains the DOS extender and the network library.
+          test -f licenses/DOS32A-license.txt
+          test -f licenses/lwIP-license.txt
+          cp ~/clang-retro/BRANCHES.txt .
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: openpcomm-dos32
+          path: |
+            build/dos32/dos/openpcom.exe
+            screen.png
             LICENSE
             THIRD-PARTY.md
             licenses

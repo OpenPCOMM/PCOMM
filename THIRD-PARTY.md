@@ -4,7 +4,8 @@
 | --- | --- | --- |
 | `cmake/clang-retro.cmake` | [clang-retro/cmake-template](https://github.com/clang-retro/cmake-template) | The Unlicense |
 | MFC, in the Windows program | [clang-retro/mfc](https://github.com/clang-retro/mfc) | Apache-2.0 with LLVM exceptions |
-| C and C++ runtime, in the Windows program | [clang-retro](https://clang-retro.github.io/) | Apache-2.0 with LLVM exceptions, BSD and others. The directory `licenses` of the package has the texts |
+| DOS/32A and lwIP, in the DOS program | [clang-retro/dos-sdk](https://github.com/clang-retro/dos-sdk) | BSD and similar. The directory `licenses` of the package has the texts |
+| C and C++ runtime, in the programs | [clang-retro](https://clang-retro.github.io/) | Apache-2.0 with LLVM exceptions, BSD and others. The directory `licenses` of the package has the texts |
 | C and C++ runtime, in the web page | [Emscripten](https://emscripten.org/), musl and LLVM | MIT, and Apache-2.0 with LLVM exceptions. The directory `licenses` of the page has the texts |
 | `web/page/fonts/3270.woff2` | [3270font](https://github.com/rbanffy/3270font), with fewer characters | BSD, 3 clauses. `web/page/fonts/3270-LICENSE.txt` has the text |
 | `web/page/fonts/archivo.woff2` | [Archivo](https://github.com/Omnibus-Type/Archivo) | SIL Open Font License 1.1. `web/page/fonts/archivo-LICENSE.txt` has the text |
