@@ -6,6 +6,7 @@
 
 #include "../res/resource.h"
 #include "app.h"
+#include "language.h"
 #include "openpcomm/profile.h"
 #include "session_frame.h"
 #include "text.h"
@@ -30,8 +31,8 @@ END_MESSAGE_MAP()
 BOOL ManagerDialog::create() { return Create(IDD_MANAGER, CWnd::GetDesktopWindow()); }
 
 BOOL ManagerDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
-  SetWindowText(kTitle);
+  Dialog::OnInitDialog();
+  SetWindowText(title());
   const HICON icon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
   SetIcon(icon, TRUE);
   SetIcon(icon, FALSE);
@@ -101,7 +102,7 @@ void ManagerDialog::OnChangeFolder() {
   TCHAR path[MAX_PATH] = _T("");
   BROWSEINFO info{};
   info.hwndOwner = m_hWnd;
-  info.lpszTitle = _T("Select the folder that has the session profiles.");
+  info.lpszTitle = tr("Select the folder that has the session profiles.");
   info.ulFlags = BIF_RETURNONLYFSDIRS;
   if (LPITEMIDLIST item = SHBrowseForFolder(&info)) {
     if (SHGetPathFromIDList(item, path)) {
@@ -134,7 +135,7 @@ void ManagerDialog::OnSaveGroup() {
     members = app().sessions();
   }
   CFileDialog dialog(FALSE, _T("opg"), nullptr, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-                     _T("Session groups (*.opg)|*.opg||"), this);
+                     tr("Session groups (*.opg)|*.opg||"), this);
   const CString folder = app().folder();
   dialog.m_ofn.lpstrInitialDir = folder;
   SessionGroup group;
@@ -149,7 +150,7 @@ void ManagerDialog::OnSaveGroup() {
     return;
   }
   if (!write_file(dialog.GetPathName(), group.to_file().text())) {
-    MessageBox(_T("The program cannot write the file."), kTitle, MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file."), title(), MB_ICONEXCLAMATION);
   }
   refresh();
 }

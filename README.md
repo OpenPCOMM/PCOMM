@@ -19,6 +19,7 @@ Connections can be [secure](docs/security.md), with TLS and certificates. The [r
 
 OpenPCOMM shows the [charts and pictures](docs/graphics.md) of a host,
 and [Chinese, Japanese, Korean, Arabic and Hebrew](docs/languages.md) text.
+Its own windows are available in [seven languages](docs/languages.md#language-of-the-program).
 
 You can also use OpenPCOMM in a browser. Refer to
 [the web page](docs/web.md).

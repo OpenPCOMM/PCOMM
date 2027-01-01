@@ -3,6 +3,7 @@
 
 #include <utility>
 
+#include "language.h"
 #include "link_server.h"
 #include "text.h"
 
@@ -86,7 +87,7 @@ ClipboardContent Editor::selected(std::string text) const {
 bool Editor::give(const ClipboardContent& content) {
   Before before{clipboard_text(owner_)};
   if (!copy_to_clipboard(owner_, content)) {
-    owner_.MessageBox(_T("The program cannot write to the clipboard. Try again."), _T("Copy"), MB_ICONEXCLAMATION);
+    owner_.MessageBox(tr("The program cannot write to the clipboard. Try again."), tr("Copy"), MB_ICONEXCLAMATION);
     return false;
   }
   before_ = std::move(before);
@@ -116,7 +117,7 @@ void Editor::copy_link() {
     return session_ == nullptr ? Table() : make_table(session_->screen().characters(block), settings_.table);
   });
   if (content.link.empty()) {
-    owner_.MessageBox(_T("Windows cannot make the link."), _T("Copy Link"), MB_ICONEXCLAMATION);
+    owner_.MessageBox(tr("Windows cannot make the link."), tr("Copy Link"), MB_ICONEXCLAMATION);
     return;
   }
   has_link_ = true;

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "keyboard_dialogs.h"
+#include "language.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -45,7 +46,7 @@ File load_action_file(const std::string& name, File usual, const Profile& profil
   if (const auto file = text ? File::read(IniFile(*text), keyboard_of(profile.type)) : std::nullopt) {
     return *file;
   }
-  error = action_file_error(path, text.has_value()) + _T(" The session uses the standard functions.");
+  error = action_file_error(path, text.has_value()) + _T(" ") + tr("The session uses the standard functions.");
   return usual;
 }
 

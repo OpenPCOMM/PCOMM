@@ -11,6 +11,7 @@
 #include "app.h"
 #include "dialogs.h"
 #include "keyboard_dialogs.h"
+#include "language.h"
 #include "macro_dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
@@ -119,9 +120,10 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_TOOLBAR_LOAD, OnToolbarLoad)
   ON_COMMAND(ID_TOOLBAR_SAVE, OnToolbarSave)
   ON_COMMAND_RANGE(ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarAction)
-  ON_NOTIFY_EX_RANGE(TTN_NEEDTEXT, ID_TOOLBAR_ACTION_FIRST, ID_TOOLBAR_ACTION_LAST, OnToolbarTip)
+  ON_NOTIFY_EX_RANGE(TTN_NEEDTEXT, 0, 0xFFFF, OnToolbarTip)
   ON_COMMAND(ID_CLIPBOARD_VIEW, OnClipboard)
   ON_COMMAND(ID_VIEW_FONT, OnFont)
+  ON_COMMAND(ID_VIEW_LANGUAGE, OnLanguage)
   ON_COMMAND(ID_VIEW_COLORS, OnColors)
   ON_COMMAND(ID_VIEW_CURSOR, OnCursor)
   ON_COMMAND(ID_VIEW_TRACE, OnTrace)
@@ -158,6 +160,7 @@ bool SessionFrame::make_window() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
     return false;
   }
+  translate_menu(*GetMenu());
   make_connection();
   const Appearance& look = profile_.appearance;
   ShowControlBar(&toolbar_.bar(), look.toolbar, FALSE);
@@ -192,6 +195,15 @@ BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
   return CFrameWnd::PreCreateWindow(create);
 }
 
+/// Return the width of a text in the status bar.
+int SessionFrame::status_text_width(const CString& text) {
+  CClientDC dc(&status_bar_);
+  CFont* const old = dc.SelectObject(status_bar_.GetFont());
+  const int out = dc.GetTextExtent(text).cx;
+  dc.SelectObject(old);
+  return out;
+}
+
 int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   toolbar_.set_folder([this] { return folder(); });
   static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_RESPONSE, ID_INDICATOR_SECURITY};
@@ -200,8 +212,14 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
       !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
     return -1;
   }
-  // The text in the resources is only for the width.
-  status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
+  if (program_charset() != DEFAULT_CHARSET) {
+    status_bar_.SetFont(&program_font());
+  }
+  // The text in the resources is only for the width in English.
+  const int security = status_bar_.CommandToIndex(ID_INDICATOR_SECURITY);
+  status_bar_.SetPaneInfo(security, ID_INDICATOR_SECURITY, SBPS_NORMAL,
+                          status_text_width(tr("%1, not verified", _T("TLSv1.3"))));
+  status_bar_.SetPaneText(security, _T(""));
   show_response_time();
   view_.set_input_handler([this] { run(); });
   view_.set_action_handler([this](const Action& action) { perform(action); });
@@ -282,7 +300,7 @@ void SessionFrame::use_keyboard() {
   view_.set_keyboard(keyboard_);
   show_keys_menu();
   if (!error.IsEmpty()) {
-    MessageBox(error, _T("Keyboard Setup"), MB_ICONEXCLAMATION);
+    MessageBox(error, tr("Keyboard Setup"), MB_ICONEXCLAMATION);
   }
 }
 
@@ -340,6 +358,7 @@ void SessionFrame::show_keys_menu() {
   constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT, IDR_KEYS_3270, IDR_KEYS_5250};
   CMenu source;
   source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
+  translate_menu(source);
   // The popup must not be in two menus, because each one deletes it.
   CMenu& keys = *source.GetSubMenu(0);
   for (UINT i = 0; i < keys.GetMenuItemCount(); ++i) {
@@ -362,7 +381,7 @@ void SessionFrame::show_keys_menu() {
   }
   CMenu& assist = *CMenu::FromHandle(assist_menu_);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
-                    _T("Host K&eys"));
+                    tr("Host K&eys"));
   assist.EnableMenuItem(assist.GetMenuItemCount() - 1, MF_BYPOSITION | (is_printer(profile_.type) ? MF_GRAYED : MF_ENABLED));
 }
 
@@ -418,7 +437,7 @@ void SessionFrame::run() {
 /// this function when the host asks for the ticket.
 std::string SessionFrame::kerberos_ticket_of_host() {
   const KerberosTicket ticket = kerberos_ticket("krbsrv400", profile_.host);
-  sign_on_error_ = to_window(ticket.error);
+  sign_on_error_ = translated(ticket.error);
   return ticket.data;
 }
 
@@ -535,7 +554,7 @@ void SessionFrame::OnSetFocus(CWnd*) { view_.SetFocus(); }
 CString SessionFrame::summary() const {
   CString out;
   out.Format(_T("%c  %s  %s"), letter_,
-             static_cast<LPCTSTR>(path_.IsEmpty() ? CString(_T("(not saved)")) : file_title(path_)),
+             static_cast<LPCTSTR>(path_.IsEmpty() ? CString(tr("(not saved)")) : file_title(path_)),
              static_cast<LPCTSTR>(to_window(profile_.host)));
   return out;
 }
@@ -543,8 +562,7 @@ CString SessionFrame::summary() const {
 void SessionFrame::update_title() {
   CString title;
   const Screen& screen = connection_->session().screen();
-  title.Format(_T("Session %c - %s"), letter_,
-               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)));
+  title = tr("Session %1 - %2", letter_, path_.IsEmpty() ? to_window(profile_.host) : file_title(path_));
   if (!is_printer(profile_.type)) {
     CString size;
     size.Format(_T(" [%d x %d]"), screen.rows(), screen.columns());
@@ -566,13 +584,16 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
   if (id == AFX_IDS_IDLEMESSAGE) {
     text = status_;
   } else if (id >= ID_WINDOW_FIRST && id <= ID_WINDOW_LAST) {
-    text = _T("Go to this session");
+    text = tr("Go to this session");
   } else if (const Action* action = toolbar_.action(id)) {
-    text = utf8_to_window(action_label(*action)) + _T(".");
+    text = translated(action_label(*action)) + _T(".");
   } else {
-    CFrameWnd::GetMessageString(id, text);
+    // The resource has the description and the tip in one text.
+    CString both;
+    both.LoadString(id);
+    text = both.IsEmpty() ? both : tr(static_cast<LPCTSTR>(both)).SpanExcluding(_T("\n"));
     if (text.IsEmpty() && id >= ID_LATER_FIRST && id <= ID_LATER_LAST) {
-      text = _T("This version does not have the function.");
+      text = tr("This version does not have the function.");
     }
   }
 }
@@ -581,13 +602,14 @@ void SessionFrame::update_status() {
   const CString host = to_window(profile_.host);
   CString text;
   switch (connection_->state()) {
-    case LinkState::Closed: text = _T("There is no connection."); break;
-    case LinkState::Connecting: text.Format(_T("Connecting to %s, port %d..."), static_cast<LPCTSTR>(host), profile_.port); break;
-    case LinkState::Open: text.Format(_T("Connected to %s, port %d."), static_cast<LPCTSTR>(host), profile_.port); break;
+    case LinkState::Closed: text = tr("There is no connection."); break;
+    case LinkState::Connecting: text = tr("Connecting to %1, port %2...", host, profile_.port); break;
+    case LinkState::Open: text = tr("Connected to %1, port %2.", host, profile_.port); break;
     case LinkState::Failed: break;
   }
   if (connection_->state() != LinkState::Open && !connection_->error().empty()) {
-    text = to_window(connection_->error()) + (connection_->wanted() ? _T(" The program tries again.") : _T(""));
+    text =
+        translated(connection_->error()) + (connection_->wanted() ? _T(" ") + tr("The program tries again.") : _T(""));
   }
   if (connection_->state() == LinkState::Open && !sign_on_error_.IsEmpty()) {
     text += _T(" ") + sign_on_error_;
@@ -613,18 +635,17 @@ void SessionFrame::measure_response() {
 void SessionFrame::show_response_time() {
   CString text;
   if (response_time_.count() == 0) {
-    text = _T("No answer measured");
+    text = tr("No answer measured");
   } else {
     const auto seconds = [](ResponseTime::Time time) { return static_cast<double>(time.count()) / 1000; };
-    text.Format(_T("Host %.2f s, average %.2f s"), seconds(response_time_.last()), seconds(response_time_.average()));
+    text.Format(tr("Host %.2f s, average %.2f s"), seconds(response_time_.last()), seconds(response_time_.average()));
   }
   const int pane = status_bar_.CommandToIndex(ID_INDICATOR_RESPONSE);
   // Without the monitor, the pane has no width.
   const bool shown = profile_.appearance.response_time;
-  CClientDC dc(&status_bar_);
-  CFont* old_font = dc.SelectObject(status_bar_.GetFont());
-  const int width = dc.GetTextExtent(_T("Host 00.00 s, average 00.00 s")).cx;
-  dc.SelectObject(old_font);
+  CString widest;
+  widest.Format(tr("Host %.2f s, average %.2f s"), 88.88, 88.88);
+  const int width = status_text_width(widest);
   status_bar_.SetPaneInfo(pane, ID_INDICATOR_RESPONSE, shown ? SBPS_NORMAL : SBPS_NOBORDERS, shown ? width : 0);
   status_bar_.SetPaneText(pane, shown ? text : CString());
 }
@@ -633,9 +654,9 @@ void SessionFrame::show_response_time() {
 void SessionFrame::update_security() {
   CString text;
   if (connection_->state() == LinkState::Open) {
-    text = tls_ == nullptr                 ? CString(_T("Not secure"))
-           : tls_->info().trusted_by_user ? to_window(tls_->info().protocol) + _T(", not verified")
-                                          : _T("Secure, ") + to_window(tls_->info().protocol);
+    text = tls_ == nullptr                 ? CString(tr("Not secure"))
+           : tls_->info().trusted_by_user ? tr("%1, not verified", to_window(tls_->info().protocol))
+                                          : tr("Secure, %1", to_window(tls_->info().protocol));
   }
   if (text != security_) {
     security_ = text;
@@ -662,7 +683,7 @@ bool SessionFrame::save() {
   IniFile file = file_;
   profile_.write(file);
   if (!write_file(path_, file.text())) {
-    MessageBox(_T("The program cannot write the file ") + path_ + _T("."), _T("Save Session"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file %1.", path_), tr("Save Session"), MB_ICONEXCLAMATION);
     return false;
   }
   file_ = std::move(file);
@@ -675,7 +696,7 @@ bool SessionFrame::save() {
 /// Ask for a name and save the profile.
 bool SessionFrame::save_as() {
   CFileDialog dialog(FALSE, _T("ws"), path_.IsEmpty() ? nullptr : static_cast<LPCTSTR>(path_),
-                     OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, _T("Session profiles (*.ws)|*.ws||"), this);
+                     OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, tr("Session profiles (*.ws)|*.ws||"), this);
   const CString folder = app().folder();
   dialog.m_ofn.lpstrInitialDir = folder;
   if (dialog.DoModal() != IDOK) {
@@ -693,8 +714,8 @@ void SessionFrame::OnClose() {
   if (app().programs().service().closing(*this)) {
     return;  // A program decides.
   }
-  if ((transfers_.active() || ftp_.active()) && MessageBox(_T("Files move now. Do you want to stop the transfer?"), title_,
-                                        MB_YESNO | MB_ICONQUESTION) != IDYES) {
+  if ((transfers_.active() || ftp_.active()) && MessageBox(tr("Files move now. Do you want to stop the transfer?"),
+                                                           title_, MB_YESNO | MB_ICONQUESTION) != IDYES) {
     return;
   }
   // The place of the window is not a reason to ask.
@@ -706,7 +727,7 @@ void SessionFrame::OnClose() {
       return;
     }
   } else if (!(profile_ == saved_)) {
-    const int answer = MessageBox(_T("Do you want to save the changes of this session?"), title_,
+    const int answer = MessageBox(tr("Do you want to save the changes of this session?"), title_,
                                   MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDCANCEL || (answer == IDYES && !save())) {
       profile_.appearance.window = place;
@@ -825,14 +846,20 @@ void SessionFrame::OnToolbarAction(UINT id) {
   }
 }
 
-/// Give the text for the small window above a button of the user.
+/// Give the text for the small window above a button.
 BOOL SessionFrame::OnToolbarTip(UINT, NMHDR* header, LRESULT* result) {
-  const Action* action = toolbar_.action(static_cast<UINT>(header->idFrom));
-  if (action == nullptr) {
+  const UINT id = static_cast<UINT>(header->idFrom);
+  CString text;
+  if (const Action* action = toolbar_.action(id)) {
+    text = translated(action_label(*action));
+  } else if (text.LoadString(id)) {
+    text = tr(static_cast<LPCTSTR>(text));
+    text = text.Mid(text.Find(_T('\n')) + 1);
+  } else {
     return FALSE;
   }
   auto& tip = *reinterpret_cast<TOOLTIPTEXT*>(header);
-  lstrcpyn(tip.szText, utf8_to_window(action_label(*action)), static_cast<int>(std::size(tip.szText)));
+  lstrcpyn(tip.szText, text, static_cast<int>(std::size(tip.szText)));
   *result = 0;
   return TRUE;
 }
@@ -873,7 +900,7 @@ void SessionFrame::open_document(const CString& name) {
   // A value of 32 or less is an error.
   const HINSTANCE result = ::ShellExecute(m_hWnd, nullptr, address, nullptr, nullptr, SW_SHOWNORMAL);
   if (reinterpret_cast<INT_PTR>(result) <= 32) {
-    MessageBox(_T("The program cannot start the web browser. The help is at this address:\n\n") + address, _T("Help"),
+    MessageBox(tr("The program cannot start the web browser. The help is at this address:\n\n%1", address), tr("Help"),
                MB_ICONINFORMATION);
   }
 }
@@ -884,6 +911,8 @@ void SessionFrame::edit_appearance(CDialog&& dialog) {
     view_.set_appearance(profile_.appearance);
   }
 }
+
+void SessionFrame::OnLanguage() { LanguageDialog(this).DoModal(); }
 
 void SessionFrame::OnFont() {
   const Appearance old = profile_.appearance;
@@ -927,7 +956,7 @@ void SessionFrame::OnConfigure() {
   }
   const bool was_wanted = connection_->wanted();
   if (connection_->state() == LinkState::Open &&
-      MessageBox(_T("The new parameters end the connection to the host. Do you want to continue?"), title_,
+      MessageBox(tr("The new parameters end the connection to the host. Do you want to continue?"), title_,
                  MB_OKCANCEL | MB_ICONQUESTION) != IDOK) {
     return;
   }
@@ -960,8 +989,9 @@ void SessionFrame::OnConnect() {
 bool SessionFrame::ask_passwords() {
   const std::string key_file = profile_.tls.client_file();
   if (tls_ != nullptr && key_file_needs_password(key_file)) {
-    PasswordDialog dialog(_T("Private Key"), _T("The private key in this file has a password:\n") + to_window(key_file),
-                          _T("Cancel"), this);
+    PasswordDialog dialog(tr("Private Key"),
+                          tr("The private key in this file has a password:\n%1", to_window(key_file)), tr("Cancel"),
+                          this);
     if (dialog.DoModal() != IDOK) {
       return false;
     }
@@ -978,14 +1008,15 @@ bool SessionFrame::ask_passwords() {
 void SessionFrame::OnSecurity() {
   CString text;
   if (tls_ == nullptr) {
-    text = _T("The settings of this session have no security. Other computers on the network can read the data and ")
-           _T("the passwords. You can select TLS in the link parameters.");
+    text = tr("The settings of this session have no security. Other computers on the network can read the data and "
+           "the passwords. You can select TLS in the link parameters.");
   } else if (connection_->state() != LinkState::Open) {
-    text = _T("There is no connection now.");
+    text = tr("There is no connection now.");
   } else if (tls_->info().trusted_by_user) {
-    text = _T("The connection uses encryption, but the certificate of the host has a problem. You decided to trust it.");
+    text =
+        tr("The connection uses encryption, but the certificate of the host has a problem. You decided to trust it.");
   } else {
-    text = _T("The connection is secure. This computer trusts the certificate of the host.");
+    text = tr("The connection is secure. This computer trusts the certificate of the host.");
   }
   HostCertificateDialog(text, tls_ != nullptr ? tls_->info() : TlsInfo{}, false, this).DoModal();
 }
@@ -1005,7 +1036,7 @@ void SessionFrame::OnToggleConnection() {
 }
 
 void SessionFrame::OnUpdateToggleConnection(CCmdUI* command) {
-  command->SetText(connection_ && connection_->wanted() ? _T("&Disconnect") : _T("&Connect"));
+  command->SetText(connection_ && connection_->wanted() ? tr("&Disconnect") : tr("&Connect"));
 }
 
 void SessionFrame::OnAutoConnect() { profile_.auto_connect = !profile_.auto_connect; }

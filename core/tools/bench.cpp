@@ -2,6 +2,8 @@
 // Measures the work for one screen update. The loads are made in this file.
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #include "measure.h"
@@ -13,6 +15,7 @@
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
 #include "openpcomm/screen_vt.h"
+#include "openpcomm/translation.h"
 
 using namespace openpcomm;
 
@@ -98,6 +101,18 @@ void measure_graphics() {
   measure("  1000 lines", [&] { terminal.receive(lines); });
   measure("  100 areas with patterns", [&] { terminal.receive(areas); });
   measure("  the pictures of all cells", [&] { terminal.pictures(0, terminal.size()); });
+}
+
+/// Measure a translation of the program.
+void measure_translation() {
+  std::ifstream in(OPENPCOMM_TRANSLATIONS "/de.po", std::ios::binary);
+  const std::string po(std::istreambuf_iterator<char>(in), {});
+  std::printf("German, %zu texts\n", Translation(po).texts().size());
+  measure("  read the file", [&] { Translation language(po); });
+  const Translation language(po);
+  measure("  a text of the program", [&] { language.find("Cancel"); });
+  measure("  a message with a value", [&] { language.message("The program cannot read the file a.ws."); });
+  measure("  an unknown message with four sentences", [&] { language.message("One 1. Two 2. Three 3. Four 4."); });
 }
 
 /// Make a Write to Display that clears and fills the screen.
@@ -232,6 +247,7 @@ void measure_transfer() {
 }  // namespace
 
 int main() {
+  measure_translation();
   measure_graphics();
   measure_transfer();
   measure_print_job();

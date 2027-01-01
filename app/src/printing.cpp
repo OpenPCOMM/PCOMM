@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "action_file.h"
+#include "language.h"
 #include "openpcomm/pdf_output.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/printer_definition.h"
@@ -44,8 +45,8 @@ CString PageSender::send(const CString& title, const Layout& layout) const {
 
 /// Return the cause if Windows cannot open the printer of the settings.
 CString PageSender::printer_problem() const {
-  return settings_.printer.empty() ? CString(_T("Windows has no default printer."))
-                                   : _T("Windows does not have the printer ") + to_window(settings_.printer) + _T(".");
+  return settings_.printer.empty() ? CString(tr("Windows has no default printer."))
+                                   : tr("Windows does not have the printer %1.", to_window(settings_.printer));
 }
 
 CString PageSender::send_to_printer(const CString& title, const Layout& layout) const {
@@ -55,7 +56,7 @@ CString PageSender::send_to_printer(const CString& title, const Layout& layout) 
   }
   const PrintDocument document{window_to_utf8(title), layout(printer->paper())};
   return printer->print(document, to_window(settings_.page.font), code_page_) ? CString()
-                                                                  : CString(_T("The printer cannot print the pages."));
+                                                                  : CString(tr("The printer cannot print the pages."));
 }
 
 /// Print with the codes of the printer definition file. The printer driver
@@ -64,12 +65,12 @@ CString PageSender::send_codes(const CString& title, const Layout& layout) const
   const CString path = with_folder(to_window(settings_.definition), folder_);
   const auto text = read_file(path);
   if (!text) {
-    return _T("The program cannot read the printer definition file ") + path + _T(".");
+    return tr("The program cannot read the printer definition file %1.", path);
   }
   const CodePage* const host = CodePage::find(code_page_);
   const PrinterDefinition definition(*text, host != nullptr ? *host : *CodePage::find(37));
   if (!definition.problem().empty()) {
-    return _T("The printer definition file ") + path + _T(" has an error.\n") + to_window(definition.problem());
+    return tr("The printer definition file %1 has an error.\n%2", path, translated(definition.problem()));
   }
   const auto printer = WindowsPrinter::open(settings_);
   if (!printer) {
@@ -108,11 +109,11 @@ CString PageSender::write(const CString& path, std::string content, const char* 
   if (append && exists(target)) {
     const auto old = read_file(target);
     if (!old) {
-      return _T("The program cannot read the file ") + target + _T(".");
+      return tr("The program cannot read the file %1.", target);
     }
     content = *old + separator + content;
   }
-  return write_file(target, content) ? CString() : _T("The program cannot write the file ") + target + _T(".");
+  return write_file(target, content) ? CString() : tr("The program cannot write the file %1.", target);
 }
 
 CString PageSender::send_to_file(const CString& title, const Layout& layout) const {
@@ -127,7 +128,9 @@ CString PageSender::send_to_file(const CString& title, const Layout& layout) con
 
 CString PageSender::send_data(const CString& title, const Bytes& data) const {
   if (settings_.target == PrintSettings::Target::Printer) {
-    return openpcomm::send_to_printer(settings_, title, data) ? CString() : CString(_T("The program cannot send the data to the printer."));
+    return openpcomm::send_to_printer(settings_, title, data)
+               ? CString()
+               : CString(tr("The program cannot send the data to the printer."));
   }
   CString path = file_path(_T("prn"));
   if (const int dot = path.ReverseFind(_T('.')); dot > 0 && !settings_.file.empty()) {
@@ -153,7 +156,7 @@ PageSender PrintController::sender(const PrintSettings& settings) const {
 bool PrintController::send(const PageSender::Layout& layout) {
   const CString error = sender(profile_.print).send(title_(), layout);
   if (!error.IsEmpty()) {
-    frame_.MessageBox(error, _T("Print"), MB_ICONEXCLAMATION);
+    frame_.MessageBox(error, tr("Print"), MB_ICONEXCLAMATION);
   }
   return error.IsEmpty();
 }
@@ -166,7 +169,7 @@ void PrintController::print_screen(const Screen& screen) {
 void PrintController::collect(const Screen& screen) {
   collection_.push_back(copy(screen));
   CString text;
-  text.Format(_T("Screens in the print collection: %u"), static_cast<unsigned>(collection_.size()));
+  text = tr("Screens in the print collection: %1", collection_.size());
   frame_.SetMessageText(text);
 }
 
@@ -178,9 +181,9 @@ void PrintController::print_collection() {
 
 void PrintController::print_picture() {
   if (profile_.print.target == PrintSettings::Target::Text || sender(profile_.print).uses_definition()) {
-    frame_.MessageBox(_T("A text file and a printer definition file cannot print a picture. Select a printer without ")
-                      _T("a definition file, or a PDF file, in Printer Setup."),
-                      _T("Print Graphics"), MB_ICONEXCLAMATION);
+    frame_.MessageBox(tr("A text file and a printer definition file cannot print a picture. Select a printer without "
+                      "a definition file, or a PDF file, in Printer Setup."),
+                      tr("Print Graphics"), MB_ICONEXCLAMATION);
     return;
   }
   PrintPicture picture = view_.picture();
@@ -213,8 +216,8 @@ void PrintController::print_job(const HostJob& job) {
   const auto send = [&] { return job.raw.empty() ? output.send(title_(), layout) : output.send_data(title_(), job.raw); };
   // The host does not keep the job, thus an error must not lose it.
   for (CString error = send(); !error.IsEmpty(); error = send()) {
-    error += _T("\n\nCorrect the problem and select Retry. Cancel removes the print job.");
-    if (frame_.MessageBox(error, _T("Print"), MB_ICONEXCLAMATION | MB_RETRYCANCEL) != IDRETRY) {
+    error += _T("\n\n") + tr("Correct the problem and select Retry. Cancel removes the print job.");
+    if (frame_.MessageBox(error, tr("Print"), MB_ICONEXCLAMATION | MB_RETRYCANCEL) != IDRETRY) {
       return;
     }
   }

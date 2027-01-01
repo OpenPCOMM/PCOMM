@@ -2,12 +2,14 @@
 # app: the program with windows. It uses MFC from clang-retro.
 
 include(${PROJECT_SOURCE_DIR}/cmake/mfc.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/translations.cmake)
 
 file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
 add_executable(openpcomm WIN32 ${sources})
 openpcomm_add_resources(openpcomm res/openpcomm.rc
   ${CMAKE_CURRENT_SOURCE_DIR}/res/resource.h ${CMAKE_CURRENT_SOURCE_DIR}/res/openpcomm.ico
   ${CMAKE_CURRENT_SOURCE_DIR}/res/toolbar.bmp)
+openpcomm_add_translations(openpcomm)
 target_link_libraries(openpcomm PRIVATE core api link tls script modem sql ftp mfc openpcomm_options)
 target_include_directories(openpcomm PRIVATE src)
 if(WIN32)

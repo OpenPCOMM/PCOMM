@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "clipboard.h"
+#include "language.h"
 #include "openpcomm/utf8.h"
 #include "text.h"
 
@@ -14,7 +15,7 @@ namespace openpcomm {
 
 namespace {
 
-const TCHAR* const kListFilter = _T("Transfer lists (*.srl)|*.srl|All files (*.*)|*.*||");
+const TCHAR* const kListFilter = N_("Transfer lists (*.srl)|*.srl|All files (*.*)|*.*||");
 
 /// Ask for one or more file names.
 /// @param open    True to select files that are there.
@@ -23,7 +24,7 @@ const TCHAR* const kListFilter = _T("Transfer lists (*.srl)|*.srl|All files (*.*
 std::vector<std::string> ask_for_names(bool open, const CString& name, const CString& folder, CWnd* parent) {
   constexpr DWORD kSize = 32768;  // Windows needs space for the names of all files.
   CFileDialog dialog(open, nullptr, name, OFN_HIDEREADONLY | (open ? OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT : 0),
-                     _T("All files (*.*)|*.*||"), parent);
+                     tr("All files (*.*)|*.*||"), parent);
   std::vector<TCHAR> buffer(kSize);
   std::copy_n(static_cast<LPCTSTR>(name), name.GetLength(), buffer.begin());
   dialog.m_ofn.lpstrFile = buffer.data();
@@ -62,7 +63,7 @@ BEGIN_MESSAGE_MAP(TransferItemsDialog, CDialog)
 END_MESSAGE_MAP()
 
 BOOL TransferItemsDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   int index = 0;
   for (const TransferType& type : profile_.transfer.types) {
     add_item(IDC_TRANSFER_TYPE, to_window(type.name), index++);
@@ -107,7 +108,7 @@ bool TransferItemsDialog::accept(const TransferItem& item) {
   }
   CString title;
   GetWindowText(title);
-  MessageBox(_T("Type the two file names, without the character |."), title, MB_ICONEXCLAMATION);
+  MessageBox(tr("Type the two file names, without the character |."), title, MB_ICONEXCLAMATION);
   GetDlgItem(item.local.empty() ? IDC_TRANSFER_LOCAL : IDC_TRANSFER_HOST)->SetFocus();
   return false;
 }
@@ -123,7 +124,7 @@ void TransferItemsDialog::OnSelect() {
 void TransferItemsDialog::OnAdd() {
   if (const TransferItem item = current(); accept(item)) {
     if (items_.size() >= maximum_) {
-      MessageBox(_T("The list is full."), _T("Transfer"), MB_ICONEXCLAMATION);
+      MessageBox(tr("The list is full."), tr("Transfer"), MB_ICONEXCLAMATION);
       return;
     }
     // The new item comes after the selected one.
@@ -219,7 +220,7 @@ void TransferDialog::OnPasteNames() {
 void TransferDialog::OnTemplates() { TransferTemplatesDialog(profile_, this).DoModal(); }
 
 void TransferDialog::OnOpenList() {
-  CFileDialog dialog(TRUE, _T("srl"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, kListFilter, this);
+  CFileDialog dialog(TRUE, _T("srl"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, tr(kListFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() != IDOK) {
     return;
@@ -227,7 +228,7 @@ void TransferDialog::OnOpenList() {
   const auto text = read_file(dialog.GetPathName());
   const TransferList list = text ? TransferList::read(IniFile(*text)) : TransferList{};
   if (list.items.empty()) {
-    MessageBox(_T("The file has no transfer list."), _T("Open List"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The file has no transfer list."), tr("Open List"), MB_ICONEXCLAMATION);
     return;
   }
   items_ = list.items;
@@ -237,13 +238,13 @@ void TransferDialog::OnOpenList() {
 
 void TransferDialog::OnSaveList() {
   if (items_.empty()) {
-    MessageBox(_T("Add a file to the list first."), _T("Save List"), MB_ICONEXCLAMATION);
+    MessageBox(tr("Add a file to the list first."), tr("Save List"), MB_ICONEXCLAMATION);
     return;
   }
-  CFileDialog dialog(FALSE, _T("srl"), nullptr, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, kListFilter, this);
+  CFileDialog dialog(FALSE, _T("srl"), nullptr, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, tr(kListFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() == IDOK && !write_file(dialog.GetPathName(), TransferList{items_}.to_file().text())) {
-    MessageBox(_T("The program cannot write the file."), _T("Save List"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file."), tr("Save List"), MB_ICONEXCLAMATION);
   }
 }
 
@@ -291,11 +292,11 @@ struct TypeNumber {
   int maximum;
   const TCHAR* name;
 };
-constexpr TypeNumber kTypeNumbers[] = {{IDC_TYPE_RECORD, &IndFileOptions::record_length, 32767, _T("record length")},
-                                       {IDC_TYPE_BLOCK, &IndFileOptions::block_size, 32767, _T("block size")},
-                                       {IDC_TYPE_PRIMARY, &IndFileOptions::primary, 9999999, _T("primary space")},
-                                       {IDC_TYPE_SECONDARY, &IndFileOptions::secondary, 9999999, _T("secondary space")},
-                                       {IDC_TYPE_AVERAGE, &IndFileOptions::average_block, 65535, _T("average block")}};
+constexpr TypeNumber kTypeNumbers[] = {{IDC_TYPE_RECORD, &IndFileOptions::record_length, 32767, N_("Record length")},
+                                       {IDC_TYPE_BLOCK, &IndFileOptions::block_size, 32767, N_("Block size")},
+                                       {IDC_TYPE_PRIMARY, &IndFileOptions::primary, 9999999, N_("Primary space")},
+                                       {IDC_TYPE_SECONDARY, &IndFileOptions::secondary, 9999999, N_("Secondary space")},
+                                       {IDC_TYPE_AVERAGE, &IndFileOptions::average_block, 65535, N_("Average block")}};
 
 }  // namespace
 
@@ -311,15 +312,16 @@ TransferTypesDialog::TransferTypesDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_TRANSFER_TYPES, profile, parent), types_(profile.transfer.types) {}
 
 BOOL TransferTypesDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   // The items have the order of the two types in IndFileOptions.
   int index = 0;
-  for (const TCHAR* const text : {_T("Usual for the host"), _T("Fixed length"), _T("Variable length"), _T("Undefined")}) {
-    add_item(IDC_TYPE_FORMAT, text, index++);
+  for (const TCHAR* const text :
+       {N_("Usual for the host"), N_("Fixed length"), N_("Variable length"), N_("Undefined")}) {
+    add_item(IDC_TYPE_FORMAT, tr(text), index++);
   }
   index = 0;
-  for (const TCHAR* const text : {_T("Usual for the host"), _T("Tracks"), _T("Cylinders"), _T("Blocks")}) {
-    add_item(IDC_TYPE_SPACE, text, index++);
+  for (const TCHAR* const text : {N_("Usual for the host"), N_("Tracks"), N_("Cylinders"), N_("Blocks")}) {
+    add_item(IDC_TYPE_SPACE, tr(text), index++);
   }
   show_types(0);
   OnSelect();
@@ -373,13 +375,13 @@ void TransferTypesDialog::OnOption() {
 /// @return False if a value is not correct. Then the user sees a message.
 bool TransferTypesDialog::keep() {
   const auto refuse = [this](int id, const CString& text) {
-    MessageBox(text, _T("Transfer Types"), MB_ICONEXCLAMATION);
+    MessageBox(text, tr("Transfer Types"), MB_ICONEXCLAMATION);
     GetDlgItem(id)->SetFocus();
     return false;
   };
   TransferType type{from_window(trimmed_text(IDC_TYPE_NAME))};
   if (type.name.empty() || type.name.find_first_of(";|") != std::string::npos) {
-    return refuse(IDC_TYPE_NAME, _T("Type a name without the characters ; and |."));
+    return refuse(IDC_TYPE_NAME, tr("Type a name without the characters ; and |."));
   }
   IndFileOptions& options = type.options;
   options.text = IsDlgButtonChecked(IDC_TYPE_TEXT) != 0;
@@ -392,7 +394,7 @@ bool TransferTypesDialog::keep() {
     const int value = static_cast<int>(GetDlgItemInt(item.id, nullptr, FALSE));
     if (value < 0 || value > item.maximum) {
       CString text;
-      text.Format(_T("The %s cannot be more than %d."), item.name, item.maximum);
+      text = tr("%1: the largest number is %2.", tr(item.name), item.maximum);
       return refuse(item.id, text);
     }
     options.*item.value = value;
@@ -403,7 +405,7 @@ bool TransferTypesDialog::keep() {
   } else if (types_.size() < TransferSettings::kMaxTypes) {
     place = types_.insert(types_.end(), type);
   } else {
-    return refuse(IDC_TYPE_NAME, _T("The list is full."));
+    return refuse(IDC_TYPE_NAME, tr("The list is full."));
   }
   show_types(static_cast<int>(place - types_.begin()));
   return true;
@@ -433,15 +435,15 @@ TransferSettingsDialog::TransferSettingsDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_TRANSFER_SETTINGS, profile, parent) {}
 
 BOOL TransferSettingsDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const TransferSettings& settings = profile_.transfer;
   int index = 0;
   for (const TCHAR* const text : {_T("MVS/TSO"), _T("VM/CMS"), _T("CICS")}) {
     add_item(IDC_TRANSFER_SYSTEM, text, index++);
   }
   index = 0;
-  for (const TCHAR* const text : {_T("Only for VM/CMS and CICS"), _T("Always"), _T("Never")}) {
-    add_item(IDC_TRANSFER_CLEAR, text, index++);
+  for (const TCHAR* const text : {N_("Only for VM/CMS and CICS"), N_("Always"), N_("Never")}) {
+    add_item(IDC_TRANSFER_CLEAR, tr(text), index++);
   }
   select_data(IDC_TRANSFER_SYSTEM, static_cast<int>(settings.host));
   select_data(IDC_TRANSFER_CLEAR, static_cast<int>(settings.clear));
@@ -464,16 +466,16 @@ void TransferSettingsDialog::OnOK() {
   };
   constexpr Number kNumbers[] = {
       {IDC_TRANSFER_PACKET, &TransferSettings::packet_size, IndFileTransfer::kSmallestPacket,
-       IndFileTransfer::kLargestPacket, _T("packet size")},
-      {IDC_TRANSFER_TIMEOUT, &TransferSettings::timeout, 0, 65535, _T("time without an answer")},
-      {IDC_TRANSFER_PAUSE, &TransferSettings::pause, 0, 60000, _T("pause")}};
+       IndFileTransfer::kLargestPacket, N_("Packet size")},
+      {IDC_TRANSFER_TIMEOUT, &TransferSettings::timeout, 0, 65535, N_("Time without an answer")},
+      {IDC_TRANSFER_PAUSE, &TransferSettings::pause, 0, 60000, N_("Pause")}};
   TransferSettings settings = profile_.transfer;
   for (const Number& item : kNumbers) {
     const int value = static_cast<int>(GetDlgItemInt(item.id, nullptr, FALSE));
     if (value < item.low || value > item.high) {
       CString text;
-      text.Format(_T("The %s must be from %d to %d."), item.name, item.low, item.high);
-      MessageBox(text, _T("Transfer Settings"), MB_ICONEXCLAMATION);
+      text = tr("%1: type a number from %2 to %3.", tr(item.name), item.low, item.high);
+      MessageBox(text, tr("Transfer Settings"), MB_ICONEXCLAMATION);
       GetDlgItem(item.id)->SetFocus();
       return;
     }
@@ -503,7 +505,7 @@ TranslationDialog::TranslationDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_TRANSLATION, profile, parent), changes_(profile.transfer.changes) {}
 
 BOOL TranslationDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const int number : PcCodePage::numbers()) {
     add_item(IDC_TABLE_PAGE, number == PcCodePage::kUtf8 ? CString(_T("UTF-8")) : to_window(std::to_string(number)), number);
   }
@@ -538,7 +540,7 @@ void TranslationDialog::OnAdd() {
   }
   const auto change = parse_changes(number + ":" + code);
   if (!change || change->size() != 1) {
-    MessageBox(_T("Type one character, and its host code as two hexadecimal digits."), _T("Translation Table"),
+    MessageBox(tr("Type one character, and its host code as two hexadecimal digits."), tr("Translation Table"),
                MB_ICONEXCLAMATION);
     return;
   }

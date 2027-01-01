@@ -4,13 +4,14 @@
 
 #include <afxwin.h>
 
+#include "dialog.h"
 #include "keyboard_dialogs.h"
 #include "macros.h"
 
 namespace openpcomm {
 
 /// Asks for the name of a new macro.
-class RecordMacroDialog : public CDialog {
+class RecordMacroDialog : public Dialog {
  public:
   /// @param folder       The folder for the file.
   /// @param has_express  True if the session can use express logon.

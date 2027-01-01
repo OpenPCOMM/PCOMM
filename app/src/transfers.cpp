@@ -8,6 +8,7 @@
 #include "data_dialogs.h"
 #include "data_job.h"
 #include "dialogs.h"
+#include "language.h"
 #include "modem_dialogs.h"
 #include "openpcomm/transfer_command.h"
 #include "security_dialogs.h"
@@ -88,7 +89,7 @@ CString size_text(std::uint64_t bytes) {
   constexpr std::uint64_t kKilo = 1024;
   CString out;
   if (bytes < 10 * kKilo) {
-    out.Format(_T("%u bytes"), static_cast<unsigned>(bytes));
+    out = tr("%1 bytes", bytes);
   } else if (bytes < 10 * kKilo * kKilo) {
     out.Format(_T("%u KB"), static_cast<unsigned>(bytes / kKilo));
   } else {
@@ -101,7 +102,7 @@ CString progress_text(std::uint64_t bytes, std::chrono::milliseconds time) {
   const auto count = std::max<std::uint64_t>(1, static_cast<std::uint64_t>(time.count()));
   CString seconds;
   seconds.Format(_T("%u.%u s"), static_cast<unsigned>(count / 1000), static_cast<unsigned>(count % 1000 / 100));
-  return size_text(bytes) + _T(" in ") + seconds + _T(" (") + size_text(bytes * 1000 / count) + _T("/s)");
+  return tr("%1 in %2 (%3/s)", size_text(bytes), seconds, size_text(bytes * 1000 / count));
 }
 
 BEGIN_MESSAGE_MAP(TransferStatusDialog, CDialog)
@@ -135,25 +136,24 @@ void TransferStatusDialog::update(const TransferJob& queue, bool send) {
     const TransferJob::Entry& entry = entries[shown_];
     const CString name = to_window(send ? entry.item.local : entry.item.host);
     const bool good = entry.state == State::Complete;
-    results.AddString((good ? _T("OK: ") : _T("Error: ")) + name + _T(": ") +
-                      (good ? progress_text(entry.bytes, entry.time) : to_window(entry.message)));
+    results.AddString((good ? CString(_T("OK")) : tr("Error")) + _T(": ") + name + _T(": ") +
+                      (good ? progress_text(entry.bytes, entry.time) : translated(entry.message)));
     results.SetCurSel(results.GetCount() - 1);
   }
   const bool finished = queue.finished();
   CString title;
   if (finished) {
-    title.Format(_T("%u of %u files are complete."), static_cast<unsigned>(queue.count(State::Complete)),
-                 static_cast<unsigned>(entries.size()));
+    title = tr("%1 of %2 files are complete.", queue.count(State::Complete), entries.size());
   } else {
-    title.Format(_T("File %u of %u"), static_cast<unsigned>(queue.current() + 1), static_cast<unsigned>(entries.size()));
+    title = tr("File %1 of %2", queue.current() + 1, entries.size());
   }
   const TransferJob::Entry& entry = entries[std::min(queue.current(), entries.size() - 1)];
-  SetWindowText(send ? _T("Send File Status") : _T("Receive File Status"));
+  SetWindowText(send ? tr("Send File Status") : tr("Receive File Status"));
   set_text(IDC_TRANSFER_COUNT, title);
   set_text(IDC_TRANSFER_LOCAL, to_window(entry.item.local));
   set_text(IDC_TRANSFER_HOST, to_window(entry.item.host));
   set_text(IDC_TRANSFER_PROGRESS, progress_text(entry.bytes, entry.time));
-  set_text(IDC_TRANSFER_MESSAGE, to_window(entry.message));
+  set_text(IDC_TRANSFER_MESSAGE, translated(entry.message));
   GetDlgItem(IDC_TRANSFER_STOP)->EnableWindow(!finished);
 }
 
@@ -190,11 +190,11 @@ bool TransferController::may_replace(const std::vector<TransferItem>& items) con
   }
   CString text;
   if (old.size() == 1) {
-    text = old[0] + _T(" is there already. Replace it?");
+    text = tr("%1 is there already. Replace it?", old[0]);
   } else {
-    text.Format(_T("%u of the files are there already. Replace them?"), static_cast<unsigned>(old.size()));
+    text = tr("%1 of the files are there already. Replace them?", old.size());
   }
-  return frame_.MessageBox(text, _T("Receive File"), MB_ICONQUESTION | MB_YESNO) == IDYES;
+  return frame_.MessageBox(text, tr("Receive File"), MB_ICONQUESTION | MB_YESNO) == IDYES;
 }
 
 /// Open a file and make its transfer.
@@ -346,8 +346,10 @@ std::unique_ptr<TransferJob> TransferController::ask_data(bool send) {
     return nullptr;
   }
   request = dialog->request();
-  PasswordDialog password(_T("Password"), _T("Type the password of ") + utf8_to_window(request.user) + _T(" on ") +
-                          utf8_to_window(request.host) + _T(". The program does not save it."), _T("Cancel"), &frame_);
+  PasswordDialog password(tr("Password"),
+                          tr("Type the password of %1 on %2. The program does not save it.",
+                             utf8_to_window(request.user), utf8_to_window(request.host)),
+                          tr("Cancel"), &frame_);
   if (password.DoModal() != IDOK || session_ == nullptr) {
     return nullptr;
   }

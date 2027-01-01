@@ -136,6 +136,8 @@ jobs:
       - uses: ./.github/actions/toolchain
         with:
           target: ${{ matrix.target }}
+      - name: Check the translations
+        run: python3 tools/translations.py check
       - name: Build
         run: |
           cmake --preset ${{ matrix.target }} -DOPENPCOMM_WERROR=ON
@@ -163,6 +165,12 @@ jobs:
           printf '[Telnet3270]\r\nHostName=localhost\r\n[3270]\r\nScreenSize=27x132\r\n' > paint.ws
           timeout 60 xvfb-run -a wine build/${{ matrix.target }}/app/openpcomm.exe /measure-paint paint.ws paint.txt
           cat paint.txt
+      - name: Make each dialog in each language in Wine
+        run: |
+          timeout 60 xvfb-run -a wine build/${{ matrix.target }}/app/openpcomm.exe /check-dialogs dialogs.txt
+          # Each line is a text without sufficient space.
+          cat dialogs.txt
+          test -f dialogs.txt && test ! -s dialogs.txt
       - name: Get the licenses of the runtime libraries
         run: |
           # The configuration of the target names its sysroot, which has the texts.

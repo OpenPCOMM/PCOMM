@@ -10,6 +10,7 @@
 
 #include "../res/resource.h"
 #include "dialogs.h"
+#include "language.h"
 #include "openpcomm/profile.h"
 #include "session_frame.h"
 #include "socket_watcher.h"
@@ -60,10 +61,10 @@ CString documents_folder() {
 /// @param cause   The cause.
 /// @param parent  The owner of the message box.
 void refuse(const CString& path, const CString& cause, CWnd* parent) {
-  parent->MessageBox(path + _T("\n\n") + cause, _T("Start Session"), MB_ICONEXCLAMATION);
+  parent->MessageBox(path + _T("\n\n") + cause, tr("Start Session"), MB_ICONEXCLAMATION);
 }
 
-constexpr TCHAR kCannotRead[] = _T("The program cannot read this file.");
+constexpr TCHAR kCannotRead[] = N_("The program cannot read this file.");
 
 /// Divide the command line at the spaces. Quotes keep a path together.
 std::vector<CString> split_arguments(const TCHAR* line) {
@@ -100,11 +101,16 @@ BOOL App::InitInstance() {
   ignore_x11_errors();
   watch_sockets();
   SetRegistryKey(_T("OpenPCOMM"));
+  use_language(from_window(GetProfileString(_T("Settings"), _T("Language"))));
   folder_ = GetProfileString(_T("Settings"), _T("Folder"), documents_folder());
 
   std::vector<CString> paths = split_arguments(m_lpCmdLine);
   if (paths.size() == 3 && paths[0] == _T("/measure-paint")) {
     measure_paint(paths[1], paths[2]);
+    return FALSE;
+  }
+  if (paths.size() == 2 && paths[0] == _T("/check-dialogs")) {
+    write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_LANGUAGE));
     return FALSE;
   }
   // A program that needs the emulator starts it without a window.
@@ -149,7 +155,7 @@ BOOL App::OnIdle(LONG count) {
 /// sessions have different letters.
 /// @return False if there is no such program.
 bool App::send_to_running_program(const std::vector<CString>& paths) {
-  const HWND window = ::FindWindow(nullptr, ManagerDialog::kTitle);
+  const HWND window = ::FindWindow(nullptr, ManagerDialog::title());
   if (window == nullptr) {
     return false;
   }
@@ -192,7 +198,7 @@ TCHAR App::free_letter(TCHAR wanted) const {
 SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active) {
   const TCHAR letter = free_letter();
   if (letter == 0) {
-    parent->MessageBox(_T("52 sessions are active. Close one before you start the next."), _T("OpenPCOMM"),
+    parent->MessageBox(tr("52 sessions are active. Close one before you start the next."), _T("OpenPCOMM"),
                        MB_ICONEXCLAMATION);
     return nullptr;
   }
@@ -229,7 +235,7 @@ ApiResult App::start_for_program(const CString& path, char& letter, ApiShow show
 SessionFrame* App::start(const CString& path, CWnd* parent) {
   const auto content = read_file(path);
   if (!content) {
-    refuse(path, kCannotRead, parent);
+    refuse(path, tr(kCannotRead), parent);
     return nullptr;
   }
   const IniFile file(*content);
@@ -241,7 +247,7 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
       // A name without a folder is in the folder of the group.
       name = with_folder(name, folder_of(path));
       if (has_extension(name, _T(".opg"))) {
-        refuse(path, _T("A group cannot have a different group in it."), parent);
+        refuse(path, tr("A group cannot have a different group in it."), parent);
         return nullptr;
       }
       last = start(name, parent);
@@ -249,7 +255,7 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
     return last;
   }
   if (const std::string problem = Profile::problem(file); !problem.empty()) {
-    refuse(path, to_window(problem), parent);
+    refuse(path, translated(problem), parent);
     return nullptr;
   }
   return add_session(path, file, Profile::read(file), parent);
@@ -261,9 +267,9 @@ SessionFrame* App::start_printer(const CString& path, const std::string& display
   Profile profile = Profile::read(file);
   const std::string problem = Profile::problem(file);
   if (!content || !problem.empty() || !is_printer(profile.type)) {
-    refuse(path, !content           ? CString(kCannotRead)
-                 : !problem.empty() ? to_window(problem)
-                                    : CString(_T("This profile is not for a printer session.")), parent);
+    refuse(path, !content           ? tr(kCannotRead)
+                 : !problem.empty() ? translated(problem)
+                                    : tr("This profile is not for a printer session."), parent);
     return nullptr;
   }
   const auto active = std::ranges::find_if(sessions_, [&](const SessionFrame* item) {
@@ -289,7 +295,7 @@ void App::copy_session(const Profile& profile, CWnd* parent) {
 
 void App::open_session(CWnd* parent) {
   CFileDialog dialog(TRUE, _T("ws"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
-                     _T("Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"), parent);
+                     tr("Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"), parent);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() == IDOK) {
     start(dialog.GetPathName(), parent);

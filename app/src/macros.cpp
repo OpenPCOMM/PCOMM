@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "app.h"
+#include "language.h"
 #include "macro_dialogs.h"
 #include "text.h"
 
@@ -14,7 +15,7 @@ namespace openpcomm {
 
 namespace {
 
-constexpr const TCHAR* kTitle = _T("Macro");
+constexpr const TCHAR* kTitle = N_("Macro");
 constexpr const TCHAR* kExtension = _T(".mac");
 
 }  // namespace
@@ -115,7 +116,7 @@ void MacroController::save_record() {
   if (write_file(record_path_, recorder_->finish(*session_))) {
     recorder_.reset();
   } else {
-    window_.MessageBox(_T("The program cannot write the file ") + record_path_ + _T("."), kTitle, MB_ICONEXCLAMATION);
+    window_.MessageBox(tr("The program cannot write the file %1.", record_path_), tr(kTitle), MB_ICONEXCLAMATION);
   }
 }
 
@@ -148,7 +149,7 @@ bool MacroController::play_text(const std::string& text) {
 /// Tell the user why the macro stopped, if there is an error.
 void MacroController::show_error() {
   if (failed() && !quiet_) {
-    window_.MessageBox(utf8_to_window(player_.error()), kTitle, MB_ICONEXCLAMATION);
+    window_.MessageBox(translated(player_.error()), tr(kTitle), MB_ICONEXCLAMATION);
   }
 }
 
@@ -164,9 +165,10 @@ bool MacroController::permits(const Script& script, const CString& name) {
   if (script.language == "LUA" || std::ranges::count(permitted_, script.source) != 0) {
     return true;
   }
-  if (window_.MessageBox(_T("The script ") + name + _T(" can change files and start programs on this computer. ")
-                         _T("Play it only if you know where it comes from.\n\nDo you want to play it?"), kTitle,
-                         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+  if (window_.MessageBox(tr("The script %1 can change files and start programs on this computer. Play it only if you "
+                            "know where it comes from.\n\nDo you want to play it?",
+                            name),
+                         tr(kTitle), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
     return false;
   }
   permitted_.push_back(script.source);
@@ -177,7 +179,7 @@ void MacroController::script_ended() {
   const std::string error = script_.ended();
   update();
   if (!error.empty()) {
-    window_.MessageBox(utf8_to_window(script_.name() + ". " + error), kTitle, MB_ICONEXCLAMATION);
+    window_.MessageBox(utf8_to_window(script_.name() + ". ") + translated(error), tr(kTitle), MB_ICONEXCLAMATION);
   }
 }
 
@@ -192,7 +194,7 @@ std::optional<std::string> MacroController::ask_script(const std::string& prompt
 /// Ask the user for a text.
 /// @return No value if the user does not answer.
 std::optional<std::string> MacroController::ask_text(const CString& prompt, bool hidden) {
-  PasswordDialog dialog(_T("Input for a Macro"), prompt, _T("Stop the Macro"), &window_);
+  PasswordDialog dialog(tr("Input for a Macro"), prompt, tr("Stop the Macro"), &window_);
   dialog.set_visible(!hidden);
   return dialog.DoModal() == IDOK ? std::optional(window_to_utf8(dialog.text())) : std::nullopt;
 }
@@ -214,7 +216,7 @@ void MacroController::ask() {
   if (!question) {
     return;
   }
-  const auto answer = ask_text(_T("The macro ") + utf8_to_window(player_.name()) + _T(" needs a text for this field."),
+  const auto answer = ask_text(tr("The macro %1 needs a text for this field.", utf8_to_window(player_.name())),
                                question->hidden);
   // The macro can end while the dialog shows.
   if (player_.question()) {
@@ -235,14 +237,14 @@ void MacroController::record(const Action& action) {
 
 CString MacroController::status() const {
   if (player_.playing()) {
-    return _T("The macro ") + utf8_to_window(player_.name()) + _T(" plays.");
+    return tr("The macro %1 plays.", utf8_to_window(player_.name()));
   }
   if (script_.running()) {
-    return _T("The script ") + utf8_to_window(script_.name()) + _T(" plays.");
+    return tr("The script %1 plays.", utf8_to_window(script_.name()));
   }
   if (recorder_) {
-    return (recorder_->paused() ? _T("The record does not operate now: ") : _T("The program records your input: ")) +
-           file_title(record_path_) + _T(".");
+    return (recorder_->paused() ? tr("The record does not operate now.") : tr("The program records your input.")) +
+           _T(" ") + file_title(record_path_) + _T(".");
   }
   return {};
 }
@@ -257,7 +259,7 @@ void MacroController::do_command(Command command) { view_.perform(command); }
 /// different person.
 bool MacroController::run_program(const std::string& command) {
   const CString text = utf8_to_window(command);
-  if (window_.MessageBox(_T("The macro wants to start this program:\n\n") + text + _T("\n\nDo you permit it?"), kTitle,
+  if (window_.MessageBox(tr("The macro wants to start this program:\n\n%1\n\nDo you permit it?", text), tr(kTitle),
                          MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
     return false;
   }

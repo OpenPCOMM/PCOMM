@@ -7,6 +7,7 @@
 
 #include "../res/resource.h"
 #include "action_file.h"
+#include "language.h"
 #include "toolbar_dialogs.h"
 
 namespace openpcomm {
@@ -21,11 +22,11 @@ struct PartButton {
 
 // The order is the one of ToolbarPart and of the pictures.
 constexpr PartButton kParts[] = {
-    {ID_SCREEN_PRINT, _T("PrtScrn")}, {ID_BLOCK_COPY, _T("Copy")},     {ID_BLOCK_PASTE, _T("Paste")},
-    {ID_TRANSFER_SEND, _T("Send")},      {ID_TRANSFER_RECEIVE, _T("Recv")},  {ID_VIEW_CURSOR, _T("Display")},
-    {ID_VIEW_COLORS, _T("Color")},    {ID_KEYBOARD_SETUP, _T("Map")},  {ID_MACRO_RECORD, _T("Record")},
-    {ID_MACRO_STOP, _T("Stop")},      {ID_MACRO_PLAY, _T("Play")},     {ID_MACRO_QUIT, _T("Quit")},
-    {ID_CLIPBOARD_VIEW, _T("Clipbrd")}, {ID_HELP_INDEX, _T("Index")},  {ID_SEPARATOR, _T("(Separator)")},
+    {ID_SCREEN_PRINT, N_("PrtScrn")}, {ID_BLOCK_COPY, N_("Copy")},     {ID_BLOCK_PASTE, N_("Paste")},
+    {ID_TRANSFER_SEND, N_("Send")},      {ID_TRANSFER_RECEIVE, N_("Recv")},  {ID_VIEW_CURSOR, N_("Display")},
+    {ID_VIEW_COLORS, N_("Color")},    {ID_KEYBOARD_SETUP, N_("Map")},  {ID_MACRO_RECORD, N_("Record")},
+    {ID_MACRO_STOP, N_("Stop")},      {ID_MACRO_PLAY, N_("Play")},     {ID_MACRO_QUIT, N_("Quit")},
+    {ID_CLIPBOARD_VIEW, N_("Clipbrd")}, {ID_HELP_INDEX, N_("Index")},  {ID_SEPARATOR, N_("(Separator)")},
 };
 static_assert(std::size(kParts) == kToolbarParts);
 /// The picture of a button that presses a key or types a text.
@@ -50,8 +51,8 @@ bool is_separator(const ToolbarItem& item) { return item == ToolbarItem(ToolbarP
 
 CString toolbar_text(const ToolbarItem& item) {
   const auto* part = std::get_if<ToolbarPart>(&item);
-  return part != nullptr ? CString(kParts[static_cast<std::size_t>(*part)].text)
-                         : utf8_to_window(std::get<ActionButton>(item).text());
+  return part != nullptr ? tr(kParts[static_cast<std::size_t>(*part)].text)
+                         : button_text(std::get<ActionButton>(item));
 }
 
 // ---------------------------------------------------------------------------
@@ -65,6 +66,9 @@ bool SessionToolbar::create(CWnd* parent, const ToolbarLayout& layout, ToolbarSt
   const bool pictures = style != ToolbarStyle::Text, texts = style != ToolbarStyle::Pictures;
   if (!Create(parent, WS_CHILD | WS_VISIBLE | CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY)) {
     return false;
+  }
+  if (program_charset() != DEFAULT_CHARSET) {
+    SetFont(&program_font());
   }
   const SIZE picture = pictures ? kPicture : kNoPicture;
   const SIZE button{texts ? text_width(layout) : kPicture.cx + 7, !texts ? kPicture.cy + 7 : pictures ? 42 : 22};
@@ -103,10 +107,8 @@ bool SessionToolbar::create(CWnd* parent, const ToolbarLayout& layout, ToolbarSt
 int SessionToolbar::text_width(const ToolbarLayout& layout) {
   CClientDC dc(this);
   CFont* font = GetFont();
-  CFont usual;
   if (font == nullptr) {
-    usual.CreateStockObject(DEFAULT_GUI_FONT);
-    font = &usual;
+    font = &program_font();
   }
   CFont* old = dc.SelectObject(font);
   int width = kMinimumWidth;
@@ -130,6 +132,7 @@ int SessionToolbar::full_width() const {
 void SessionToolbar::OnRButtonUp(UINT, CPoint point) {
   CMenu menu;
   menu.LoadMenu(IDR_TOOLBAR_MENU);
+  translate_menu(menu);
   ClientToScreen(&point);
   // The frame owns the menu, thus it enables the commands.
   menu.GetSubMenu(0)->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, GetParentFrame());
@@ -147,7 +150,7 @@ ToolbarLayout ToolbarController::read(CString& error) const {
 /// Show a problem with a file.
 void ToolbarController::show_error(const CString& error) {
   if (!error.IsEmpty()) {
-    frame_.MessageBox(error, _T("Tool Bar"), MB_ICONEXCLAMATION);
+    frame_.MessageBox(error, tr("Tool Bar"), MB_ICONEXCLAMATION);
   }
 }
 
@@ -208,7 +211,7 @@ void ToolbarController::save() {
     return;
   }
   if (!write_file(path, layout_.to_file(keyboard_of(profile_.type)).text())) {
-    show_error(_T("The program cannot write the file ") + path + _T("."));
+    show_error(tr("The program cannot write the file %1.", path));
     return;
   }
   file = from_window(path);

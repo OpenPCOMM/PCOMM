@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "action_file.h"
+#include "language.h"
 
 namespace openpcomm {
 
@@ -59,7 +60,7 @@ void ActionFileDialog::show_error(const CString& text) {
 
 /// Show the name of the file.
 void ActionFileDialog::show_file() {
-  SetDlgItemText(IDC_SETUP_FILE, path_.IsEmpty() ? CString(_T("Standard")) : path_);
+  SetDlgItemText(IDC_SETUP_FILE, path_.IsEmpty() ? CString(tr("Standard")) : path_);
 }
 
 /// Use a file.
@@ -91,7 +92,7 @@ bool ActionFileDialog::save(bool ask) {
   }
   const std::string text = content().text();
   if (!write_file(with_folder(path, folder_), text)) {
-    show_error(_T("The program cannot write the file ") + path + _T("."));
+    show_error(tr("The program cannot write the file %1.", path));
     return false;
   }
   path_ = path;
@@ -145,7 +146,7 @@ BOOL KeypadSetupDialog::OnInitDialog() {
       combo(id).AddString(text);
     }
   };
-  fill(IDC_KEYPAD_PAD, _T("Pad %d"), Keypad::kPads);
+  fill(IDC_KEYPAD_PAD, tr("Pad %d"), Keypad::kPads);
   fill(IDC_KEYPAD_ROWS, _T("%d"), Keypad::kMaxRows);
   fill(IDC_KEYPAD_COLUMNS, _T("%d"), Keypad::kMaxColumns);
   combo(IDC_KEYPAD_PAD).SetCurSel(0);
@@ -243,7 +244,8 @@ void MouseSetupDialog::show_values() {
   clicks().ResetContent();
   for (const MouseClick& click : MouseMap::clicks()) {
     const Action* action = map_.find(click);
-    clicks().AddString(utf8_to_window(MouseMap::name(click) + "\t" + (action != nullptr ? action_label(*action, has_controls()) : "")));
+    clicks().AddString(translated(MouseMap::name(click)) + _T("\t") +
+                       (action != nullptr ? translated(action_label(*action, has_controls())) : CString()));
   }
   clicks().SetCurSel(selected);
   OnSelectClick();
@@ -273,7 +275,7 @@ void MouseSetupDialog::OnOK() {
 // HotspotsDialog
 
 BOOL HotspotsDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   for (const auto& [id, value] : kHotspots) {
     CheckDlgButton(id, profile_.pointer.hotspots.*value);
   }

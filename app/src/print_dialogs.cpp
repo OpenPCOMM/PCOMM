@@ -4,6 +4,7 @@
 #include <afxdlgs.h>
 
 #include "action_file.h"
+#include "language.h"
 #include "printer.h"
 #include "../res/resource.h"
 #include "text.h"
@@ -21,10 +22,10 @@ struct NumberControl {
 };
 
 constexpr NumberControl kNumbers[] = {
-    {IDC_PAGE_CPI, &PageSetup::characters_per_inch, 1, 40, _T("characters per inch")},
-    {IDC_PAGE_LPI, &PageSetup::lines_per_inch, 1, 40, _T("lines per inch")},
-    {IDC_PAGE_COLUMNS, &PageSetup::columns, 1, 255, _T("characters per line")},
-    {IDC_PAGE_LINES, &PageSetup::lines, 1, 255, _T("lines per page")}};
+    {IDC_PAGE_CPI, &PageSetup::characters_per_inch, 1, 40, N_("Characters per inch")},
+    {IDC_PAGE_LPI, &PageSetup::lines_per_inch, 1, 40, N_("Lines per inch")},
+    {IDC_PAGE_COLUMNS, &PageSetup::columns, 1, 255, N_("Characters per line")},
+    {IDC_PAGE_LINES, &PageSetup::lines, 1, 255, N_("Lines per page")}};
 
 // The dialog shows the margins in 1/100 inch, and the settings have 1/1000.
 constexpr int kMarginUnits = 10, kMaxMargin = 300;
@@ -52,11 +53,11 @@ PrintSettings::Target PrinterSetupDialog::target() const {
 }
 
 BOOL PrinterSetupDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const PrintSettings& print = profile_.print;
   // Item 0 is the default printer. A printer that Windows does not have at
   // this time stays in the list.
-  add_item(IDC_PRINTERS, _T("The default printer of Windows"));
+  add_item(IDC_PRINTERS, tr("The default printer of Windows"));
   auto& list = *static_cast<CComboBox*>(GetDlgItem(IDC_PRINTERS));
   for (const CString& name : WindowsPrinter::names()) {
     add_item(IDC_PRINTERS, name);
@@ -98,7 +99,7 @@ void PrinterSetupDialog::OnBrowse() {
 
 void PrinterSetupDialog::OnBrowseDefinition() {
   CFileDialog dialog(TRUE, nullptr, nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
-                     _T("Printer definition files (*.def;*.pdf)|*.def;*.pdf|All files (*.*)|*.*||"), this);
+                     tr("Printer definition files (*.def;*.pdf)|*.def;*.pdf|All files (*.*)|*.*||"), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() == IDOK) {
     SetDlgItemText(IDC_DEFINITION_FILE, dialog.GetPathName());
@@ -130,11 +131,11 @@ END_MESSAGE_MAP()
 PageSetupDialog::PageSetupDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_PAGE_SETUP, profile, parent) {}
 
 BOOL PageSetupDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   show_fonts(profile_.print.page.font);
   int index = 0;
   for (const Paper& paper : Paper::all()) {
-    add_item(IDC_PAGE_PAPER, to_window(paper.name), index++);
+    add_item(IDC_PAGE_PAPER, translated(std::string(paper.name)), index++);
   }
   for (int count = 1; count <= PageSetup::kMaxScreens; ++count) {
     add_item(IDC_PAGE_SCREENS, to_window(std::to_string(count)), count);
@@ -166,7 +167,7 @@ void PageSetupDialog::show(const PageSetup& page) {
 void PageSetupDialog::OnOK() {
   PageSetup page;
   const auto refuse = [this](int id, const CString& text) {
-    MessageBox(text, _T("Page Setup"), MB_ICONEXCLAMATION);
+    MessageBox(text, tr("Page Setup"), MB_ICONEXCLAMATION);
     GetDlgItem(id)->SetFocus();
   };
   for (const NumberControl& item : kNumbers) {
@@ -176,7 +177,7 @@ void PageSetupDialog::OnOK() {
     const int value = static_cast<int>(GetDlgItemInt(item.id, nullptr, FALSE));
     if (value < item.low || value > item.high) {
       CString text;
-      text.Format(_T("The number of %s must be from %d to %d. An empty field is automatic."), item.name, item.low, item.high);
+      text = tr("%1: type a number from %2 to %3. An empty field is automatic.", tr(item.name), item.low, item.high);
       refuse(item.id, text);
       return;
     }
@@ -185,7 +186,7 @@ void PageSetupDialog::OnOK() {
   const int margin = static_cast<int>(GetDlgItemInt(IDC_PAGE_MARGIN, nullptr, FALSE));
   if (margin < 0 || margin > kMaxMargin) {
     CString text;
-    text.Format(_T("The margins must be from 0 to %d hundredths of an inch."), kMaxMargin);
+    text = tr("The margins must be from 0 to %1 hundredths of an inch.", kMaxMargin);
     refuse(IDC_PAGE_MARGIN, text);
     return;
   }
@@ -207,10 +208,10 @@ PictureSetupDialog::PictureSetupDialog(Profile& profile, CWnd* parent)
     : ProfileDialog(IDD_PICTURE_SETUP, profile, parent) {}
 
 BOOL PictureSetupDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
-  add_item(IDC_PICTURE_SIZE, _T("As wide as the paper"), 1);
+  Dialog::OnInitDialog();
+  add_item(IDC_PICTURE_SIZE, tr("As wide as the paper"), 1);
   for (int divisor = 2; divisor <= PrintSettings::kMaxDivisor; ++divisor) {
-    add_item(IDC_PICTURE_SIZE, _T("1/") + to_window(std::to_string(divisor)) + _T(" of the width"), divisor);
+    add_item(IDC_PICTURE_SIZE, tr("1/%1 of the width", to_window(std::to_string(divisor))), divisor);
   }
   select_data(IDC_PICTURE_SIZE, profile_.print.divisor);
   CheckDlgButton(IDC_PICTURE_ON_WHITE, profile_.print.on_white);

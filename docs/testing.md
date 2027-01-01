@@ -17,7 +17,8 @@ Refer to [Build and test](building.md) to build the programs.
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/vectors5250` | Compares this project with a recorded IBM controller. Refer to [Compare with Solstice](#compare-with-solstice) |
-| `core/bench` | Measures the time for one screen update |
+| `core/bench` | Measures the time for one screen update, and the time to translate a message |
+| `openpcomm /check-dialogs FILE` | Writes each text that does not fit in its dialog, in each language. Refer to [Translations](translations.md#check-the-texts) |
 
 ## Host scripts
 

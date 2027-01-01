@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "language.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -33,6 +34,12 @@ bool replace_control(CWnd& window, CWnd& dialog, int id) {
 
 // ---------------------------------------------------------------------------
 // ButtonGrid
+
+CString button_text(const ActionButton& button) {
+  const bool own = button.label.empty() &&
+                   (std::holds_alternative<TypeText>(button.action) || std::holds_alternative<RunMacro>(button.action));
+  return own ? utf8_to_window(button.text()) : translated(button.text());
+}
 
 BEGIN_MESSAGE_MAP(ButtonGrid, CWnd)
   ON_WM_PAINT()
@@ -81,7 +88,7 @@ void ButtonGrid::OnPaint() {
   CRect area;
   GetClientRect(&area);
   dc.FillSolidRect(&area, GetSysColor(COLOR_BTNFACE));
-  CGdiObject* old_font = dc.SelectStockObject(DEFAULT_GUI_FONT);
+  CFont* const old_font = dc.SelectObject(&program_font());
   dc.SetBkMode(TRANSPARENT);
   for (int i = 0; i < static_cast<int>(buttons_.size()); ++i) {
     const ActionButton& button = buttons_[static_cast<std::size_t>(i)];
@@ -95,7 +102,7 @@ void ButtonGrid::OnPaint() {
       dc.FillSolidRect(&rect, RGB(color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff));
     }
     dc.SetTextColor(button.color ? text_color_on(*button.color) : GetSysColor(COLOR_BTNTEXT));
-    const CString text = utf8_to_window(button.text());
+    const CString text = button_text(button);
     // Put the text in the middle. It can need two lines.
     CRect needs = rect;
     dc.DrawText(text, &needs, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
@@ -174,7 +181,7 @@ void KeypadWindow::open(CWnd& owner, CPoint place, Keypad keypad) {
   keypad_ = std::move(keypad);
   // The size of a button depends on the font of the dialogs.
   CClientDC dc(nullptr);
-  CGdiObject* old_font = dc.SelectStockObject(DEFAULT_GUI_FONT);
+  CFont* const old_font = dc.SelectObject(&program_font());
   const CSize letter = dc.GetTextExtent(_T("0"), 1);
   dc.SelectObject(old_font);
   const int tab_height = letter.cy * 7 / 4;
@@ -190,7 +197,7 @@ void KeypadWindow::open(CWnd& owner, CPoint place, Keypad keypad) {
   SystemParametersInfo(SPI_GETWORKAREA, 0, &display, 0);
   window.OffsetRect(std::min<int>(0, display.right - window.right), std::min<int>(0, display.bottom - window.bottom));
   window.OffsetRect(std::max<int>(0, display.left - window.left), std::max<int>(0, display.top - window.top));
-  if (!CreateEx(kExtended, plain_class(), _T("Keypad"), kStyle, window, &owner, 0)) {
+  if (!CreateEx(kExtended, plain_class(), tr("Keypad"), kStyle, window, &owner, 0)) {
     return;
   }
   const CRect tabs(0, 0, size.cx, tab_height), buttons(0, tab_height + 2, size.cx, size.cy);

@@ -22,7 +22,7 @@ KeyboardMap load_keyboard(const Profile& profile, const CString& folder, CString
 
 /// Lets the user select one of the functions, a text or a macro. Dialogs
 /// for keys, the keypad and the mouse inherit from it.
-class ActionDialog : public CDialog {
+class ActionDialog : public Dialog {
  public:
   /// @param id         The number of the dialog template. It has the controls
   ///                   IDC_ACTION_KIND, IDC_ACTION_LIST, IDC_ACTION_TEXT and
@@ -32,7 +32,7 @@ class ActionDialog : public CDialog {
   /// @param parent     The owner window.
   /// @param first      The action that shows first.
   ActionDialog(UINT id, int keyboards, CWnd* parent, Action first = {})
-      : CDialog(id, parent), keyboards_(keyboards), first_(std::move(first)) {}
+      : Dialog(id, parent), keyboards_(keyboards), first_(std::move(first)) {}
 
  protected:
   BOOL OnInitDialog() override;

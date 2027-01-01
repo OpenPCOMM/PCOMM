@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "keyboard_dialogs.h"
 
+#include "language.h"
+
 #include <afxdlgs.h>
 
 #include <algorithm>
@@ -14,9 +16,9 @@ namespace {
 
 /// The types of actions, in the order of the list.
 enum Kind { kFunction, kText, kMacro, kNothing };
-constexpr const TCHAR* kKinds[] = {_T("Do a function"), _T("Type a text"), _T("Play a macro"), _T("Do nothing")};
+constexpr const TCHAR* kKinds[] = {N_("Do a function"), N_("Type a text"), N_("Play a macro"), N_("Do nothing")};
 
-constexpr const TCHAR* kFileFilter = _T("Keyboard files (*.kmp)|*.kmp|All files (*.*)|*.*||");
+constexpr const TCHAR* kFileFilter = N_("Keyboard files (*.kmp)|*.kmp|All files (*.*)|*.*||");
 
 /// The other keys for each line of the list, as bits: Shift, Ctrl and Alt.
 constexpr int kModifierBits[] = {0, 1, 2, 4, 3, 5, 6, 7};
@@ -40,7 +42,7 @@ KeyboardMap load_keyboard(const Profile& profile, const CString& folder, CString
   if (const auto text = read_file(path)) {
     return KeyboardMap::read(IniFile(*text), type);
   }
-  error = _T("The program cannot read the keyboard file ") + path + _T(". The session uses the standard layout.");
+  error = tr("The program cannot read the keyboard file %1. The session uses the standard layout.", path);
   return {type, KeyboardLayout::Standard};
 }
 
@@ -52,16 +54,16 @@ BEGIN_MESSAGE_MAP(ActionDialog, CDialog)
 END_MESSAGE_MAP()
 
 BOOL ActionDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   auto& kinds = *static_cast<CComboBox*>(GetDlgItem(IDC_ACTION_KIND));
   for (const TCHAR* kind : kKinds) {
-    kinds.AddString(kind);
+    kinds.AddString(tr(kind));
   }
   auto& list = *static_cast<CListBox*>(GetDlgItem(IDC_ACTION_LIST));
   const auto all = named_actions();
   for (std::size_t i = 0; i < all.size(); ++i) {
     if ((all[i].keyboards & keyboards_) != 0) {
-      list.SetItemData(list.AddString(to_window(std::string(all[i].label))), static_cast<DWORD_PTR>(i));
+      list.SetItemData(list.AddString(translated(std::string(all[i].label))), static_cast<DWORD_PTR>(i));
     }
   }
   show_action(&first_);
@@ -75,11 +77,11 @@ void ActionDialog::OnKind() {
   GetDlgItem(IDC_ACTION_TEXT)->ShowWindow(kind == kText || kind == kMacro ? SW_SHOW : SW_HIDE);
   const TCHAR* help = _T("");
   if (kind == kText) {
-    help = has_controls() ? _T("# and a letter is a control character, for example #M for Return and #[ for Escape. ")
-                            _T("Write ## for one #. Do not write a password here.")
-                          : _T("Do not write a password here. The file is not secret.");
+    help = has_controls() ? tr("# and a letter is a control character, for example #M for Return and #[ for Escape. "
+                            "Write ## for one #. Do not write a password here.")
+                          : tr("Do not write a password here. The file is not secret.");
   } else if (kind == kMacro) {
-    help = _T("Write the name of the macro file without its extension.");
+    help = tr("Write the name of the macro file without its extension.");
   }
   SetDlgItemText(IDC_ACTION_HELP, help);
   GetDlgItem(IDC_ACTION_HELP)->ShowWindow(*help != 0 ? SW_SHOW : SW_HIDE);
@@ -101,7 +103,7 @@ void ActionDialog::show_action(const Action* action) {
     kind = kMacro;
     text = to_window(macro->name);
   } else {
-    list.SetCurSel(list.FindStringExact(-1, to_window(action_label(value))));
+    list.SetCurSel(list.FindStringExact(-1, translated(action_label(value))));
   }
   static_cast<CComboBox*>(GetDlgItem(IDC_ACTION_KIND))->SetCurSel(kind);
   SetDlgItemText(IDC_ACTION_TEXT, text);
@@ -119,13 +121,13 @@ std::optional<Action> ActionDialog::read_action() {
       const auto& function = named_actions()[static_cast<std::size_t>(list.GetItemData(index))].function;
       return std::visit([](auto value) { return Action(value); }, function);
     }
-    MessageBox(_T("Select a function in the list."), nullptr, MB_ICONEXCLAMATION);
+    MessageBox(tr("Select a function in the list."), nullptr, MB_ICONEXCLAMATION);
     return std::nullopt;
   }
   CString text;
   GetDlgItemText(IDC_ACTION_TEXT, text);
   if (text.IsEmpty()) {
-    MessageBox(kind == kText ? _T("Write the text to type.") : _T("Write the name of the macro."), nullptr,
+    MessageBox(kind == kText ? tr("Write the text to type.") : tr("Write the name of the macro."), nullptr,
                MB_ICONEXCLAMATION);
     return std::nullopt;
   }
@@ -177,17 +179,21 @@ KeyChord CustomizeKeyboardDialog::chord(int index) const {
 /// Show the functions of the selected key, and keep the selected line.
 void CustomizeKeyboardDialog::show_key() {
   const int selected = std::max(chords().GetCurSel(), 0);
-  SetDlgItemText(IDC_KEY_TEXT, _T("Functions of the key ") + to_window(key_name(picture_.selected())) + _T(":"));
+  SetDlgItemText(IDC_KEY_TEXT, tr("Functions of the key %1:", to_window(key_name(picture_.selected()))));
   chords().ResetContent();
   for (int i = 0; i < static_cast<int>(std::size(kModifierBits)); ++i) {
     const KeyChord item = chord(i);
     const Action* action = map_.find(item);
     KeyChord only_modifiers = item;
     only_modifiers.position = 0;
-    std::string name = chord_name(only_modifiers);
-    name = name.empty() ? "Alone" : "With " + name.substr(0, name.size() - 1);
-    std::string label = action != nullptr ? action_label(*action, map_.has_controls()) : "";
-    chords().AddString(utf8_to_window(name + "\t" + label + (map_.is_changed(item) ? "  (changed)" : "")));
+    const std::string modifiers = chord_name(only_modifiers);
+    CString line =
+        modifiers.empty() ? tr("Alone") : tr("With %1", to_window(modifiers.substr(0, modifiers.size() - 1)));
+    line += _T("\t") + (action != nullptr ? translated(action_label(*action, map_.has_controls())) : CString());
+    if (map_.is_changed(item)) {
+      line += _T("  ") + tr("(changed)");
+    }
+    chords().AddString(line);
   }
   chords().SetCurSel(selected);
   picture_.Invalidate();
@@ -224,7 +230,7 @@ void CustomizeKeyboardDialog::OnResetKey() {
 }
 
 void CustomizeKeyboardDialog::OnResetAll() {
-  if (MessageBox(_T("All keys get the function of the layout. Do you want to continue?"), _T("Customize Keyboard"),
+  if (MessageBox(tr("All keys get the function of the layout. Do you want to continue?"), tr("Customize Keyboard"),
                  MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
     map_ = KeyboardMap(map_.type(), map_.layout());
     show_key();
@@ -249,7 +255,7 @@ KeyboardDialog::KeyboardDialog(Profile& profile, CString folder, CWnd* parent)
     : ProfileDialog(IDD_KEYBOARD, profile, parent), folder_(std::move(folder)) {}
 
 BOOL KeyboardDialog::OnInitDialog() {
-  CDialog::OnInitDialog();
+  Dialog::OnInitDialog();
   const KeyboardSettings& now = profile_.keyboard;
   CheckRadioButton(IDC_LAYOUT_STANDARD, IDC_LAYOUT_FILE,
                    now.file.empty() ? IDC_LAYOUT_STANDARD + static_cast<int>(now.layout) : IDC_LAYOUT_FILE);
@@ -268,7 +274,7 @@ void KeyboardDialog::OnLayout(UINT) {
 }
 
 void KeyboardDialog::OnBrowse() {
-  CFileDialog dialog(TRUE, _T("kmp"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, kFileFilter, this);
+  CFileDialog dialog(TRUE, _T("kmp"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, tr(kFileFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() == IDOK) {
     CheckRadioButton(IDC_LAYOUT_STANDARD, IDC_LAYOUT_FILE, IDC_LAYOUT_FILE);
@@ -293,7 +299,7 @@ void KeyboardDialog::OnCustomize() {
   CString error;
   const KeyboardMap old = load_keyboard(changed, folder_, error);
   if (!error.IsEmpty()) {
-    MessageBox(error, _T("Keyboard Setup"), MB_ICONEXCLAMATION);
+    MessageBox(error, tr("Keyboard Setup"), MB_ICONEXCLAMATION);
     return;
   }
   KeyboardMap map = old;
@@ -302,7 +308,7 @@ void KeyboardDialog::OnCustomize() {
   }
   const CString current = to_window(changed.keyboard.file);
   CFileDialog dialog(FALSE, _T("kmp"), current.IsEmpty() ? nullptr : static_cast<LPCTSTR>(current),
-                     OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, kFileFilter, this);
+                     OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, tr(kFileFilter), this);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() != IDOK) {
     return;
@@ -311,7 +317,7 @@ void KeyboardDialog::OnCustomize() {
   // The lines that the program does not know must stay in the file.
   const auto text = current.IsEmpty() ? std::nullopt : read_file(with_folder(current, folder_));
   if (!write_file(path, map.to_file(text ? IniFile(*text) : IniFile()).text())) {
-    MessageBox(_T("The program cannot write the file ") + path + _T("."), _T("Keyboard Setup"), MB_ICONEXCLAMATION);
+    MessageBox(tr("The program cannot write the file %1.", path), tr("Keyboard Setup"), MB_ICONEXCLAMATION);
     return;
   }
   CheckRadioButton(IDC_LAYOUT_STANDARD, IDC_LAYOUT_FILE, IDC_LAYOUT_FILE);
@@ -325,10 +331,10 @@ void KeyboardDialog::OnOK() {
   CString error;
   load_keyboard(changed, folder_, error);
   if (IsDlgButtonChecked(IDC_LAYOUT_FILE) != 0 && changed.keyboard.file.empty()) {
-    error = _T("Select a keyboard file.");
+    error = tr("Select a keyboard file.");
   }
   if (!error.IsEmpty()) {
-    MessageBox(error, _T("Keyboard Setup"), MB_ICONEXCLAMATION);
+    MessageBox(error, tr("Keyboard Setup"), MB_ICONEXCLAMATION);
     return;
   }
   profile_.keyboard = changed.keyboard;
