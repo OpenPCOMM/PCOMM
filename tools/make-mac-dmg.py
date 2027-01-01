@@ -44,6 +44,10 @@ BACKGROUND, VOLUME_ICON, SETTINGS = ".background.tiff", ".VolumeIcon.icns", ".DS
 HIDDEN_PLACE = (165, 800)
 EPOCH_1904 = datetime.datetime(1904, 1, 1, tzinfo=datetime.timezone.utc)
 CUSTOM_ICON = 0x0400
+# The properties of a file and of a disk image, as macOS writes them. Without
+# them, macOS does not find the background.
+FILE_PROPERTIES = bytes.fromhex("01000000000000000f000000000000000000000000000000")
+VOLUME_PROPERTIES = bytes.fromhex("8100000001000000ef130000010000000000000000000000")
 # The numbers of the disk image format.
 BLOCK_TABLE, BLOCK_ENTRY = 204, 40
 BLOCK_ZERO, BLOCK_IGNORED = 0, 2
@@ -137,6 +141,7 @@ def background_bookmark(cnid, date):
     return Bookmark([(1, {
         marks.kBookmarkPath: ["Volumes", VOLUME, BACKGROUND],
         marks.kBookmarkCNIDPath: [2, 2, cnid],
+        marks.kBookmarkFileProperties: marks.Data(FILE_PROPERTIES),
         marks.kBookmarkFileCreationDate: date,
         marks.kBookmarkContainingFolder: 1,
         marks.kBookmarkVolumePath: f"/Volumes/{VOLUME}",
@@ -144,6 +149,7 @@ def background_bookmark(cnid, date):
         marks.kBookmarkVolumeURL: marks.URL(f"file:///Volumes/{VOLUME}/"),
         marks.kBookmarkVolumeName: VOLUME,
         marks.kBookmarkVolumeCreationDate: date,
+        marks.kBookmarkVolumeProperties: marks.Data(VOLUME_PROPERTIES),
     })])
 
 
