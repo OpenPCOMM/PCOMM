@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Make the tables of the EBCDIC code pages from the tables of x3270.
+"""Make the tables of the EBCDIC code pages from the tables of x3270 and ICU.
 
 Use: tools/make-codepages.py X3270_DIR > core/src/codepage_tables.cpp
      tools/make-codepages.py X3270_DIR double > core/src/double_byte_tables.cpp
+     tools/make-codepages.py ICU_DIR icu > core/src/icu_codepage_tables.cpp
 
 X3270_DIR is a copy of https://github.com/pmattes/x3270. The output keeps
 the copyright notice of x3270, because its license needs it.
+ICU_DIR has the file LICENSE of https://github.com/unicode-org/icu and the .ucm
+files of https://github.com/unicode-org/icu-data, charset/data/ucm. x3270 does
+not have these code pages.
 """
 import pathlib
 import re
@@ -19,6 +23,12 @@ ENTRY = re.compile(
 # The two-byte tables that more than one code page uses.
 DOUBLE_PAGES = {930: 930, 939: 930, 1390: 1390, 1399: 1390, 933: 933, 1364: 1364,
                 935: 935, 1388: 1388, 937: 937}
+
+
+# The code pages from ICU: the number, the character set and code page IDs, and
+# the file.
+ICU_PAGES = [(420, 235, 420, "ibm-420.ucm"), (12712, 1356, 424, "ibm-12712_P100-1998.ucm"),
+             (16804, 1461, 420, "ibm-16804_X110-1999.ucm")]
 
 
 def strip_comments(text):
@@ -121,6 +131,34 @@ def print_double():
     print("#endif\n// clang-format on\n\n}  // namespace openpcomm::tables")
 
 
+def print_page(number, ids, values):
+    """Print one table with 256 characters."""
+    print(f"    {{{number}, 0x{ids:08x},\n     {{\n{rows(values)}\n     }}}},")
+
+
+def print_icu():
+    """Print the tables for the code pages from ICU."""
+    directory = pathlib.Path(sys.argv[1])
+    notice = (directory / "LICENSE").read_text().split("SPDX-License-Identifier")[0].strip()
+    print("// The tables in this file come from the .ucm files of ICU,")
+    print("// https://github.com/unicode-org/icu-data. tools/make-codepages.py makes this file.")
+    print("// SPDX-License-Identifier: Unicode-3.0\n//")
+    print("\n".join(f"// {line}".rstrip() for line in notice.splitlines()))
+    print('\n#include "codepage_tables.h"\n\nnamespace openpcomm::tables {\n')
+    print("// clang-format off\nconst CodePageData kIcuCodePages[] = {")
+    for number, charset, page, name in ICU_PAGES:
+        values = [0] * 256
+        for character, byte in re.findall(r"^<U([0-9A-F]{4})> \\x([0-9A-F]{2}) \|0",
+                                          (directory / name).read_text(), re.M):
+            # The codes below X'40' are controls, and X'FF' is one too. The
+            # controls for the direction have no image.
+            if 0x40 <= int(byte, 16) < 0xFF and not 0x200B <= int(character, 16) <= 0x202E:
+                values[int(byte, 16)] = int(character, 16)
+        print_page(number, charset << 16 | page, values)
+    print("};\nconst std::size_t kIcuCodePageCount = sizeof(kIcuCodePages) / sizeof(kIcuCodePages[0]);")
+    print("// clang-format on\n\n}  // namespace openpcomm::tables")
+
+
 def print_single():
     """Print the tables for the one-byte characters."""
     body = strip_comments(print_start("unicode.c"))
@@ -135,7 +173,7 @@ def print_single():
         ids = int(charset, 0)
         if ids <= 0xFFFF:
             ids |= 697 << 16
-        print(f"    {{{int(number)}, 0x{ids:08x},\n     {{\n{rows(values)}\n     }}}},")
+        print_page(int(number), ids, values)
     print("};\nconst std::size_t kCodePageCount = sizeof(kCodePages) / sizeof(kCodePages[0]);\n")
     apl = numbers(re.search(r"apl2uc\[256\] = \{(.*?)\};", body, re.S).group(1))
     print(f"const std::uint16_t kApl[256] = {{\n{rows(apl)}\n}};\n// clang-format on\n")
@@ -143,4 +181,4 @@ def print_single():
 
 
 if __name__ == "__main__":
-    print_double() if sys.argv[2:] == ["double"] else print_single()
+    {"double": print_double, "icu": print_icu}.get("".join(sys.argv[2:]), print_single)()

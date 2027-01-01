@@ -82,7 +82,8 @@ std::optional<Cursor> TerminalPainter::draw(Surface& surface, const Session& ses
                                             const std::string& status, bool show_blink) {
   const Screen& screen = session.screen();
   convert(screen, show_blink);
-  const int row = screen.cursor() / screen.columns(), column = screen.cursor() % screen.columns();
+  const int place = screen.shown(screen.cursor());
+  const int row = place / screen.columns(), column = place % screen.columns();
   visible_rows_ = std::min(surface.rows() - 1, screen.rows());
   visible_columns_ = std::min(surface.columns(), screen.columns());
   first_row_ = follow(first_row_, row, visible_rows_, screen.rows());
@@ -99,13 +100,13 @@ std::optional<Cursor> TerminalPainter::draw(Surface& surface, const Session& ses
   const OperatorInfo info = session.info();
   const int oia = surface.rows() - 1;
   const std::uint8_t color = static_cast<std::uint8_t>(colors_.code(Color::Neutral) << 4 | colors_.code(Color::Turquoise));
-  char place[16];
-  const int length = std::snprintf(place, sizeof place, "%02d/%03d", info.row, info.column);
+  char numbers[16];
+  const int length = std::snprintf(numbers, sizeof numbers, "%02d/%03d", info.row, info.column);
   surface.fill({oia, 0, 1, surface.columns()}, {' ', color});
   surface.put(oia, 0, {static_cast<std::uint8_t>(letter), color});
   surface.text(oia, 2, status.empty() ? oia_text(info, session.keyboard()) : status, color,
                surface.columns() - length - 4);
-  surface.text(oia, surface.columns() - length - 1, place, color);
+  surface.text(oia, surface.columns() - length - 1, numbers, color);
   return Cursor{row - first_row_, column - first_column_, cursor_};
 }
 

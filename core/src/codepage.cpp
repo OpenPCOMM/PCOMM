@@ -5,6 +5,7 @@
 #include <span>
 
 #include "codepage_tables.h"
+#include "openpcomm/bidi.h"
 
 namespace openpcomm {
 
@@ -75,6 +76,7 @@ CodePage::CodePage(int number, std::uint32_t charset_id, const std::uint16_t* un
     if (unicode[byte] != 0) {
       // If two bytes have the same character, the first one wins.
       ebcdic_.emplace(unicode[byte], static_cast<std::uint8_t>(byte));
+      right_to_left_ = right_to_left_ || direction_of(unicode[byte]) == TextDirection::Right;
     }
   }
   const std::span data(tables::kDoubleByte, tables::kDoubleByteCount);
@@ -86,10 +88,13 @@ CodePage::CodePage(int number, std::uint32_t charset_id, const std::uint16_t* un
 const std::vector<CodePage>& CodePage::all() {
   static const std::vector<CodePage> pages = [] {
     std::vector<CodePage> list;
-    for (std::size_t i = 0; i < tables::kCodePageCount; ++i) {
-      const tables::CodePageData& data = tables::kCodePages[i];
-      list.push_back(CodePage(data.number, data.charset, data.unicode));
-    }
+    const auto add = [&list](std::span<const tables::CodePageData> pages) {
+      for (const tables::CodePageData& data : pages) {
+        list.push_back(CodePage(data.number, data.charset, data.unicode));
+      }
+    };
+    add({tables::kCodePages, tables::kCodePageCount});
+    add({tables::kIcuCodePages, tables::kIcuCodePageCount});
     std::ranges::sort(list, {}, &CodePage::number_);
     return list;
   }();
@@ -116,6 +121,15 @@ std::optional<std::uint8_t> CodePage::from_unicode(char32_t character) const {
     return std::nullopt;
   }
   return found->second;
+}
+
+std::optional<std::uint8_t> CodePage::from_shape(char32_t character) const {
+  for (const char32_t shape : similar_shapes(character)) {
+    if (const auto byte = from_unicode(shape)) {
+      return byte;
+    }
+  }
+  return std::nullopt;
 }
 
 Bytes CodePage::encode(const std::string& text) const {

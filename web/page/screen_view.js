@@ -133,7 +133,8 @@ export class ScreenView {
     if (session.rows() !== this.#rows.length || columns !== this.#columns) this.#resize(session.rows(), columns);
     const cells = session.cells();
     for (const row of changed) this.#rows[row].replaceChildren(...this.#runs(session, cells, row));
-    this.#cursor.style.left = `${(info.column - 1) * CHARACTER_WIDTH}em`;
+    // An Arabic or Hebrew screen can show column 1 at the right.
+    this.#cursor.style.left = `${(session.cursor() % columns) * CHARACTER_WIDTH}em`;
     this.#cursor.style.top = `${(info.row - 1) * LINE_HEIGHT}em`;
     this.#information.textContent = informationText(info, columns);
   }

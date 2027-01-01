@@ -31,6 +31,13 @@ void append_utf16(Text& out, char32_t character) {
   }
 }
 
+/// Return the end of the characters that one call can paint. Windows changes
+/// the order of Arabic and Hebrew letters that go together, thus each one of
+/// them needs its own call.
+/// @param text   The characters in UTF-16.
+/// @param start  The first character.
+std::size_t piece_end(std::wstring_view text, std::size_t start);
+
 // Windows 95 does not know UTF-8, thus these two functions do not use it.
 
 /// Change UTF-8 to UTF-16.

@@ -225,6 +225,7 @@ void Terminal5250::request(std::uint8_t aid, bool keep_scroll) {
 }
 
 void Terminal5250::request(const Request& request) {
+  screen_.straighten();
   screen_.set_insert_mode(false);
   forget_position();
   lock();

@@ -33,7 +33,13 @@ enum class Key : std::uint8_t {
   KeypadMinus, KeypadComma, KeypadPeriod, KeypadEnter,
   Find, Select, PreviousScreen, NextScreen, Escape, Compose, Answerback, Break, HoldScreen,
   EditMode,  ///< Starts and stops local editing.
+  // These keys are for code pages with Arabic or Hebrew.
+  ScreenReverse,  ///< Shows the screen like a mirror image.
+  FieldReverse,   ///< Changes the direction of the field of the cursor.
 };
+
+/// The last key of the type Key.
+inline constexpr Key kLastKey = Key::FieldReverse;
 
 /// Find a key from its name.
 /// @param name  The name in the type Key, for example Pf3 or FieldExit.

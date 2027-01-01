@@ -266,7 +266,7 @@ ApiReply SessionService::press(const ApiRequest& request, ServiceSession& sessio
     }
     const bool is_key = (code & kApiKey) != 0;
     const Key key = static_cast<Key>(code & 0xff);
-    if (is_key && key > Key::EditMode) {
+    if (is_key && key > kLastKey) {
       reply.result = ApiResult::BadParameter;
       break;
     }

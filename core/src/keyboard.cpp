@@ -62,6 +62,8 @@ constexpr std::pair<std::string_view, Key> kNames[] = {
     {"Break", Key::Break},
     {"HoldScreen", Key::HoldScreen},
     {"EditMode", Key::EditMode},
+    {"ScreenReverse", Key::ScreenReverse},
+    {"FieldReverse", Key::FieldReverse},
 };
 
 /// Read the number of a function key.

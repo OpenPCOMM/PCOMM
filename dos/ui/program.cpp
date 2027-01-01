@@ -197,7 +197,7 @@ void Program::handle_session(const Event& event) {
   if (const auto* mouse = std::get_if<MouseInput>(&event)) {
     const auto position = session == nullptr ? std::nullopt : painter_.position(mouse->row, mouse->column);
     if (position) {
-      session->mouse({mouse->button, mouse->action, mouse->shift, *position});
+      session->mouse({mouse->button, mouse->action, mouse->shift, session->screen().shown(*position)});
     } else if (mouse->action != MouseEvent::Action::Release) {
       open_first_menu();
     }

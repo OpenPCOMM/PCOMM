@@ -7,13 +7,11 @@
 #include <vector>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/codepage.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
 
 namespace openpcomm {
-
-class CodePage;
-class DoubleBytePage;
 
 /// The result of a key that changes the screen.
 enum class EditResult {
@@ -103,6 +101,31 @@ class FieldScreen : public Screen {
   /// Write the input positions that are different again.
   /// @param codes  The result of codes() for the same screen.
   void restore(const Bytes& codes);
+  /// Write a host code at an input position, as the user does.
+  void overwrite(int position, std::uint8_t code);
+
+  /// Return the host code page.
+  virtual const CodePage& codepage() const = 0;
+  /// Return true if the host wants the user to type from right to left on a
+  /// screen that goes from left to right.
+  virtual bool types_right_to_left() const { return false; }
+  /// Show the input field of the cursor like a mirror image: change the order
+  /// of the cells in each row, and move the cursor. All edit functions then
+  /// operate from right to left.
+  /// @return False if the field cannot change.
+  bool turn_field();
+  /// Give the cells of turn_field() their usual order again. A program must
+  /// do this before it reads the screen for the host.
+  void straighten();
+  /// Return the position with the same distance from the other end of its row
+  /// of a field.
+  /// @param field     The field.
+  /// @param position  A position in the field.
+  int opposite(const Field& field, int position) const;
+  /// Return the input field of the cursor. A screen without fields is one
+  /// large input field.
+  /// @return No value if the user cannot type at the cursor.
+  std::optional<Field> input_field() const;
 
   /// Write a character at the cursor as the user does.
   /// @param code     The host code of the character.
@@ -120,7 +143,7 @@ class FieldScreen : public Screen {
   /// @return No value if the code page does not have the character.
   std::optional<EditResult> type_character(char32_t character, const CodePage& codepage, bool numeric);
   /// Return true if the screen can have two-byte characters.
-  virtual bool has_double_byte() const { return false; }
+  bool has_double_byte() const { return codepage().double_byte() != nullptr; }
   /// Return the part of a character that each position has.
   std::vector<CellPart> cell_parts() const;
   /// Return how the field of the cursor marks its two-byte characters.
@@ -200,6 +223,10 @@ class FieldScreen : public Screen {
   /// @param to    The position that changes.
   /// @param from  The position to copy.
   virtual void copy_cell(int to, int from) = 0;
+  /// Give each of two cells the content and the attributes of the other one.
+  virtual void swap_cells(int first, int second) = 0;
+  /// Write a host code. The attributes of the cell stay.
+  virtual void change_code(int position, std::uint8_t code) = 0;
   /// Set or remove the sign that the user changed a field.
   /// @param position  A position in the field.
   /// @param modified  The new value.
@@ -215,10 +242,6 @@ class FieldScreen : public Screen {
   /// Return the number of positions that the fast cursor keys move.
   virtual int fast_step() const { return 2; }
 
-  /// Return the input field of the cursor. A screen without fields is one
-  /// large input field.
-  /// @return No value if the user cannot type at the cursor.
-  std::optional<Field> input_field() const;
   /// Return the last position that insert and delete can change. This is the
   /// end of the field, or the end of the row on a screen without fields.
   int last_position() const;
@@ -240,11 +263,13 @@ class FieldScreen : public Screen {
  private:
   void finish_edit(int position);
   bool is_blank(int position) const;
+  void mirror_cells(const Field& field);
   int word_start(int direction) const;
   int end_of_text(const Field& field) const;
   int word_length() const;
 
   bool insert_mode_ = false;
+  std::optional<Field> turned_;  ///< The field that is a mirror image.
 };
 
 }  // namespace openpcomm

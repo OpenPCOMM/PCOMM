@@ -80,7 +80,7 @@ void WebSession::mouse(int button, int action, bool shift, int position) {
   session().mouse({.button = button == 0 ? Button::Left : button == 1 ? Button::Middle : Button::Right,
                    .action = static_cast<MouseEvent::Action>(action),
                    .shift = shift,
-                   .position = position});
+                   .position = session().screen().shown(position)});
 }
 
 emscripten::val WebSession::update() {

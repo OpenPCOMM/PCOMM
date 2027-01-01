@@ -8,9 +8,10 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 #include <tuple>
 
-#include "asian_font.h"
+#include "language_font.h"
 #include "symbols.h"
 #include "text.h"
 
@@ -88,7 +89,7 @@ class PagePainter {
   /// @param font  The name of the font.
   /// @param code_page  The host code page, for the font of wide characters.
   PagePainter(CDC& dc, const CString& font, int code_page)
-      : dc_(dc), font_(font), asian_charset_(asian_charset(code_page)), dots_(dc.GetDeviceCaps(LOGPIXELSX), dc.GetDeviceCaps(LOGPIXELSY)),
+      : dc_(dc), font_(font), language_charset_(language_charset(code_page)), dots_(dc.GetDeviceCaps(LOGPIXELSX), dc.GetDeviceCaps(LOGPIXELSY)),
         offset_(dc.GetDeviceCaps(PHYSICALOFFSETX), dc.GetDeviceCaps(PHYSICALOFFSETY)) {}
 
   /// Draw one page.
@@ -157,7 +158,13 @@ class PagePainter {
     dc_.GetTextMetrics(&metrics);
     dc_.SetTextColor(foreground);
     const int y = top + (bottom - top - metrics.tmHeight) / 2;
-    ::ExtTextOutW(dc_.m_hDC, to_x(run.x), y, 0, nullptr, text.c_str(), static_cast<UINT>(text.size()), widths.data());
+    int x = to_x(run.x);
+    for (std::size_t start = 0, end = 0; start < text.size(); start = end) {
+      end = piece_end(text, start);
+      ::ExtTextOutW(dc_.m_hDC, x, y, 0, nullptr, &text[start], static_cast<UINT>(end - start), &widths[start]);
+      x = std::accumulate(widths.begin() + static_cast<std::ptrdiff_t>(start),
+                          widths.begin() + static_cast<std::ptrdiff_t>(end), x);
+    }
     dc_.SelectObject(old);
   }
 
@@ -165,7 +172,7 @@ class PagePainter {
   CFont& font(const PrintRun& run) {
     const int height = MulDiv(font_size(run), dots_.cy, kInch);
     const int width = run.style.stretched ? MulDiv(run.pitch, dots_.cx, kInch) : 0;
-    const BYTE charset = run.wide || std::ranges::any_of(run.text, is_asian_half) ? asian_charset_ : DEFAULT_CHARSET;
+    const BYTE charset = run.wide || std::ranges::any_of(run.text, needs_language_font) ? language_charset_ : DEFAULT_CHARSET;
     std::unique_ptr<CFont>& out = fonts_[{height, width, run.style.bold, charset}];
     if (!out) {
       out = std::make_unique<CFont>();
@@ -177,7 +184,7 @@ class PagePainter {
 
   CDC& dc_;
   CString font_;
-  BYTE asian_charset_;  ///< The character set of the wide characters.
+  BYTE language_charset_;  ///< The character set of the language.
   CSize dots_;     ///< The dots of the printer in one inch.
   CPoint offset_;  ///< The part of the paper that the printer cannot use.
   std::map<std::tuple<int, int, bool, BYTE>, std::unique_ptr<CFont>> fonts_;

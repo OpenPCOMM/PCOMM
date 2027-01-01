@@ -15,6 +15,10 @@ set -eu
 preset=$1 runtime=${2:-}
 if [ -n "$runtime" ]; then cp -r "$runtime" licenses; else mkdir licenses; fi
 cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
+# The tables of the code pages have their notices at the start of the files.
+sed -n '/^\/\*/,/\*\//p' core/src/codepage_tables.cpp > licenses/x3270-license.txt
+sed -n '/^\/\/ UNICODE LICENSE/,/^$/s/^\/\/ \{0,1\}//p' core/src/icu_codepage_tables.cpp > licenses/ICU-license.txt
+test -s licenses/x3270-license.txt && test -s licenses/ICU-license.txt
 cp "$CLANG_RETRO/BRANCHES.txt" .
 [ -d "build/$preset/app" ] || exit 0
 

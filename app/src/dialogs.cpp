@@ -26,7 +26,7 @@ constexpr struct {
 } kCodePageNames[] = {
     {37, "United States, Canada, Brazil"}, {273, "Germany, Austria"}, {275, "Brazil, old"},
     {277, "Denmark, Norway"}, {278, "Finland, Sweden"}, {280, "Italy"}, {284, "Spain, Latin America"},
-    {285, "United Kingdom"}, {297, "France"}, {424, "Hebrew"}, {500, "International"}, {803, "Hebrew, old"},
+    {285, "United Kingdom"}, {297, "France"}, {420, "Arabic"}, {424, "Hebrew"}, {500, "International"}, {803, "Hebrew, old"},
     {870, "Central Europe"}, {871, "Iceland"}, {875, "Greece"}, {880, "Cyrillic, old"}, {924, "Latin 9, euro"},
     {930, "Japan, Katakana"}, {933, "Korea"}, {935, "China, simplified"}, {937, "Taiwan, traditional Chinese"},
     {939, "Japan, Latin"}, {1364, "Korea, euro"}, {1388, "China, simplified, euro"},
@@ -35,7 +35,8 @@ constexpr struct {
     {1140, "United States, euro"}, {1141, "Germany, euro"}, {1142, "Denmark, Norway, euro"},
     {1143, "Finland, Sweden, euro"}, {1144, "Italy, euro"}, {1145, "Spain, euro"},
     {1146, "United Kingdom, euro"}, {1147, "France, euro"}, {1148, "International, euro"},
-    {1149, "Iceland, euro"}, {1154, "Cyrillic, euro"}, {1158, "Ukraine, euro"}, {1160, "Thailand, euro"},
+    {1149, "Iceland, euro"}, {1154, "Cyrillic, euro"}, {1158, "Ukraine, euro"}, {1160, "Thailand, euro"}, {12712, "Hebrew, euro"},
+    {16804, "Arabic, euro"},
 };
 
 /// The names of the colors, in the order of the type Color.
