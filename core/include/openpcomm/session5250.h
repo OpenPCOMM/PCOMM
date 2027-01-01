@@ -45,6 +45,7 @@ class Session5250 : public TextSession, private Tn5250Receiver {
   void do_key(Key key) override;
   void do_type(char32_t character) override;
   bool must_wait() const override { return !text_mode() && terminal_.is_busy(); }
+  bool keeps_keys() const override { return terminal_.keeps_keys(); }
 
   void on_5250(const Record5250& record) override;
   void on_text(ByteView text) override { show_text(text); }

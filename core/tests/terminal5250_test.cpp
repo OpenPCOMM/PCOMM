@@ -486,7 +486,7 @@ TEST(field_types_5250) {
     int error;
   };
   for (const Case& c : {Case{"40 00", "aZ1+/", "", 0}, Case{"41 00", "aZ,.- ", "1+/", 8}, Case{"42 00", "aZ1+", "", 0},
-                        Case{"43 00", "09+-,. ", "aZ/", 9}, Case{"44 00", "aZ1+/", "", 0}, Case{"45 00", "0123456789", "a- ", 10},
+                        Case{"43 00", "09+-,. ", "aZ/", 9}, Case{"44 00", "aZ1+/", "", 0}, Case{"45 00", "0123456789", "a- ", 24},
                         Case{"46 00", "", "a1", 4}, Case{"47 00", "0123456789", "a- ", 10}, Case{"60 00", "", "a1", 5}}) {
     Tester5250 t;
     t.host(kNewScreen + "1D " + c.format + " 20 00 14 13 01 02");
@@ -531,10 +531,6 @@ TEST(field_exit_5250) {
     Tester5250 t;
     t.host(kNewScreen + "1D " + c.format + " 20 00 05 \"XXXXX\" 11 02 01 1D 40 00 20 00 05" + kReadModified);
     t.type(c.typed);
-    if (t.cursor() == "1,6" || t.cursor() == "2,2") {
-      // The field was full, thus the cursor left it. Go back to the sign.
-      t.terminal.screen().set_cursor(5);
-    }
     t.press(c.key);
     CHECK_EQ(t.terminal.error_code(), 0);
     CHECK_EQ(t.text(1, 2, 5), c.result);
@@ -563,6 +559,17 @@ TEST(right_adjust_fills_skipped_positions_5250) {
   CHECK_EQ(t.text(1, 2, 5), "00007");
 }
 
+TEST(field_minus_in_number_field_5250) {
+  // An empty last position becomes a negative zero. The host removes it.
+  Tester5250 t;
+  t.host(kNewScreen + "1D 43 00 20 00 04 11 02 01 1D 43 00 20 00 04" + kReadModified);
+  t.press(Key::FieldMinus);
+  CHECK_EQ(t.cursor(), "2,2");
+  t.type("12");
+  t.press(Key::FieldMinus);
+  CHECK_EQ(t.press(Key::Enter), bytes("01 02 F1 11 01 02 40 40 40 D0 11 02 02 F1 F2 40 D0"));
+}
+
 TEST(field_minus_errors_5250) {
   Tester5250 t;
   t.host(kNewScreen + "1D 40 00 20 00 05 11 02 01 1D 43 06 20 00 05");
@@ -573,6 +580,94 @@ TEST(field_minus_errors_5250) {
   t.type("1+");
   t.press(Key::FieldMinus);
   CHECK_EQ(t.terminal.error_code(), 26);
+}
+
+TEST(codes_without_a_character_5250) {
+  // A host can send codes that are not orders and not characters.
+  Tester5250 t;
+  CHECK_EQ(t.host(kNewScreen + "\"A\" 1F 05 0F 16 1B \"B\" FF \"C\""), Bytes{});
+  CHECK_EQ(t.text(1, 1, 7), "A     B");
+  CHECK_EQ(t.text(1, 9, 1), "C");
+  CHECK_EQ(t.terminal.screen().code_at(1), 0x1f);
+}
+
+TEST(full_right_adjust_field_5250) {
+  // The cursor stays in a full field that needs a field exit key.
+  for (const char* format : {"40 05", "40 06", "43 05"}) {
+    Tester5250 t;
+    t.host(kNewScreen + "1D " + format + " 20 00 02 11 02 01 1D 40 00 20 00 02" + kReadModified);
+    t.type("12");
+    CHECK_EQ(t.cursor(), "1,3");
+    t.type("3");
+    CHECK_EQ(t.terminal.error_code(), 18);
+    t.press(Key::Reset);
+    t.press(Key::FieldExit);
+    CHECK_EQ(t.text(1, 2, 2), "12");
+    CHECK_EQ(t.cursor(), "2,2");
+  }
+  // The user selects the sign after the last digit.
+  Tester5250 t;
+  t.host(kNewScreen + "1D 47 00 20 00 03 11 02 01 1D 47 00 20 00 03" + kReadModified);
+  t.type("12");
+  CHECK_EQ(t.cursor(), "1,3");
+  t.press(Key::FieldMinus);
+  CHECK_EQ(t.text(1, 2, 3), "12-");
+  CHECK_EQ(t.press(Key::Enter), bytes("02 02 F1 11 01 02 F1 D2"));
+}
+
+TEST(read_input_without_change_5250) {
+  Tester5250 t;
+  const std::string read = " 04 42 00 00";
+  t.host(kNewScreen + "1D 40 00 20 00 02" + read);
+  CHECK_EQ(t.press(Key::Enter), bytes("01 02 F1"));
+  t.host("04 11 00 08" + read);
+  t.type("A");
+  CHECK_EQ(t.press(Key::Enter), bytes("01 03 F1 \"A\" 40"));
+}
+
+TEST(field_rules_for_keys_without_data_5250) {
+  // These keys send no fields, but the field of the cursor must be correct.
+  for (const Key key : {Key::Help, Key::Print, Key::Clear}) {
+    Tester5250 t;
+    t.host(kNewScreen + "1D 40 06 20 00 03" + kReadModified);
+    t.type("1");
+    CHECK_EQ(t.press(key), Bytes{});
+    CHECK_EQ(t.terminal.error_code(), 20);
+  }
+}
+
+TEST(back_tab_in_mandatory_fill_5250) {
+  // To go to the start of the field is not to leave it.
+  Tester5250 t;
+  t.host(kNewScreen + "1D 40 07 20 00 03 11 02 01 1D 40 00 20 00 01" + kReadModified);
+  t.type("A");
+  t.press(Key::BackTab);
+  CHECK_EQ(t.terminal.has_error(), false);
+  CHECK_EQ(t.cursor(), "1,2");
+  t.press(Key::BackTab);
+  CHECK_EQ(t.terminal.error_code(), 14);
+}
+
+TEST(insert_mode_errors_5250) {
+  Tester5250 t;
+  t.host(kNewScreen + "1D 40 00 20 00 02 \"AB\"" + kReadModified);
+  t.press(Key::Insert);
+  t.type("C");
+  CHECK_EQ(t.terminal.error_code(), 12);
+  CHECK(!t.terminal.screen().insert_mode());
+  t.press(Key::Reset);
+  t.terminal.screen().set_cursor(500);
+  t.press(Key::Insert);
+  CHECK_EQ(t.terminal.error_code(), 5);
+  CHECK(!t.terminal.screen().insert_mode());
+}
+
+TEST(short_header_selects_no_keys_5250) {
+  Tester5250 t;
+  const std::string rest = "1D 40 00 20 00 02" + kReadModified;
+  t.host(kNewScreen + "01 06 00 00 00 00 FF FF " + rest);
+  t.type("A");
+  CHECK_EQ(t.press(Key::Pf24), bytes("01 03 BC 11 01 02 \"A\""));
 }
 
 TEST(signed_field_5250) {
@@ -696,7 +791,7 @@ TEST(resequencing_5250) {
 TEST(transparent_field_5250) {
   Tester5250 t;
   t.host(kNewScreen + "1D 48 00 84 00 20 00 03 10 00 02 11 00" + kReadModified);
-  CHECK_EQ(t.press(Key::Enter), bytes("01 02 F1 10 00 03 11 00 00"));
+  CHECK_EQ(t.press(Key::Enter), bytes("01 02 F1 11 01 02 10 00 03 11 00 00"));
 }
 
 TEST(forward_edge_5250) {
@@ -954,7 +1049,7 @@ TEST(cursor_select_5250) {
   CHECK_EQ(t.text(1, 2, 1), "?");
   t.terminal.screen().set_cursor(1000);
   t.press(Key::CursorSelect);
-  CHECK_EQ(t.terminal.error_code(), 37);
+  CHECK_EQ(t.terminal.error_code(), 5);
   t.press(Key::Reset);
   t.terminal.screen().set_cursor(81);
   CHECK_EQ(t.press(Key::CursorSelect), bytes("02 02 3F 11 01 02 \"? * Item\" 11 02 02 \"> * Exit\""));

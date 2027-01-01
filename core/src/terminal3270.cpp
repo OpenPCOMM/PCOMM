@@ -350,8 +350,9 @@ CommandResult Terminal3270::write(Partition& partition, std::uint8_t command, By
 /// @param aid        The attention identifier to send.
 CommandResult Terminal3270::read(const Partition& partition, int pid, std::uint8_t command, std::uint8_t aid) {
   Bytes reply{aid};
-  if (aid == kTestRequest) {
+  if (aid == kTestRequest && command != kReadBuffer) {
     // The Test Request key sends the header SOH % / STX and no cursor address.
+    // Read Buffer has the usual AID and cursor address also after this key.
     reply = {0x01, 0x6c, 0x61, 0x02};
     append(reply, partition.screen->read_modified());
     send_inbound(pid, reply);

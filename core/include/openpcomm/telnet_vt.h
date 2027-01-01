@@ -37,6 +37,9 @@ class TelnetVt : public Telnet {
   void resize(ScreenSize size);
   /// Return true if this side must show the characters that the user types.
   bool local_echo() const { return !remote_enabled(option::kEcho); }
+  /// Return true if the host reads complete lines. Such a host has no echo
+  /// and no Suppress Go Ahead (RFC 857 and 858).
+  bool line_mode() const { return local_echo() && !remote_enabled(option::kSuppressGoAhead); }
 
  private:
   bool accept_local(std::uint8_t opt) const override;

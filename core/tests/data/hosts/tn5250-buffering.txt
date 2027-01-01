@@ -1,0 +1,18 @@
+# The keys that the user presses while the host works wait, if the host does
+# not stop this.
+type-5250 3179-2
+negotiate
+record 03 04 40 04 11 00 08 11 02 01 1D 40 00 20 00 05 04 52 00 00
+key Enter
+answer 02 02 F1
+type AB
+record 03 04 11 00 08 04 52 00 00
+screen 2 2 AB
+# The host stops it. The character C does not go to the next screen.
+record 03 04 F3 00 09 D9 71 00 00 03 01 04
+key Enter
+answer 02 04 F1 11 02 02 "AB"
+type C
+record 03 04 40 04 11 00 08 11 02 01 1D 40 00 20 00 05 04 52 00 00
+key Enter
+answer 02 02 F1

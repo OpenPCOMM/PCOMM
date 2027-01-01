@@ -8,9 +8,9 @@ namespace openpcomm::operator_error {
 
 // The numbers are the codes that the error line shows.
 inline constexpr int kDeviceField = 4, kProtected = 5, kMandatoryEnter = 7, kLettersOnly = 8, kNumericOnly = 9,
-                     kDigitsOnly = 10, kSignPosition = 11, kNoSpace = 12, kMandatoryFill = 14, kCheckDigit = 15,
+                     kSignedDigitsOnly = 10, kSignPosition = 11, kNoSpace = 12, kMandatoryFill = 14, kCheckDigit = 15,
                      kMinusNotValid = 16, kFieldNotFull = 17, kFieldExitRequired = 18, kNoDuplicate = 19,
-                     kFieldExitFirst = 20, kMustEnterData = 21, kLastNotDigit = 26, kUnknownCharacter = 29,
+                     kFieldExitFirst = 20, kMustEnterData = 21, kDigitsOnly = 24, kLastNotDigit = 26, kUnknownCharacter = 29,
                      kNoSelection = 37, kChoiceNotAvailable = 84;
 
 /// Return the text for the error line.
@@ -22,6 +22,7 @@ constexpr std::string_view text(int code) {
     case kLettersOnly: return "This field accepts only letters.";
     case kNumericOnly: return "This field accepts only numbers and the characters + - , .";
     case kDigitsOnly: return "This field accepts only the digits 0 to 9.";
+    case kSignedDigitsOnly: return "Type digits. For the sign, use Field Plus or Field Minus.";
     case kSignPosition: return "This position is for the sign. Use Field Plus or Field Minus.";
     case kNoSpace: return "The field has no space for one more character.";
     case kMandatoryFill: return "Fill this field fully, or clear it.";
