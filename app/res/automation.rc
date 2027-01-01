@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The type library of the automation objects. Only Windows has this file.
+1 TYPELIB "automation.tlb"

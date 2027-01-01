@@ -108,7 +108,8 @@ BOOL App::InitInstance() {
     return FALSE;
   }
   // A program that needs the emulator starts it without a window.
-  const bool quiet = paths.size() == 1 && paths[0] == _T("/api");
+  // Windows adds a second option for an automation object.
+  const bool quiet = !paths.empty() && paths[0] == _T("/api");
   if (quiet) {
     paths.clear();
   }
@@ -128,6 +129,11 @@ BOOL App::InitInstance() {
     show_manager();
   }
   return TRUE;
+}
+
+int App::ExitInstance() {
+  programs_.stop();
+  return CWinApp::ExitInstance();
 }
 
 BOOL App::OnIdle(LONG count) {
@@ -300,7 +306,7 @@ void App::sessions_changed() {
   if (manager_.GetSafeHwnd() == nullptr) {
     return;
   }
-  if (sessions_.empty() && !manager_.IsWindowVisible()) {
+  if (sessions_.empty() && !manager_.IsWindowVisible() && !programs_.is_used()) {
     manager_.DestroyWindow();
     PostQuitMessage(0);
     return;

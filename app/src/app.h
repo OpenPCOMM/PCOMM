@@ -26,6 +26,7 @@ class App : public CWinApp {
   BOOL InitInstance() override;
   /// Set the state of the toolbar buttons of all sessions. MFC does this
   /// only for the main window, which is the session manager.
+  int ExitInstance() override;
   BOOL OnIdle(LONG count) override;
 
   /// Start the sessions of a profile or of a group.

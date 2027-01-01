@@ -30,8 +30,8 @@ class FileTransfer : public SessionPart {
   std::string_view name() const override { return "autECLXfer"; }
   std::span<const ScriptMember> members() const override {
     static const std::vector<ScriptMember> list = with_events(with_base({
-        method<&FileTransfer::move<true>>("SendFile"),
-        method<&FileTransfer::move<false>>("ReceiveFile"),
+        method<&FileTransfer::move<true>>("SendFile", "LocalFile, HostFile, [Options]"),
+        method<&FileTransfer::move<false>>("ReceiveFile", "LocalFile, HostFile, [Options]"),
     }));
     return list;
   }
@@ -66,8 +66,8 @@ class WindowMetrics : public SessionPart {
         writable<&WindowMetrics::state<ApiWindow::kMinimized, ApiWindow::kRestored>>("Minimized"),
         writable<&WindowMetrics::state<ApiWindow::kMaximized, ApiWindow::kRestored>>("Maximized"),
         writable<&WindowMetrics::state<ApiWindow::kRestored, 0>>("Restored"),
-        method<&WindowMetrics::get_rectangle>("GetWindowRect"),
-        method<&WindowMetrics::set_rectangle>("SetWindowRect"),
+        method<&WindowMetrics::get_rectangle>("GetWindowRect", "&Left, &Top, &Right, &Bottom"),
+        method<&WindowMetrics::set_rectangle>("SetWindowRect", "Left, Top, Right, Bottom"),
     }));
     return list;
   }
@@ -140,15 +140,15 @@ class SessionObject : public SessionPart {
         property<&SessionObject::part<&SessionObject::area_>>("autECLOIA"),
         property<&SessionObject::part<&SessionObject::transfer_>>("autECLXfer"),
         property<&SessionObject::part<&SessionObject::window_>>("autECLWinMetrics"),
-        method<&SessionObject::watch_session>("RegisterSessionEvent"),
+        method<&SessionObject::watch_session>("RegisterSessionEvent", "Type"),
         method<&SessionObject::end_session>("UnregisterSessionEvent"),
     }));
     return list;
   }
-  std::span<const std::string_view> events() const override {
-    static constexpr std::array<std::string_view, 6> kNames = {
-        "NotifyCommEvent",    "NotifyCommError",    "NotifyCommStop",
-        "NotifySessionEvent", "NotifySessionError", "NotifySessionStop"};
+  std::span<const ScriptEventType> events() const override {
+    static constexpr ScriptEventType kNames[] = {
+        kCommunicationEvent, {"NotifyCommError"}, stop_event("NotifyCommStop"),
+        {"NotifySessionEvent", "long Type"}, {"NotifySessionError"}, stop_event("NotifySessionStop")};
     return kNames;
   }
 
@@ -181,7 +181,7 @@ class ConnectionItem : public SessionPart {
     static const std::vector<ScriptMember> list = with_base({});
     return list;
   }
-  std::span<const std::string_view> events() const override { return {}; }
+  std::span<const ScriptEventType> events() const override { return {}; }
 };
 
 class ConnectionList : public ScriptObject {
@@ -192,10 +192,10 @@ class ConnectionList : public ScriptObject {
   std::span<const ScriptMember> members() const override {
     static constexpr ScriptMember kList[] = {
         property<&ConnectionList::count>("Count"),
-        method<&ConnectionList::item>("Item"),
-        method<&ConnectionList::refresh>("Refresh"),
-        method<&ConnectionList::find_handle>("FindConnectionByHandle"),
-        method<&ConnectionList::find_name>("FindConnectionByName"),
+        method<&ConnectionList::item>("Item", "Index"),
+        method<&ConnectionList::refresh>("Refresh", "[Plane]"),
+        method<&ConnectionList::find_handle>("FindConnectionByHandle", "Handle"),
+        method<&ConnectionList::find_name>("FindConnectionByName", "Name"),
     };
     return kList;
   }
@@ -246,15 +246,16 @@ class ConnectionManager : public ScriptObject {
   std::span<const ScriptMember> members() const override {
     static constexpr ScriptMember kList[] = {
         property<&ConnectionManager::list>("autECLConnList"),
-        method<&ConnectionManager::start>("StartConnection"),
-        method<&ConnectionManager::stop>("StopConnection"),
+        method<&ConnectionManager::start>("StartConnection", "Parameters"),
+        method<&ConnectionManager::stop>("StopConnection", "Session, [Parameters]"),
         method<&ConnectionManager::watch>("RegisterStartEvent"),
         method<&ConnectionManager::end_watch>("UnregisterStartEvent"),
     };
     return kList;
   }
-  std::span<const std::string_view> events() const override {
-    static constexpr std::array<std::string_view, 3> kNames = {"NotifyStartEvent", "NotifyStartError", "NotifyStartStop"};
+  std::span<const ScriptEventType> events() const override {
+    static constexpr ScriptEventType kNames[] = {{"NotifyStartEvent", "long Handle, VARIANT_BOOL Started"},
+                                                 {"NotifyStartError"}, stop_event("NotifyStartStop")};
     return kNames;
   }
 
@@ -339,7 +340,7 @@ class Globals : public ScriptObject {
     static constexpr ScriptMember kList[] = {
         property<&Globals::session>("autECLSession"),
         property<&Globals::session_name>("ThisSessionName"),
-        method<&Globals::play>("autECLMacro"),
+        method<&Globals::play>("autECLMacro", "Name"),
     };
     return kList;
   }

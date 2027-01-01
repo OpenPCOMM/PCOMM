@@ -54,9 +54,25 @@ struct ScriptResult {
 /// A property or a method of an object.
 struct ScriptMember {
   std::string_view name;
+  /// The names of the parameters. An optional one is in brackets, and one
+  /// that the member changes has the character & before it.
+  std::string_view parameters = {};
   bool is_property = false;
   bool is_writable = false;
   ScriptResult (*use)(ScriptObject& self, ScriptCall& call) = nullptr;
+
+  /// Return the names of the parameters without the other characters.
+  std::vector<std::string_view> parameter_names() const;
+};
+
+/// A type of event of an object.
+struct ScriptEventType {
+  std::string_view name;
+  std::string_view parameters = {};  ///< Their types and names, as in an IDL file.
+
+  /// Return true if the program can change an argument. This is always a
+  /// logical value.
+  bool changes(std::size_t index) const;
 };
 
 /// An event of an object.
@@ -74,8 +90,8 @@ class ScriptObject {
   /// Return all members. Their order does not change. The member Item of a
   /// list returns an element.
   virtual std::span<const ScriptMember> members() const = 0;
-  /// Return the names of all events. Their order does not change.
-  virtual std::span<const std::string_view> events() const { return {}; }
+  /// Return all types of events. Their order does not change.
+  virtual std::span<const ScriptEventType> events() const { return {}; }
   /// Look for events. The program calls this again and again, and it can use
   /// its own thread.
   /// @param fire  Gives an event to the script. It can change the arguments.
@@ -126,6 +142,15 @@ std::span<const std::string_view> script_class_names();
 /// @param name  The name, for example PCOMM.autECLPS or autECLPS.
 /// @return A null pointer if there is no such class.
 std::shared_ptr<ScriptObject> make_script_object(ScriptHost& host, std::string_view name);
+
+/// The numbers that Windows uses for a class and for its parts.
+enum class ScriptId { Class, Members, Events };
+/// Return a number as text, for example {e36b1900-c2ac-41e5-ac5d-8d4d27b8bdff}.
+/// @param name  A name of script_class_names(), or an empty text for the
+///              library of the types.
+std::string script_id(std::string_view name, ScriptId id);
+/// Return the description of all classes for the compiler of type libraries.
+std::string make_idl();
 
 /// Return the object with the global names of a script.
 /// @param host  The program. It must live longer than the object, and it must

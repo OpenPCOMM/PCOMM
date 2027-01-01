@@ -82,7 +82,7 @@ class Field : public ScriptObject {
         property<&Field::flag<&ApiField::pen>>("PenDetectable"),
         property<&Field::display>("Display"),
         method<&Field::get_text>("GetText"),
-        method<&Field::set_text>("SetText"),
+        method<&Field::set_text>("SetText", "Text"),
     };
     return kList;
   }
@@ -117,10 +117,10 @@ class FieldList : public ScriptObject {
   std::span<const ScriptMember> members() const override {
     static constexpr ScriptMember kList[] = {
         property<&FieldList::count>("Count"),
-        method<&FieldList::item>("Item"),
-        method<&FieldList::refresh>("Refresh"),
-        method<&FieldList::find_place>("FindFieldByRowCol"),
-        method<&FieldList::find_by_text>("FindFieldByText"),
+        method<&FieldList::item>("Item", "Index"),
+        method<&FieldList::refresh>("Refresh", "[Plane]"),
+        method<&FieldList::find_place>("FindFieldByRowCol", "Row, Column"),
+        method<&FieldList::find_by_text>("FindFieldByText", "Text, [Direction], [Row], [Column]"),
     };
     return kList;
   }
@@ -165,13 +165,13 @@ class ScreenDescriptionObject : public ScriptObject {
   std::string_view name() const override { return "autECLScreenDesc"; }
   std::span<const ScriptMember> members() const override {
     static constexpr ScriptMember kList[] = {
-        method<&ScreenDescriptionObject::add_attribute>("AddAttrib"),
-        method<&ScreenDescriptionObject::add_cursor>("AddCursorPos"),
-        method<&ScreenDescriptionObject::add_fields>("AddNumFields"),
-        method<&ScreenDescriptionObject::add_inputs>("AddNumInputFields"),
-        method<&ScreenDescriptionObject::add_inhibit>("AddOIAInhibitStatus"),
-        method<&ScreenDescriptionObject::add_text>("AddString"),
-        method<&ScreenDescriptionObject::add_rectangle>("AddStringInRect"),
+        method<&ScreenDescriptionObject::add_attribute>("AddAttrib", "Value, Row, Column, [Plane]"),
+        method<&ScreenDescriptionObject::add_cursor>("AddCursorPos", "Row, Column"),
+        method<&ScreenDescriptionObject::add_fields>("AddNumFields", "Count"),
+        method<&ScreenDescriptionObject::add_inputs>("AddNumInputFields", "Count"),
+        method<&ScreenDescriptionObject::add_inhibit>("AddOIAInhibitStatus", "Type"),
+        method<&ScreenDescriptionObject::add_text>("AddString", "Text, [Row], [Column], [CaseSensitive]"),
+        method<&ScreenDescriptionObject::add_rectangle>("AddStringInRect", "Text, Top, Left, Bottom, Right, [CaseSensitive]"),
         method<&ScreenDescriptionObject::clear>("Clear"),
     };
     return kList;
@@ -217,25 +217,25 @@ class PresentationSpace : public SessionPart {
         property<&PresentationSpace::columns>("NumCols"),
         property<&PresentationSpace::cursor_row>("CursorPosRow"),
         property<&PresentationSpace::cursor_column>("CursorPosCol"),
-        method<&PresentationSpace::set_cursor>("SetCursorPos"),
-        method<&PresentationSpace::send_keys>("SendKeys"),
-        method<&PresentationSpace::set_text>("SetText"),
-        method<&PresentationSpace::get_text>("GetText"),
-        method<&PresentationSpace::get_rectangle>("GetTextRect"),
-        method<&PresentationSpace::search>("SearchText"),
-        method<&PresentationSpace::start_macro>("StartMacro"),
-        method<&PresentationSpace::wait_time>("Wait"),
+        method<&PresentationSpace::set_cursor>("SetCursorPos", "Row, Column"),
+        method<&PresentationSpace::send_keys>("SendKeys", "Text, [Row], [Column]"),
+        method<&PresentationSpace::set_text>("SetText", "Text, [Row], [Column]"),
+        method<&PresentationSpace::get_text>("GetText", "[Row], [Column], [Length]"),
+        method<&PresentationSpace::get_rectangle>("GetTextRect", "Top, Left, Bottom, Right"),
+        method<&PresentationSpace::search>("SearchText", "Text, [Direction], [&Row], [&Column]"),
+        method<&PresentationSpace::start_macro>("StartMacro", "Name"),
+        method<&PresentationSpace::wait_time>("Wait", "Time"),
         method<&PresentationSpace::cancel_waits>("CancelWaits"),
-        method<&PresentationSpace::wait_cursor<false>>("WaitForCursor"),
-        method<&PresentationSpace::wait_cursor<true>>("WaitWhileCursor"),
-        method<&PresentationSpace::wait_text<false>>("WaitForString"),
-        method<&PresentationSpace::wait_text<true>>("WaitWhileString"),
-        method<&PresentationSpace::wait_rectangle<false>>("WaitForStringInRect"),
-        method<&PresentationSpace::wait_rectangle<true>>("WaitWhileStringInRect"),
-        method<&PresentationSpace::wait_attribute<false>>("WaitForAttrib"),
-        method<&PresentationSpace::wait_attribute<true>>("WaitWhileAttrib"),
-        method<&PresentationSpace::wait_screen<false>>("WaitForScreen"),
-        method<&PresentationSpace::wait_screen<true>>("WaitWhileScreen"),
+        method<&PresentationSpace::wait_cursor<false>>("WaitForCursor", "Row, Column, [Time], [WaitForInput]"),
+        method<&PresentationSpace::wait_cursor<true>>("WaitWhileCursor", "Row, Column, [Time], [WaitForInput]"),
+        method<&PresentationSpace::wait_text<false>>("WaitForString", "Text, [Row], [Column], [Time], [WaitForInput], [CaseSensitive]"),
+        method<&PresentationSpace::wait_text<true>>("WaitWhileString", "Text, [Row], [Column], [Time], [WaitForInput], [CaseSensitive]"),
+        method<&PresentationSpace::wait_rectangle<false>>("WaitForStringInRect", "Text, Top, Left, Bottom, Right, [Time], [WaitForInput], [CaseSensitive]"),
+        method<&PresentationSpace::wait_rectangle<true>>("WaitWhileStringInRect", "Text, Top, Left, Bottom, Right, [Time], [WaitForInput], [CaseSensitive]"),
+        method<&PresentationSpace::wait_attribute<false>>("WaitForAttrib", "Row, Column, Value, [Mask], [Plane], [Time], [WaitForInput]"),
+        method<&PresentationSpace::wait_attribute<true>>("WaitWhileAttrib", "Row, Column, Value, [Mask], [Plane], [Time], [WaitForInput]"),
+        method<&PresentationSpace::wait_screen<false>>("WaitForScreen", "Screen, [Time]"),
+        method<&PresentationSpace::wait_screen<true>>("WaitWhileScreen", "Screen, [Time]"),
         method<&PresentationSpace::watch_screen>("RegisterPSEvent"),
         method<&PresentationSpace::end_screen>("UnregisterPSEvent"),
         method<&PresentationSpace::watch_keys>("RegisterKeyEvent"),
@@ -243,10 +243,12 @@ class PresentationSpace : public SessionPart {
     }));
     return list;
   }
-  std::span<const std::string_view> events() const override {
-    static constexpr std::array<std::string_view, 9> kNames = {
-        "NotifyCommEvent", "NotifyCommError", "NotifyCommStop", "NotifyPSEvent", "NotifyPSError",
-        "NotifyPSStop",    "NotifyKeyEvent",  "NotifyKeyError", "NotifyKeyStop"};
+  std::span<const ScriptEventType> events() const override {
+    static constexpr ScriptEventType kNames[] = {
+        kCommunicationEvent, {"NotifyCommError"}, stop_event("NotifyCommStop"),
+        {"NotifyPSEvent"}, {"NotifyPSError"}, stop_event("NotifyPSStop"),
+        {"NotifyKeyEvent", "BSTR KeyType, BSTR KeyString, VARIANT_BOOL* PassItOn"}, {"NotifyKeyError"},
+        stop_event("NotifyKeyStop")};
     return kNames;
   }
 
@@ -403,10 +405,10 @@ class InformationArea : public SessionPart {
         property<&InformationArea::no>("Katakana"),
         property<&InformationArea::no>("Hiragana"),
         property<&InformationArea::no>("DBCS"),
-        method<&InformationArea::wait_application>("WaitForAppAvailable"),
-        method<&InformationArea::wait_system>("WaitForSystemAvailable"),
-        method<&InformationArea::wait_input>("WaitForInputReady"),
-        method<&InformationArea::wait_transition>("WaitForTransition"),
+        method<&InformationArea::wait_application>("WaitForAppAvailable", "[Time]"),
+        method<&InformationArea::wait_system>("WaitForSystemAvailable", "[Time]"),
+        method<&InformationArea::wait_input>("WaitForInputReady", "[Time]"),
+        method<&InformationArea::wait_transition>("WaitForTransition", "[Index], [Time]"),
         method<&InformationArea::cancel_waits>("CancelWaits"),
     }));
     return list;
@@ -449,16 +451,17 @@ class ScreenRecognition : public ScriptObject {
   std::string_view name() const override { return "autECLScreenReco"; }
   std::span<const ScriptMember> members() const override {
     static constexpr ScriptMember kList[] = {
-        method<&ScreenRecognition::add_space>("AddPS"),
-        method<&ScreenRecognition::remove_space>("RemovePS"),
-        method<&ScreenRecognition::add_screen>("RegisterScreen"),
-        method<&ScreenRecognition::remove_screen>("UnregisterScreen"),
-        method<&ScreenRecognition::is_match>("IsMatch"),
+        method<&ScreenRecognition::add_space>("AddPS", "Space"),
+        method<&ScreenRecognition::remove_space>("RemovePS", "Space"),
+        method<&ScreenRecognition::add_screen>("RegisterScreen", "Screen"),
+        method<&ScreenRecognition::remove_screen>("UnregisterScreen", "Screen"),
+        method<&ScreenRecognition::is_match>("IsMatch", "Space, Screen"),
     };
     return kList;
   }
-  std::span<const std::string_view> events() const override {
-    static constexpr std::array<std::string_view, 3> kNames = {"NotifyRecoEvent", "NotifyRecoError", "NotifyRecoStop"};
+  std::span<const ScriptEventType> events() const override {
+    static constexpr ScriptEventType kNames[] = {{"NotifyRecoEvent", "IDispatch* Screen, IDispatch* Space"},
+                                                 {"NotifyRecoError"}, stop_event("NotifyRecoStop")};
     return kNames;
   }
 

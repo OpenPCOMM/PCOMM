@@ -42,15 +42,15 @@ class MacroController : private ScriptOwner {
   /// @param window   The window of the session.
   /// @param view     The view, which does the functions of a macro.
   /// @param profile  The settings of the session.
-  /// @param name     The short name of the session.
-  MacroController(CWnd& window, TerminalView& view, Profile& profile, const std::string& name)
-      : window_(window), view_(view), profile_(profile), script_(window, kCallMessage, kEndedMessage, *this, name) {}
+  /// @param letter   The letter of the session.
+  MacroController(CWnd& window, TerminalView& view, Profile& profile, char letter)
+      : window_(window), view_(view), profile_(profile), script_(window, kCallMessage, kEndedMessage, *this, letter) {}
 
   /// The messages of a script to the window. The window gives the first one to
   /// script_call() and the second one to script_ended().
   static constexpr UINT kCallMessage = WM_APP + 10, kEndedMessage = WM_APP + 11;
   /// Do a function for a script.
-  LRESULT script_call(LPARAM parameter) { return script_.call(parameter); }
+  LRESULT script_call(LPARAM parameter) { return script_.do_call(parameter); }
   /// Learn that a script ended.
   void script_ended();
 
@@ -62,13 +62,12 @@ class MacroController : private ScriptOwner {
   /// Set the function to call after the state or the session changed.
   void set_change_handler(std::function<void()> handler) { on_change_ = std::move(handler); }
 
-  /// Set the function that connects to the host or ends the connection.
-  void set_connect_handler(std::function<void(bool)> handler) { connect_ = std::move(handler); }
-
   /// Do a command of the menu.
   void perform(MacroCommand command);
   /// Return true if a command has a function now.
   bool can(MacroCommand command) const;
+  /// Return true if a macro or a script plays.
+  bool playing() const { return player_.playing() || script_.running(); }
   /// Return true if the record does not operate.
   bool paused() const { return recorder_ && recorder_->paused(); }
   /// Play a macro. If there is an error, the user sees a message.
@@ -97,11 +96,9 @@ class MacroController : private ScriptOwner {
   bool run_program(const std::string& command) override;
 
   Session* script_session() override { return session_; }
-  void connect_script(bool connect) override { connect_(connect); }
+  ApiReply answer_script(const ApiRequest& request) override;
   std::optional<std::string> ask_script(const std::string& prompt, bool hidden) override;
 
-  /// Return true if a macro or a script plays.
-  bool playing() const { return player_.playing() || script_.running(); }
   bool permits(const Script& script, const CString& name);
   std::optional<std::string> ask_text(const CString& prompt, bool hidden);
   MacroFolder folder() const { return MacroFolder(folder_()); }
@@ -114,7 +111,6 @@ class MacroController : private ScriptOwner {
   Profile& profile_;
   std::function<CString()> folder_;
   std::function<void()> on_change_;
-  std::function<void(bool)> connect_;
   Session* session_ = nullptr;
   MacroPlayer player_{*this};
   ScriptRunner script_;

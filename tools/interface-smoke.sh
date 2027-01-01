@@ -15,7 +15,7 @@ tools=$(dirname "$0")
 export WINEDEBUG="${WINEDEBUG:--all}" WINEDLLOVERRIDES='mscoree,mshtml='
 
 mkdir -p "$work/host"
-cp "$build/app/openpcomm.exe" "$build"/api/*.dll "$build"/api/*.exe "$work"
+cp "$build"/app/*.exe "$build"/api/*.dll "$build"/api/*.exe "$work"
 printf '[Telnet3270]\r\nHostName=127.0.0.1\r\nHostPortNumber=%s\r\n' "$port" > "$work/test.ws"
 printf 'The first line\r\nThe second line\r\n' > "$work/sent.txt"
 python3 "$tools/host-files.py" --port "$port" "$work/host" > "$work/host.log" &
@@ -28,6 +28,11 @@ cd "$work"
 wineserver --kill || true
 wineserver --wait
 timeout 120 xvfb-run -a wine interface_test.exe test.ws
+# The program registered its automation objects during the first test. It
+# registers them for the user, but some versions of Wine read only the classes
+# of the computer.
+wine reg copy 'HKCU\Software\Classes' 'HKLM\Software\Classes' /s /f > registry.log
+timeout 120 xvfb-run -a wine automation_test.exe test.ws
 wineserver --kill || true
 cmp sent.txt back.txt
 cmp sent.txt back2.txt

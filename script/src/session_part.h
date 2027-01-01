@@ -30,17 +30,17 @@ struct Member<kFunction> {
   }
 };
 template <auto kFunction>
-constexpr ScriptMember method(std::string_view name) {
-  return {name, false, false, &Member<kFunction>::use};
+constexpr ScriptMember method(std::string_view name, std::string_view parameters = {}) {
+  return {name, parameters, false, false, &Member<kFunction>::use};
 }
 template <auto kFunction>
 constexpr ScriptMember property(std::string_view name) {
-  return {name, true, false, &Member<kFunction>::use};
+  return {name, {}, true, false, &Member<kFunction>::use};
 }
 /// A property that a script can change.
 template <auto kFunction>
 constexpr ScriptMember writable(std::string_view name) {
-  return {name, true, true, &Member<kFunction>::use};
+  return {name, {}, true, true, &Member<kFunction>::use};
 }
 
 /// Return the characters of UTF-8 text.
@@ -78,12 +78,16 @@ struct WatchKind {
   bool gives_changes = false;  ///< The event has the ApiChange values.
 };
 
+/// Return the event that an object sends when it stops to send a type.
+constexpr ScriptEventType stop_event(std::string_view name) { return {name, "long Reason"}; }
+inline constexpr ScriptEventType kCommunicationEvent = {"NotifyCommEvent", "VARIANT_BOOL Connected"};
+
 /// The members that all objects of a session have.
 class SessionPart : public ScriptObject {
  public:
   explicit SessionPart(std::shared_ptr<ScriptLink> link) : link_(std::move(link)) {}
 
-  std::span<const std::string_view> events() const override;
+  std::span<const ScriptEventType> events() const override;
   void poll(const std::function<void(ScriptEvent&)>& fire) override;
 
   /// Return the screen.

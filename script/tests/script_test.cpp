@@ -3,6 +3,8 @@
 #include "openpcomm/script.h"
 
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <map>
 
 #include "api_host.h"
@@ -256,7 +258,7 @@ TEST(object_events) {
   const auto events = [](ScriptObject& object) {
     std::string out;
     object.poll([&](ScriptEvent& event) {
-      CHECK(std::ranges::count(object.events(), event.name) == 1);
+      CHECK(std::ranges::count(object.events(), event.name, &ScriptEventType::name) == 1);
       out += std::string(event.name) + "(";
       for (std::size_t i = 0; i < event.call.arguments.size(); ++i) {
         out += event.call.text(i) + ",";
@@ -305,4 +307,11 @@ TEST(object_events) {
   host.emulator.remove('A');
   CHECK_EQ(events(*manager), "NotifyStartEvent(67,1,)NotifyStartEvent(65,0,)");
   CHECK(events(*space).ends_with("NotifyPSStop(0,)"));
+}
+
+TEST(type_library_is_up_to_date) {
+  // If this is not true, run script-idl and write its output to the file.
+  std::ifstream file(OPENPCOMM_IDL);
+  CHECK(make_idl() == std::string(std::istreambuf_iterator<char>(file), {}));
+  CHECK_EQ(script_id("autECLConnList", ScriptId::Events), "{e36b1912-c2ac-41e5-ac5d-8d4d27b8bdff}");
 }

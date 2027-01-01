@@ -32,6 +32,7 @@ ApiResult ApiServer::stop(ServiceSession& session, ApiSave save) {
 
 ApiServer::~ApiServer() = default;
 void ApiServer::start(bool) {}
+bool ApiServer::is_used() { return false; }
 void ApiServer::notify(const ApiNotice&, int) {}
 
 #else
@@ -64,11 +65,20 @@ void ApiServer::start(bool quiet) {
     return;
   }
   quiet_time_ = quiet ? kQuietTime : 0;
+  automation_.start();
   SetTimer(kTimer, kSecond, nullptr);
   // Tell the DLLs where the program is.
   TCHAR path[MAX_PATH] = _T("");
   GetModuleFileName(nullptr, path, MAX_PATH);
   RegSetValue(HKEY_CURRENT_USER, _T("Software\\OpenPCOMM\\Program"), REG_SZ, path, static_cast<DWORD>(_tcslen(path)));
+}
+
+bool ApiServer::is_used() {
+  if (!automation_.is_used()) {
+    return false;
+  }
+  quiet_time_ = kQuietTime;  // Look at it again later.
+  return true;
 }
 
 /// Keep a handle of a process, thus the emulator learns when it ends.

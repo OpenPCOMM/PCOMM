@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "automation_server.h"
 #include "openpcomm/session_service.h"
 
 namespace openpcomm {
@@ -24,6 +25,10 @@ class ApiServer : public CWnd, private ServiceHost {
   ///               stops if it gets no session.
   void start(bool quiet);
   SessionService& service() { return service_; }
+  /// Stop the part for the automation objects.
+  void stop() { automation_.stop(); }
+  /// Return true if a program uses an object. Then the program must not stop.
+  bool is_used();
 
   // The functions of ServiceHost. Scripts also use the first two.
   std::vector<ServiceSession*> sessions() override;
@@ -45,6 +50,7 @@ class ApiServer : public CWnd, private ServiceHost {
   int quiet_time_ = 0;  ///< The seconds until the emulator stops, or 0.
 #endif
   SessionService service_{*this};
+  AutomationServer automation_;
 };
 
 }  // namespace openpcomm

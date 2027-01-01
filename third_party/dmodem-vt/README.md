@@ -12,9 +12,8 @@ protocols, because each transfer needs a thread.
 ## License
 
 Copyright (C) 2026 D-Modem Authors. The license is AGPL-3.0-only. Their
-owner also permits the use of the files `vt*` and `util*` under the commercial
-license of OpenPCOMM. This permission does not include the files `xfer*` and
-`zstd_codec.*` yet.
+owner also permits the use of all D-Modem code under the commercial license
+of OpenPCOMM.
 
 `vt_data.c` also contains data from other projects:
 

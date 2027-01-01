@@ -78,7 +78,7 @@ program must be permitted under both licenses.
 
 | Code | Can you copy it? | Condition |
 | --- | --- | --- |
-| D-Modem | Yes | The owner of D-Modem agreed to include the VT code in the commercial license. The answer for the file transfer code is not there yet. Ask again for other parts |
+| D-Modem | Yes | The same person owns D-Modem and OpenPCOMM, and permits all D-Modem code under the two licenses. This does not include the parts of other projects in D-Modem |
 | Fonts in D-Modem/gui `vt_data.c` | Yes | They stay LGPL-2.0 or later. Give their license text and their source with each program. A person with the commercial license must also be able to replace them |
 | x3270 | Yes | Keep the copyright notices |
 | lib3270, tn5250 and tn5250j | No | Their licenses do not permit a commercial license from this project |

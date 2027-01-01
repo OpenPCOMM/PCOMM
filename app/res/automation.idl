@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The program script-idl makes this file from the objects in script/.
+
+import "oaidl.idl";
+
+[uuid(e36b1900-c2ac-41e5-ac5d-8d4d27b8bdff), version(1.0), helpstring("OpenPCOMM automation objects")]
+library OpenPCOMM {
+  importlib("stdole2.tlb");
+
+  [uuid(e36b1911-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLConnList {
+    properties:
+    methods:
+    [id(1), propget] VARIANT Count();
+    [id(0)] VARIANT Item([in] VARIANT Index);
+    [id(3)] VARIANT Refresh([in, optional] VARIANT Plane);
+    [id(4)] VARIANT FindConnectionByHandle([in] VARIANT Handle);
+    [id(5)] VARIANT FindConnectionByName([in] VARIANT Name);
+    [id(-4), restricted, propget] IUnknown* _NewEnum();
+  };
+  [uuid(e36b1910-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLConnList {
+    [default] dispinterface IautECLConnList;
+  };
+
+  [uuid(e36b1921-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLConnMgr {
+    properties:
+    methods:
+    [id(1), propget] VARIANT autECLConnList();
+    [id(2)] VARIANT StartConnection([in] VARIANT Parameters);
+    [id(3)] VARIANT StopConnection([in] VARIANT Session, [in, optional] VARIANT Parameters);
+    [id(4)] VARIANT RegisterStartEvent();
+    [id(5)] VARIANT UnregisterStartEvent();
+  };
+  [uuid(e36b1922-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLConnMgrEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyStartEvent([in] long Handle, [in] VARIANT_BOOL Started);
+    [id(2)] void NotifyStartError();
+    [id(3)] void NotifyStartStop([in] long Reason);
+  };
+  [uuid(e36b1920-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLConnMgr {
+    [default] dispinterface IautECLConnMgr;
+    [default, source] dispinterface autECLConnMgrEvents;
+  };
+
+  [uuid(e36b1931-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLOIA {
+    properties:
+    methods:
+    [id(1)] VARIANT SetConnectionByName([in] VARIANT Name);
+    [id(2)] VARIANT SetConnectionByHandle([in] VARIANT Handle);
+    [id(3)] VARIANT StartCommunication();
+    [id(4)] VARIANT StopCommunication();
+    [id(5), propget] VARIANT Name();
+    [id(6), propget] VARIANT Handle();
+    [id(7), propget] VARIANT ConnType();
+    [id(8), propget] VARIANT CodePage();
+    [id(9), propget] VARIANT Started();
+    [id(10), propget] VARIANT APIEnabled();
+    [id(11), propget] VARIANT CommStarted();
+    [id(12), propget] VARIANT Ready();
+    [id(13), propget] VARIANT InputInhibited();
+    [id(14), propget] VARIANT InsertMode();
+    [id(15), propget] VARIANT MessageWaiting();
+    [id(16), propget] VARIANT CommErrorReminder();
+    [id(17), propget] VARIANT Numeric();
+    [id(18), propget] VARIANT Alphanumeric();
+    [id(19), propget] VARIANT CapsLock();
+    [id(20), propget] VARIANT NumLock();
+    [id(21), propget] VARIANT UpperShift();
+    [id(22), propget] VARIANT APL();
+    [id(23), propget] VARIANT Katakana();
+    [id(24), propget] VARIANT Hiragana();
+    [id(25), propget] VARIANT DBCS();
+    [id(26)] VARIANT WaitForAppAvailable([in, optional] VARIANT Time);
+    [id(27)] VARIANT WaitForSystemAvailable([in, optional] VARIANT Time);
+    [id(28)] VARIANT WaitForInputReady([in, optional] VARIANT Time);
+    [id(29)] VARIANT WaitForTransition([in, optional] VARIANT Index, [in, optional] VARIANT Time);
+    [id(30)] VARIANT CancelWaits();
+    [id(31)] VARIANT RegisterCommEvent();
+    [id(32)] VARIANT UnregisterCommEvent();
+  };
+  [uuid(e36b1932-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLOIAEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyCommEvent([in] VARIANT_BOOL Connected);
+    [id(2)] void NotifyCommError();
+    [id(3)] void NotifyCommStop([in] long Reason);
+  };
+  [uuid(e36b1930-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLOIA {
+    [default] dispinterface IautECLOIA;
+    [default, source] dispinterface autECLOIAEvents;
+  };
+
+  [uuid(e36b1941-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLPS {
+    properties:
+    methods:
+    [id(1)] VARIANT SetConnectionByName([in] VARIANT Name);
+    [id(2)] VARIANT SetConnectionByHandle([in] VARIANT Handle);
+    [id(3)] VARIANT StartCommunication();
+    [id(4)] VARIANT StopCommunication();
+    [id(5), propget] VARIANT Name();
+    [id(6), propget] VARIANT Handle();
+    [id(7), propget] VARIANT ConnType();
+    [id(8), propget] VARIANT CodePage();
+    [id(9), propget] VARIANT Started();
+    [id(10), propget] VARIANT APIEnabled();
+    [id(11), propget] VARIANT CommStarted();
+    [id(12), propget] VARIANT Ready();
+    [id(13), propget] VARIANT autECLFieldList();
+    [id(14), propget] VARIANT NumRows();
+    [id(15), propget] VARIANT NumCols();
+    [id(16), propget] VARIANT CursorPosRow();
+    [id(17), propget] VARIANT CursorPosCol();
+    [id(18)] VARIANT SetCursorPos([in] VARIANT Row, [in] VARIANT Column);
+    [id(19)] VARIANT SendKeys([in] VARIANT Text, [in, optional] VARIANT Row, [in, optional] VARIANT Column);
+    [id(20)] VARIANT SetText([in] VARIANT Text, [in, optional] VARIANT Row, [in, optional] VARIANT Column);
+    [id(21)] VARIANT GetText([in, optional] VARIANT Row, [in, optional] VARIANT Column, [in, optional] VARIANT Length);
+    [id(22)] VARIANT GetTextRect([in] VARIANT Top, [in] VARIANT Left, [in] VARIANT Bottom, [in] VARIANT Right);
+    [id(23)] VARIANT SearchText([in] VARIANT Text, [in, optional] VARIANT Direction, [in, out, optional] VARIANT* Row, [in, out, optional] VARIANT* Column);
+    [id(24)] VARIANT StartMacro([in] VARIANT Name);
+    [id(25)] VARIANT Wait([in] VARIANT Time);
+    [id(26)] VARIANT CancelWaits();
+    [id(27)] VARIANT WaitForCursor([in] VARIANT Row, [in] VARIANT Column, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput);
+    [id(28)] VARIANT WaitWhileCursor([in] VARIANT Row, [in] VARIANT Column, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput);
+    [id(29)] VARIANT WaitForString([in] VARIANT Text, [in, optional] VARIANT Row, [in, optional] VARIANT Column, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput, [in, optional] VARIANT CaseSensitive);
+    [id(30)] VARIANT WaitWhileString([in] VARIANT Text, [in, optional] VARIANT Row, [in, optional] VARIANT Column, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput, [in, optional] VARIANT CaseSensitive);
+    [id(31)] VARIANT WaitForStringInRect([in] VARIANT Text, [in] VARIANT Top, [in] VARIANT Left, [in] VARIANT Bottom, [in] VARIANT Right, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput, [in, optional] VARIANT CaseSensitive);
+    [id(32)] VARIANT WaitWhileStringInRect([in] VARIANT Text, [in] VARIANT Top, [in] VARIANT Left, [in] VARIANT Bottom, [in] VARIANT Right, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput, [in, optional] VARIANT CaseSensitive);
+    [id(33)] VARIANT WaitForAttrib([in] VARIANT Row, [in] VARIANT Column, [in] VARIANT Value, [in, optional] VARIANT Mask, [in, optional] VARIANT Plane, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput);
+    [id(34)] VARIANT WaitWhileAttrib([in] VARIANT Row, [in] VARIANT Column, [in] VARIANT Value, [in, optional] VARIANT Mask, [in, optional] VARIANT Plane, [in, optional] VARIANT Time, [in, optional] VARIANT WaitForInput);
+    [id(35)] VARIANT WaitForScreen([in] VARIANT Screen, [in, optional] VARIANT Time);
+    [id(36)] VARIANT WaitWhileScreen([in] VARIANT Screen, [in, optional] VARIANT Time);
+    [id(37)] VARIANT RegisterPSEvent();
+    [id(38)] VARIANT UnregisterPSEvent();
+    [id(39)] VARIANT RegisterKeyEvent();
+    [id(40)] VARIANT UnregisterKeyEvent();
+    [id(41)] VARIANT RegisterCommEvent();
+    [id(42)] VARIANT UnregisterCommEvent();
+  };
+  [uuid(e36b1942-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLPSEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyCommEvent([in] VARIANT_BOOL Connected);
+    [id(2)] void NotifyCommError();
+    [id(3)] void NotifyCommStop([in] long Reason);
+    [id(4)] void NotifyPSEvent();
+    [id(5)] void NotifyPSError();
+    [id(6)] void NotifyPSStop([in] long Reason);
+    [id(7)] void NotifyKeyEvent([in] BSTR KeyType, [in] BSTR KeyString, [in, out] VARIANT_BOOL* PassItOn);
+    [id(8)] void NotifyKeyError();
+    [id(9)] void NotifyKeyStop([in] long Reason);
+  };
+  [uuid(e36b1940-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLPS {
+    [default] dispinterface IautECLPS;
+    [default, source] dispinterface autECLPSEvents;
+  };
+
+  [uuid(e36b1951-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLScreenDesc {
+    properties:
+    methods:
+    [id(1)] VARIANT AddAttrib([in] VARIANT Value, [in] VARIANT Row, [in] VARIANT Column, [in, optional] VARIANT Plane);
+    [id(2)] VARIANT AddCursorPos([in] VARIANT Row, [in] VARIANT Column);
+    [id(3)] VARIANT AddNumFields([in] VARIANT Count);
+    [id(4)] VARIANT AddNumInputFields([in] VARIANT Count);
+    [id(5)] VARIANT AddOIAInhibitStatus([in] VARIANT Type);
+    [id(6)] VARIANT AddString([in] VARIANT Text, [in, optional] VARIANT Row, [in, optional] VARIANT Column, [in, optional] VARIANT CaseSensitive);
+    [id(7)] VARIANT AddStringInRect([in] VARIANT Text, [in] VARIANT Top, [in] VARIANT Left, [in] VARIANT Bottom, [in] VARIANT Right, [in, optional] VARIANT CaseSensitive);
+    [id(8)] VARIANT Clear();
+  };
+  [uuid(e36b1950-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLScreenDesc {
+    [default] dispinterface IautECLScreenDesc;
+  };
+
+  [uuid(e36b1961-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLScreenReco {
+    properties:
+    methods:
+    [id(1)] VARIANT AddPS([in] VARIANT Space);
+    [id(2)] VARIANT RemovePS([in] VARIANT Space);
+    [id(3)] VARIANT RegisterScreen([in] VARIANT Screen);
+    [id(4)] VARIANT UnregisterScreen([in] VARIANT Screen);
+    [id(5)] VARIANT IsMatch([in] VARIANT Space, [in] VARIANT Screen);
+  };
+  [uuid(e36b1962-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLScreenRecoEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyRecoEvent([in] IDispatch* Screen, [in] IDispatch* Space);
+    [id(2)] void NotifyRecoError();
+    [id(3)] void NotifyRecoStop([in] long Reason);
+  };
+  [uuid(e36b1960-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLScreenReco {
+    [default] dispinterface IautECLScreenReco;
+    [default, source] dispinterface autECLScreenRecoEvents;
+  };
+
+  [uuid(e36b1971-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLSession {
+    properties:
+    methods:
+    [id(1)] VARIANT SetConnectionByName([in] VARIANT Name);
+    [id(2)] VARIANT SetConnectionByHandle([in] VARIANT Handle);
+    [id(3)] VARIANT StartCommunication();
+    [id(4)] VARIANT StopCommunication();
+    [id(5), propget] VARIANT Name();
+    [id(6), propget] VARIANT Handle();
+    [id(7), propget] VARIANT ConnType();
+    [id(8), propget] VARIANT CodePage();
+    [id(9), propget] VARIANT Started();
+    [id(10), propget] VARIANT APIEnabled();
+    [id(11), propget] VARIANT CommStarted();
+    [id(12), propget] VARIANT Ready();
+    [id(13), propget] VARIANT autECLPS();
+    [id(14), propget] VARIANT autECLOIA();
+    [id(15), propget] VARIANT autECLXfer();
+    [id(16), propget] VARIANT autECLWinMetrics();
+    [id(17)] VARIANT RegisterSessionEvent([in] VARIANT Type);
+    [id(18)] VARIANT UnregisterSessionEvent();
+    [id(19)] VARIANT RegisterCommEvent();
+    [id(20)] VARIANT UnregisterCommEvent();
+  };
+  [uuid(e36b1972-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLSessionEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyCommEvent([in] VARIANT_BOOL Connected);
+    [id(2)] void NotifyCommError();
+    [id(3)] void NotifyCommStop([in] long Reason);
+    [id(4)] void NotifySessionEvent([in] long Type);
+    [id(5)] void NotifySessionError();
+    [id(6)] void NotifySessionStop([in] long Reason);
+  };
+  [uuid(e36b1970-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLSession {
+    [default] dispinterface IautECLSession;
+    [default, source] dispinterface autECLSessionEvents;
+  };
+
+  [uuid(e36b1981-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLWinMetrics {
+    properties:
+    methods:
+    [id(1)] VARIANT SetConnectionByName([in] VARIANT Name);
+    [id(2)] VARIANT SetConnectionByHandle([in] VARIANT Handle);
+    [id(3)] VARIANT StartCommunication();
+    [id(4)] VARIANT StopCommunication();
+    [id(5), propget] VARIANT Name();
+    [id(6), propget] VARIANT Handle();
+    [id(7), propget] VARIANT ConnType();
+    [id(8), propget] VARIANT CodePage();
+    [id(9), propget] VARIANT Started();
+    [id(10), propget] VARIANT APIEnabled();
+    [id(11), propget] VARIANT CommStarted();
+    [id(12), propget] VARIANT Ready();
+    [id(13), propget] VARIANT WindowTitle();
+    [id(13), propput] void WindowTitle([in] VARIANT Value);
+    [id(14), propget] VARIANT Xpos();
+    [id(14), propput] void Xpos([in] VARIANT Value);
+    [id(15), propget] VARIANT Ypos();
+    [id(15), propput] void Ypos([in] VARIANT Value);
+    [id(16), propget] VARIANT Width();
+    [id(16), propput] void Width([in] VARIANT Value);
+    [id(17), propget] VARIANT Height();
+    [id(17), propput] void Height([in] VARIANT Value);
+    [id(18), propget] VARIANT Visible();
+    [id(18), propput] void Visible([in] VARIANT Value);
+    [id(19), propget] VARIANT Active();
+    [id(19), propput] void Active([in] VARIANT Value);
+    [id(20), propget] VARIANT Minimized();
+    [id(20), propput] void Minimized([in] VARIANT Value);
+    [id(21), propget] VARIANT Maximized();
+    [id(21), propput] void Maximized([in] VARIANT Value);
+    [id(22), propget] VARIANT Restored();
+    [id(22), propput] void Restored([in] VARIANT Value);
+    [id(23)] VARIANT GetWindowRect([in, out] VARIANT* Left, [in, out] VARIANT* Top, [in, out] VARIANT* Right, [in, out] VARIANT* Bottom);
+    [id(24)] VARIANT SetWindowRect([in] VARIANT Left, [in] VARIANT Top, [in] VARIANT Right, [in] VARIANT Bottom);
+    [id(25)] VARIANT RegisterCommEvent();
+    [id(26)] VARIANT UnregisterCommEvent();
+  };
+  [uuid(e36b1982-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLWinMetricsEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyCommEvent([in] VARIANT_BOOL Connected);
+    [id(2)] void NotifyCommError();
+    [id(3)] void NotifyCommStop([in] long Reason);
+  };
+  [uuid(e36b1980-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLWinMetrics {
+    [default] dispinterface IautECLWinMetrics;
+    [default, source] dispinterface autECLWinMetricsEvents;
+  };
+
+  [uuid(e36b1991-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface IautECLXfer {
+    properties:
+    methods:
+    [id(1)] VARIANT SetConnectionByName([in] VARIANT Name);
+    [id(2)] VARIANT SetConnectionByHandle([in] VARIANT Handle);
+    [id(3)] VARIANT StartCommunication();
+    [id(4)] VARIANT StopCommunication();
+    [id(5), propget] VARIANT Name();
+    [id(6), propget] VARIANT Handle();
+    [id(7), propget] VARIANT ConnType();
+    [id(8), propget] VARIANT CodePage();
+    [id(9), propget] VARIANT Started();
+    [id(10), propget] VARIANT APIEnabled();
+    [id(11), propget] VARIANT CommStarted();
+    [id(12), propget] VARIANT Ready();
+    [id(13)] VARIANT SendFile([in] VARIANT LocalFile, [in] VARIANT HostFile, [in, optional] VARIANT Options);
+    [id(14)] VARIANT ReceiveFile([in] VARIANT LocalFile, [in] VARIANT HostFile, [in, optional] VARIANT Options);
+    [id(15)] VARIANT RegisterCommEvent();
+    [id(16)] VARIANT UnregisterCommEvent();
+  };
+  [uuid(e36b1992-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  dispinterface autECLXferEvents {
+    properties:
+    methods:
+    [id(1)] void NotifyCommEvent([in] VARIANT_BOOL Connected);
+    [id(2)] void NotifyCommError();
+    [id(3)] void NotifyCommStop([in] long Reason);
+  };
+  [uuid(e36b1990-c2ac-41e5-ac5d-8d4d27b8bdff)]
+  coclass autECLXfer {
+    [default] dispinterface IautECLXfer;
+    [default, source] dispinterface autECLXferEvents;
+  };
+};

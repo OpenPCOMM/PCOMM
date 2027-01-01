@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "app.h"
 #include "macro_dialogs.h"
 #include "text.h"
 
@@ -160,6 +161,10 @@ void MacroController::script_ended() {
   if (!error.empty()) {
     window_.MessageBox(utf8_to_window(script_.name() + ". " + error), kTitle, MB_ICONEXCLAMATION);
   }
+}
+
+ApiReply MacroController::answer_script(const ApiRequest& request) {
+  return app().programs().service().answer(request, true);
 }
 
 std::optional<std::string> MacroController::ask_script(const std::string& prompt, bool hidden) {

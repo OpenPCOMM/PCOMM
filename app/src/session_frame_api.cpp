@@ -58,6 +58,9 @@ ApiSession SessionFrame::describe() const {
   out.columns = profile_.screen_size.columns;
   out.code_page = profile_.code_page;
   out.permitted = profile_.permits_programs;
+  out.playing = macros_.playing();
+  const auto lock = [](int key, int state, int bit) { return (GetKeyState(key) & state) != 0 ? bit : 0; };
+  out.key_locks = static_cast<std::uint8_t>(lock(VK_CAPITAL, 1, 1) | lock(VK_NUMLOCK, 1, 2) | lock(VK_SHIFT, 0x8000, 4));
   out.host = profile_.host;
   out.port = profile_.port;
   out.secure = profile_.tls.secure();
@@ -136,6 +139,9 @@ ApiWindow SessionFrame::window() {
   out.width = place.Width();
   out.height = place.Height();
   out.window = reinterpret_cast<ULONG_PTR>(m_hWnd);
+  CString title;
+  GetWindowText(title);
+  out.title = window_to_utf8(title);
   const CSize cell = view_.cell_size();
   out.font_width = cell.cx;
   out.font_height = cell.cy;

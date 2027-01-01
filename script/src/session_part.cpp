@@ -32,8 +32,8 @@ std::optional<int> position_of(const ApiView& view, int row, int column) {
 
 std::vector<ScriptMember> SessionPart::with_base(std::initializer_list<ScriptMember> own) {
   std::vector<ScriptMember> out = {
-      method<&SessionPart::select_name>("SetConnectionByName"),
-      method<&SessionPart::select_handle>("SetConnectionByHandle"),
+      method<&SessionPart::select_name>("SetConnectionByName", "Name"),
+      method<&SessionPart::select_handle>("SetConnectionByHandle", "Handle"),
       method<&SessionPart::start>("StartCommunication"),
       method<&SessionPart::stop>("StopCommunication"),
       property<&SessionPart::name_of_session>("Name"),
@@ -104,8 +104,8 @@ ScriptValue SessionPart::cancel_waits(ScriptCall&) { return link_->cancel_waits(
 const WatchKind SessionPart::kCommunication = {"NotifyCommEvent", "NotifyCommError", "NotifyCommStop",
                                                ApiWatch::Communication};
 
-std::span<const std::string_view> SessionPart::events() const {
-  static constexpr std::array<std::string_view, 3> kNames = {"NotifyCommEvent", "NotifyCommError", "NotifyCommStop"};
+std::span<const ScriptEventType> SessionPart::events() const {
+  static constexpr ScriptEventType kNames[] = {kCommunicationEvent, {"NotifyCommError"}, stop_event("NotifyCommStop")};
   return kNames;
 }
 

@@ -147,7 +147,7 @@ END_MESSAGE_MAP()
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
-      macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
+      macros_(*this, view_, profile_, static_cast<char>(letter)),
       pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), ftp_(profile_), toolbar_(*this, profile_) {}
 
 /// Make the window in its place. It does not show.
@@ -217,11 +217,6 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   view_.set_key_filter([this](std::uint32_t code) { return app().programs().service().take_key(*this, code); });
   view_.set_alarm_handler([this] { app().programs().service().alarm(*this); });
   pointer_.set_text_handler([this](const CString& text) { SetMessageText(text); });
-  macros_.set_connect_handler([this](bool connect) {
-    if (connect != connection_->wanted()) {
-      OnToggleConnection();
-    }
-  });
   macros_.set_change_handler([this] {
     view_.refresh();
     update_status();
