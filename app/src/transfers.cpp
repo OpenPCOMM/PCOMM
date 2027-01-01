@@ -198,11 +198,14 @@ bool TransferController::may_replace(const std::vector<TransferItem>& items) con
 
 /// Open a file and make its transfer.
 std::unique_ptr<FileTransfer> TransferController::make(const TransferItem& item, std::string& cause) const {
-  const auto options = profile_.transfer.options(send_, item, profile_.code_page);
+  auto options = profile_.transfer.options(send_, item, profile_.code_page);
   if (!options) {
     cause = "The transfer type is not known.";
     return nullptr;
   }
+#ifndef _WIN32
+  options->text.local_line_feed = true;
+#endif
   const auto mode = send_ ? LocalFile::Mode::Read : options->file.append ? LocalFile::Mode::Append : LocalFile::Mode::Replace;
   auto file = LocalFile::open(with_folder(to_window(item.local), local_folder()), mode, cause);
   return file == nullptr ? nullptr : std::make_unique<IndFileTransfer>(*options, std::move(file));

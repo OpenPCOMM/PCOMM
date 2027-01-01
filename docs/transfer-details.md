@@ -98,6 +98,8 @@ the byte from which the fixed table makes this code. Then all characters of
 the host code page are correct.
 
 - A line that ends with LF gets CR LF.
+- On Linux and macOS, the lines of a received file end with LF only. On
+  Windows, they end with CR LF.
 - A byte order mark at the start of a UTF-8 file does not go to the host.
 - A character that the host does not have becomes a question mark.
 - When the program receives text, it removes the end sign `1A`.

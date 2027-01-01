@@ -138,13 +138,23 @@ Bytes TransferText::to_host(ByteView text, bool last) {
   return out;
 }
 
-Bytes TransferText::to_local(ByteView data) const {
+Bytes TransferText::to_local(ByteView data) {
   Bytes out;
   out.reserve(data.size() + data.size() / 16);
   for (const std::uint8_t byte : data) {
-    if (!options_.lines || byte != kEndOfFile) {
-      append(out, to_local_[byte]);
+    if (options_.lines && byte == kEndOfFile) {
+      continue;
     }
+    if (options_.lines && options_.local_line_feed) {
+      // Keep a CR until the next byte shows that it is not part of CR LF.
+      if (std::exchange(carriage_return_, byte == '\r') && byte != '\n') {
+        append(out, to_local_['\r']);
+      }
+      if (carriage_return_) {
+        continue;
+      }
+    }
+    append(out, to_local_[byte]);
   }
   return out;
 }

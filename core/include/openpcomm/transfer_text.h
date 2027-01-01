@@ -62,6 +62,9 @@ class TransferText {
     /// True if the ends of lines are CR LF for the host. Then the program
     /// also accepts LF, and it removes the end sign X'1A' of a file.
     bool lines = true;
+    /// True if the lines of the local file end with LF only, as on Linux and
+    /// macOS. It has a function only for text from the host, with `lines`.
+    bool local_line_feed = false;
     TranslationChanges changes = {};
   };
   explicit TransferText(const Options& options);
@@ -72,7 +75,7 @@ class TransferText {
   Bytes to_host(ByteView text, bool last);
   /// Change text from the host.
   /// @param data  The next part.
-  Bytes to_local(ByteView data) const;
+  Bytes to_local(ByteView data);
 
  private:
   std::uint8_t host_byte(char32_t character) const;
@@ -83,6 +86,7 @@ class TransferText {
   std::array<Bytes, 256> to_local_;
   std::string rest_;  ///< The start of a character that is not complete.
   char32_t last_ = 0;
+  bool carriage_return_ = false;  ///< A CR from the host that can be the start of CR LF.
   bool first_ = true;
 };
 

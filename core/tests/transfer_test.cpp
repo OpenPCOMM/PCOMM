@@ -176,6 +176,18 @@ TEST(text_in_parts) {
   CHECK_EQ(TransferText({}).to_host(Bytes{0xc3}, true).size(), 1u);
 }
 
+TEST(text_with_line_feeds) {
+  // Each part has one byte, so the parts divide each CR LF.
+  TransferText::Options options;
+  options.local_line_feed = true;
+  TransferText text(options);
+  Bytes out;
+  for (const std::uint8_t byte : ascii("a\r\n\r\nb\rc\r\r\n\x1a")) {
+    append(out, text.to_local(Bytes{byte}));
+  }
+  CHECK_EQ(out, ascii("a\n\nb\rc\r\n"));
+}
+
 TEST(controls_in_text) {
   TransferText::Options options;
   options.lines = false;
