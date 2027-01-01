@@ -2,6 +2,8 @@
 // Tests for each command, order, field type and key of the 5250 terminal.
 // The bytes are from the IBM 5494 Remote Control Unit Functions Reference
 // (SC30-3533), chapters 12 and 13, and from RFC 1205.
+#include <random>
+
 #include "terminal5250_tester.h"
 
 using namespace openpcomm;
@@ -541,6 +543,17 @@ TEST(field_exit_5250) {
   }
 }
 
+TEST(error_line_and_smaller_screen_5250) {
+  // The error line of the large screen is after the end of the small screen.
+  Tester5250 t({.model = *Model5250::find("3477-FC")});
+  t.host("04 20 00 04 11 00 08 1D 40 00 20 00 01 04 52 00 00");
+  t.press(Key::Left);
+  t.type("A");
+  CHECK_EQ(t.terminal.error_code(), 5);
+  t.host("04 40 04 11 00 08 \"B\"");
+  CHECK_EQ(t.cells().size(), std::size_t{24 * 80});
+}
+
 TEST(right_adjust_fills_skipped_positions_5250) {
   Tester5250 t;
   t.host(kNewScreen + "1D 40 05 20 00 05" + kReadModified);
@@ -956,5 +969,41 @@ TEST(protected_position_5250) {
     CHECK_EQ(t.text(24, 2, 4), "0005");
     t.press(Key::Reset);
     CHECK(!t.terminal.has_error());
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Damaged data
+
+TEST(damaged_records_5250) {
+  // The records of the scripts, each with some wrong bytes. The terminal
+  // must send an error or ignore them. The numbers are the same each time.
+  std::mt19937 random(5250);
+  const auto below = [&random](std::size_t limit) { return static_cast<std::size_t>(random()) % limit; };
+  std::vector<Bytes> records;
+  for (const char* name : {"tn5250.txt", "tn5250-controls.txt", "tn5250-editor.txt", "tn5250-list.txt"}) {
+    for (const auto& step : test::HostScript::load(std::string(OPENPCOMM_TEST_DATA "/hosts/") + name).steps) {
+      if (step.command == "record") {
+        const Bytes data = bytes(step.argument);
+        records.emplace_back(data.begin() + 1, data.end());
+      }
+    }
+  }
+  CHECK(records.size() > 5);
+  for (int i = 0; i < 300; ++i) {
+    Tester5250 t({.model = *Model5250::find("3477-FC")});
+    for (int j = 0; j < 8; ++j) {
+      Bytes data = records[below(records.size())];
+      for (std::size_t changes = below(4); changes > 0; --changes) {
+        data[below(data.size())] = static_cast<std::uint8_t>(random());
+      }
+      t.receive(data);
+      for (int k = 0; k < 5; ++k) {
+        t.terminal.key(static_cast<Key>(below(static_cast<std::size_t>(Key::FieldExit) + 1)));
+        t.terminal.type(static_cast<char32_t>(0x20 + below(0x60)));
+      }
+      t.mouse(static_cast<int>(below(24)) + 1, static_cast<int>(below(80)) + 1);
+      CHECK(!t.cells().empty());
+    }
   }
 }

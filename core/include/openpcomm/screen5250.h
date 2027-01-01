@@ -123,7 +123,10 @@ class Screen5250 : public FieldScreen {
   /// @param line   The cells.
   void show_line(int start, std::vector<Cell5250> line);
   /// Remove the line.
-  void hide_line() { line_.clear(); }
+  void hide_line() {
+    line_.clear();
+    line_start_ = 0;  // The old position can be too large for the next screen.
+  }
   /// Return the cells of the line, or an empty list.
   std::vector<Cell5250>& line() { return line_; }
   const std::vector<Cell5250>& line() const { return line_; }

@@ -61,6 +61,13 @@ record after each answer.
 
     tools/host5250.py core/tests/data/hosts/tn5250-controls.txt
 
+## Damaged data
+
+A host can send wrong data. The test `damaged_records_5250` changes random
+bytes in the records of the scripts and gives them to the terminal. The
+preset `linux-asan` stops if the terminal uses wrong memory. A longer run
+of January 2027 used more than 900 000 records.
+
 ## Replay
 
 `core/replay` reads from its standard input:
