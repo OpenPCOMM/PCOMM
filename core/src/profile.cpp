@@ -41,7 +41,8 @@ const TypeNames& names_of(SessionType type) {
   static constexpr TypeNames kVt = {"telnetvt", "VT", "TelnetVT", "DeviceName"};
   // A printer session has the names of the display for the same host.
   switch (type) {
-    case SessionType::Display5250: return k5250;
+    case SessionType::Display5250:
+    case SessionType::Printer5250: return k5250;
     case SessionType::DisplayVt: return kVt;
     default: return k3270;
   }
@@ -53,10 +54,10 @@ constexpr const char* kSessionType = "SessionType";
 
 /// Read the type of session from a file.
 SessionType type_of(const IniFile& file) {
-  if (file.get(kOwn, kSessionType, "") == "Printer") {
-    return SessionType::Printer3270;
-  }
   const std::string name = file.get(kCommunication, "Session", "");
+  if (file.get(kOwn, kSessionType, "") == "Printer") {
+    return name == names_of(SessionType::Printer5250).session ? SessionType::Printer5250 : SessionType::Printer3270;
+  }
   for (const SessionType type : {SessionType::Display5250, SessionType::DisplayVt}) {
     if (name == names_of(type).session) {
       return type;
@@ -170,7 +171,7 @@ bool Profile::operator==(const Profile& other) const {
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
          pointer == other.pointer && print == other.print &&
-         host_print == other.host_print && start_macro == other.start_macro;
+         host_print == other.host_print && printer_device == other.printer_device && start_macro == other.start_macro;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -202,7 +203,8 @@ Profile Profile::read(const IniFile& file) {
   const TypeNames& names = names_of(out.type);
   out.host = file.get(names.telnet, "HostName", "");
   out.port = number(file.get(names.telnet, "HostPortNumber", ""), 1, 65535, 23);
-  out.lu_names = file.get(names.telnet, names.device, "");
+  // The name of a 5250 device can also be in the section of the display.
+  out.lu_names = file.get(names.telnet, names.device, file.get(names.session, names.device, ""));
   out.auto_reconnect = flag(file.get(names.telnet, "AutoReconnect", ""), out.auto_reconnect);
   out.auto_connect = flag(file.get(kCommunication, "AutoConnect", ""), out.auto_connect);
   out.screen_size = read_size(file.get(names.session, "ScreenSize", ""), max_positions(out.type));
@@ -243,6 +245,7 @@ Profile Profile::read(const IniFile& file) {
 
   out.print = PrintSettings::read(file, kOwn);
   out.host_print = read_host_print(file);
+  out.printer_device = read_printer_device(file);
 
   Appearance& look = out.appearance;
   look.font = file.get(kOwn, "Font", look.font);
@@ -360,6 +363,7 @@ void Profile::write(IniFile& file) const {
 
   print.write(file, kOwn);
   write_host_print(host_print, file);
+  write_printer_device(printer_device, file);
 
   const Appearance& look = appearance;
   const Appearance& before = old.appearance;
@@ -471,6 +475,18 @@ PrinterSession3270::Options Profile::options_printer3270() const {
   return out;
 }
 
+PrinterSession5250::Options Profile::options_printer5250() const {
+  PrinterSession5250::Options out;
+  out.printer.print = host_print_options();
+  if (const CodePage* page = CodePage::find(code_page)) {
+    out.printer.codepage = page;
+  }
+  out.connection.device_names = split_names(lu_names);
+  out.connection.code_page = code_page;
+  out.connection.printer = used_printer_device(printer_device);
+  return out;
+}
+
 SessionVt::Options Profile::options_vt() const {
   SessionVt::Options out = vt;
   out.terminal.size = screen_size;
@@ -482,6 +498,7 @@ std::unique_ptr<Session> Profile::make_session() const {
     case SessionType::Display5250: return std::make_unique<Session5250>(options5250());
     case SessionType::DisplayVt: return std::make_unique<SessionVt>(options_vt());
     case SessionType::Printer3270: return std::make_unique<PrinterSession3270>(options_printer3270());
+    case SessionType::Printer5250: return std::make_unique<PrinterSession5250>(options_printer5250());
     default: return std::make_unique<Session3270>(options3270());
   }
 }

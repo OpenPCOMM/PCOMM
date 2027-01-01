@@ -40,18 +40,17 @@ PrintStyle style_of(const DisplayCell& cell) {
 }  // namespace
 
 Printer3270::Printer3270(const Options& options)
-    : options_(options),
-      pages_(options_.print),
+    : HostPrinter(options),
       scs_(pages_, *options_.codepage, options_.print),
+      first_alternate_(options.alternate),
       alternate_(options.alternate),
       buffer_(normal_.rows, normal_.columns, *options_.codepage) {}
 
 void Printer3270::reset() {
-  pages_.reset();
+  clear();
   scs_.reset();
-  set_sizes({}, options_.alternate);
+  set_sizes({}, first_alternate_);
   in_file_ = false;
-  jobs_.clear();
   replies_.clear();
 }
 
@@ -77,20 +76,8 @@ void Printer3270::finish_job() {
   if (unprinted_) {
     print_buffer();
   }
-  if (HostJob job = pages_.take(); !job.pages.empty() || !job.raw.empty()) {
-    jobs_.push_back(std::move(job));
-  }
-  pages_.reset();
+  store_job();
   scs_.reset();
-}
-
-std::optional<HostJob> Printer3270::take_job() {
-  if (jobs_.empty()) {
-    return std::nullopt;
-  }
-  HostJob out = std::move(jobs_.front());
-  jobs_.pop_front();
-  return out;
 }
 
 std::optional<Printer3270::Reply> Printer3270::take_reply() {

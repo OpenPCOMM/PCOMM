@@ -110,14 +110,35 @@ class ParametersVtDialog : public ProfileDialog {
   void OnOK() override;
 };
 
-/// The parameters of a printer session.
-class ParametersPrinterDialog : public ProfileDialog {
+/// The part that is the same for the parameters of all printer sessions.
+class PrinterDialog : public ProfileDialog {
+ protected:
+  using ProfileDialog::ProfileDialog;
+  BOOL OnInitDialog() override;
+  /// Write the values to the profile and close the dialog, if they are correct.
+  void OnOK() override;
+};
+
+/// The parameters of a 3270 printer session.
+class Printer3270Dialog : public PrinterDialog {
  public:
-  ParametersPrinterDialog(Profile& profile, CWnd* parent);
+  Printer3270Dialog(Profile& profile, CWnd* parent);
 
  protected:
   BOOL OnInitDialog() override;
   void OnOK() override;
+};
+
+/// The parameters of a 5250 printer session.
+class Printer5250Dialog : public PrinterDialog {
+ public:
+  Printer5250Dialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnTransform();
+  DECLARE_MESSAGE_MAP()
 };
 
 /// Asks for a password. The program does not save it.

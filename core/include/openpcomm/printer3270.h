@@ -6,21 +6,17 @@
 #include <deque>
 #include <optional>
 
-#include "openpcomm/host_pages.h"
-#include "openpcomm/scs.h"
+#include "openpcomm/host_printer.h"
 #include "openpcomm/screen3270.h"
 #include "openpcomm/structured_fields.h"
 
 namespace openpcomm {
 
 /// A 3270 printer without a connection.
-class Printer3270 : private StructuredFields {
+class Printer3270 : public HostPrinter, private StructuredFields {
  public:
   /// The settings of the printer.
-  struct Options {
-    HostPrintOptions print;
-    /// The host code page. It must live longer than the printer.
-    const CodePage* codepage = CodePage::find(37);
+  struct Options : HostPrinter::Options {
     /// The size of the buffer after Erase/Write Alternate.
     ScreenSize alternate = {43, 80};
   };
@@ -50,8 +46,6 @@ class Printer3270 : private StructuredFields {
 
   /// Return true if a job started and did not end.
   bool in_job() const { return pages_.has_output() || unprinted_; }
-  /// Return the next complete job.
-  std::optional<HostJob> take_job();
   /// Return the next reply for the host.
   std::optional<Reply> take_reply();
 
@@ -67,16 +61,14 @@ class Printer3270 : private StructuredFields {
   void append_query_reply(Bytes& out, std::uint8_t code) const override;
   void send_query_reply(Bytes fields) override;
 
-  Options options_;
-  HostPages pages_;
   ScsReader scs_;
+  ScreenSize first_alternate_;  ///< The size from the settings.
   ScreenSize normal_, alternate_;
   Screen3270 buffer_;
   int line_length_ = 0;     ///< The print format of the last command. 0 is a stream with its own new lines.
   bool unprinted_ = false;  ///< The buffer has data that did not print.
   bool lu1_ = false;        ///< The record has SCS data.
   bool in_file_ = false;    ///< A Begin of File came, but no End of File.
-  std::deque<HostJob> jobs_;
   std::deque<Reply> replies_;
 };
 

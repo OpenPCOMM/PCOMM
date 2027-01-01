@@ -68,7 +68,9 @@ record after each answer.
 
 ### Scripts for printers
 
-Put `printer` first. `display NAME` asks for the printer of a display session.
+Put `printer` first for a 3270 printer. `display NAME` asks for the printer of
+a display session. For a 5250 printer, put `printer-5250` first. A model after
+it selects Host Print Transform.
 
 | Command | Function |
 | --- | --- |
@@ -85,6 +87,7 @@ page. The unit is 1/1440 inch.
 | --- | --- |
 | `set KEY=VALUE` | A key of the section `[printers]` of a profile |
 | `scs BYTES`, `lu3 BYTES` | A record with SCS data, or with a 3270 command |
+| `scs5250 BYTES` | SCS data for a 5250 printer |
 | `end` | The end of a job |
 | `job` | The approved result: a job starts |
 | `page WIDTH HEIGHT` | A page |
@@ -96,9 +99,10 @@ you approve them.
 
 To print these jobs in the program, start this host. Then connect a 3270
 printer session to `localhost`, port 3287. With `--tn3270`, the host does not
-use TN3270E.
+use TN3270E. With `--tn5250`, the host is for a 5250 printer session.
 
     tools/host-printer.py core/tests/data/jobs/report.txt
+    tools/host-printer.py --tn5250 core/tests/data/jobs/5250-setup.txt
 
 ## Damaged data
 

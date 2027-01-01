@@ -8,7 +8,8 @@ namespace openpcomm {
 
 namespace {
 
-constexpr int kLimit = 255;
+constexpr int kLimit = 255;           // For a number of lines or columns from the host.
+constexpr int kMeasuredLimit = 1000;  // For a number from a length and a pitch.
 
 /// Return a value if it is in its limits, else the other one.
 int valid(int value, int low, int high, int other) { return value >= low && value <= high ? value : other; }
@@ -29,20 +30,40 @@ bool is_plain_space(char32_t character, const PrintStyle& style) {
   return character == U' ' && !style.underline && !style.reverse;
 }
 
-}  // namespace
 
-std::vector<PrintPage> fit_pages(const std::vector<PrintPage>& pages, const PageSetup& setup, PaperSize paper) {
-  constexpr int kUsualWidth = 8 * kInch;  // 80 characters with 10 in one inch.
-  const PrintPage empty = PrintGrid::make(setup, paper, 0, 0).page();
-  // All pages have the same scale. Short jobs look the same as long ones.
-  int width = kUsualWidth, height = 1;
+/// The width of 80 characters with 10 in one inch.
+constexpr int kUsualWidth = 8 * kInch;
+
+/// Return the size of the area that all pages of a job need. Thus all pages
+/// have the same scale, and short jobs look the same as long ones.
+PaperSize used_area(const std::vector<PrintPage>& pages) {
+  PaperSize out{kUsualWidth, 1};
   for (const PrintPage& page : pages) {
-    height = std::max(height, page.paper.height);
+    out.height = std::max(out.height, page.paper.height);
     for (const PrintRun& run : page.runs) {
-      width = std::max(width, run.x + run.pitch * static_cast<int>(run.text.size()));
-      height = std::max(height, run.y + run.height);
+      out.width = std::max(out.width, run.x + run.pitch * static_cast<int>(run.text.size()));
+      out.height = std::max(out.height, run.y + run.height);
     }
   }
+  return out;
+}
+
+}  // namespace
+
+bool is_better_in_landscape(const std::vector<PrintPage>& pages, const PageSetup& setup) {
+  const PaperSize area = used_area(pages);
+  // The scale is the smaller one of the two directions.
+  const auto scale = [&](bool landscape) {
+    const PaperSize paper = setup.paper.landscape(landscape);
+    const PrintPage empty = PrintGrid::make(setup, paper, 0, 0).page();
+    return std::min({1.0, (paper.width - 2.0 * empty.left) / area.width, (paper.height - 2.0 * empty.top) / area.height});
+  };
+  return area.width > kUsualWidth && scale(true) > scale(false);
+}
+
+std::vector<PrintPage> fit_pages(const std::vector<PrintPage>& pages, const PageSetup& setup, PaperSize paper) {
+  const PrintPage empty = PrintGrid::make(setup, paper, 0, 0).page();
+  const auto [width, height] = used_area(pages);
   const int wide = std::min(paper.width - 2 * empty.left, width), high = std::min(paper.height - 2 * empty.top, height);
   const auto across = [&](int value) { return static_cast<int>(static_cast<std::int64_t>(value) * wide / width); };
   const auto down = [&](int value) { return static_cast<int>(static_cast<std::int64_t>(value) * high / height); };
@@ -76,9 +97,9 @@ void HostPages::reset_form() {
   set_vertical(0, 0, 0, {});
   set_pitch(0);
   set_line_height(0);
-  set_paper({0, 0});
+  paper_ = {0, 0};
   drawer_ = indent_ = 0;
-  spacing_ = 1;
+  spacing_ = 2;
 }
 
 HostJob HostPages::take() {
@@ -105,22 +126,68 @@ HostJob HostPages::take() {
 // The form
 
 void HostPages::set_horizontal(int columns, int left, std::vector<int> tabs) {
-  const bool at_start = column_ == left_ && layers_.empty();
-  columns_ = valid(columns, 1, kLimit, options_.columns);
-  left_ = valid(left, 1, columns_, 1);
+  across_.reset();
   tabs_ = std::move(tabs);
+  use_width(valid(columns, 1, kLimit, options_.columns), left);
+}
+
+/// Use a length of a line and a left margin, in columns.
+void HostPages::use_width(int columns, int left) {
+  const bool at_start = column_ == left_ && layers_.empty();
+  columns_ = columns;
+  left_ = valid(left, 1, columns_, 1);
   column_ = at_start ? left_ : std::max(column_, left_);
 }
 
 void HostPages::set_vertical(int lines, int top, int bottom, std::vector<int> tabs) {
+  down_.reset();
+  vertical_tabs_ = std::move(tabs);
+  use_height(valid(lines, 1, kLimit, options_.lines), top, bottom);
+}
+
+/// Use a length of a page and its margins, in lines.
+void HostPages::use_height(int lines, int top, int bottom) {
   const bool at_top = line_ == top_;
-  lines_ = valid(lines, 1, kLimit, options_.lines);
+  lines_ = lines;
   top_ = valid(top, 1, lines_, 1);
   bottom_ = valid(bottom, top_, lines_, lines_);
-  vertical_tabs_ = std::move(tabs);
   // The paper is at the top of the form, thus it is at the new top margin.
   if (at_top && line_ != top_ && layers_.empty() && page_.runs.empty()) {
     start_page(top_);
+  }
+}
+
+void HostPages::set_page_size(PaperSize paper) {
+  paper_ = paper;
+  across_ = across_.value_or(Margins{0, 0});
+  down_ = down_.value_or(Margins{0, 0});
+  measure_width();
+  measure_height();
+}
+
+void HostPages::set_horizontal_margins(int left, int right) {
+  across_ = Margins{left, right};
+  measure_width();
+}
+
+void HostPages::set_vertical_margins(int top, int bottom) {
+  down_ = Margins{top, bottom};
+  measure_height();
+}
+
+/// Calculate the columns again after a change of the margins or the pitch.
+void HostPages::measure_width() {
+  if (across_) {
+    const int end = across_->last > 0 ? across_->last : paper_.width;
+    use_width(end > 0 ? std::clamp(end / pitch_, 1, kMeasuredLimit) : columns_, across_->first / pitch_ + 1);
+  }
+}
+
+/// Calculate the lines again after a change of the margins or the line height.
+void HostPages::measure_height() {
+  if (down_) {
+    use_height(paper_.height > 0 ? std::clamp(paper_.height / height_, 1, kMeasuredLimit) : lines_,
+               (down_->first + height_ / 2) / height_, down_->last / height_);
   }
 }
 
@@ -131,6 +198,7 @@ void HostPages::set_pitch(int pitch) {
     // The next character starts where the last one ended.
     x_ += (column_ - 1) * (pitch_ - wanted);
     pitch_ = wanted;
+    measure_width();
   }
 }
 
@@ -138,10 +206,14 @@ void HostPages::set_line_height(int height) {
   const int wanted = height > 0 ? height : kInch / std::max(options_.lines_per_inch, 1);
   if (wanted != height_) {
     finish_line();
-    if (page_.runs.empty()) {
-      y_ = (line_ - 1) * wanted;
-    }
+    // The bottom of the line does not move after the first characters.
+    y_ = page_.runs.empty() ? (line_ - 1) * wanted : std::max(y_ + height_ - wanted, 0);
     height_ = wanted;
+    if (down_) {
+      // The page has a length in inches, thus the paper gives the line number.
+      line_ = y_ / height_ + 1;
+    }
+    measure_height();
   }
 }
 
@@ -182,12 +254,16 @@ void HostPages::start_page(int line) {
   page_ = {};
   shift_ = 0;
   line_ = line;
+  half_ = false;
   y_ = (line - 1) * height_;
 }
 
 void HostPages::new_line() {
   carriage_return();
-  move_down(spacing_);
+  const int lines = (spacing_ + (half_ ? 1 : 0)) / 2;
+  move_down(lines);
+  half_ = (spacing_ + (half_ ? 1 : 0)) % 2 != 0;
+  y_ += (spacing_ - 2 * lines) * height_ / 2;
   for (int i = 0; i < indent_ && column_ < columns_; ++i) {
     // A space here could start a new line again.
     const int stop = next_stop(tabs_, column_);
@@ -201,6 +277,11 @@ void HostPages::tab() {
   } else {
     put(U' ');
   }
+}
+
+void HostPages::move_left(int distance) {
+  finish_line();
+  x_ = std::max(x_ - distance, (1 - column_) * pitch_);
 }
 
 void HostPages::indent() {

@@ -170,9 +170,13 @@ CString PrintController::print_text(const std::string& text) {
 }
 
 void PrintController::print_job(const HostJob& job) {
-  const PageSender sender(&frame_, profile_.print, folder_());
+  PrintSettings settings = profile_.print;
+  if (profile_.host_print.auto_orient && is_better_in_landscape(job.pages, settings.page)) {
+    settings.page.landscape = true;
+  }
+  const PageSender sender(&frame_, settings, folder_());
   const auto send = [&] {
-    return job.raw.empty() ? sender.send(title_(), [&](PaperSize paper) { return fit_pages(job.pages, profile_.print.page, paper); })
+    return job.raw.empty() ? sender.send(title_(), [&](PaperSize paper) { return fit_pages(job.pages, settings.page, paper); })
                            : sender.send_data(title_(), job.raw);
   };
   // The host does not keep the job, thus an error must not lose it.

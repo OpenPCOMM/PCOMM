@@ -1,0 +1,13 @@
+# The codes at the start of a job, from RFC 4777, figure 4: a page of 13.2 by
+# 11 inches, the font 11 with 10 characters in one inch, and lines of 1/6 inch.
+scs5250 34 c4 01 2b d2 03 45 ff 2b d2 04 4c 00 02 2b d2 04 0d 00 00
+scs5250 2b d2 0a 85 01 01 02 01 03 02 04 02 2b d2 03 09 02 2b d2 06 11 00 01 4a 40
+scs5250 2b d2 06 01 01 00 00 01 2b d3 06 f6 00 00 ff ff 2b d2 0a 48 00 00 01 00 00 00 01 01
+scs5250 2b d1 07 05 00 0b 00 90 01 2b d2 04 49 00 f0 2b d2 06 40 4a 40 3d e0 2b d2 04 15 00 f0
+scs5250 34 c4 01 2b d1 03 81 ff 2b c8 03 40 01
+scs5250 "LINE 1" 15 "LINE 2" 34 c4 42 34 c0 7e "THE END"
+job
+page 19008 15840 drawer 1
+run 0 0 144 240 |LINE 1
+run 0 240 144 240 |LINE 2
+run 18000 15600 144 240 |THE END

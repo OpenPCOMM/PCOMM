@@ -297,7 +297,7 @@ void SessionFrame::show_keys_menu() {
   constexpr int kAssistMenu = 5;
   // The menus in the order of the type SessionType. A printer has no keys,
   // and its menu is not available.
-  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT, IDR_KEYS_3270};
+  constexpr UINT kMenus[] = {IDR_KEYS_3270, IDR_KEYS_5250, IDR_KEYS_VT, IDR_KEYS_3270, IDR_KEYS_5250};
   CMenu source;
   source.LoadMenu(kMenus[static_cast<int>(profile_.type)]);
   // The popup must not be in two menus, because each one deletes it.

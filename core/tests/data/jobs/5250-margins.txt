@@ -1,0 +1,20 @@
+# The page is 8.5 by 11 inches. The margins are 1/2 inch at the left, 8
+# inches at the right, and 1 inch to 10.5 inches from the top.
+scs5250 2b d2 06 40 2f d0 3d e0 2b d2 06 11 02 d0 2d 00 2b d2 06 49 05 a0 3b 10
+scs5250 "TOP" 15 "NEXT" 2b d2 04 15 00 b4 15 "EIGHT LINES" 2b d2 03 09 04 15 "DOUBLE"
+scs5250 2b d2 03 09 03 15 "A" 15 "B" 15 "C" 2b d2 03 09 02 15 "D"
+# The line after the bottom margin is on the next page.
+scs5250 34 c4 54 "LAST" 15 "PAGE 2"
+job
+page 12240 15840
+run 720 1200 144 240 |TOP
+run 720 1440 144 240 |NEXT
+run 720 1680 144 180 |EIGHT LINES
+run 720 2040 144 180 |DOUBLE
+run 720 2310 144 180 |A
+run 720 2580 144 180 |B
+run 720 2850 144 180 |C
+run 720 3030 144 180 |D
+run 864 15090 144 180 |LAST
+page 12240 15840
+run 720 1260 144 180 |PAGE 2

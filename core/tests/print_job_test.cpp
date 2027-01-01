@@ -61,11 +61,11 @@ struct SavedJob {
   std::string expected;
   explicit SavedJob(const std::filesystem::path& path);
 
-  Printer3270 printer() const {
-    Printer3270::Options options;
-    options.print = read_host_print(IniFile(settings));
-    return Printer3270(options);
-  }
+  /// Print the records.
+  /// @param damage  A function that can change the data of a record.
+  /// @return The complete jobs.
+  template <typename Damage>
+  std::vector<HostJob> print(Damage damage) const;
 };
 
 /// Read a file.
@@ -76,7 +76,7 @@ SavedJob::SavedJob(const std::filesystem::path& path) {
     const std::string command = line.substr(0, space), argument = space == std::string::npos ? "" : line.substr(space + 1);
     if (command == "set") {
       settings += argument + "\n";
-    } else if (command == "scs" || command == "lu3" || command == "end") {
+    } else if (command == "scs" || command == "lu3" || command == "scs5250" || command == "end") {
       records.emplace_back(command, test::bytes(argument));
     } else if (command == "job" || command == "raw" || command == "page" || command == "run") {
       expected += line + "\n";
@@ -86,25 +86,35 @@ SavedJob::SavedJob(const std::filesystem::path& path) {
   CHECK(!expected.empty());
 }
 
-/// Give a saved job to a printer and compare its pages.
-/// @param path  The file with the job.
-void play(const std::filesystem::path& path) {
-  const SavedJob job(path);
-  Printer3270 printer = job.printer();
-  for (const auto& [type, data] : job.records) {
-    if (type == "end") {
+template <typename Damage>
+std::vector<HostJob> SavedJob::print(Damage damage) const {
+  Printer3270::Options options;
+  options.print = read_host_print(IniFile(settings));
+  Printer3270 printer(options);
+  Printer5250 printer5250(options);
+  for (auto [type, data] : records) {
+    const bool changed = damage(data);
+    if (type == "scs5250") {
+      printer5250.receive(data);
+    } else if (type == "end") {
       printer.end_job();
-      continue;
+      printer5250.end_job();
+    } else {
+      const CommandResult result = type == "scs" ? printer.receive_scs(data) : printer.receive_3270(data);
+      CHECK(changed || result == CommandResult::Done);
     }
-    const CommandResult result = type == "scs" ? printer.receive_scs(data) : printer.receive_3270(data);
-    CHECK(result == CommandResult::Done);
   }
   printer.end_job(true);
-  std::string actual;
-  while (const auto pages = printer.take_job()) {
-    actual += describe(*pages);
-  }
-  test::equal(actual, job.expected, "the pages", path.filename().string().c_str(), 0);
+  printer5250.end_job();
+  std::vector<HostJob> out;
+  const auto take = [&out](HostPrinter& source) {
+    while (auto job = source.take_job()) {
+      out.push_back(std::move(*job));
+    }
+  };
+  take(printer);
+  take(printer5250);
+  return out;
 }
 
 }  // namespace
@@ -112,29 +122,32 @@ void play(const std::filesystem::path& path) {
 TEST(print_jobs_have_the_approved_pages) {
   int count = 0;
   for (const auto& entry : std::filesystem::directory_iterator(OPENPCOMM_TEST_DATA "/jobs")) {
-    play(entry.path());
+    const SavedJob saved(entry.path());
+    std::string actual;
+    for (const HostJob& job : saved.print([](Bytes&) { return false; })) {
+      actual += describe(job);
+    }
+    test::equal(actual, saved.expected, "the pages", entry.path().filename().string().c_str(), 0);
     ++count;
   }
-  CHECK(count >= 12);
+  CHECK(count >= 30);
 }
 
 TEST(damaged_print_jobs_are_safe) {
   std::uint32_t state = 3287;
   const auto random = [&state] { return state = state * 1664525 + 1013904223, state >> 16; };
+  const auto damage = [&random](Bytes& data) {
+    for (unsigned count = random() % 4; count > 0 && !data.empty(); --count) {
+      data[random() % data.size()] = static_cast<std::uint8_t>(random());
+    }
+    return true;
+  };
   for (const auto& entry : std::filesystem::directory_iterator(OPENPCOMM_TEST_DATA "/jobs")) {
-    const SavedJob job(entry.path());
+    const SavedJob saved(entry.path());
     for (int i = 0; i < 100; ++i) {
-      Printer3270 printer = job.printer();
-      for (auto [type, data] : job.records) {
-        for (unsigned count = random() % 4; count > 0 && !data.empty(); --count) {
-          data[random() % data.size()] = static_cast<std::uint8_t>(random());
-        }
-        static_cast<void>(type == "scs" ? printer.receive_scs(data) : printer.receive_3270(data));
-      }
-      printer.end_job(true);
-      while (const auto pages = printer.take_job()) {
-        fit_pages(pages->pages, {}, {});
-        CHECK(pages->pages.size() < 1000);
+      for (const HostJob& job : saved.print(damage)) {
+        fit_pages(job.pages, {}, {});
+        CHECK(job.pages.size() < 1000);
       }
     }
   }
@@ -192,4 +205,19 @@ TEST(print_jobs_can_become_one_job) {
   session.disconnected();
   CHECK(session.take_job(now).has_value());
   CHECK(!session.take_job(now));
+}
+
+TEST(wide_jobs_are_better_in_landscape) {
+  const auto pages_with = [](int columns, int lines) {
+    PrintPage page;
+    page.paper.height = lines * kInch / 6;
+    page.runs.emplace_back().text = std::u32string(columns, U'x');
+    return std::vector<PrintPage>{page};
+  };
+  PageSetup setup;
+  CHECK(!is_better_in_landscape(pages_with(80, 66), setup));
+  CHECK(is_better_in_landscape(pages_with(132, 66), setup));
+  CHECK(!is_better_in_landscape(pages_with(132, 132), setup));
+  // A usual line always prints on portrait paper.
+  CHECK(!is_better_in_landscape(pages_with(60, 20), setup));
 }

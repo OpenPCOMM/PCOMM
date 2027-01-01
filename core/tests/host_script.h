@@ -44,6 +44,7 @@ struct HostScript {
   openpcomm::Session3270::Options options3270;
   openpcomm::Session5250::Options options5250;
   openpcomm::PrinterSession3270::Options options_printer;
+  openpcomm::PrinterSession5250::Options options_printer5250;
   std::vector<Step> steps;
 
   /// Read a script.

@@ -55,7 +55,28 @@ constexpr struct {
                        {IDC_HOST_FORM_FEED_SPACE, &HostPrintOptions::form_feed_uses_position},
                        {IDC_HOST_NEW_LINE, &HostPrintOptions::new_line_at_end},
                        {IDC_HOST_FIRST_FORM_FEED, &HostPrintOptions::ignore_first_form_feed},
-                       {IDC_HOST_TRANSPARENT, &HostPrintOptions::ascii_transparent}};
+                       {IDC_HOST_TRANSPARENT, &HostPrintOptions::ascii_transparent},
+                       {IDC_HOST_ORIENT, &HostPrintOptions::auto_orient}};
+
+/// The texts of a 5250 printer device.
+constexpr struct {
+  int id;
+  std::string PrinterDevice::*value;
+} kDeviceTexts[] = {{IDC_MESSAGE_QUEUE, &PrinterDevice::message_queue},
+                    {IDC_MESSAGE_LIBRARY, &PrinterDevice::message_library},
+                    {IDC_HOST_FONT, &PrinterDevice::font},
+                    {IDC_PRINTER_MODEL, &PrinterDevice::model},
+                    {IDC_CUSTOM_OBJECT, &PrinterDevice::custom_object},
+                    {IDC_CUSTOM_LIBRARY, &PrinterDevice::custom_library}};
+
+/// The papers of a 5250 printer device.
+constexpr struct {
+  int id;
+  std::optional<std::uint8_t> PrinterDevice::*value;
+  bool envelope;  ///< The list has envelopes.
+} kDevicePapers[] = {{IDC_PAPER_1, &PrinterDevice::paper_source1, false},
+                     {IDC_PAPER_2, &PrinterDevice::paper_source2, false},
+                     {IDC_ENVELOPE, &PrinterDevice::envelope, true}};
 
 /// The times of a printer session.
 constexpr struct {
@@ -192,6 +213,7 @@ BOOL SessionDialog::OnInitDialog() {
   add_item(IDC_HOST_TYPE, _T("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
   add_item(IDC_HOST_TYPE, _T("Linux, UNIX or OpenVMS, VT display"), static_cast<int>(SessionType::DisplayVt));
   add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 printer"), static_cast<int>(SessionType::Printer3270));
+  add_item(IDC_HOST_TYPE, _T("IBM i, 5250 printer"), static_cast<int>(SessionType::Printer5250));
   select_data(IDC_HOST_TYPE, static_cast<int>(profile_.type));
   OnHostType();
   return TRUE;
@@ -202,7 +224,8 @@ void SessionDialog::OnHostType() {
   profile_.type = static_cast<SessionType>(selected_data(IDC_HOST_TYPE));
   const auto link = [this] {
     switch (profile_.type) {
-      case SessionType::Display5250: return _T("Telnet (TN5250 and TN5250E) over TCP/IP");
+      case SessionType::Display5250:
+      case SessionType::Printer5250: return _T("Telnet (TN5250 and TN5250E) over TCP/IP");
       case SessionType::DisplayVt: return _T("Telnet over TCP/IP");
       default: return _T("Telnet (TN3270 and TN3270E) over TCP/IP");
     }
@@ -250,7 +273,8 @@ void SessionDialog::OnParameters() {
     case SessionType::Display3270: ParametersDialog(profile_, this).DoModal(); break;
     case SessionType::Display5250: Parameters5250Dialog(profile_, this).DoModal(); break;
     case SessionType::DisplayVt: ParametersVtDialog(profile_, this).DoModal(); break;
-    case SessionType::Printer3270: ParametersPrinterDialog(profile_, this).DoModal(); break;
+    case SessionType::Printer3270: Printer3270Dialog(profile_, this).DoModal(); break;
+    case SessionType::Printer5250: Printer5250Dialog(profile_, this).DoModal(); break;
   }
   show_summary();
 }
@@ -410,18 +434,17 @@ void Parameters5250Dialog::OnOK() {
 }
 
 // ---------------------------------------------------------------------------
-// ParametersPrinterDialog
+// The dialogs of the printer sessions
 
-ParametersPrinterDialog::ParametersPrinterDialog(Profile& profile, CWnd* parent)
-    : ProfileDialog(IDD_PARAMETERS_PRINTER, profile, parent) {}
-
-BOOL ParametersPrinterDialog::OnInitDialog() {
+BOOL PrinterDialog::OnInitDialog() {
   CDialog::OnInitDialog();
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
-  CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  // A dialog has only the controls that its host type uses.
   for (const auto& item : kHostPrintFlags) {
-    CheckDlgButton(item.id, profile_.host_print.*item.value);
+    if (GetDlgItem(item.id) != nullptr) {
+      CheckDlgButton(item.id, profile_.host_print.*item.value);
+    }
   }
   for (const auto& item : kHostPrintTimes) {
     SetDlgItemInt(item.id, static_cast<UINT>(profile_.host_print.*item.value), FALSE);
@@ -429,7 +452,7 @@ BOOL ParametersPrinterDialog::OnInitDialog() {
   return TRUE;
 }
 
-void ParametersPrinterDialog::OnOK() {
+void PrinterDialog::OnOK() {
   constexpr UINT kMaxTime = 32767;
   HostPrintOptions print = profile_.host_print;
   for (const auto& item : kHostPrintTimes) {
@@ -442,13 +465,86 @@ void ParametersPrinterDialog::OnOK() {
     print.*item.value = static_cast<int>(seconds);
   }
   for (const auto& item : kHostPrintFlags) {
-    print.*item.value = IsDlgButtonChecked(item.id) != 0;
+    if (GetDlgItem(item.id) != nullptr) {
+      print.*item.value = IsDlgButtonChecked(item.id) != 0;
+    }
   }
   profile_.host_print = print;
   profile_.code_page = selected_data(IDC_CODE_PAGE);
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
-  profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
   CDialog::OnOK();
+}
+
+Printer3270Dialog::Printer3270Dialog(Profile& profile, CWnd* parent)
+    : PrinterDialog(IDD_PRINTER_3270, profile, parent) {}
+
+BOOL Printer3270Dialog::OnInitDialog() {
+  PrinterDialog::OnInitDialog();
+  CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  return TRUE;
+}
+
+void Printer3270Dialog::OnOK() {
+  profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
+  PrinterDialog::OnOK();
+}
+
+BEGIN_MESSAGE_MAP(Printer5250Dialog, PrinterDialog)
+  ON_BN_CLICKED(IDC_TRANSFORM, OnTransform)
+END_MESSAGE_MAP()
+
+Printer5250Dialog::Printer5250Dialog(Profile& profile, CWnd* parent)
+    : PrinterDialog(IDD_PRINTER_5250, profile, parent) {}
+
+BOOL Printer5250Dialog::OnInitDialog() {
+  PrinterDialog::OnInitDialog();
+  const PrinterDevice& device = profile_.printer_device;
+  for (const char* model : {"*HP4", "*HP5SI", "*HP4000", "*HPII", "*IBM42023", "*WSCST"}) {
+    add_item(IDC_PRINTER_MODEL, to_window(model));
+  }
+  for (const auto& item : kDeviceTexts) {
+    SetDlgItemText(item.id, to_window(device.*item.value));
+  }
+  for (const auto& item : kDevicePapers) {
+    for (const PaperSource& paper : PaperSource::all()) {
+      if (item.envelope ? paper.envelope : paper.sheet) {
+        add_item(item.id, to_window(paper.name), paper.code);
+      }
+    }
+    select_data(item.id, (device.*item.value).value_or(PrinterDevice::kOfModel));
+  }
+  CheckDlgButton(IDC_TRANSFORM, device.transform == true);
+  CheckDlgButton(IDC_ASCII_899, device.ascii899 == true);
+  OnTransform();
+  return TRUE;
+}
+
+/// Permit changes only to the settings that the host uses.
+void Printer5250Dialog::OnTransform() {
+  for (const int id : {IDC_PRINTER_MODEL, IDC_PAPER_1, IDC_PAPER_2, IDC_ENVELOPE, IDC_CUSTOM_OBJECT, IDC_CUSTOM_LIBRARY, IDC_ASCII_899}) {
+    GetDlgItem(id)->EnableWindow(IsDlgButtonChecked(IDC_TRANSFORM) != 0);
+  }
+}
+
+void Printer5250Dialog::OnOK() {
+  constexpr int kMaxName = 10;
+  PrinterDevice device = profile_.printer_device;
+  for (const auto& item : kDeviceTexts) {
+    const CString text = trimmed_text(item.id);
+    if (text.GetLength() > kMaxName && item.id != IDC_PRINTER_MODEL) {
+      MessageBox(_T("A name on this host has up to 10 characters."), _T("Session Parameters"), MB_ICONEXCLAMATION);
+      GetDlgItem(item.id)->SetFocus();
+      return;
+    }
+    device.*item.value = from_window(text);
+  }
+  for (const auto& item : kDevicePapers) {
+    device.*item.value = static_cast<std::uint8_t>(selected_data(item.id));
+  }
+  device.transform = IsDlgButtonChecked(IDC_TRANSFORM) != 0;
+  device.ascii899 = IsDlgButtonChecked(IDC_ASCII_899) != 0;
+  profile_.printer_device = device;
+  PrinterDialog::OnOK();
 }
 
 // ---------------------------------------------------------------------------

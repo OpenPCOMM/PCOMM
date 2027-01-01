@@ -45,6 +45,9 @@ class ScsReader {
   /// @param data  The parameters after the type.
   virtual void page_format(std::uint8_t type, ByteView data);
 
+  /// Put a character on the paper.
+  virtual void put(char32_t character) { pages_.put(character); }
+
   /// Print a character, or the substitute if it is not in the code page.
   void print(std::uint8_t byte, bool apl = false);
 
@@ -60,6 +63,28 @@ class ScsReader {
 
   Bytes rest_;  ///< The start of a control code that is not complete.
   bool apl_ = false;
+};
+
+/// Adds the codes of 5250 hosts: fonts, emphasis, margins in 1/1440 inch, and
+/// data for the printer from Host Print Transform.
+class Scs5250Reader : public ScsReader {
+ public:
+  Scs5250Reader(HostPages& pages, const CodePage& codepage, const HostPrintOptions& options)
+      : ScsReader(pages, codepage, options), initial_page_(&codepage) {}
+  void reset() override;
+
+ protected:
+  std::size_t length_of(ByteView data) const override;
+  void control(ByteView code) override;
+  void format(std::uint8_t group, ByteView data) override;
+  void page_format(std::uint8_t type, ByteView data) override;
+  void put(char32_t character) override;
+
+ private:
+  void font(std::uint8_t type, ByteView values);
+
+  const CodePage* initial_page_;
+  char32_t overstrike_ = 0;  ///< This character prints on each character, if it is not 0.
 };
 
 /// Return the color on paper for a 3270 color code, as 0xRRGGBB.

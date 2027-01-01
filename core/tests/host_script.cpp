@@ -8,6 +8,7 @@
 #include <map>
 #include <sstream>
 
+#include "openpcomm/printer_device.h"
 #include "openpcomm/utf8.h"
 #include "test.h"
 
@@ -118,9 +119,17 @@ HostScript HostScript::load(const std::string& path) {
 
 bool HostScript::read_option(const Step& step) {
   std::istringstream words(step.argument);
-  auto& connection = options5250.connection;
+  auto& connection = is_printer ? options_printer5250.connection : options5250.connection;
   if (step.command == "printer") {
     is_printer = true;
+  } else if (step.command == "printer-5250") {
+    // The model for Host Print Transform can come after the command.
+    is_printer = is_5250 = true;
+    PrinterDevice device = default_printer_device();
+    if (words >> device.model) {
+      device.transform = true;
+    }
+    options_printer5250.connection.printer = used_printer_device(device);
   } else if (step.command == "display") {
     options_printer.connection.display_lu = step.argument;
   } else if (step.command == "lu" || step.command == "device") {
@@ -154,6 +163,9 @@ bool HostScript::read_option(const Step& step) {
 }
 
 std::unique_ptr<Session> HostScript::make_session() const {
+  if (is_printer && is_5250) {
+    return std::make_unique<PrinterSession5250>(options_printer5250);
+  }
   if (is_5250) {
     return std::make_unique<Session5250>(options5250);
   }
