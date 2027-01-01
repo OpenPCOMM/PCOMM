@@ -16,6 +16,7 @@ mkdir -p "$out"
 volume=/Volumes/OpenPCOMM
 temp=$(mktemp -d)
 app=
+failed=0
 
 # finish: stop the program and remove the disk image from the desktop.
 finish() {
@@ -49,8 +50,10 @@ wait_window() {
   sleep 3
 }
 
-hdiutil verify -quiet "$image"
-hdiutil attach -quiet -noautoopen "$image"
+# The log of the command tells the cause of an error.
+hdiutil verify "$image" || { hdiutil verify -verbose "$image" || hdiutil imageinfo -verbose "$image" || true; failed=1; }
+hdiutil attach -noautoopen "$image" || hdiutil attach -noautoopen -verbose "$image"
+ls -la "$volume"
 [ "$(readlink "$volume/Applications")" = /Applications ]
 open "$volume"
 wait_window Finder || true
@@ -65,4 +68,5 @@ app=$!
 wait_window OpenPCOMM || { screencapture -x "$out/program.png"; exit 1; }
 screencapture -x "$out/program.png"
 kill -0 "$app"
+[ "$failed" = 0 ]
 echo "pictures: $out"
