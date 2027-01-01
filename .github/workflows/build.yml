@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/packages
         with:
-          packages: ccache ninja-build wine wine32:i386 wine64 xvfb xdotool imagemagick
+          packages: ccache ninja-build wine wine32:i386 wine64 xvfb xauth xdotool imagemagick
           name: ${{ matrix.target }}
       - uses: ./.github/actions/windows-toolchain
         with:
@@ -86,6 +86,14 @@ jobs:
           wineboot --init
           wineserver --wait
           tools/wine-smoke.sh build/${{ matrix.target }}/app/openpcomm.exe OpenPCOMM window.png
+      - name: Measure the paint time in Wine
+        run: |
+          # Stop the Wine server that uses the display of the step before.
+          wineserver --kill || true
+          wineserver --wait
+          printf '[Telnet3270]\r\nHostName=localhost\r\n[3270]\r\nScreenSize=27x132\r\n' > paint.ws
+          timeout 60 xvfb-run -a wine build/${{ matrix.target }}/app/openpcomm.exe /measure-paint paint.ws paint.txt
+          cat paint.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -93,4 +101,6 @@ jobs:
           path: |
             build/${{ matrix.target }}/app/openpcomm.exe
             window.png
+            LICENSE
+            THIRD-PARTY.md
             ~/clang-retro/BRANCHES.txt

@@ -33,6 +33,9 @@ class Session3270 : public Session, private Tn3270Receiver {
 
   /// Return the terminal, for tests and for the programming interfaces.
   Terminal3270& terminal() { return terminal_; }
+  /// Show the terminal, also if the host sent no 3270 data. Use it only for
+  /// tests and measurements.
+  void show_terminal() { text_shown_ = false; }
   /// Return the protocol object.
   const Tn3270e& protocol() const { return telnet_; }
 

@@ -1,0 +1,120 @@
+# The session window
+
+Each session has one window. The title has the session letter, the name of
+the profile and the screen size. Letters go from A to Z, then from a to z.
+Thus, a maximum of 52 sessions can operate together.
+
+All sessions operate in one program. If you start the program a second
+time, the first program opens the profile and the second program stops.
+
+## Start the program
+
+    openpcomm.exe [PROFILE.ws | GROUP.opg]...
+
+Without a file name, the program opens the session manager.
+
+## Keys
+
+You cannot change the keys in this version. Step 8 of the
+[roadmap](roadmap.md) adds that function.
+
+| Key | Function |
+| --- | --- |
+| Enter, or the right Ctrl key alone | Enter |
+| Left Ctrl key alone | Reset |
+| Shift+Enter | New line |
+| Tab, Shift+Tab | Next field, previous field |
+| F1 to F12 | PF1 to PF12 |
+| Shift+F1 to Shift+F12 | PF13 to PF24 |
+| Page Up, or Alt+Insert | PA1 |
+| Page Down, or Alt+Home | PA2 |
+| Alt+Page Up | PA3 |
+| Pause | Clear |
+| Esc | Attn |
+| Shift+Esc | SysReq |
+| End | Erase to the end of the field |
+| Alt+End | Erase all input |
+| Insert | Insert mode |
+| Shift+Insert | Dup |
+| Shift+Home | Field mark |
+| Ctrl+F3 | Cursor select |
+
+The `Keys` menu also has the keys that a small keyboard does not have.
+
+## Profiles
+
+A profile is a text file with the extension `.ws`. The program reads the
+profiles of IBM Personal Communications. When it saves a profile, it
+changes only the values that the user changed. It keeps all other lines.
+
+| Section | Key | Value |
+| --- | --- | --- |
+| `Communication` | `Link` | `telnet3270` |
+| `Communication` | `Session` | `3270` |
+| `Communication` | `AutoConnect` | `Y` or `N` |
+| `Telnet3270` | `HostName`, `HostPortNumber` | The host and the port |
+| `Telnet3270` | `LUName` | One or more LU names |
+| `Telnet3270` | `AutoReconnect` | `Y` or `N` |
+| `Telnet3270` | `Security` | `Y` needs TLS |
+| `3270` | `ScreenSize` | Rows and columns, for example `27x132` |
+| `3270` | `HostCodePage` | For example `037` |
+
+The section `OpenPCOMM` has the settings that only this program uses:
+
+| Key | Value |
+| --- | --- |
+| `TN3270E` | `N` prevents TN3270E |
+| `KeepAlive` | 0 is off. The values 1 and 2 are the methods in the `Link Parameters` dialog |
+| `KeepAliveSeconds` | The time between signals |
+| `Font`, `FontHeight`, `AutomaticFont` | The font. `AutomaticFont=Y` fills the window |
+| `Cursor` | 0 underline, 1 half block, 2 block |
+| `CursorBlink` | `Y` or `N` |
+| `RuleLines` | 0 none, 1 horizontal, 2 vertical, 3 both |
+| `Toolbar`, `StatusBar` | `Y` or `N` |
+| `Color0` and higher | A color, `RRGGBB` in hexadecimal |
+| `Window` | Left, top, width and height |
+
+The program does not open a profile that it cannot use safely. It shows
+the reason. These profiles have:
+
+- A different link, for example SNA.
+- A 5250, VT or printer session.
+- `Security=Y`. This version does not have TLS, and it must not connect
+  without the security that the profile asks for.
+
+The key names come from public documents. No test has used a profile from
+a real installation at this time.
+
+## Groups
+
+A group is a text file with the extension `.opg`. Paths can be relative
+to the group file.
+
+    [Group]
+    Session1=payroll.ws
+    Session2=test.ws
+
+To make a group, start the sessions, then select `Save as Group` in the
+session manager.
+
+## Paint time
+
+The view compares the screen with the last picture and paints only the
+cells that changed. To measure the time for a full screen:
+
+    openpcomm.exe /measure-paint PROFILE.ws RESULT.txt
+
+Results for a full 27 x 132 screen in Wine 9.0, on a virtual display:
+
+| Build | Time |
+| --- | --- |
+| `win7-x64` | 1.2 ms |
+| `win32-picolibc` | 4.0 ms |
+
+## Windows 95
+
+The 32-bit program contains some calls to Unicode functions that do
+nothing on Windows 95. They come from MFC. In the source of MFC, these
+calls are in tooltips for Windows NT, in `CStringW::LoadString` and in
+OLE. The program does not use them on Windows 95. A test on a real
+Windows 95 system must confirm this.

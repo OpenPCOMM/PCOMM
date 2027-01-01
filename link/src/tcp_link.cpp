@@ -88,6 +88,7 @@ void TcpLink::connect_next(const std::string& error) {
   while (next_address_ < lookup_->addresses.size()) {
     const sockets::Address& address = lookup_->addresses[next_address_++];
     socket_ = std::make_unique<Socket>(address.data.ss_family);
+    sockets::send_messages(socket_->get(), window_, message_);
     if (socket_->get() != sockets::kNoSocket &&
         (::connect(socket_->get(), reinterpret_cast<const sockaddr*>(&address.data), address.size) == 0 ||
          sockets::is_waiting(sockets::last_error()))) {

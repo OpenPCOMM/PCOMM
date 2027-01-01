@@ -1,0 +1,472 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "dialogs.h"
+
+#include <afxdlgs.h>
+
+#include <algorithm>
+#include <cwchar>
+
+#include "../res/resource.h"
+#include "openpcomm/version.h"
+#include "text.h"
+
+namespace openpcomm {
+
+namespace {
+
+constexpr int kMaxScreenPositions = 16383;
+
+/// The languages of the code pages.
+constexpr struct {
+  int number;
+  const char* name;
+} kCodePageNames[] = {
+    {37, "United States, Canada, Brazil"}, {273, "Germany, Austria"}, {275, "Brazil, old"},
+    {277, "Denmark, Norway"}, {278, "Finland, Sweden"}, {280, "Italy"}, {284, "Spain, Latin America"},
+    {285, "United Kingdom"}, {297, "France"}, {424, "Hebrew"}, {500, "International"}, {803, "Hebrew, old"},
+    {870, "Central Europe"}, {871, "Iceland"}, {875, "Greece"}, {880, "Cyrillic, old"}, {924, "Latin 9, euro"},
+    {1025, "Cyrillic"}, {1026, "Turkey"}, {1047, "Open systems"}, {1123, "Ukraine"},
+    {1140, "United States, euro"}, {1141, "Germany, euro"}, {1142, "Denmark, Norway, euro"},
+    {1143, "Finland, Sweden, euro"}, {1144, "Italy, euro"}, {1145, "Spain, euro"},
+    {1146, "United Kingdom, euro"}, {1147, "France, euro"}, {1148, "International, euro"},
+    {1149, "Iceland, euro"}, {1154, "Cyrillic, euro"}, {1158, "Ukraine, euro"}, {1160, "Thailand, euro"},
+};
+
+/// The names of the colors, in the order of the type Color.
+constexpr const TCHAR* kColorNames[kColorCount] = {
+    _T("Background (neutral)"), _T("Blue"), _T("Red"), _T("Pink"), _T("Green"), _T("Turquoise"), _T("Yellow"),
+    _T("White (neutral)"), _T("Black"), _T("Deep blue"), _T("Orange"), _T("Purple"), _T("Pale green"),
+    _T("Pale turquoise"), _T("Grey"), _T("Bright white"), _T("No color: input"), _T("No color: bright input"),
+    _T("No color: protected"), _T("No color: bright protected")};
+
+constexpr const TCHAR* kScreenSizes[] = {_T("24x80"), _T("32x80"), _T("43x80"), _T("27x132"), _T("62x160")};
+
+COLORREF to_colorref(std::uint32_t rgb) { return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff); }
+
+/// Collect the names of the fonts that have one width for all characters.
+int CALLBACK add_font(const LOGFONT* font, const TEXTMETRIC*, DWORD, LPARAM parameter) {
+  auto* box = reinterpret_cast<CComboBox*>(parameter);
+  // A name that starts with @ is for vertical text.
+  if ((font->lfPitchAndFamily & 3) == FIXED_PITCH && font->lfFaceName[0] != _T('@') &&
+      box->FindStringExact(-1, font->lfFaceName) == CB_ERR) {
+    box->AddString(font->lfFaceName);
+  }
+  return 1;
+}
+
+}  // namespace
+
+CString code_page_name(int number) {
+  CString out;
+  out.Format(_T("%03d"), number);
+  for (const auto& item : kCodePageNames) {
+    if (item.number == number) {
+      out += _T("  ") + to_window(item.name);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// ProfileDialog
+
+void ProfileDialog::add_item(int id, const CString& text, int data) {
+  auto& box = *static_cast<CComboBox*>(GetDlgItem(id));
+  box.SetItemData(box.AddString(text), static_cast<DWORD_PTR>(data));
+}
+
+int ProfileDialog::selected_data(int id) {
+  const auto& box = *static_cast<CComboBox*>(GetDlgItem(id));
+  return static_cast<int>(box.GetItemData(box.GetCurSel()));
+}
+
+void ProfileDialog::select_data(int id, int data) {
+  auto& box = *static_cast<CComboBox*>(GetDlgItem(id));
+  for (int i = 0; i < box.GetCount(); ++i) {
+    if (static_cast<int>(box.GetItemData(i)) == data) {
+      box.SetCurSel(i);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SessionDialog
+
+BEGIN_MESSAGE_MAP(SessionDialog, CDialog)
+  ON_BN_CLICKED(IDC_LINK_BUTTON, OnLink)
+  ON_BN_CLICKED(IDC_PARAMETERS_BUTTON, OnParameters)
+END_MESSAGE_MAP()
+
+SessionDialog::SessionDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_SESSION, copy_, parent), result_(profile), copy_(profile) {}
+
+BOOL SessionDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"));
+  add_item(IDC_LINK_TYPE, _T("Telnet (TN3270 and TN3270E) over TCP/IP"));
+  select_data(IDC_HOST_TYPE, 0);
+  select_data(IDC_LINK_TYPE, 0);
+  show_summary();
+  return TRUE;
+}
+
+/// Show the most important parameters next to the buttons.
+void SessionDialog::show_summary() {
+  CString text;
+  if (profile_.host.empty()) {
+    text = _T("There is no host name.");
+  } else {
+    text.Format(_T("%s, port %d"), static_cast<LPCTSTR>(to_window(profile_.host)), profile_.port);
+  }
+  SetDlgItemText(IDC_LINK_TEXT, text);
+  text.Format(_T("%dx%d, code page %03d"), profile_.screen_size.rows, profile_.screen_size.columns,
+              profile_.code_page);
+  SetDlgItemText(IDC_PARAMETERS_TEXT, text);
+}
+
+void SessionDialog::OnLink() {
+  LinkDialog(profile_, this).DoModal();
+  show_summary();
+}
+
+void SessionDialog::OnParameters() {
+  ParametersDialog(profile_, this).DoModal();
+  show_summary();
+}
+
+void SessionDialog::OnOK() {
+  if (profile_.host.empty()) {
+    // A session cannot start without a host.
+    OnLink();
+    if (profile_.host.empty()) {
+      return;
+    }
+  }
+  result_ = copy_;
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// LinkDialog
+
+LinkDialog::LinkDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_LINK, profile, parent) {}
+
+BOOL LinkDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  SetDlgItemText(IDC_HOST, to_window(profile_.host));
+  SetDlgItemInt(IDC_PORT, profile_.port, FALSE);
+  CheckDlgButton(IDC_AUTO_CONNECT, profile_.auto_connect);
+  CheckDlgButton(IDC_AUTO_RECONNECT, profile_.auto_reconnect);
+  add_item(IDC_KEEP_ALIVE, _T("No"), static_cast<int>(KeepAlive::Method::None));
+  add_item(IDC_KEEP_ALIVE, _T("Send No Operation"), static_cast<int>(KeepAlive::Method::NoOperation));
+  add_item(IDC_KEEP_ALIVE, _T("Ask for a Timing Mark"), static_cast<int>(KeepAlive::Method::TimingMark));
+  select_data(IDC_KEEP_ALIVE, static_cast<int>(profile_.keep_alive.method));
+  SetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, static_cast<UINT>(profile_.keep_alive.interval.count()), FALSE);
+  return TRUE;
+}
+
+void LinkDialog::OnOK() {
+  CString host;
+  GetDlgItemText(IDC_HOST, host);
+  host.TrimLeft();
+  host.TrimRight();
+  const UINT port = GetDlgItemInt(IDC_PORT, nullptr, FALSE);
+  const UINT seconds = GetDlgItemInt(IDC_KEEP_ALIVE_SECONDS, nullptr, FALSE);
+  const auto refuse = [this](int id, const TCHAR* message) {
+    MessageBox(message, _T("Link Parameters"), MB_ICONEXCLAMATION);
+    GetDlgItem(id)->SetFocus();
+  };
+  if (host.IsEmpty()) {
+    refuse(IDC_HOST, _T("Enter the name or the address of the host."));
+  } else if (port < 1 || port > 65535) {
+    refuse(IDC_PORT, _T("Enter a port from 1 to 65535."));
+  } else if (seconds < 5 || seconds > 86400) {
+    refuse(IDC_KEEP_ALIVE_SECONDS, _T("Enter a time from 5 to 86400 seconds."));
+  } else {
+    profile_.host = from_window(host);
+    profile_.port = static_cast<int>(port);
+    profile_.auto_connect = IsDlgButtonChecked(IDC_AUTO_CONNECT) != 0;
+    profile_.auto_reconnect = IsDlgButtonChecked(IDC_AUTO_RECONNECT) != 0;
+    profile_.keep_alive = {static_cast<KeepAlive::Method>(selected_data(IDC_KEEP_ALIVE)),
+                           std::chrono::seconds(seconds)};
+    CDialog::OnOK();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ParametersDialog
+
+ParametersDialog::ParametersDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_PARAMETERS, profile, parent) {}
+
+BOOL ParametersDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  for (const TCHAR* size : kScreenSizes) {
+    add_item(IDC_SCREEN_SIZE, size);
+  }
+  CString size;
+  size.Format(_T("%dx%d"), profile_.screen_size.rows, profile_.screen_size.columns);
+  SetDlgItemText(IDC_SCREEN_SIZE, size);
+  for (const int number : CodePage::numbers()) {
+    add_item(IDC_CODE_PAGE, code_page_name(number), number);
+  }
+  select_data(IDC_CODE_PAGE, profile_.code_page);
+  SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
+  CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
+  return TRUE;
+}
+
+void ParametersDialog::OnOK() {
+  CString text;
+  GetDlgItemText(IDC_SCREEN_SIZE, text);
+  text.MakeLower();
+  ScreenSize size{0, 0};
+  const int x = text.Find(_T('x'));
+  if (x > 0) {
+    size = {_ttoi(text.Left(x)), _ttoi(text.Mid(x + 1))};
+  }
+  if (size.rows < 24 || size.columns < 80 || size.rows > 255 || size.columns > 255 ||
+      size.rows * size.columns > kMaxScreenPositions) {
+    MessageBox(_T("Enter a size of 24x80 or larger, for example 43x80. The screen can have up to 16383 positions, ")
+               _T("and up to 255 rows and columns."),
+               _T("Session Parameters"), MB_ICONEXCLAMATION);
+    GetDlgItem(IDC_SCREEN_SIZE)->SetFocus();
+    return;
+  }
+  profile_.screen_size = size;
+  profile_.code_page = selected_data(IDC_CODE_PAGE);
+  GetDlgItemText(IDC_LU_NAMES, text);
+  text.TrimLeft();
+  text.TrimRight();
+  profile_.lu_names = from_window(text);
+  profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// FontDialog
+
+BEGIN_MESSAGE_MAP(FontDialog, CDialog)
+  ON_BN_CLICKED(IDC_AUTOMATIC, OnMode)
+  ON_BN_CLICKED(IDC_FIXED, OnMode)
+END_MESSAGE_MAP()
+
+FontDialog::FontDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_FONT, profile, parent) {}
+
+BOOL FontDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  auto& faces = *static_cast<CComboBox*>(GetDlgItem(IDC_FACE));
+  {
+    CClientDC dc(this);
+    ::EnumFontFamilies(dc, nullptr, reinterpret_cast<FONTENUMPROC>(add_font), reinterpret_cast<LPARAM>(&faces));
+  }
+  const CString current = to_window(profile_.appearance.font);
+  if (faces.FindStringExact(-1, current) == CB_ERR) {
+    faces.AddString(current);
+  }
+  faces.SetCurSel(faces.FindStringExact(-1, current));
+  CheckRadioButton(IDC_AUTOMATIC, IDC_FIXED, profile_.appearance.automatic_font ? IDC_AUTOMATIC : IDC_FIXED);
+  SetDlgItemInt(IDC_HEIGHT, profile_.appearance.font_height, FALSE);
+  OnMode();
+  return TRUE;
+}
+
+void FontDialog::OnMode() { GetDlgItem(IDC_HEIGHT)->EnableWindow(IsDlgButtonChecked(IDC_FIXED) != 0); }
+
+void FontDialog::OnOK() {
+  const UINT height = GetDlgItemInt(IDC_HEIGHT, nullptr, FALSE);
+  const bool automatic = IsDlgButtonChecked(IDC_AUTOMATIC) != 0;
+  if (!automatic && (height < 4 || height > 200)) {
+    MessageBox(_T("Enter a height from 4 to 200 pixels."), _T("Font"), MB_ICONEXCLAMATION);
+    return;
+  }
+  CString face;
+  GetDlgItemText(IDC_FACE, face);
+  Appearance& look = profile_.appearance;
+  look.font = from_window(face);
+  look.automatic_font = automatic;
+  if (!automatic) {
+    look.font_height = static_cast<int>(height);
+  }
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// ColorsDialog
+
+BEGIN_MESSAGE_MAP(ColorsDialog, CDialog)
+  ON_BN_CLICKED(IDC_CHANGE_COLOR, OnChangeColor)
+  ON_LBN_DBLCLK(IDC_COLOR_LIST, OnChangeColor)
+  ON_BN_CLICKED(IDC_DEFAULT_COLORS, OnDefaults)
+  ON_WM_DRAWITEM()
+END_MESSAGE_MAP()
+
+ColorsDialog::ColorsDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_COLORS, profile, parent), list_id_(IDC_COLOR_LIST), colors_(profile.appearance.colors) {}
+
+BOOL ColorsDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  for (const TCHAR* name : kColorNames) {
+    list().AddString(name);
+  }
+  list().SetCurSel(0);
+  return TRUE;
+}
+
+void ColorsDialog::OnDrawItem(int id, LPDRAWITEMSTRUCT item) {
+  if (id != IDC_COLOR_LIST || item->itemID >= static_cast<UINT>(kColorCount)) {
+    return;
+  }
+  CDC& dc = *CDC::FromHandle(item->hDC);
+  const CRect row(item->rcItem);
+  const bool selected = (item->itemState & ODS_SELECTED) != 0;
+  dc.FillSolidRect(&row, GetSysColor(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+  const CRect sample(row.left + 2, row.top + 1, row.left + 30, row.bottom - 1);
+  dc.FillSolidRect(&sample, to_colorref(colors_[item->itemID]));
+  dc.SetTextColor(GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+  dc.SetBkMode(TRANSPARENT);
+  dc.TextOut(sample.right + 6, row.top, kColorNames[item->itemID], static_cast<int>(_tcslen(kColorNames[item->itemID])));
+  if ((item->itemState & ODS_FOCUS) != 0) {
+    dc.DrawFocusRect(&row);
+  }
+}
+
+void ColorsDialog::OnChangeColor() {
+  const int index = list().GetCurSel();
+  if (index == LB_ERR) {
+    return;
+  }
+  CColorDialog dialog(to_colorref(colors_[index]), CC_FULLOPEN, this);
+  if (dialog.DoModal() == IDOK) {
+    const COLORREF color = dialog.GetColor();
+    colors_[index] = static_cast<std::uint32_t>(GetRValue(color) << 16 | GetGValue(color) << 8 | GetBValue(color));
+    list().Invalidate();
+  }
+}
+
+void ColorsDialog::OnDefaults() {
+  colors_ = Appearance::default_colors();
+  list().Invalidate();
+}
+
+void ColorsDialog::OnOK() {
+  profile_.appearance.colors = colors_;
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// CursorDialog
+
+CursorDialog::CursorDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_CURSOR, profile, parent) {}
+
+BOOL CursorDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  const Appearance& look = profile_.appearance;
+  CheckRadioButton(IDC_UNDERLINE, IDC_BLOCK, IDC_UNDERLINE + static_cast<int>(look.cursor));
+  CheckDlgButton(IDC_BLINK, look.cursor_blink);
+  const TCHAR* names[] = {_T("None"), _T("Horizontal"), _T("Vertical"), _T("Horizontal and vertical")};
+  for (int i = 0; i < 4; ++i) {
+    add_item(IDC_RULE_LINES, names[i], i);
+  }
+  select_data(IDC_RULE_LINES, static_cast<int>(look.rule_lines));
+  return TRUE;
+}
+
+void CursorDialog::OnOK() {
+  Appearance& look = profile_.appearance;
+  look.cursor = static_cast<CursorShape>(GetCheckedRadioButton(IDC_UNDERLINE, IDC_BLOCK) - IDC_UNDERLINE);
+  look.cursor_blink = IsDlgButtonChecked(IDC_BLINK) != 0;
+  look.rule_lines = static_cast<RuleLines>(selected_data(IDC_RULE_LINES));
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// TraceDialog
+
+BEGIN_MESSAGE_MAP(TraceDialog, CDialog)
+  ON_WM_TIMER()
+  ON_BN_CLICKED(IDC_TRACE_ON, OnRecord)
+  ON_BN_CLICKED(IDC_TRACE_SAVE, OnSave)
+END_MESSAGE_MAP()
+
+TraceDialog::TraceDialog(Trace& trace, const CodePage* codepage, CWnd* parent)
+    : CDialog(IDD_TRACE, parent), trace_(trace), codepage_(codepage) {}
+
+BOOL TraceDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  font_.CreateFont(15, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, _T("Courier New"));
+  auto& text = *static_cast<CEdit*>(GetDlgItem(IDC_TRACE_TEXT));
+  text.SetFont(&font_);
+  text.SetLimitText(0);  // The largest size that Windows permits.
+  CheckDlgButton(IDC_TRACE_ON, trace_.enabled());
+  show_new();
+  SetTimer(1, 250, nullptr);
+  GetDlgItem(IDC_TRACE_ON)->SetFocus();
+  return FALSE;  // The function set the focus itself.
+}
+
+/// Return entries of the trace as text.
+/// @param first  The number of the first entry, counted from the start of
+///               the trace.
+std::string TraceDialog::format(std::size_t first) const {
+  const auto& entries = trace_.entries();
+  const std::size_t removed = trace_.total() - entries.size();
+  std::string out;
+  for (std::size_t i = first > removed ? first - removed : 0; i < entries.size(); ++i) {
+    out += Trace::format(entries[i], codepage_);
+  }
+  std::string lines;
+  for (const char c : out) {
+    lines += c == '\n' ? "\r\n" : std::string(1, c);
+  }
+  return lines;
+}
+
+/// Add the new entries to the end of the text.
+void TraceDialog::show_new() {
+  // An edit control on Windows 95 has up to 64 KB of text.
+  constexpr int kMaxText = 60000;
+  auto& edit = *static_cast<CEdit*>(GetDlgItem(IDC_TRACE_TEXT));
+  if (trace_.total() == shown_) {
+    return;
+  }
+  if (trace_.total() < shown_) {
+    edit.SetWindowText(_T(""));
+    shown_ = 0;
+  }
+  CString text = to_window(format(shown_));
+  shown_ = trace_.total();
+  text = text.Right(kMaxText);
+  if (edit.GetWindowTextLength() + text.GetLength() > kMaxText) {
+    edit.SetWindowText(_T(""));
+  }
+  const int end = edit.GetWindowTextLength();
+  edit.SetSel(end, end);
+  edit.ReplaceSel(text);
+}
+
+void TraceDialog::OnTimer(UINT_PTR) { show_new(); }
+
+void TraceDialog::OnRecord() { trace_.enable(IsDlgButtonChecked(IDC_TRACE_ON) != 0); }
+
+void TraceDialog::OnSave() {
+  CFileDialog dialog(FALSE, _T("txt"), _T("trace.txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
+                     _T("Text files (*.txt)|*.txt|All files (*.*)|*.*||"), this);
+  if (dialog.DoModal() == IDOK && !write_file(dialog.GetPathName(), format(0))) {
+    MessageBox(_T("The program cannot write the file."), _T("Trace"), MB_ICONEXCLAMATION);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AboutDialog
+
+AboutDialog::AboutDialog(CWnd* parent) : CDialog(IDD_ABOUT, parent) {}
+
+BOOL AboutDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  SetDlgItemText(IDC_VERSION, _T("OpenPCOMM ") + to_window(version()));
+  return TRUE;
+}
+
+}  // namespace openpcomm

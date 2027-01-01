@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "session_frame.h"
+
+#include <afxdlgs.h>
+
+#include <utility>
+
+#include "../res/resource.h"
+#include "app.h"
+#include "dialogs.h"
+#include "openpcomm/tcp_link.h"
+#include "text.h"
+
+namespace openpcomm {
+
+namespace {
+
+constexpr UINT kNetworkMessage = WM_APP + 1;
+constexpr UINT_PTR kRunTimer = 1;
+// The network sends messages, thus the timer is only for the time-outs.
+constexpr UINT kRunTime = 100;
+
+/// The functions of the Keys menu, from ID_KEY_FIRST.
+constexpr Key kMenuKeys[] = {
+    Key::Enter, Key::Clear,           Key::Reset,      Key::Attention, Key::SysReq,    Key::Pa1,         Key::Pa2,
+    Key::Pa3,   Key::EraseEndOfField, Key::EraseInput, Key::Duplicate, Key::FieldMark, Key::CursorSelect};
+static_assert(std::size(kMenuKeys) == ID_KEY_LAST - ID_KEY_FIRST + 1);
+
+/// Return the place of a window when it is not minimized or maximized.
+std::array<int, 4> window_place(CWnd& window) {
+  WINDOWPLACEMENT place{};
+  place.length = sizeof place;
+  window.GetWindowPlacement(&place);
+  const CRect rect(place.rcNormalPosition);
+  return {rect.left, rect.top, rect.Width(), rect.Height()};
+}
+
+}  // namespace
+
+BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
+  ON_WM_CREATE()
+  ON_WM_DESTROY()
+  ON_WM_CLOSE()
+  ON_WM_TIMER()
+  ON_WM_SETFOCUS()
+  ON_MESSAGE(kNetworkMessage, OnNetwork)
+  ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
+  ON_COMMAND(ID_SESSION_NEW, OnNew)
+  ON_COMMAND(ID_SESSION_OPEN, OnOpen)
+  ON_COMMAND(ID_SESSION_SAVE, OnSave)
+  ON_COMMAND(ID_SESSION_SAVE_AS, OnSaveAs)
+  ON_COMMAND(ID_SESSION_MANAGER, OnManager)
+  ON_COMMAND(ID_VIEW_FONT, OnFont)
+  ON_COMMAND(ID_VIEW_COLORS, OnColors)
+  ON_COMMAND(ID_VIEW_CURSOR, OnCursor)
+  ON_COMMAND(ID_VIEW_TRACE, OnTrace)
+  ON_COMMAND(ID_LINK_CONFIGURE, OnConfigure)
+  ON_COMMAND(ID_LINK_CONNECT, OnConnect)
+  ON_COMMAND(ID_LINK_DISCONNECT, OnDisconnect)
+  ON_UPDATE_COMMAND_UI(ID_LINK_CONNECT, OnUpdateConnect)
+  ON_UPDATE_COMMAND_UI(ID_LINK_DISCONNECT, OnUpdateDisconnect)
+  ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
+  ON_COMMAND(ID_APP_ABOUT, OnAbout)
+END_MESSAGE_MAP()
+
+SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
+    : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
+      profile_(std::move(profile)) {}
+
+bool SessionFrame::open() {
+  if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
+    return false;
+  }
+  make_connection();
+  const Appearance& look = profile_.appearance;
+  ShowControlBar(&toolbar_, look.toolbar, FALSE);
+  ShowControlBar(&status_bar_, look.status_bar, FALSE);
+  const CRect place(CPoint(look.window[0], look.window[1]), CSize(look.window[2], look.window[3]));
+  // The display can be smaller than at the time of the last start.
+  const CRect display(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+  CRect visible;
+  if (place.Width() > 0 && visible.IntersectRect(&place, &display)) {
+    MoveWindow(&place);
+  } else {
+    fit_window();
+  }
+  ShowWindow(SW_SHOWNORMAL);
+  UpdateWindow();
+  if (profile_.auto_connect && !profile_.host.empty()) {
+    OnConnect();
+  }
+  update_status();
+  return true;
+}
+
+BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
+  create.dwExStyle &= ~static_cast<DWORD>(WS_EX_CLIENTEDGE);
+  return CFrameWnd::PreCreateWindow(create);
+}
+
+int SessionFrame::OnCreate(LPCREATESTRUCT create) {
+  static constexpr UINT kPanes[] = {ID_SEPARATOR};
+  if (CFrameWnd::OnCreate(create) == -1 || !view_.create(this, AFX_IDW_PANE_FIRST) ||
+      !toolbar_.Create(this, WS_CHILD | WS_VISIBLE | CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY) ||
+      !toolbar_.LoadToolBar(IDR_SESSION) || !status_bar_.Create(this) ||
+      !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
+    return -1;
+  }
+  view_.set_input_handler([this] { run(); });
+  SetTimer(kRunTimer, kRunTime, nullptr);
+  return 0;
+}
+
+/// Make a new connection from the settings. The old one ends.
+void SessionFrame::make_connection() {
+  view_.set_session(nullptr);
+  auto link = std::make_unique<TcpLink>(profile_.host, profile_.port);
+  link->set_window(m_hWnd, kNetworkMessage);
+  auto session = std::make_unique<Session3270>(profile_.session_options());
+  session->set_keep_alive(profile_.keep_alive);
+  connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
+  view_.set_appearance(profile_.appearance);
+  view_.set_session(&connection_->session());
+  update_title();
+  update_status();
+}
+
+/// Move the data that is ready, and paint the result.
+void SessionFrame::run() {
+  // A message box in this function can start it again.
+  if (running_ || !connection_) {
+    return;
+  }
+  running_ = true;
+  if (connection_->run(Connection::Clock::now())) {
+    view_.refresh();
+    update_title();
+    update_status();
+  }
+  running_ = false;
+}
+
+LRESULT SessionFrame::OnNetwork(WPARAM, LPARAM) {
+  run();
+  return 0;
+}
+
+void SessionFrame::OnTimer(UINT_PTR id) {
+  if (id == kRunTimer) {
+    run();
+  } else {
+    CFrameWnd::OnTimer(id);
+  }
+}
+
+void SessionFrame::OnSetFocus(CWnd*) { view_.SetFocus(); }
+
+// ---------------------------------------------------------------------------
+// The texts of the window
+
+CString SessionFrame::summary() const {
+  CString out;
+  out.Format(_T("%c  %s  %s"), letter_,
+             static_cast<LPCTSTR>(path_.IsEmpty() ? CString(_T("(not saved)")) : file_title(path_)),
+             static_cast<LPCTSTR>(to_window(profile_.host)));
+  return out;
+}
+
+void SessionFrame::update_title() {
+  CString title;
+  const Screen& screen = connection_->session().screen();
+  title.Format(_T("Session %c - %s [%d x %d]"), letter_,
+               static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)), screen.rows(),
+               screen.columns());
+  if (title != title_) {
+    title_ = title;
+    SetWindowText(title);
+  }
+}
+
+void SessionFrame::GetMessageString(UINT id, CString& text) const {
+  if (id == AFX_IDS_IDLEMESSAGE) {
+    text = status_;
+  } else {
+    CFrameWnd::GetMessageString(id, text);
+  }
+}
+
+void SessionFrame::update_status() {
+  const CString host = to_window(profile_.host);
+  CString text;
+  switch (connection_->state()) {
+    case LinkState::Closed: text = _T("There is no connection."); break;
+    case LinkState::Connecting: text.Format(_T("Connecting to %s, port %d..."), static_cast<LPCTSTR>(host), profile_.port); break;
+    case LinkState::Open: text.Format(_T("Connected to %s, port %d."), static_cast<LPCTSTR>(host), profile_.port); break;
+    case LinkState::Failed: break;
+  }
+  if (connection_->state() != LinkState::Open && !connection_->error().empty()) {
+    text = to_window(connection_->error()) + (connection_->wanted() ? _T(" The program tries again.") : _T(""));
+  }
+  if (text != status_) {
+    status_ = text;
+    SetMessageText(text);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The profile
+
+/// Copy the state of the window to the settings.
+void SessionFrame::read_window_state() {
+  Appearance& look = profile_.appearance;
+  look.toolbar = toolbar_.IsWindowVisible() != 0;
+  look.status_bar = status_bar_.IsWindowVisible() != 0;
+  look.window = window_place(*this);
+}
+
+bool SessionFrame::save() {
+  if (path_.IsEmpty()) {
+    return save_as();
+  }
+  read_window_state();
+  IniFile file = file_;
+  profile_.write(file);
+  if (!write_file(path_, file.text())) {
+    MessageBox(_T("The program cannot write the file ") + path_ + _T("."), _T("Save Session"), MB_ICONEXCLAMATION);
+    return false;
+  }
+  file_ = std::move(file);
+  saved_ = profile_;
+  update_title();
+  app().sessions_changed();
+  return true;
+}
+
+/// Ask for a name and save the profile.
+bool SessionFrame::save_as() {
+  CFileDialog dialog(FALSE, _T("ws"), path_.IsEmpty() ? nullptr : static_cast<LPCTSTR>(path_),
+                     OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, _T("Session profiles (*.ws)|*.ws||"), this);
+  const CString folder = app().folder();
+  dialog.m_ofn.lpstrInitialDir = folder;
+  if (dialog.DoModal() != IDOK) {
+    return false;
+  }
+  const CString old = std::exchange(path_, dialog.GetPathName());
+  if (!save()) {
+    path_ = old;
+    return false;
+  }
+  return true;
+}
+
+void SessionFrame::OnClose() {
+  // The place of the window is not a reason to ask.
+  const auto place = profile_.appearance.window;
+  read_window_state();
+  saved_.appearance.window = profile_.appearance.window;
+  if (!(profile_ == saved_)) {
+    const int answer = MessageBox(_T("Do you want to save the changes of this session?"), title_,
+                                  MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDCANCEL || (answer == IDYES && !save())) {
+      profile_.appearance.window = place;
+      return;
+    }
+  }
+  DestroyWindow();
+}
+
+void SessionFrame::OnDestroy() {
+  KillTimer(kRunTimer);
+  view_.set_session(nullptr);
+  connection_.reset();
+  app().remove_session(this);
+  CFrameWnd::OnDestroy();
+}
+
+// ---------------------------------------------------------------------------
+// The menus
+
+void SessionFrame::OnNew() { app().new_session(this); }
+void SessionFrame::OnOpen() { app().open_session(this); }
+void SessionFrame::OnManager() { app().show_manager(); }
+void SessionFrame::OnAbout() { AboutDialog(this).DoModal(); }
+
+/// Show a dialog that changes the look, and use the result.
+void SessionFrame::edit_appearance(CDialog&& dialog) {
+  if (dialog.DoModal() == IDOK) {
+    view_.set_appearance(profile_.appearance);
+  }
+}
+
+void SessionFrame::OnFont() {
+  const Appearance old = profile_.appearance;
+  edit_appearance(FontDialog(profile_, this));
+  if (!profile_.appearance.automatic_font && !(profile_.appearance == old)) {
+    fit_window();
+  }
+}
+
+void SessionFrame::OnColors() { edit_appearance(ColorsDialog(profile_, this)); }
+void SessionFrame::OnCursor() { edit_appearance(CursorDialog(profile_, this)); }
+
+void SessionFrame::OnTrace() {
+  TraceDialog(connection_->session().trace(), CodePage::find(profile_.code_page), this).DoModal();
+}
+
+/// Make the window as large as the font needs. An automatic font starts
+/// with its usual size.
+void SessionFrame::fit_window() {
+  Appearance look = profile_.appearance;
+  look.automatic_font = false;
+  view_.set_appearance(look);
+  RecalcLayout();
+  CRect view, window;
+  view_.GetWindowRect(&view);
+  GetWindowRect(&window);
+  const CSize size = window.Size() + view_.ideal_size() - view.Size();
+  SetWindowPos(nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER);
+  view_.set_appearance(profile_.appearance);
+}
+
+void SessionFrame::OnConfigure() {
+  Profile changed = profile_;
+  if (SessionDialog(changed, this).DoModal() != IDOK || changed == profile_) {
+    return;
+  }
+  const bool was_wanted = connection_->wanted();
+  if (connection_->state() == LinkState::Open &&
+      MessageBox(_T("The new parameters end the connection to the host. Do you want to continue?"), title_,
+                 MB_OKCANCEL | MB_ICONQUESTION) != IDOK) {
+    return;
+  }
+  profile_ = changed;
+  make_connection();
+  if (was_wanted || profile_.auto_connect) {
+    OnConnect();
+  }
+  app().sessions_changed();
+}
+
+void SessionFrame::OnConnect() {
+  if (profile_.host.empty()) {
+    OnConfigure();
+    return;
+  }
+  connection_->connect();
+  view_.refresh();
+  update_status();
+}
+
+void SessionFrame::OnDisconnect() {
+  connection_->disconnect();
+  view_.refresh();
+  update_status();
+}
+
+void SessionFrame::OnUpdateConnect(CCmdUI* command) { command->Enable(connection_ && !connection_->wanted()); }
+void SessionFrame::OnUpdateDisconnect(CCmdUI* command) { command->Enable(connection_ && connection_->wanted()); }
+void SessionFrame::OnMenuKey(UINT id) { view_.press(kMenuKeys[id - ID_KEY_FIRST]); }
+
+}  // namespace openpcomm

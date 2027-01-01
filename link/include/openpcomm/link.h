@@ -36,6 +36,15 @@ class Link {
   /// Put data in the send queue. poll() sends the data that remains.
   /// @param data  The bytes to send.
   virtual void send(std::span<const std::uint8_t> data) = 0;
+  /// Ask for a window message when the network has news. The owner then
+  /// calls poll(). A link without this function does nothing, thus the
+  /// owner must also use a timer.
+  /// @param window   The HWND.
+  /// @param message  The number of the message.
+  virtual void set_window(void* window, unsigned message) {
+    static_cast<void>(window);
+    static_cast<void>(message);
+  }
 
   /// Return the condition of the connection.
   LinkState state() const { return state_; }

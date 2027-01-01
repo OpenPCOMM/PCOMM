@@ -1,31 +1,287 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The start of the program.
-#include <afxwin.h>
+// The start of the program and the list of the sessions.
+#include "app.h"
+
+#include <afxdlgs.h>
+#include <shlobj.h>
+
+#include <algorithm>
 
 #include "../res/resource.h"
+#include "dialogs.h"
+#include "openpcomm/profile.h"
+#include "session_frame.h"
+#include "text.h"
+
+namespace openpcomm {
 
 namespace {
 
-/// The main window.
-class MainFrame : public CFrameWnd {};
+App the_app;
 
-/// The program object. MFC uses the one instance of this class.
-class OpenPcommApp : public CWinApp {
- public:
-  /// Make the main window.
-  /// @return TRUE if the window is open.
-  BOOL InitInstance() override {
-    auto* frame = new MainFrame;
-    m_pMainWnd = frame;
-    if (!frame->LoadFrame(IDR_MAINFRAME)) {
-      return FALSE;
-    }
-    frame->ShowWindow(m_nCmdShow);
-    frame->UpdateWindow();
-    return TRUE;
+/// Return the full path of a file.
+CString full_path(const CString& path) {
+  TCHAR buffer[MAX_PATH] = _T("");
+  LPTSTR name = nullptr;
+  const DWORD length = GetFullPathName(path, MAX_PATH, buffer, &name);
+  return length > 0 && length < MAX_PATH ? CString(buffer) : path;
+}
+
+/// Return the folder of a path, without the last backslash.
+CString folder_of(const CString& path) { return path.Left(path.ReverseFind(_T('\\'))); }
+
+/// Remove a backslash at the end of a folder.
+CString without_backslash(const CString& path) {
+  return path.Right(1) == _T("\\") ? path.Left(path.GetLength() - 1) : path;
+}
+
+/// Return the folder for the documents of the user.
+CString documents_folder() {
+  TCHAR path[MAX_PATH] = _T(".");
+  LPITEMIDLIST item = nullptr;
+  if (SUCCEEDED(SHGetSpecialFolderLocation(nullptr, CSIDL_PERSONAL, &item))) {
+    SHGetPathFromIDList(item, path);
+    CoTaskMemFree(item);
   }
-};
+  return without_backslash(path);
+}
 
-OpenPcommApp app;
+/// Divide the command line at the spaces. Quotes keep a path together.
+std::vector<CString> split_arguments(const TCHAR* line) {
+  std::vector<CString> out;
+  CString word;
+  bool quoted = false;
+  for (;; ++line) {
+    if (*line == _T('"')) {
+      quoted = !quoted;
+    } else if (*line == _T('\0') || (*line == _T(' ') && !quoted)) {
+      if (!word.IsEmpty()) {
+        out.push_back(word);
+      }
+      word.Empty();
+      if (*line == _T('\0')) {
+        return out;
+      }
+    } else {
+      word += *line;
+    }
+  }
+}
+
+/// Return true if a path ends with an extension. The case has no effect.
+bool has_extension(const CString& path, const TCHAR* extension) {
+  return path.Right(static_cast<int>(_tcslen(extension))).CompareNoCase(extension) == 0;
+}
 
 }  // namespace
+
+App& app() { return the_app; }
+
+BOOL App::InitInstance() {
+  SetRegistryKey(_T("OpenPCOMM"));
+  folder_ = GetProfileString(_T("Settings"), _T("Folder"), documents_folder());
+
+  std::vector<CString> paths = split_arguments(m_lpCmdLine);
+  if (paths.size() == 3 && paths[0] == _T("/measure-paint")) {
+    measure_paint(paths[1], paths[2]);
+    return FALSE;
+  }
+  std::ranges::transform(paths, paths.begin(), full_path);
+  if (send_to_running_program(paths)) {
+    return FALSE;
+  }
+  if (!manager_.create()) {
+    return FALSE;
+  }
+  m_pMainWnd = &manager_;
+  for (const CString& path : paths) {
+    start(path, &manager_);
+  }
+  if (sessions_.empty()) {
+    show_manager();
+  }
+  return TRUE;
+}
+
+/// Give the profiles to the program that operates already. Then all
+/// sessions have different letters.
+/// @return False if there is no such program.
+bool App::send_to_running_program(const std::vector<CString>& paths) {
+  const HWND window = ::FindWindow(nullptr, ManagerDialog::kTitle);
+  if (window == nullptr) {
+    return false;
+  }
+  const auto send = [window](const CString& path) {
+    COPYDATASTRUCT data{};
+    data.cbData = static_cast<DWORD>(path.GetLength() * sizeof(TCHAR));
+    data.lpData = const_cast<TCHAR*>(static_cast<LPCTSTR>(path));
+    ::SendMessage(window, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data));
+  };
+  if (paths.empty()) {
+    send(CString());
+  }
+  std::ranges::for_each(paths, send);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// The sessions
+
+/// Make the window of a session.
+/// @param path     The profile, or an empty text.
+/// @param file     The content of the profile.
+/// @param profile  The settings.
+/// @param parent   The owner of the message boxes.
+/// @return The session, or nullptr if there is an error.
+SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent) {
+  static constexpr TCHAR kLetters[] = _T("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+  static_assert(std::size(kLetters) == kMaxSessions + 1);
+  const auto is_free = [this](TCHAR letter) {
+    return std::ranges::none_of(sessions_, [&](const SessionFrame* item) { return item->letter() == letter; });
+  };
+  const auto letter = std::find_if(kLetters, kLetters + kMaxSessions, is_free);
+  if (letter == kLetters + kMaxSessions) {
+    parent->MessageBox(_T("52 sessions are active. Close one before you start the next."), _T("OpenPCOMM"),
+                       MB_ICONEXCLAMATION);
+    return nullptr;
+  }
+  auto* session = new SessionFrame(*letter, path, file, profile);
+  sessions_.push_back(session);
+  if (!session->open()) {
+    return nullptr;
+  }
+  sessions_changed();
+  return session;
+}
+
+SessionFrame* App::start(const CString& path, CWnd* parent) {
+  const auto refuse = [&](const CString& cause) {
+    parent->MessageBox(path + _T("\n\n") + cause, _T("Start Session"), MB_ICONEXCLAMATION);
+    return nullptr;
+  };
+  const auto content = read_file(path);
+  if (!content) {
+    return refuse(_T("The program cannot read this file."));
+  }
+  const IniFile file(*content);
+  if (has_extension(path, _T(".opg"))) {
+    SessionFrame* last = nullptr;
+    const auto group = SessionGroup::read(file);
+    for (const std::string& member : group.profiles) {
+      CString name = to_window(member);
+      if (name.FindOneOf(_T(":\\")) < 0) {
+        // A name without a folder is in the folder of the group.
+        name = folder_of(path) + _T("\\") + name;
+      }
+      if (has_extension(name, _T(".opg"))) {
+        return refuse(_T("A group cannot have a different group in it."));
+      }
+      last = start(name, parent);
+    }
+    return last;
+  }
+  if (const std::string problem = Profile::problem(file); !problem.empty()) {
+    return refuse(to_window(problem));
+  }
+  return add_session(path, file, Profile::read(file), parent);
+}
+
+void App::new_session(CWnd* parent) {
+  Profile profile;
+  if (SessionDialog(profile, parent).DoModal() == IDOK) {
+    add_session(CString(), IniFile(), profile, parent);
+  }
+}
+
+void App::open_session(CWnd* parent) {
+  CFileDialog dialog(TRUE, _T("ws"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
+                     _T("Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"), parent);
+  dialog.m_ofn.lpstrInitialDir = folder_;
+  if (dialog.DoModal() == IDOK) {
+    start(dialog.GetPathName(), parent);
+  }
+}
+
+void App::remove_session(SessionFrame* session) {
+  std::erase(sessions_, session);
+  sessions_changed();
+}
+
+void App::sessions_changed() {
+  if (manager_.GetSafeHwnd() == nullptr) {
+    return;
+  }
+  if (sessions_.empty() && !manager_.IsWindowVisible()) {
+    manager_.DestroyWindow();
+    PostQuitMessage(0);
+    return;
+  }
+  manager_.refresh();
+}
+
+void App::show_manager() {
+  manager_.refresh();
+  manager_.ShowWindow(SW_SHOWNORMAL);
+  manager_.SetForegroundWindow();
+}
+
+void App::close_all() {
+  // Each session can ask the user. The list changes while the loop operates.
+  const std::vector<SessionFrame*> all = sessions_;
+  for (SessionFrame* session : all) {
+    const std::size_t before = sessions_.size();
+    session->SendMessage(WM_CLOSE);
+    if (sessions_.size() == before) {
+      return;
+    }
+  }
+  if (manager_.GetSafeHwnd() != nullptr) {
+    manager_.ShowWindow(SW_HIDE);
+    sessions_changed();
+  }
+}
+
+void App::set_folder(const CString& folder) {
+  folder_ = without_backslash(folder);
+  WriteProfileString(_T("Settings"), _T("Folder"), folder_);
+}
+
+/// Measure the paint time of a window with a full screen of text, and write
+/// it to a file.
+/// @param path    The profile.
+/// @param result  The file to write.
+int App::measure_paint(const CString& path, const CString& result) {
+  const auto content = read_file(path);
+  Profile profile = Profile::read(IniFile(content.value_or("")));
+  Session3270 session(profile.session_options());
+  CFrameWnd frame;
+  TerminalView view;
+  frame.Create(nullptr, _T("OpenPCOMM paint test"), WS_OVERLAPPEDWINDOW, CRect(0, 0, 1200, 700));
+  view.create(&frame, AFX_IDW_PANE_FIRST);
+  frame.ShowWindow(SW_SHOW);
+  view.set_appearance(profile.appearance);
+
+  // Each field has 12 positions and a different color than the one before.
+  Bytes screen{0x7e, 0xc3};
+  const int size = profile.screen_size.rows * profile.screen_size.columns;
+  for (int position = 0; position < size; ++position) {
+    if (position % 12 == 0) {
+      append(screen, Bytes{0x29, 2, 0xc0, 0x60, 0x42, static_cast<std::uint8_t>(0xf1 + position / 12 % 7)});
+    } else {
+      screen.push_back(static_cast<std::uint8_t>(0xc1 + position % 9));
+    }
+  }
+  session.terminal().receive(screen);
+  session.show_terminal();
+  view.set_session(&session);
+  frame.UpdateWindow();
+  char text[100];
+  std::snprintf(text, sizeof text, "%dx%d full screen: %.2f ms\r\n", profile.screen_size.rows,
+                profile.screen_size.columns, view.measure_paint());
+  write_file(result, text);
+  view.set_session(nullptr);
+  frame.DestroyWindow();
+  return 0;
+}
+
+}  // namespace openpcomm

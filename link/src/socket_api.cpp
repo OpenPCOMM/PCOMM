@@ -137,6 +137,12 @@ Handle make_socket(int family) {
   return made;
 }
 
+void send_messages(Handle socket, void* window, unsigned message) {
+  if (window != nullptr) {
+    WSAAsyncSelect(socket, static_cast<HWND>(window), message, FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE);
+  }
+}
+
 void close_socket(Handle socket) { closesocket(socket); }
 int last_error() { return WSAGetLastError(); }
 bool is_waiting(int error) { return error == WSAEWOULDBLOCK || error == WSAEINPROGRESS; }
@@ -178,6 +184,7 @@ Handle make_socket(int family) {
   return made;
 }
 
+void send_messages(Handle, void*, unsigned) {}
 void close_socket(Handle socket) { ::close(socket); }
 int last_error() { return errno; }
 bool is_waiting(int error) { return error == EAGAIN || error == EWOULDBLOCK || error == EINPROGRESS; }

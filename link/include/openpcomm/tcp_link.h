@@ -26,6 +26,11 @@ class TcpLink : public Link {
   std::vector<std::uint8_t> poll() override;
   void send(std::span<const std::uint8_t> data) override;
 
+  void set_window(void* window, unsigned message) override {
+    window_ = window;
+    message_ = message;
+  }
+
   /// Set the time to wait for one address before the link tries the next.
   void set_connect_timeout(std::chrono::milliseconds timeout) { timeout_ = timeout; }
 
@@ -48,6 +53,8 @@ class TcpLink : public Link {
   std::size_t next_address_ = 0;
   Clock::time_point connect_start_;
   std::vector<std::uint8_t> queue_;
+  void* window_ = nullptr;
+  unsigned message_ = 0;
 };
 
 }  // namespace openpcomm

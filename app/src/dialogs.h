@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The dialogs that change a profile, the trace dialog and the About dialog.
+#pragma once
+
+#include <afxwin.h>
+
+#include "openpcomm/profile.h"
+#include "openpcomm/trace.h"
+
+namespace openpcomm {
+
+/// The base class of each dialog that changes a profile. The OK button
+/// writes the values of the controls to the profile.
+class ProfileDialog : public CDialog {
+ public:
+  /// @param id       The number of the dialog template.
+  /// @param profile  The profile to show and to change.
+  /// @param parent   The owner window.
+  ProfileDialog(UINT id, Profile& profile, CWnd* parent) : CDialog(id, parent), profile_(profile) {}
+
+ protected:
+  /// Add a text to a combo box.
+  /// @param id    The number of the combo box.
+  /// @param text  The text.
+  /// @param data  A number to find the item again.
+  void add_item(int id, const CString& text, int data = 0);
+  /// Return the number of the selected item of a combo box.
+  int selected_data(int id);
+  /// Select the item with a number in a combo box.
+  void select_data(int id, int data);
+
+  Profile& profile_;
+};
+
+/// Selects the host type, and opens the dialogs for the link and the session.
+class SessionDialog : public ProfileDialog {
+ public:
+  SessionDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnLink();
+  afx_msg void OnParameters();
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  void show_summary();
+  Profile& result_;
+  Profile copy_;  ///< Cancel must also cancel the other two dialogs.
+};
+
+/// The parameters of the TCP connection.
+class LinkDialog : public ProfileDialog {
+ public:
+  LinkDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// The parameters of the 3270 display.
+class ParametersDialog : public ProfileDialog {
+ public:
+  ParametersDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// The font.
+class FontDialog : public ProfileDialog {
+ public:
+  FontDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnMode();
+  DECLARE_MESSAGE_MAP()
+};
+
+/// The color map.
+class ColorsDialog : public ProfileDialog {
+ public:
+  ColorsDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+  afx_msg void OnChangeColor();
+  afx_msg void OnDefaults();
+  afx_msg void OnDrawItem(int id, LPDRAWITEMSTRUCT item);
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  CListBox& list() { return *static_cast<CListBox*>(GetDlgItem(list_id_)); }
+  int list_id_;
+  Appearance::Colors colors_;
+};
+
+/// The cursor and the rule lines.
+class CursorDialog : public ProfileDialog {
+ public:
+  CursorDialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// Shows the trace of a session while it grows.
+class TraceDialog : public CDialog {
+ public:
+  /// @param trace     The trace to show.
+  /// @param codepage  The code page for the characters.
+  /// @param parent    The owner window.
+  TraceDialog(Trace& trace, const CodePage* codepage, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  afx_msg void OnTimer(UINT_PTR id);
+  afx_msg void OnRecord();
+  afx_msg void OnSave();
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  std::string format(std::size_t first) const;
+  void show_new();
+  Trace& trace_;
+  const CodePage* codepage_;
+  std::size_t shown_ = 0;
+  CFont font_;
+};
+
+/// The version and the license.
+class AboutDialog : public CDialog {
+ public:
+  explicit AboutDialog(CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+};
+
+/// Return the name of a host code page for the user.
+CString code_page_name(int number);
+
+}  // namespace openpcomm

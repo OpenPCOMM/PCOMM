@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The window that paints the screen of a session and the operator
+// information area (OIA).
+#pragma once
+
+#include <afxwin.h>
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "openpcomm/profile.h"
+#include "openpcomm/session.h"
+
+namespace openpcomm {
+
+/// Paints a session and sends the keys to it. It paints only the cells
+/// that changed.
+class TerminalView : public CWnd {
+ public:
+  /// Make the window.
+  /// @param parent  The frame.
+  /// @param id      The number of the window.
+  BOOL create(CWnd* parent, UINT id);
+  /// Select the session to show. The view does not own it.
+  void set_session(Session* session);
+  /// Set the font, the colors and the cursor.
+  void set_appearance(const Appearance& appearance);
+  /// Set the function to call after the user pressed a key.
+  void set_input_handler(std::function<void()> handler) { on_input_ = std::move(handler); }
+
+  /// Paint the parts that changed after the last call.
+  void refresh();
+  /// Do a key function, as the keyboard does.
+  void press(Key key);
+  /// Return the size that the window needs for the font.
+  CSize ideal_size() const;
+  /// Paint the full screen many times.
+  /// @return The time for one full screen, in milliseconds.
+  double measure_paint();
+
+ protected:
+  afx_msg void OnPaint();
+  afx_msg BOOL OnEraseBkgnd(CDC*) { return TRUE; }
+  afx_msg void OnSize(UINT type, int width, int height);
+  afx_msg void OnTimer(UINT_PTR id);
+  afx_msg void OnSetFocus(CWnd* old);
+  afx_msg void OnKillFocus(CWnd* next);
+  afx_msg void OnKeyDown(UINT key, UINT repeat, UINT flags);
+  afx_msg void OnKeyUp(UINT key, UINT repeat, UINT flags);
+  afx_msg void OnSysKeyDown(UINT key, UINT repeat, UINT flags);
+  afx_msg void OnChar(UINT character, UINT repeat, UINT flags);
+  afx_msg void OnLButtonDown(UINT flags, CPoint point);
+  afx_msg UINT OnGetDlgCode() { return DLGC_WANTALLKEYS; }
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  void select_font();
+  void make_font(int height);
+  void place_cells();
+  CRect cell_rect(int row, int column, int length = 1) const;
+  int oia_top() const;
+  COLORREF color(Color value) const;
+
+  void paint_all(CDC& dc, const CRect& area);
+  void paint_cells(CDC& dc, int row, int column, int length);
+  void paint_line_character(CDC& dc, const CRect& cell, char32_t character, COLORREF color);
+  void paint_oia(CDC& dc);
+  std::string oia_text() const;
+  void invert_overlay(CDC& dc);
+  void show_overlay(CDC& dc);
+  void hide_overlay(CDC& dc);
+  bool handle_key(UINT key);
+
+  Session* session_ = nullptr;
+  Appearance appearance_;
+  std::function<void()> on_input_;
+  ScreenImage image_;
+  OperatorInfo info_;
+  CFont font_;
+  CSize cell_{8, 16};
+  int ascent_ = 12;
+  CPoint origin_;
+  bool has_blink_ = false;     ///< The screen has blinking characters.
+  bool blink_hidden_ = false;  ///< The blinking characters do not show now.
+  bool cursor_hidden_ = false;
+  bool overlay_shown_ = false;
+  CPoint overlay_;             ///< The cell of the cursor: column and row.
+  /// The function of a Ctrl key that is down while no other key came.
+  std::optional<Key> control_key_;
+};
+
+}  // namespace openpcomm

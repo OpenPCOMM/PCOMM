@@ -47,6 +47,11 @@ void run_in_thread(std::function<void()> function);
 /// @param family  AF_INET or AF_INET6.
 /// @return kNoSocket if there is an error.
 Handle make_socket(int family);
+/// Ask for a window message after each event of a socket.
+/// @param socket   The socket.
+/// @param window   The HWND, or nullptr for no messages.
+/// @param message  The number of the message.
+void send_messages(Handle socket, void* window, unsigned message);
 /// Close a socket.
 void close_socket(Handle socket);
 /// Return the code of the last error.

@@ -1,0 +1,535 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "terminal_view.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "key_map.h"
+#include "text.h"
+
+namespace openpcomm {
+
+namespace {
+
+constexpr UINT_PTR kBlinkTimer = 1;
+constexpr UINT kBlinkTime = 500;  // Milliseconds.
+constexpr int kMinFontHeight = 4;
+
+/// The lines from the center of a cell, for a box drawing character.
+enum LinePart : std::uint8_t { kNoLine = 0, kLeft = 1, kRight = 2, kUp = 4, kDown = 8 };
+
+/// Return the lines of a box drawing character, or 0 if the font must paint
+/// the character. Lines that the program paints have no spaces between rows.
+int line_parts(char32_t character) {
+  switch (character) {
+    case U'\u2500': return kLeft | kRight;
+    case U'\u2502': return kUp | kDown;
+    case U'\u250c': return kRight | kDown;
+    case U'\u2510': return kLeft | kDown;
+    case U'\u2514': return kRight | kUp;
+    case U'\u2518': return kLeft | kUp;
+    case U'\u251c': return kUp | kDown | kRight;
+    case U'\u2524': return kUp | kDown | kLeft;
+    case U'\u252c': return kLeft | kRight | kDown;
+    case U'\u2534': return kLeft | kRight | kUp;
+    case U'\u253c': return kLeft | kRight | kUp | kDown;
+    default: return kNoLine;
+  }
+}
+
+/// Return the OIA text for a locked keyboard.
+const char* inhibit_text(Inhibit inhibit) {
+  switch (inhibit) {
+    case Inhibit::None: return "";
+    case Inhibit::NotConnected: return "X  Not connected";
+    case Inhibit::Wait: return "X  Wait";
+    case Inhibit::System: return "X  System";
+    case Inhibit::ProtectedField: return "X  Protected field";
+    case Inhibit::NumericOnly: return "X  Numbers only";
+    case Inhibit::FieldFull: return "X  Field is full";
+    case Inhibit::NotSupported: return "X  No function";
+  }
+  return "";
+}
+
+}  // namespace
+
+BEGIN_MESSAGE_MAP(TerminalView, CWnd)
+  ON_WM_PAINT()
+  ON_WM_ERASEBKGND()
+  ON_WM_SIZE()
+  ON_WM_TIMER()
+  ON_WM_SETFOCUS()
+  ON_WM_KILLFOCUS()
+  ON_WM_KEYDOWN()
+  ON_WM_KEYUP()
+  ON_WM_SYSKEYDOWN()
+  ON_WM_CHAR()
+  ON_WM_LBUTTONDOWN()
+  ON_WM_GETDLGCODE()
+END_MESSAGE_MAP()
+
+BOOL TerminalView::create(CWnd* parent, UINT id) {
+  const CString name = AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW));
+  if (!CreateEx(WS_EX_CLIENTEDGE, name, nullptr, WS_CHILD | WS_VISIBLE, CRect(0, 0, 0, 0), parent, id)) {
+    return FALSE;
+  }
+  SetTimer(kBlinkTimer, kBlinkTime, nullptr);
+  return TRUE;
+}
+
+void TerminalView::set_session(Session* session) {
+  session_ = session;
+  image_.clear();
+  select_font();
+  refresh();
+}
+
+void TerminalView::set_appearance(const Appearance& appearance) {
+  appearance_ = appearance;
+  cursor_hidden_ = false;
+  select_font();
+  Invalidate();
+}
+
+// ---------------------------------------------------------------------------
+// The font and the place of the cells
+
+/// Make a font and measure its cell.
+/// @param height  The height of a cell in pixels.
+void TerminalView::make_font(int height) {
+  font_.DeleteObject();
+  font_.CreateFont(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                   CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, to_window(appearance_.font));
+  CClientDC dc(this);
+  CFont* old = dc.SelectObject(&font_);
+  TEXTMETRIC metrics;
+  dc.GetTextMetrics(&metrics);
+  dc.SelectObject(old);
+  cell_ = CSize(std::max<int>(metrics.tmAveCharWidth, 1), std::max<int>(metrics.tmHeight, 1));
+  ascent_ = metrics.tmAscent;
+}
+
+/// Select the font for the size of the window.
+void TerminalView::select_font() {
+  if (GetSafeHwnd() == nullptr || session_ == nullptr) {
+    return;
+  }
+  if (!appearance_.automatic_font) {
+    make_font(appearance_.font_height);
+  } else {
+    CRect client;
+    GetClientRect(&client);
+    const int columns = session_->screen().columns();
+    const int rows = session_->screen().rows() + 1;  // The OIA is one more row.
+    const auto too_wide = [&] { return cell_.cx * columns > client.Width(); };
+    int height = std::max<int>(client.Height() / rows, kMinFontHeight);
+    make_font(height);
+    if (too_wide()) {
+      // Start near the correct height, because each font takes time.
+      height = std::max<int>(MulDiv(height, client.Width(), cell_.cx * columns) + 1, kMinFontHeight);
+      make_font(height);
+    }
+    while (height > kMinFontHeight && (too_wide() || cell_.cy * rows > client.Height())) {
+      make_font(--height);
+    }
+  }
+  place_cells();
+}
+
+/// Put the screen in the center of the window.
+void TerminalView::place_cells() {
+  CRect client;
+  GetClientRect(&client);
+  const Screen& screen = session_->screen();
+  origin_.x = std::max<int>((client.Width() - cell_.cx * screen.columns()) / 2, 0);
+  origin_.y = std::max<int>((client.Height() - cell_.cy * (screen.rows() + 1)) / 2, 0);
+  overlay_shown_ = false;
+  Invalidate();
+}
+
+CSize TerminalView::ideal_size() const {
+  const Screen& screen = session_->screen();
+  CRect rect(0, 0, cell_.cx * screen.columns(), cell_.cy * (screen.rows() + 1) + 2);
+  ::AdjustWindowRectEx(&rect, GetStyle(), FALSE, GetExStyle());
+  return rect.Size();
+}
+
+/// Return the rectangle of cells side by side.
+CRect TerminalView::cell_rect(int row, int column, int length) const {
+  const CPoint corner(origin_.x + column * cell_.cx, origin_.y + row * cell_.cy);
+  return {corner, CSize(length * cell_.cx, cell_.cy)};
+}
+
+int TerminalView::oia_top() const { return origin_.y + image_.rows() * cell_.cy; }
+
+COLORREF TerminalView::color(Color value) const {
+  const std::uint32_t rgb = appearance_.colors[static_cast<int>(value)];
+  return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff);
+}
+
+// ---------------------------------------------------------------------------
+// Painting
+
+void TerminalView::refresh() {
+  if (session_ == nullptr || GetSafeHwnd() == nullptr) {
+    return;
+  }
+  const Screen& screen = session_->screen();
+  const bool resized = screen.rows() != image_.rows() || screen.columns() != image_.columns();
+  const auto runs = image_.update(screen);
+  if (session_->take_alarm()) {
+    MessageBeep(MB_OK);
+  }
+  const OperatorInfo info = session_->info();
+  const bool info_changed = info != info_;
+  info_ = info;
+  if (resized) {
+    select_font();
+    return;
+  }
+  const CPoint cursor(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
+  if (runs.empty() && !info_changed && cursor == overlay_) {
+    return;
+  }
+  CClientDC dc(this);
+  hide_overlay(dc);
+  for (const CellRun& run : runs) {
+    paint_cells(dc, run.row, run.column, run.length);
+  }
+  if (info_changed) {
+    paint_oia(dc);
+  }
+  cursor_hidden_ = false;
+  show_overlay(dc);
+}
+
+void TerminalView::OnPaint() {
+  // Remove the cursor from the full window first. Else the part that is not
+  // in the paint area keeps it.
+  {
+    CClientDC dc(this);
+    hide_overlay(dc);
+  }
+  {
+    CPaintDC dc(this);
+    paint_all(dc, CRect(dc.m_ps.rcPaint));
+  }
+  CClientDC dc(this);
+  show_overlay(dc);
+}
+
+/// Paint the cells, the OIA and the borders in an area.
+void TerminalView::paint_all(CDC& dc, const CRect& area) {
+  CRect client;
+  GetClientRect(&client);
+  const CRect screen(origin_, CSize(image_.columns() * cell_.cx, image_.rows() * cell_.cy));
+  const COLORREF background = color(Color::Neutral);
+  dc.FillSolidRect(0, 0, client.right, screen.top, background);
+  dc.FillSolidRect(0, screen.top, screen.left, screen.Height(), background);
+  dc.FillSolidRect(screen.right, screen.top, client.right - screen.right, screen.Height(), background);
+  dc.FillSolidRect(0, screen.bottom, client.right, client.bottom - screen.bottom, background);
+
+  const int first = std::max<int>((area.left - screen.left) / cell_.cx, 0);
+  const int last = std::min<int>((area.right - screen.left + cell_.cx - 1) / cell_.cx, image_.columns());
+  for (int row = 0; row < image_.rows(); ++row) {
+    const int top = screen.top + row * cell_.cy;
+    if (top < area.bottom && top + cell_.cy > area.top && first < last) {
+      paint_cells(dc, row, first, last - first);
+    }
+  }
+  paint_oia(dc);
+}
+
+/// Paint cells side by side. Cells with the same look go in one call.
+void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
+  CFont* old_font = dc.SelectObject(&font_);
+  const int end = column + length;
+  std::vector<wchar_t> text;
+  std::vector<INT> widths;
+  const auto same_look = [](DisplayCell a, const DisplayCell& b) {
+    a.character = b.character;
+    return a == b;
+  };
+  while (column < end) {
+    const DisplayCell& look = image_.at(row, column);
+    const int start = column;
+    text.clear();
+    bool has_lines = false;
+    for (; column < end && same_look(look, image_.at(row, column)); ++column) {
+      const char32_t character = image_.at(row, column).character;
+      const bool line = line_parts(character) != kNoLine;
+      has_lines = has_lines || line;
+      text.push_back(line ? L' ' : static_cast<wchar_t>(character));
+    }
+    has_blink_ = has_blink_ || look.blink;
+    COLORREF foreground = color(look.foreground);
+    COLORREF background = color(look.background);
+    if (look.reverse) {
+      std::swap(foreground, background);
+    }
+    if (look.blink && blink_hidden_) {
+      foreground = background;
+    }
+    dc.SetTextColor(foreground);
+    dc.SetBkColor(background);
+    const CRect rect = cell_rect(row, start, column - start);
+    // The widths keep each character in its cell, also if the font uses a
+    // different font for a character.
+    widths.assign(text.size(), cell_.cx);
+    ::ExtTextOutW(dc, rect.left, rect.top, ETO_OPAQUE | ETO_CLIPPED, &rect, text.data(),
+                  static_cast<UINT>(text.size()), widths.data());
+    if (look.underline) {
+      dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
+    }
+    for (int at = start; has_lines && at < column; ++at) {
+      paint_line_character(dc, cell_rect(row, at), image_.at(row, at).character, foreground);
+    }
+  }
+  dc.SelectObject(old_font);
+}
+
+/// Paint a box drawing character.
+/// @param cell       The rectangle of the cell.
+/// @param character  The character.
+/// @param color      The color of the lines.
+void TerminalView::paint_line_character(CDC& dc, const CRect& cell, char32_t character, COLORREF color) {
+  const int parts = line_parts(character);
+  if (parts == kNoLine) {
+    return;
+  }
+  const int width = std::max<int>(cell_.cx / 8, 1);
+  const CPoint center(cell.left + (cell.Width() - width) / 2, cell.top + (cell.Height() - width) / 2);
+  const int left = (parts & kLeft) != 0 ? cell.left : center.x;
+  const int right = (parts & kRight) != 0 ? cell.right : center.x + width;
+  const int top = (parts & kUp) != 0 ? cell.top : center.y;
+  const int bottom = (parts & kDown) != 0 ? cell.bottom : center.y + width;
+  dc.FillSolidRect(left, center.y, right - left, width, color);
+  dc.FillSolidRect(center.x, top, width, bottom - top, color);
+}
+
+/// Return the text of the OIA, without the cursor position.
+std::string TerminalView::oia_text() const {
+  std::string out;
+  switch (info_.owner) {
+    case OperatorInfo::Owner::None: out = "  "; break;
+    case OperatorInfo::Owner::Text: out = "N "; break;
+    case OperatorInfo::Owner::Application: out = info_.enhanced ? "EA" : "TA"; break;
+    case OperatorInfo::Owner::ControlPoint: out = "ES"; break;
+  }
+  out += "     ";
+  out += inhibit_text(info_.inhibit);
+  out.resize(std::max<std::size_t>(out.size() + 2, 32), ' ');
+  out += info_.insert ? "Insert  " : "        ";
+  return out + info_.lu_name;
+}
+
+/// Paint the operator information area.
+void TerminalView::paint_oia(CDC& dc) {
+  CRect client;
+  GetClientRect(&client);
+  const CRect row(origin_.x, oia_top() + 1, origin_.x + image_.columns() * cell_.cx, oia_top() + 1 + cell_.cy);
+  CFont* old_font = dc.SelectObject(&font_);
+  dc.FillSolidRect(origin_.x, oia_top(), row.Width(), 1, color(Color::Blue));
+  dc.SetTextColor(color(Color::Turquoise));
+  dc.SetBkColor(color(Color::Neutral));
+  CString text = to_window(oia_text());
+  dc.ExtTextOut(row.left, row.top, ETO_OPAQUE | ETO_CLIPPED, &row, text, nullptr);
+  text.Format(_T("%02d/%03d"), info_.row, info_.column);
+  dc.SetTextAlign(TA_RIGHT | TA_TOP);
+  dc.ExtTextOut(row.right - cell_.cx, row.top, 0, nullptr, text, nullptr);
+  dc.SetTextAlign(TA_LEFT | TA_TOP);
+  dc.SelectObject(old_font);
+}
+
+// ---------------------------------------------------------------------------
+// The cursor and the rule lines
+
+/// Change the colors under the cursor and the rule lines. A second call
+/// gives the old colors back.
+void TerminalView::invert_overlay(CDC& dc) {
+  const CRect cell = cell_rect(overlay_.y, overlay_.x);
+  const auto invert = [&dc](int x, int y, int width, int height) { dc.PatBlt(x, y, width, height, DSTINVERT); };
+  if (!cursor_hidden_) {
+    int height = cell.Height();
+    switch (appearance_.cursor) {
+      case CursorShape::Underline: height = std::max(height / 8, 2); break;
+      case CursorShape::HalfBlock: height /= 2; break;
+      case CursorShape::Block: break;
+    }
+    invert(cell.left, cell.bottom - height, cell.Width(), height);
+  }
+  const int width = image_.columns() * cell_.cx, height = image_.rows() * cell_.cy;
+  const RuleLines rule = appearance_.rule_lines;
+  if (rule == RuleLines::Horizontal || rule == RuleLines::Cross) {
+    invert(origin_.x, cell.bottom - 1, width, 1);
+  }
+  if (rule == RuleLines::Vertical || rule == RuleLines::Cross) {
+    invert(cell.left, origin_.y, 1, height);
+  }
+}
+
+void TerminalView::show_overlay(CDC& dc) {
+  if (!overlay_shown_ && session_ != nullptr && image_.columns() > 0) {
+    const Screen& screen = session_->screen();
+    overlay_ = CPoint(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
+    invert_overlay(dc);
+    overlay_shown_ = true;
+  }
+}
+
+void TerminalView::hide_overlay(CDC& dc) {
+  if (overlay_shown_) {
+    invert_overlay(dc);
+    overlay_shown_ = false;
+  }
+}
+
+void TerminalView::OnTimer(UINT_PTR id) {
+  if (id != kBlinkTimer) {
+    CWnd::OnTimer(id);
+    return;
+  }
+  CClientDC dc(this);
+  hide_overlay(dc);
+  // The cursor blinks only in the window that gets the keys.
+  cursor_hidden_ = appearance_.cursor_blink && GetFocus() == this && !cursor_hidden_;
+  if (has_blink_) {
+    blink_hidden_ = !blink_hidden_;
+    has_blink_ = false;  // paint_cells() sets it again.
+    for (int row = 0; row < image_.rows(); ++row) {
+      for (int column = 0; column < image_.columns(); ++column) {
+        if (image_.at(row, column).blink) {
+          paint_cells(dc, row, column, 1);
+        }
+      }
+    }
+  }
+  show_overlay(dc);
+}
+
+// ---------------------------------------------------------------------------
+// Events
+
+void TerminalView::OnSize(UINT type, int width, int height) {
+  CWnd::OnSize(type, width, height);
+  if (width > 0 && height > 0 && session_ != nullptr) {
+    if (appearance_.automatic_font) {
+      select_font();
+    } else {
+      place_cells();
+    }
+  }
+}
+
+void TerminalView::OnSetFocus(CWnd* old) {
+  CWnd::OnSetFocus(old);
+  control_key_.reset();
+}
+
+void TerminalView::OnKillFocus(CWnd* next) {
+  CWnd::OnKillFocus(next);
+  control_key_.reset();
+}
+
+void TerminalView::press(Key key) {
+  if (session_ != nullptr) {
+    session_->key(key);
+    if (on_input_) {
+      on_input_();
+    }
+    refresh();
+  }
+}
+
+/// Do the function of a PC key.
+/// @return False if the key has no function.
+bool TerminalView::handle_key(UINT key) {
+  const auto found = find_key(key, Modifiers::now());
+  if (found) {
+    press(*found);
+  }
+  return found.has_value();
+}
+
+void TerminalView::OnKeyDown(UINT key, UINT repeat, UINT flags) {
+  constexpr UINT kExtended = 0x0100, kWasDown = 0x4000;
+  if (key == VK_CONTROL) {
+    // The left Ctrl key is Reset and the right Ctrl key is Enter, if the
+    // user presses no other key at the same time.
+    if ((flags & kWasDown) == 0) {
+      control_key_ = (flags & kExtended) != 0 ? Key::Enter : Key::Reset;
+    }
+    return;
+  }
+  control_key_.reset();
+  if (!handle_key(key)) {
+    CWnd::OnKeyDown(key, repeat, flags);
+  }
+}
+
+void TerminalView::OnKeyUp(UINT key, UINT repeat, UINT flags) {
+  if (key == VK_CONTROL && control_key_) {
+    press(*std::exchange(control_key_, std::nullopt));
+    return;
+  }
+  CWnd::OnKeyUp(key, repeat, flags);
+}
+
+void TerminalView::OnSysKeyDown(UINT key, UINT repeat, UINT flags) {
+  // Windows sends F10 and the Alt keys here.
+  control_key_.reset();
+  if (!handle_key(key)) {
+    CWnd::OnSysKeyDown(key, repeat, flags);
+  }
+}
+
+void TerminalView::OnChar(UINT character, UINT, UINT) {
+  if (character < 0x20 || character == 0x7f || session_ == nullptr) {
+    return;
+  }
+#ifdef UNICODE
+  const wchar_t wide = static_cast<wchar_t>(character);
+#else
+  const char narrow = static_cast<char>(character);
+  wchar_t wide = 0;
+  MultiByteToWideChar(CP_ACP, 0, &narrow, 1, &wide, 1);
+#endif
+  session_->type(wide);
+  if (on_input_) {
+    on_input_();
+  }
+  refresh();
+}
+
+void TerminalView::OnLButtonDown(UINT flags, CPoint point) {
+  SetFocus();
+  const int column = (point.x - origin_.x) / cell_.cx, row = (point.y - origin_.y) / cell_.cy;
+  if (session_ != nullptr && point.x >= origin_.x && point.y >= origin_.y && column < image_.columns() &&
+      row < image_.rows()) {
+    session_->point(row * image_.columns() + column);
+    refresh();
+  }
+  CWnd::OnLButtonDown(flags, point);
+}
+
+double TerminalView::measure_paint() {
+  constexpr int kRuns = 50;
+  CClientDC dc(this);
+  CRect client;
+  GetClientRect(&client);
+  hide_overlay(dc);
+  LARGE_INTEGER frequency, start, end;
+  QueryPerformanceFrequency(&frequency);
+  QueryPerformanceCounter(&start);
+  for (int i = 0; i < kRuns; ++i) {
+    paint_all(dc, client);
+    GdiFlush();
+  }
+  QueryPerformanceCounter(&end);
+  show_overlay(dc);
+  return 1000.0 * static_cast<double>(end.QuadPart - start.QuadPart) / static_cast<double>(frequency.QuadPart) /
+         kRuns;
+}
+
+}  // namespace openpcomm
