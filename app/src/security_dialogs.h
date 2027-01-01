@@ -64,4 +64,14 @@ class HostCertificateDialog : public CDialog {
   bool always_ = false;
 };
 
+/// The answer of the user about a certificate that has a problem.
+enum class CertificateAnswer { No, Once, Always };
+
+/// Ask the user if the program can use a certificate that has a problem.
+/// @param problem  The problem.
+/// @param host     The name of the host.
+/// @param info     The properties of the connection.
+/// @param parent   The owner window.
+CertificateAnswer ask_certificate(TlsProblem problem, const std::string& host, const TlsInfo& info, CWnd* parent);
+
 }  // namespace openpcomm

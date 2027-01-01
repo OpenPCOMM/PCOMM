@@ -273,6 +273,13 @@ printer is not done.
 Done when: text and binary files are the same after a transfer in both
 directions. Measure the speed with a 10 MB file.
 
+The tasks are complete. [Transfer details](transfer-details.md),
+[data transfer details](transfer-data-details.md) and
+[FTP details](transfer-ftp-details.md) have the protocols, the tests and the
+speed. A test with a real mainframe, a real IBM i and real Windows is not done.
+IND$FILE was tested with a host in the same program, and the data transfer with
+Apache Derby.
+
 ## 11. Programming interfaces
 
 1. EHLLAPI, with 32-bit and 64-bit DLLs. Programs made for the IBM

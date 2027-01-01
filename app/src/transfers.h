@@ -45,6 +45,13 @@ class LocalFile final : public TransferFile {
   ULONGLONG old_length_ = 0;  ///< The length of a file before the program adds data.
 };
 
+/// Return a number of bytes as text for a user.
+CString size_text(std::uint64_t bytes);
+/// Return the size and the speed of a transfer as text for a user.
+/// @param bytes  The number of bytes.
+/// @param time   The time of the transfer.
+CString progress_text(std::uint64_t bytes, std::chrono::milliseconds time);
+
 /// Shows the progress and the results of a list of files. The transfer also
 /// continues when this window is not open.
 class TransferStatusDialog : public CDialog {

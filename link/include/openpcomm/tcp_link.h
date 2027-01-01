@@ -38,6 +38,9 @@ class TcpLink : public Link {
   void send(std::span<const std::uint8_t> data) override;
 
   std::size_t unsent() const override { return queue_.size(); }
+  void finish() override;
+  bool ended() const override { return ended_; }
+  std::unique_ptr<Link> other_port(int port) const override;
   void set_window(void* window, unsigned message) override {
     window_ = window;
     message_ = message;
@@ -60,11 +63,14 @@ class TcpLink : public Link {
   std::string host_;
   int port_;
   std::chrono::milliseconds timeout_ = std::chrono::seconds(10);
+  std::shared_ptr<Lookup> known_;   ///< The address, if the link must not look for it.
   std::shared_ptr<Lookup> lookup_;  ///< The thread also holds this object.
   std::unique_ptr<Socket> socket_;
   std::size_t next_address_ = 0;
   Clock::time_point connect_start_;
   std::vector<std::uint8_t> queue_;
+  bool finishing_ = false;  ///< True if the connection closes for this side after the queue is empty.
+  bool ended_ = false;
   void* window_ = nullptr;
   unsigned message_ = 0;
 };

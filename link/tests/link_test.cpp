@@ -134,6 +134,39 @@ TEST(tcp_link_sends_and_receives) {
   }
 }
 
+TEST(tcp_link_ends_one_direction) {
+  Server server(AF_INET);
+  TcpLink link("127.0.0.1", server.port());
+  CHECK(link.other_port(1) == nullptr);
+  link.open();
+  poll_until(link, [&](auto&) { return link.state() == LinkState::Open; });
+  server.accept();
+  link.send(bytes_of("all"));
+  link.finish();
+  CHECK_EQ(server.read(), "all");
+  CHECK_EQ(server.read(), "");  // The end of the data.
+  server.send("answer");
+  CHECK_EQ(poll_until(link, [](auto& data) { return data.size() == 6; }), "answer");
+  CHECK(!link.ended());
+  server.hang_up();
+  poll_until(link, [&](auto&) { return link.state() == LinkState::Failed; });
+  CHECK(link.ended());
+}
+
+TEST(tcp_link_uses_the_same_address) {
+  Server first(AF_INET), second(AF_INET);
+  TcpLink link("localhost", first.port());
+  link.open();
+  poll_until(link, [&](auto&) { return link.state() == LinkState::Open; });
+  const auto other = link.other_port(second.port());
+  CHECK(other != nullptr);
+  other->open();
+  poll_until(*other, [&](auto&) { return other->state() == LinkState::Open; });
+  second.accept();
+  other->send(bytes_of("data"));
+  CHECK_EQ(second.read(), "data");
+}
+
 TEST(tcp_link_sends_large_data) {
   Server server(AF_INET);
   TcpLink link("localhost", server.port());

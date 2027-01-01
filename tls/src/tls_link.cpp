@@ -34,6 +34,7 @@ void TlsLink::open() {
   close();
   problem_ = TlsProblem::None;
   info_ = {};
+  ended_ = false;
   start_time_ = {};
   set_state(LinkState::Connecting);
   link_->open();
@@ -134,7 +135,10 @@ std::vector<std::uint8_t> TlsLink::poll() {
         fail(problem, std::string(engine_->error()));
         return data;
       }
-      case TlsEngine::State::Closed: fail(TlsProblem::None, "The host closed the connection."); return data;
+      case TlsEngine::State::Closed:
+        ended_ = true;
+        fail(TlsProblem::None, "The host closed the connection.");
+        return data;
       case TlsEngine::State::Open:
         if (state() == LinkState::Connecting) {
           set_state(LinkState::Open);
@@ -148,12 +152,21 @@ std::vector<std::uint8_t> TlsLink::poll() {
     if (state() == LinkState::Connecting && (engine_ || start_)) {
       fail(TlsProblem::Protocol, "The host closed the connection before TLS started. " + link_error);
     } else if (state() != LinkState::Failed) {
+      ended_ = link_->ended();
       fail(TlsProblem::None, link_error);
     }
   } else if (state() == LinkState::Connecting && Clock::now() - start_time_ > kStartTime) {
     fail(TlsProblem::Protocol, "The host did not start TLS.");
   }
   return data;
+}
+
+void TlsLink::finish() {
+  if (engine_ && engine_->state() == TlsEngine::State::Open) {
+    engine_->close();
+    flush();
+  }
+  link_->finish();
 }
 
 void TlsLink::send(std::span<const std::uint8_t> data) {

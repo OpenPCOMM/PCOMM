@@ -3,7 +3,8 @@
 You can send files to a host and receive files from it. This page is for 3270
 sessions with TSO, CMS or CICS. The host must have the program IND$FILE. For
 a VT session, refer to [Transfer files with a VT session](transfer-vt.md). For
-a 5250 session, refer to [Transfer data with IBM i](transfer-data.md).
+a 5250 session, refer to [Transfer data with IBM i](transfer-data.md). Each session
+also has an [FTP client](transfer-ftp.md).
 
 ## Send or receive a file
 

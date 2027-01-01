@@ -166,6 +166,8 @@ class PasswordDialog : public CDialog {
   const CString& text() const { return typed_; }
   /// Show the characters, for a text that is not a password.
   void set_visible(bool visible) { visible_ = visible; }
+  /// Set the text that the user can change.
+  void set_text(const CString& text) { typed_ = text; }
 
  protected:
   BOOL OnInitDialog() override;

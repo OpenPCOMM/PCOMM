@@ -642,6 +642,7 @@ BOOL PasswordDialog::OnInitDialog() {
     static_cast<CEdit*>(GetDlgItem(IDC_PASSWORD))->SetPasswordChar(0);
     SetDlgItemText(IDC_PASSWORD_LABEL, _T("&Text:"));
   }
+  SetDlgItemText(IDC_PASSWORD, typed_);
   return TRUE;
 }
 

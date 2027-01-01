@@ -83,9 +83,6 @@ bool LocalFile::close(bool good) {
 // ---------------------------------------------------------------------------
 // TransferStatusDialog
 
-namespace {
-
-/// Return a number of bytes as text for a user.
 CString size_text(std::uint64_t bytes) {
   constexpr std::uint64_t kKilo = 1024;
   CString out;
@@ -99,15 +96,12 @@ CString size_text(std::uint64_t bytes) {
   return out;
 }
 
-/// Return the size and the speed of a transfer.
-CString progress_text(const TransferJob::Entry& entry) {
-  const auto time = std::max<std::uint64_t>(1, static_cast<std::uint64_t>(entry.time.count()));
+CString progress_text(std::uint64_t bytes, std::chrono::milliseconds time) {
+  const auto count = std::max<std::uint64_t>(1, static_cast<std::uint64_t>(time.count()));
   CString seconds;
-  seconds.Format(_T("%u.%u s"), static_cast<unsigned>(time / 1000), static_cast<unsigned>(time % 1000 / 100));
-  return size_text(entry.bytes) + _T(" in ") + seconds + _T(" (") + size_text(entry.bytes * 1000 / time) + _T("/s)");
+  seconds.Format(_T("%u.%u s"), static_cast<unsigned>(count / 1000), static_cast<unsigned>(count % 1000 / 100));
+  return size_text(bytes) + _T(" in ") + seconds + _T(" (") + size_text(bytes * 1000 / count) + _T("/s)");
 }
-
-}  // namespace
 
 BEGIN_MESSAGE_MAP(TransferStatusDialog, CDialog)
   ON_BN_CLICKED(IDC_TRANSFER_STOP, OnStop)
@@ -141,7 +135,7 @@ void TransferStatusDialog::update(const TransferJob& queue, bool send) {
     const CString name = to_window(send ? entry.item.local : entry.item.host);
     const bool good = entry.state == State::Complete;
     results.AddString((good ? _T("OK: ") : _T("Error: ")) + name + _T(": ") +
-                      (good ? progress_text(entry) : to_window(entry.message)));
+                      (good ? progress_text(entry.bytes, entry.time) : to_window(entry.message)));
     results.SetCurSel(results.GetCount() - 1);
   }
   const bool finished = queue.finished();
@@ -157,7 +151,7 @@ void TransferStatusDialog::update(const TransferJob& queue, bool send) {
   set_text(IDC_TRANSFER_COUNT, title);
   set_text(IDC_TRANSFER_LOCAL, to_window(entry.item.local));
   set_text(IDC_TRANSFER_HOST, to_window(entry.item.host));
-  set_text(IDC_TRANSFER_PROGRESS, progress_text(entry));
+  set_text(IDC_TRANSFER_PROGRESS, progress_text(entry.bytes, entry.time));
   set_text(IDC_TRANSFER_MESSAGE, to_window(entry.message));
   GetDlgItem(IDC_TRANSFER_STOP)->EnableWindow(!finished);
 }
@@ -290,19 +284,15 @@ std::unique_ptr<TransferJob> TransferController::ask_data(bool send) {
 
 /// Ask the user if the program can use the certificate of the database.
 void TransferController::answer_certificate() {
-  const CString text = to_window(problem_text(data_->problem(), data_->host())) +
-                       _T(" A different computer could read your data and your password. ")
-                       _T("Connect only if you know that the certificate is correct.");
-  HostCertificateDialog dialog(text, data_->info(), true, &frame_);
-  const bool trust = dialog.DoModal() == IDOK;
+  const CertificateAnswer answer = ask_certificate(data_->problem(), data_->host(), data_->info(), &frame_);
   // The user can close the session while the question is open.
   if (data_ == nullptr || !data_->asks()) {
     return;
   }
-  if (trust && dialog.always()) {
+  if (answer == CertificateAnswer::Always) {
     requests_[send_].trusted_certificate = data_->info().certificate.fingerprint;
   }
-  data_->answer(trust);
+  data_->answer(answer != CertificateAnswer::No);
   show_status();  // The question was in front of the window.
 }
 

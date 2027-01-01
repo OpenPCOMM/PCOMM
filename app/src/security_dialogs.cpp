@@ -161,4 +161,15 @@ void HostCertificateDialog::OnOK() {
   CDialog::OnOK();
 }
 
+CertificateAnswer ask_certificate(TlsProblem problem, const std::string& host, const TlsInfo& info, CWnd* parent) {
+  const CString text = to_window(problem_text(problem, host)) +
+                       _T(" A different computer could read your data and your password. ")
+                       _T("Connect only if you know that the certificate is correct.");
+  HostCertificateDialog dialog(text, info, true, parent);
+  if (dialog.DoModal() != IDOK) {
+    return CertificateAnswer::No;
+  }
+  return dialog.always() ? CertificateAnswer::Always : CertificateAnswer::Once;
+}
+
 }  // namespace openpcomm

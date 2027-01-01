@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -38,6 +39,17 @@ class Link {
   virtual void send(std::span<const std::uint8_t> data) = 0;
   /// Return the number of bytes that the network did not accept yet.
   virtual std::size_t unsent() const { return 0; }
+  /// Tell the host that no more data comes, after the data in the queue. The
+  /// link can receive until the host closes the connection.
+  virtual void finish() {}
+  /// Return true if the host closed the connection, and no error occurred.
+  /// The state is then also Failed.
+  virtual bool ended() const { return false; }
+  /// Make a link to a different port of the computer that this link is open
+  /// to. A name can have more than one address, and this function uses the
+  /// same one. The new link has no TLS.
+  /// @return nullptr if the link does not know the address.
+  virtual std::unique_ptr<Link> other_port(int) const { return nullptr; }
   /// Ask for a window message when the network has news. The owner then
   /// calls poll(). A link without this function does nothing, thus the
   /// owner must also use a timer.

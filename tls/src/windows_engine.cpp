@@ -343,6 +343,8 @@ bool WindowsEngine::decrypt() {
                           {0, SECBUFFER_EMPTY, nullptr},
                           {0, SECBUFFER_EMPTY, nullptr}};
   SecBufferDesc list = {SECBUFFER_VERSION, 4, buffers};
+  constexpr std::uint8_t kAlert = 21;
+  const bool alert = input_.front() == kAlert;
   const SECURITY_STATUS status = api_.DecryptMessage(&context_, &list, 0, nullptr);
   if (status == SEC_E_INCOMPLETE_MESSAGE) {
     return false;
@@ -352,6 +354,7 @@ bool WindowsEngine::decrypt() {
     return false;
   }
   SecBuffer extra{};
+  const std::size_t before = data_.size();
   for (const SecBuffer& buffer : buffers) {
     if (buffer.BufferType == SECBUFFER_DATA && buffer.cbBuffer > 0) {
       append(data_, {static_cast<const std::uint8_t*>(buffer.pvBuffer), buffer.cbBuffer});
@@ -361,7 +364,8 @@ bool WindowsEngine::decrypt() {
   }
   // The decrypted data is in the same memory, thus remove it only now.
   keep_rest(extra);
-  if (status == SEC_I_CONTEXT_EXPIRED) {
+  // Windows gives a status for the end of the data, but Wine does not.
+  if (status == SEC_I_CONTEXT_EXPIRED || (alert && status == SEC_E_OK && data_.size() == before)) {
     state_ = State::Closed;
     return false;
   }

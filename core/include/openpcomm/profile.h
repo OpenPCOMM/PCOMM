@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/ftp_settings.h"
 #include "openpcomm/hotspot.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/keyboard_map.h"
@@ -135,6 +136,7 @@ struct Profile {
   PointerSettings pointer;
   PrintSettings print;
   TransferSettings transfer;
+  FtpSettings ftp;
   /// How a printer session makes pages from the jobs of the host.
   HostPrintOptions host_print;
   /// The device of a 5250 printer session.

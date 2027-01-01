@@ -13,8 +13,8 @@ profiles that you already have. You can also give your own functions to
 screens and [host reports](docs/host-printing.md), and record [macros](docs/macros.md).
 You can transfer files with a [mainframe](docs/transfer.md) or a
 [UNIX host](docs/transfer-vt.md), and [tables of IBM i](docs/transfer-data.md)
-to and from spreadsheets. Connections can be [secure](docs/security.md),
-with TLS and certificates. The [roadmap](docs/roadmap.md) shows the order.
+to and from spreadsheets. You can also use [FTP](docs/transfer-ftp.md).
+Connections can be [secure](docs/security.md), with TLS and certificates. The [roadmap](docs/roadmap.md) shows the order.
 
 You can also use OpenPCOMM in a browser. Refer to
 [the web page](docs/web.md).

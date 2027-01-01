@@ -38,6 +38,9 @@ class TlsLink : public Link {
   std::vector<std::uint8_t> poll() override;
   void send(std::span<const std::uint8_t> data) override;
   std::size_t unsent() const override { return link_->unsent(); }
+  void finish() override;
+  bool ended() const override { return ended_; }
+  std::unique_ptr<Link> other_port(int port) const override { return link_->other_port(port); }
   void set_window(void* window, unsigned message) override { link_->set_window(window, message); }
   /// A problem with the certificate or the settings stays until the user
   /// changes something.
@@ -80,6 +83,7 @@ class TlsLink : public Link {
   std::shared_ptr<TlsSession> resumed_;
   std::unique_ptr<StartTls> start_;
   std::unique_ptr<TlsEngine> engine_;
+  bool ended_ = false;
   Bytes queue_;  ///< The data to send after the start of TLS.
   Clock::time_point start_time_{};
   TlsProblem problem_ = TlsProblem::None;
