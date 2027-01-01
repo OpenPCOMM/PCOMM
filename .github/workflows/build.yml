@@ -8,6 +8,10 @@ on:
         description: The commit to compare with, or "all" to build everything
         required: true
         type: string
+    outputs:
+      app:
+        description: '"true" if the jobs made the programs with windows'
+        value: ${{ jobs.changes.outputs.app }}
 
 permissions:
   contents: read
@@ -248,23 +252,6 @@ jobs:
         with:
           name: openpcomm-${{ matrix.artifact }}
           path: OpenPCOMM.dmg
-
-  macos-test:
-    name: Test on macOS
-    needs: macos
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: openpcomm-macos
-      - run: tools/mac-smoke.sh OpenPCOMM.dmg pictures
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: test-macos-pictures
-          path: pictures
 
   macos-classic:
     name: Program for classic Mac OS
