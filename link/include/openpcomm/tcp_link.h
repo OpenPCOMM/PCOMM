@@ -37,6 +37,7 @@ class TcpLink : public Link {
   std::vector<std::uint8_t> poll() override;
   void send(std::span<const std::uint8_t> data) override;
 
+  std::size_t unsent() const override { return queue_.size(); }
   void set_window(void* window, unsigned message) override {
     window_ = window;
     message_ = message;

@@ -53,7 +53,7 @@ class TransferStatusDialog : public CDialog {
   /// Show the state of the queue.
   /// @param queue  The queue.
   /// @param send   True if the files go to the host.
-  void update(const TransferQueue& queue, bool send);
+  void update(const TransferJob& queue, bool send);
 
  protected:
   void OnOK() override { ShowWindow(SW_HIDE); }
@@ -73,7 +73,9 @@ class TransferController {
  public:
   /// @param frame    The window of the session.
   /// @param profile  The settings of the session.
-  TransferController(CFrameWnd& frame, Profile& profile) : frame_(frame), profile_(profile) {}
+  /// @param wake     A message that starts run() of the window.
+  TransferController(CFrameWnd& frame, Profile& profile, UINT wake)
+      : frame_(frame), profile_(profile), wake_message_(wake) {}
 
   /// Set the function that gives the folder of the profile.
   void set_folder(std::function<CString()> folder) { folder_ = std::move(folder); }
@@ -81,12 +83,20 @@ class TransferController {
   void set_session(Session* session);
 
   /// Return true if this type of session has file transfer.
-  bool available() const { return profile_.type == SessionType::Display3270; }
+  bool available() const { return profile_.type == SessionType::Display3270 || is_vt(); }
+  /// Return true if the session uses the transfer types, the translation
+  /// table and the host types of IND$FILE.
+  bool has_types() const { return profile_.type == SessionType::Display3270; }
   /// Return true while files move.
   bool active() const { return queue_ != nullptr && !queue_->finished(); }
   /// Ask for files and transfer them. During a transfer, show its state.
   /// @param send  True to send.
   void transfer(bool send);
+  /// Return true if the host waits for a transfer, and the user did not get
+  /// a question yet.
+  bool has_request();
+  /// Ask the user about the transfer that the host waits for.
+  void answer_request();
   /// Show the window with the state of the last transfer.
   void show_status();
   /// Return true if there is a transfer to show.
@@ -102,15 +112,21 @@ class TransferController {
   IndFileOptions::Host host() const { return profile_.transfer.host; }
 
  private:
+  bool is_vt() const { return profile_.type == SessionType::DisplayVt; }
+  std::unique_ptr<TransferJob> ask(bool send);
+  std::unique_ptr<TransferJob> ask_modem(bool send, bool requested);
+  void start(std::unique_ptr<TransferJob> job, bool send);
   CString local_folder() const;
   bool may_replace(const std::vector<TransferItem>& items) const;
   std::unique_ptr<FileTransfer> make(const TransferItem& item, std::string& cause) const;
 
   CFrameWnd& frame_;
   Profile& profile_;
+  UINT wake_message_;
   std::function<CString()> folder_;
   Session* session_ = nullptr;
-  std::unique_ptr<TransferQueue> queue_;
+  std::unique_ptr<TransferJob> queue_;
+  bool asked_ = false;  ///< True while the user answers a request of the host.
   TransferStatusDialog status_;
   bool send_ = true;  ///< The direction of the queue.
   DWORD shown_ = 0;   ///< When the status window got its last text.

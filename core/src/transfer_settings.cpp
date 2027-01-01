@@ -27,6 +27,10 @@ constexpr NumberKey<Options> kTypeNumbers[] = {{"record", &Options::record_lengt
                                                {"secondary", &Options::secondary, 0, 9999999},
                                                {"average", &Options::average_block, 0, 65535}};
 constexpr FlagKey<Options> kTypeFlags[] = {{"text", &Options::text}, {"lines", &Options::lines}, {"append", &Options::append}};
+constexpr const char* kProtocols[] = {"XMODEM", "XMODEM-1K", "YMODEM", "YMODEM-G", "ZMODEM", "Kermit"};
+constexpr FlagKey<ModemSettings> kModemFlags[] = {{"StartHost", &ModemSettings::start_host},
+                                                  {"Resume", &ModemSettings::resume},
+                                                  {"AskForZmodem", &ModemSettings::ask}};
 constexpr NumberKey<TransferSettings> kNumbers[] = {
     {"PacketSize", &TransferSettings::packet_size, IndFileTransfer::kSmallestPacket, IndFileTransfer::kLargestPacket},
     {"Timeout", &TransferSettings::timeout, 0, 65535},
@@ -317,6 +321,8 @@ TransferSettings TransferSettings::read(const IniFile& file) {
   if (auto types = read_lines(file, kSection, "Type", TransferType::parse); !types.empty()) {
     out.types = std::move(types);
   }
+  out.modem.protocol = in.name("Protocol", kProtocols, out.modem.protocol);
+  in.read<ModemSettings>(kModemFlags, out.modem);
   out.templates = read_lines(file, kSection, "Template", TransferTemplate::parse);
   return out;
 }
@@ -331,6 +337,8 @@ void TransferSettings::write(IniFile& file) const {
   out.name("Clear", kClears, clear, old.clear);
   out.write<TransferSettings>(kNumbers, *this, old);
   out.text("Translation", to_text(changes), to_text(old.changes));
+  out.name("Protocol", kProtocols, modem.protocol, old.modem.protocol);
+  out.write<ModemSettings>(kModemFlags, modem, old.modem);
   if (types != old.types) {
     write_lines(file, kSection, "Type", types);
   }

@@ -70,6 +70,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnTimer(UINT_PTR id);
   afx_msg void OnSetFocus(CWnd* old);
   afx_msg LRESULT OnNetwork(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnTransferRequest(WPARAM wparam, LPARAM lparam);
   afx_msg LRESULT OnCertificate(WPARAM wparam, LPARAM lparam);
   afx_msg void OnFileClose() { PostMessage(WM_CLOSE); }
   afx_msg void OnNew();
@@ -95,6 +96,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnPrintPictureSetup() { printing_.picture_setup(); }
   afx_msg void OnTransfer(UINT id) { transfers_.transfer(id == ID_TRANSFER_SEND); }
   afx_msg void OnUpdateTransfer(CCmdUI* command) { command->Enable(transfers_.available()); }
+  afx_msg void OnUpdateTransferTypes(CCmdUI* command) { command->Enable(transfers_.has_types()); }
   afx_msg void OnTransferStatus() { transfers_.show_status(); }
   afx_msg void OnUpdateTransferStatus(CCmdUI* command) { command->Enable(transfers_.has_status()); }
   afx_msg void OnTransferTypes() { transfers_.types_setup(); }

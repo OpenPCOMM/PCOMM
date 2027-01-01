@@ -1,7 +1,8 @@
 # Transfer files
 
 You can send files to a host and receive files from it. This page is for 3270
-sessions with TSO, CMS or CICS. The host must have the program IND$FILE.
+sessions with TSO, CMS or CICS. The host must have the program IND$FILE. For
+a VT session, refer to [Transfer files with a VT session](transfer-vt.md).
 
 ## Send or receive a file
 

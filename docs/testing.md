@@ -9,6 +9,7 @@ Refer to [Build and test](building.md) to build the programs.
 | `tls/tls_tests` | Tests of secure connections, with a TLS host in the same program. Refer to [Secure connections](security.md#tests) |
 | `tls/tls_bench` | Measures the start of TLS and the speed of the data |
 | `script/script_tests` | Tests of the script objects with Lua. Refer to [Script details](scripts-details.md#tests) |
+| `modem/modem_tests` | Tests of XMODEM, YMODEM, ZMODEM and Kermit: two transfers that operate together, through Telnet |
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/vectors5250` | Compares this project with a recorded IBM controller. Refer to [Compare with Solstice](#compare-with-solstice) |

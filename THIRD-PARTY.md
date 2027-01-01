@@ -14,6 +14,7 @@
 | `web/page/img/openpcomm-icon-small.svg` | [OpenPCOMM/brand](https://github.com/OpenPCOMM/brand) | [OpenPCOMM artwork license](https://github.com/OpenPCOMM/brand/blob/main/LICENSE-ARTWORK.md). Remove it from a modified version |
 | `app/res/openpcomm.ico`, `mac/openpcomm.icns` and `mac/dmg` | [OpenPCOMM/brand](https://github.com/OpenPCOMM/brand) | [OpenPCOMM artwork license](https://github.com/OpenPCOMM/brand/blob/main/LICENSE-ARTWORK.md). Remove it from a modified version |
 | The VT code in `third_party/dmodem-vt`, in all programs | [D-Modem/gui](https://github.com/D-Modem/gui), Copyright (C) 2026 D-Modem Authors | AGPL-3.0-only. Its owner also permits it under the commercial license of OpenPCOMM |
+| The file transfer code `xfer*` and `zstd_codec.*` in the same directory, in the programs for Windows, macOS and Linux | [D-Modem/gui](https://github.com/D-Modem/gui), Copyright (C) 2026 D-Modem Authors | AGPL-3.0-only |
 | The bitmap fonts in `third_party/dmodem-vt/vt_data.c` | [Synchronet](https://gitlab.synchro.net/main/sbbs) ciolib `allfonts.c`, Copyright Rob Swindell and its contributors | LGPL-2.0-or-later, also with the commercial license. The file `syncterm-fonts-LGPL-2.0.txt` has the text |
 | The 8x8 and 8x16 glyphs in the same file | [Unscii](http://viznut.fi/unscii/) | Public domain |
 | The old character sets in the same file | The Legacy Computing mappings of Rebecca Bettencourt | The notice is in the file |

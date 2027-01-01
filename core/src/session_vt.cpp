@@ -40,6 +40,7 @@ void SessionVt::on_connected() {
   screen_.reset();
   compose_.cancel();
   held_text_.clear();
+  detector_.take();
   line_.clear();
   held_ = false;
   connected_ = true;
@@ -47,6 +48,7 @@ void SessionVt::on_connected() {
 
 void SessionVt::on_disconnected() {
   connected_ = false;
+  detector_.take();
   if (held_) {
     toggle_hold();
   }
@@ -78,8 +80,23 @@ std::string SessionVt::take_printed() {
 // ---------------------------------------------------------------------------
 // Data from the host
 
-/// Use text from the host, or keep it while Hold Screen is on.
+/// Use text from the host. A file transfer gets it before the screen.
 void SessionVt::on_text(ByteView text) {
+  if (stream_ != nullptr && !stream_->finished()) {
+    stream_->receive(text);
+  } else if (detector_.request() != ZmodemDetector::Request::None) {
+    detector_.add(text);
+  } else if (options_.find_transfers) {
+    Bytes rest(text.begin(), text.end());
+    detector_.examine(rest);
+    show_or_hold(rest);
+  } else {
+    show_or_hold(text);
+  }
+}
+
+/// Show text, or keep it while Hold Screen is on.
+void SessionVt::show_or_hold(ByteView text) {
   if (held_) {
     held_text_.insert(held_text_.end(), text.begin(), text.end());
   } else {
@@ -114,6 +131,52 @@ void SessionVt::toggle_hold() {
   }
   if (!held_) {
     show(std::exchange(held_text_, {}));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// File transfer
+
+bool SessionVt::attach(FileTransfer& transfer) {
+  stream_ = dynamic_cast<StreamTransfer*>(&transfer);
+  if (stream_ == nullptr || !connected_) {
+    stream_ = nullptr;
+    return false;
+  }
+  if (held_) {
+    toggle_hold();
+  }
+  send_line({});
+  if (const Bytes first = detector_.take(); !first.empty()) {
+    stream_->receive(first);
+  } else if (const std::string& command = stream_->command(); !command.empty()) {
+    Bytes line(command.begin(), command.end());
+    line.push_back('\r');
+    telnet_.send(line);
+  }
+  return true;
+}
+
+void SessionVt::detach() {
+  if (StreamTransfer* const stream = std::exchange(stream_, nullptr)) {
+    show_or_hold(stream->take_rest());
+  }
+}
+
+void SessionVt::send_transfer_data(std::size_t size) {
+  if (stream_ != nullptr && connected_) {
+    telnet_.send_file_data(stream_->take_output(size));
+  }
+}
+
+void SessionVt::refuse_transfer() {
+  // Five CAN stop a ZMODEM program. The other bytes remove them from the
+  // input of a program that does not know ZMODEM.
+  constexpr std::size_t kCancels = 8, kBackspaces = 10;
+  if (!detector_.take().empty() && connected_) {
+    Bytes stop(kCancels, 0x18);
+    stop.insert(stop.end(), kBackspaces, 0x08);
+    telnet_.send(stop);
   }
 }
 

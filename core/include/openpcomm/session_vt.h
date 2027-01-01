@@ -19,6 +19,7 @@ class SessionVt : public Session {
     ScreenVt::Options terminal;
     bool backspace_is_delete = true;  ///< False if Backspace sends BS.
     bool host_printing = true;        ///< False ignores the text that the host prints.
+    bool find_transfers = false;      ///< Examine the text for the start of a ZMODEM transfer.
 
     bool operator==(const Options&) const = default;
   };
@@ -39,6 +40,9 @@ class SessionVt : public Session {
   int history() const override { return screen_.history(); }
   std::string title() const override { return screen_.title(); }
   std::string take_printed() override;
+  void send_transfer_data(std::size_t size) override;
+  ZmodemDetector::Request transfer_request() const override { return detector_.request(); }
+  void refuse_transfer() override;
 
   /// Return the terminal.
   const ScreenVt& terminal() const { return screen_; }
@@ -57,7 +61,13 @@ class SessionVt : public Session {
   std::size_t type_text(std::string_view text) override;
   char32_t pasted_tab() const override { return U'\t'; }
 
+  /// Connect a transfer to the line. Its command goes out now.
+  bool attach(FileTransfer& transfer) override;
+  /// Show the text that came after the end of the transfer.
+  void detach() override;
+
   void on_text(ByteView text);
+  void show_or_hold(ByteView text);
   void show(ByteView text);
   void send(ByteView data);
   void show_local(ByteView data);
@@ -72,6 +82,8 @@ class SessionVt : public Session {
   ScreenVt screen_;
   TelnetVt telnet_;
   VtCompose compose_;
+  ZmodemDetector detector_;
+  StreamTransfer* stream_ = nullptr;  ///< The transfer that uses the line.
   bool connected_ = false;
   bool alarm_ = false;
   bool held_ = false;  ///< Hold Screen is on.

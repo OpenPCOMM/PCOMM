@@ -12,6 +12,7 @@
 
 #include "openpcomm/ind_file.h"
 #include "openpcomm/ini_file.h"
+#include "openpcomm/stream_transfer.h"
 
 namespace openpcomm {
 
@@ -48,6 +49,16 @@ struct TransferItem {
 /// `local` and `host` are patterns, in which * is for any characters.
 using TransferTemplate = TransferItem;
 
+/// The settings for the transfers of a VT session.
+struct ModemSettings {
+  ModemProtocol protocol = ModemProtocol::Zmodem;
+  bool start_host = false;  ///< Type the command that starts the program of the host.
+  bool resume = false;      ///< Continue a file of which the other side has a part.
+  bool ask = true;          ///< Ask the user when the host starts a ZMODEM transfer.
+
+  bool operator==(const ModemSettings&) const = default;
+};
+
 /// The settings of one session.
 struct TransferSettings {
   /// When to press Clear before the command.
@@ -72,6 +83,7 @@ struct TransferSettings {
   TranslationChanges changes;  ///< The changes to the translation table.
   std::vector<TransferType> types = TransferType::usual();
   std::vector<TransferTemplate> templates;
+  ModemSettings modem;
 
   bool operator==(const TransferSettings&) const = default;
 

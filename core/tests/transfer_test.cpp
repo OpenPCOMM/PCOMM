@@ -359,3 +359,34 @@ TEST(session_without_screen_has_no_transfer) {
   CHECK(!start());
   CHECK(session.transfer() == nullptr);
 }
+
+// ---------------------------------------------------------------------------
+// The start of a ZMODEM transfer
+
+TEST(zmodem_detector) {
+  using Request = ZmodemDetector::Request;
+  const auto examine = [](ZmodemDetector& detector, const std::string& text) {
+    Bytes data = ascii(text);
+    detector.examine(data);
+    return std::string(data.begin(), data.end());
+  };
+  // The CAN is in a string of its own, because B is a hexadecimal digit.
+  const std::string start = std::string("**\x18") + "B0";
+  ZmodemDetector one;
+  CHECK_EQ(examine(one, "rz\r*" + start + "0000"), "rz\r*");
+  CHECK(one.request() == Request::HostSends);
+  one.add(ascii("abc"));
+  CHECK_EQ(one.take(), ascii(start + "0000abc"));
+  CHECK(one.request() == Request::None);
+  ZmodemDetector parts;
+  for (const char c : start) {
+    examine(parts, std::string(1, c));
+    CHECK(parts.request() == Request::None);
+  }
+  CHECK_EQ(examine(parts, "1x"), "");
+  CHECK(parts.request() == Request::HostReceives);
+  CHECK_EQ(parts.take(), ascii(start + "1x"));
+  ZmodemDetector none;
+  CHECK_EQ(examine(none, start + "2 " + start.substr(0, 4) + "x"), start + "2 " + start.substr(0, 4) + "x");
+  CHECK(none.request() == Request::None);
+}

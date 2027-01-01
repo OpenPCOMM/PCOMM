@@ -59,7 +59,7 @@ void FileTransfer::end(State state, const std::string& message) {
   }
   state_ = state;
   message_ = message;
-  if (!file_->close(state == State::Complete) && state == State::Complete) {
+  if (file_ != nullptr && !file_->close(state == State::Complete) && state == State::Complete) {
     state_ = State::Failed;
     message_ = "The program cannot write the file.";
   }

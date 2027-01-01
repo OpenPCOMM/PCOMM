@@ -25,6 +25,7 @@ constexpr UINT kNetworkMessage = WM_APP + 1;
 constexpr UINT kCertificateMessage = WM_APP + 2;
 constexpr UINT kMacroMessage = WM_APP + 3;
 constexpr UINT kPrinterMessage = WM_APP + 4;
+constexpr UINT kTransferMessage = WM_APP + 5;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
@@ -68,6 +69,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_MESSAGE(kMacroMessage, OnMacroQuestion)
+  ON_MESSAGE(kTransferMessage, OnTransferRequest)
   ON_MESSAGE(kPrinterMessage, OnStartPrinter)
   ON_MESSAGE(MacroController::kCallMessage, OnScriptCall)
   ON_MESSAGE(MacroController::kEndedMessage, OnScriptEnded)
@@ -95,7 +97,9 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_TRANSFER_TYPES, OnTransferTypes)
   ON_COMMAND(ID_TRANSFER_SETTINGS, OnTransferSettings)
   ON_COMMAND(ID_TRANSFER_TABLE, OnTransferTable)
-  ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_TYPES, ID_TRANSFER_TABLE, OnUpdateTransfer)
+  ON_UPDATE_COMMAND_UI(ID_TRANSFER_SETTINGS, OnUpdateTransfer)
+  ON_UPDATE_COMMAND_UI(ID_TRANSFER_TYPES, OnUpdateTransferTypes)
+  ON_UPDATE_COMMAND_UI(ID_TRANSFER_TABLE, OnUpdateTransferTypes)
   ON_COMMAND_RANGE(ID_TRANSFER_TSO, ID_TRANSFER_CICS, OnTransferHost)
   ON_UPDATE_COMMAND_UI_RANGE(ID_TRANSFER_TSO, ID_TRANSFER_CICS, OnUpdateTransferHost)
   ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
@@ -138,7 +142,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
-      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_), toolbar_(*this, profile_) {}
+      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open(bool active) {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -231,6 +235,7 @@ void SessionFrame::make_connection() {
       printer && !profile_.printer_link.file.empty()) {
     profile.use_printer(Profile::read(IniFile(*printer)));
   }
+  profile.vt.find_transfers = profile_.transfer.modem.ask;
   auto session = profile.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
@@ -352,6 +357,9 @@ void SessionFrame::run() {
   bool changed = connection_->run(Connection::Clock::now());
   changed = print_host_data(false) || changed;
   transfers_.run();
+  if (transfers_.has_request()) {
+    PostMessage(kTransferMessage);
+  }
   if (macros_.run()) {
     // Send the input of the macro now.
     connection_->run(Connection::Clock::now());
@@ -480,7 +488,7 @@ void SessionFrame::OnTransferHost(UINT id) {
 }
 
 void SessionFrame::OnUpdateTransferHost(CCmdUI* command) {
-  command->Enable(transfers_.available());
+  command->Enable(transfers_.has_types());
   command->SetRadio(command->m_nID == ID_TRANSFER_TSO + static_cast<UINT>(transfers_.host()));
 }
 
@@ -741,6 +749,13 @@ void SessionFrame::OnUpdateMacro(CCmdUI* command) {
 }
 
 /// Ask for the text that a macro needs.
+/// Ask the user about a transfer that the host waits for.
+LRESULT SessionFrame::OnTransferRequest(WPARAM, LPARAM) {
+  transfers_.answer_request();
+  run();
+  return 0;
+}
+
 LRESULT SessionFrame::OnMacroQuestion(WPARAM, LPARAM) {
   macros_.ask();
   macro_asked_ = false;

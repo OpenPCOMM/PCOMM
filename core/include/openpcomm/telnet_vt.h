@@ -33,6 +33,9 @@ class TelnetVt : public Telnet {
   /// @param text  The bytes. If the host does not use the binary mode, a
   ///              carriage return gets a NUL after it (RFC 854).
   void send(ByteView text);
+  /// Send the bytes of a file. If the host does not use the binary mode,
+  /// each carriage return gets a NUL. A host can change CR LF to one byte.
+  void send_file_data(ByteView data) { send_with_nul(data, true); }
   /// Learn that the size of the screen changed.
   void resize(ScreenSize size);
   /// Return true if this side must show the characters that the user types.
@@ -48,6 +51,7 @@ class TelnetVt : public Telnet {
   void on_option_changed(std::uint8_t opt) override;
   std::string next_terminal_type() override;
   void send_size();
+  void send_with_nul(ByteView text, bool before_line_feed);
 
   Options options_;
   Receiver receiver_;

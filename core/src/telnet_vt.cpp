@@ -48,7 +48,11 @@ void TelnetVt::on_data(ByteView data) {
   receiver_(text);
 }
 
-void TelnetVt::send(ByteView text) {
+void TelnetVt::send(ByteView text) { send_with_nul(text, false); }
+
+/// Send bytes, and put a NUL after a carriage return.
+/// @param before_line_feed  True if CR LF also gets the NUL.
+void TelnetVt::send_with_nul(ByteView text, bool before_line_feed) {
   if (local_enabled(option::kBinary)) {
     send_data(text);
     return;
@@ -57,7 +61,7 @@ void TelnetVt::send(ByteView text) {
   out.reserve(text.size() + 1);
   for (std::size_t i = 0; i < text.size(); ++i) {
     out.push_back(text[i]);
-    if (text[i] == kReturn && (i + 1 == text.size() || text[i + 1] != '\n')) {
+    if (text[i] == kReturn && (before_line_feed || i + 1 == text.size() || text[i + 1] != '\n')) {
       out.push_back(0);
     }
   }
