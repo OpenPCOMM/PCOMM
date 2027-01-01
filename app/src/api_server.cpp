@@ -66,6 +66,7 @@ void ApiServer::start(bool quiet) {
   }
   quiet_time_ = quiet ? kQuietTime : 0;
   automation_.start();
+  dde_.start();
   SetTimer(kTimer, kSecond, nullptr);
   // Tell the DLLs where the program is.
   TCHAR path[MAX_PATH] = _T("");

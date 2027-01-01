@@ -56,6 +56,8 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   ApiResult connect(bool connect) override;
   void limit_idle(std::chrono::minutes time) override { idle_limit_.set(time); }
   ApiResult play(const std::string& name) override;
+  ApiResult play_text(const std::string& text) override;
+  std::optional<Block> mark() const override { return view_.mark(); }
   ApiResult perform(ApiCommand command) override;
   ApiResult transfer(bool send, const std::string& command, int timeout) override;
   ApiProgress progress() override { return transfers_.progress(); }
@@ -63,6 +65,9 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   ApiWindow window() override;
   ApiResult set_window(const ApiWindow& window) override;
   ApiResult rename(ApiName name, const std::string& text) override;
+
+  /// Set the function that gets the commands which a program added to the menu.
+  void set_program_menu_handler(std::function<void(UINT)> handler) { on_program_menu_ = std::move(handler); }
 
   /// Return the short name of the session.
   TCHAR letter() const { return letter_; }
@@ -145,6 +150,8 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   afx_msg void OnUpdatePermitPrograms(CCmdUI* command) { command->SetCheck(profile_.permits_programs); }
   afx_msg void OnSaveOnExit() { profile_.save_on_exit = !profile_.save_on_exit; }
   afx_msg void OnUpdateSaveOnExit(CCmdUI* command) { command->SetCheck(profile_.save_on_exit); }
+  afx_msg void OnProgramMenu(UINT id);
+  afx_msg void OnUpdateProgramMenu(CCmdUI* command);
   afx_msg void OnActionNow();
   afx_msg void OnShowKeypad() { pointer_.toggle_keypad(); }
   afx_msg void OnUpdateShowKeypad(CCmdUI* command) { command->SetCheck(pointer_.has_keypad()); }
@@ -177,6 +184,7 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   static constexpr UINT kProgramMessage = WM_APP + 12;
 
   bool make_window();
+  bool take_click(const MouseClick& click, int position);
   void make_connection();
   void OnConnect();
   void OnDisconnect();
@@ -223,8 +231,10 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;
   CStatusBar status_bar_;
+  HMENU assist_menu_ = nullptr;
   CString title_;
   CString program_title_;      ///< The name that a program gave to the window.
+  std::function<void(UINT)> on_program_menu_;
   std::string program_macro_;  ///< The macro that a program wants to play.
   CString status_;
   CString security_;

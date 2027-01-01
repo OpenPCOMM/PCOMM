@@ -42,6 +42,9 @@ class TerminalView : public CWnd {
   /// @param handler  Gets the position from 0. It returns true if the click
   ///                 had a function.
   void set_click_handler(std::function<bool(const MouseClick&, int)> handler) { on_click_ = std::move(handler); }
+  /// Set the function that gets each click before the other functions. If it
+  /// returns true, the click has no other effect.
+  void set_click_filter(std::function<bool(const MouseClick&, int)> filter) { filter_click_ = std::move(filter); }
   /// Show places as buttons.
   /// @param source  Returns the places after each change of the screen, or an
   ///                empty function.
@@ -163,6 +166,8 @@ class TerminalView : public CWnd {
   std::function<void(const Action&)> on_action_;
   std::function<void(const Action&)> on_command_;
   std::function<void()> on_mark_;
+  std::function<bool(const MouseClick&, int)> filter_click_;
+  bool filtered_ = false;  ///< The filter took the last click, thus also its release.
   std::function<void()> on_alarm_;
   std::function<bool(std::uint32_t)> key_filter_;
   std::function<bool(const MouseClick&, int)> on_click_;

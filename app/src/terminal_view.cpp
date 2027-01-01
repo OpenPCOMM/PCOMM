@@ -850,6 +850,10 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
   }
   // Shift marks a block also if the host gets the mouse events.
   const bool shift = (flags & MK_SHIFT) != 0;
+  const MouseClick click{button, action == MouseEvent::Action::DoubleClick, shift, (flags & MK_CONTROL) != 0};
+  if (release ? std::exchange(filtered_, false) : filtered_ = filter_click_ && filter_click_(click, position_at(point))) {
+    return;
+  }
   if (button == MouseEvent::Button::Left) {
     if (action == MouseEvent::Action::Press && (shift || !session_->wants_mouse())) {
       drag_ = Drag::Press;
@@ -864,7 +868,6 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
     }
   }
   // The host gets the clicks if it asked for them.
-  const MouseClick click{button, action == MouseEvent::Action::DoubleClick, shift, (flags & MK_CONTROL) != 0};
   if (!release && !session_->wants_mouse() && on_click_ && on_click_(click, position_at(point))) {
     return;
   }

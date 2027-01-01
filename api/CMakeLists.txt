@@ -12,6 +12,9 @@ if(NOT CMAKE_CROSSCOMPILING)
     ${PROJECT_SOURCE_DIR}/core/tests/host_script.cpp)
   target_link_libraries(api_tests PRIVATE api openpcomm_options)
   target_include_directories(api_tests PRIVATE ${PROJECT_SOURCE_DIR}/core/tests)
+  # The program for the events uses more than one class of events, which have
+  # functions with the same name.
+  set_source_files_properties(tests/ecl_test.cpp PROPERTIES COMPILE_OPTIONS -Wno-overloaded-virtual)
   add_test(NAME api_tests COMMAND api_tests)
 endif()
 
@@ -60,6 +63,11 @@ add_executable(interface_test tests/windows/interface_test.c)
 add_dependencies(interface_test pcscal32)
 target_include_directories(interface_test PRIVATE sdk)
 target_link_libraries(interface_test PRIVATE ${import_library} whlapi32)
+
+add_executable(dde_test tests/windows/dde_test.cpp)
+add_dependencies(dde_test pcscal32)
+target_include_directories(dde_test PRIVATE sdk)
+target_link_libraries(dde_test PRIVATE ${import_library} user32)
 
 # The program for the classes uses the oldest version of C++ that they permit.
 add_executable(classes_test tests/windows/classes_test.cpp)

@@ -59,6 +59,7 @@ ApiSession SessionFrame::describe() const {
   out.code_page = profile_.code_page;
   out.permitted = profile_.permits_programs;
   out.playing = macros_.playing();
+  out.macro_failed = macros_.failed();
   const auto lock = [](int key, int state, int bit) { return (GetKeyState(key) & state) != 0 ? bit : 0; };
   out.key_locks = static_cast<std::uint8_t>(lock(VK_CAPITAL, 1, 1) | lock(VK_NUMLOCK, 1, 2) | lock(VK_SHIFT, 0x8000, 4));
   out.host = profile_.host;
@@ -108,6 +109,30 @@ ApiResult SessionFrame::play(const std::string& name) {
   PostMessage(kProgramMessage, kPlay);
   return ApiResult::Ok;
 }
+
+ApiResult SessionFrame::play_text(const std::string& text) {
+  return macros_.playing() ? ApiResult::Busy : macros_.play_text(text) ? ApiResult::Ok : ApiResult::Failed;
+}
+
+/// Give a click to a program that asked for the clicks.
+/// @return True if the click must have no other effect.
+bool SessionFrame::take_click(const MouseClick& click, int position) {
+  using Button = MouseEvent::Button;
+  const int button = click.button == Button::Left    ? kLeftClick
+                     : click.button == Button::Right ? kRightClick
+                                                     : kMiddleClick;
+  return app().programs().service().take_click(*this, button | (click.twice ? kDoubleClick : kSingleClick), position);
+}
+
+/// Tell a program that the user selected its command.
+void SessionFrame::OnProgramMenu(UINT id) {
+  if (on_program_menu_) {
+    on_program_menu_(id);
+  }
+}
+
+/// Keep the state that the program gave to its command.
+void SessionFrame::OnUpdateProgramMenu(CCmdUI* command) { command->m_bEnableChanged = TRUE; }
 
 ApiResult SessionFrame::perform(ApiCommand command) {
   switch (command) {

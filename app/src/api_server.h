@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "automation_server.h"
+#include "dde_server.h"
 #include "openpcomm/session_service.h"
 
 namespace openpcomm {
@@ -51,6 +52,7 @@ class ApiServer : public CWnd, private ServiceHost {
 #endif
   SessionService service_{*this};
   AutomationServer automation_;
+  DdeServer dde_{service_};
 };
 
 }  // namespace openpcomm

@@ -29,6 +29,7 @@ wineserver --kill || true
 wineserver --wait
 timeout 120 xvfb-run -a wine interface_test.exe test.ws
 timeout 120 xvfb-run -a wine classes_test.exe test.ws
+timeout 120 xvfb-run -a wine dde_test.exe test.ws
 # The program registered its automation objects during the first test. It
 # registers them for the user, but some versions of Wine read only the classes
 # of the computer.

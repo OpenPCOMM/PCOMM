@@ -19,6 +19,8 @@ class DdeReader {
 
   int word() { return static_cast<int>(number(2)); }
   int byte() { return static_cast<int>(number(1)); }
+  /// Read a handle or a long number.
+  std::uint32_t wide() { return number(old_ ? 2 : 4); }
   /// Read a BOOL.
   bool flag() { return number(old_ ? 2 : 4) != 0; }
   /// Read the text before a null, or before the end.
@@ -58,6 +60,12 @@ class DdeWriter {
  public:
   DdeWriter& byte(int value) { return out_.push_back(static_cast<std::uint8_t>(value)), *this; }
   DdeWriter& word(int value) { return byte(value & 0xff).byte(value >> 8 & 0xff); }
+  /// Write a handle.
+  /// @param old  True for a 16-bit program.
+  DdeWriter& wide(std::uint32_t value, bool old) {
+    word(static_cast<int>(value & 0xffff));
+    return old ? *this : word(static_cast<int>(value >> 16));
+  }
   /// Write a number with four digits.
   DdeWriter& digits(int value) {
     char text[16];

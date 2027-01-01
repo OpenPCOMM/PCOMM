@@ -3,15 +3,6 @@
 
 namespace openpcomm {
 
-const PcCodePage& program_code_page() {
-  constexpr int kWestern = 1252;
-  static const PcCodePage* const page = [] {
-    const PcCodePage* const own = PcCodePage::find(static_cast<int>(GetACP()));
-    return own == nullptr || own->number() == PcCodePage::kUtf8 ? PcCodePage::find(kWestern) : own;
-  }();
-  return *page;
-}
-
 HllapiSystem::Event WindowsHllapi::make_event() {
   Event out;
   // Windows uses only the low 32 bits of a handle.

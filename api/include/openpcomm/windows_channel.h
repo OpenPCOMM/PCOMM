@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/transfer_text.h"
 
 namespace openpcomm {
 
@@ -68,6 +69,9 @@ class ChannelPool {
   std::mutex mutex_;
   std::vector<std::unique_ptr<WindowsChannel>> channels_;
 };
+
+/// Return the code page for the text of this program.
+const PcCodePage& program_code_page();
 
 /// Wait, but permit other programs to send messages to the windows of this
 /// thread.

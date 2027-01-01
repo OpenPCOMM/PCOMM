@@ -12,9 +12,6 @@
 
 namespace openpcomm {
 
-/// Return the code page for the text of this program.
-const PcCodePage& program_code_page();
-
 /// The functions of Windows for EHLLAPI.
 class WindowsHllapi : public OnWindows<HllapiSystem> {
  public:

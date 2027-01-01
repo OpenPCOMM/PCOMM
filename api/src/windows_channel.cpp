@@ -131,6 +131,15 @@ std::optional<Bytes> ChannelPool::call(ByteView request) {
   return out;
 }
 
+const PcCodePage& program_code_page() {
+  constexpr int kWestern = 1252;
+  static const PcCodePage* const page = [] {
+    const PcCodePage* const own = PcCodePage::find(static_cast<int>(GetACP()));
+    return own == nullptr || own->number() == PcCodePage::kUtf8 ? PcCodePage::find(kWestern) : own;
+  }();
+  return *page;
+}
+
 void wait_quietly(std::chrono::milliseconds time) {
   const DWORD start = GetTickCount();
   const DWORD length = static_cast<DWORD>(time.count());

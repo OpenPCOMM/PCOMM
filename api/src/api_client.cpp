@@ -15,7 +15,7 @@ ApiReply ApiClient::send(ApiRequest request) {
     if (!reply) {
       return {ApiResult::Failed};
     }
-    if (reply->result != ApiResult::Queued) {
+    if (reply->result != ApiResult::Queued || transport_.stopped()) {
       return std::move(*reply);
     }
     transport_.sleep(kPause);

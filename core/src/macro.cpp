@@ -370,6 +370,12 @@ bool MacroPlayer::start(const std::string& name, Session& session) {
   return open(name, session);
 }
 
+bool MacroPlayer::start_text(const std::string& name, const std::string& text, Session& session) {
+  stop();
+  error_.clear();
+  return open_text(name, text, session);
+}
+
 bool MacroPlayer::start_keys(std::string_view text) {
   stop();
   Macro macro = Macro::from_keys(text);
@@ -402,11 +408,17 @@ bool MacroPlayer::open(const std::string& name, Session& session) {
     fail("There is no macro with the name " + name + ".");
     return false;
   }
-  if (is_script(*text)) {
+  return open_text(name, *text, session);
+}
+
+/// Play the content of a macro file next.
+/// @return False if there is an error. Then no macro plays.
+bool MacroPlayer::open_text(const std::string& name, const std::string& text, Session& session) {
+  if (is_script(text)) {
     fail("The file " + name + " is a script and not a macro.");
     return false;
   }
-  Macro macro = Macro::read(*text, session.keyboard() == KeyboardType::KeyboardVt);
+  Macro macro = Macro::read(text, session.keyboard() == KeyboardType::KeyboardVt);
   name_ = name;
   if (!macro.error().empty()) {
     const std::string error = macro.error();

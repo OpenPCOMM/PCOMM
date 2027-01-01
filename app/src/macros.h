@@ -72,6 +72,12 @@ class MacroController : private ScriptOwner {
   bool paused() const { return recorder_ && recorder_->paused(); }
   /// Play a macro. If there is an error, the user sees a message.
   void play(const std::string& name);
+  /// Play the content of a macro for a program. The user gets no message about
+  /// an error. Refer to failed().
+  /// @return False if there is an error.
+  bool play_text(const std::string& text);
+  /// Return true if the last macro stopped because of an error.
+  bool failed() const { return !player_.playing() && !player_.error().empty(); }
   /// Return true if there is a macro with a name.
   bool has(const std::string& name) { return session_ != nullptr && load_macro(name).has_value(); }
   /// Play the macro of the settings after the user connects.
@@ -102,6 +108,7 @@ class MacroController : private ScriptOwner {
   bool permits(const Script& script, const CString& name);
   std::optional<std::string> ask_text(const CString& prompt, bool hidden);
   MacroFolder folder() const { return MacroFolder(folder_()); }
+  void show_error();
   void start_record();
   void save_record();
   void update();
@@ -115,6 +122,7 @@ class MacroController : private ScriptOwner {
   MacroPlayer player_{*this};
   ScriptRunner script_;
   std::vector<std::string> permitted_;  ///< The sources of the scripts that the user permitted.
+  bool quiet_ = false;  ///< A program plays the macro, thus the user gets no message.
   std::optional<MacroRecorder> recorder_;
   CString record_path_;  ///< The file for the record.
 };

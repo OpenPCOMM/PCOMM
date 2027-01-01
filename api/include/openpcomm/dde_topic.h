@@ -4,6 +4,7 @@
 // programming interfaces.
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -159,6 +160,44 @@ class DdeTopic {
 ///              memories, the direction and the sizes.
 /// @param page  The number of the code page of the host.
 int convert_for_dde(DdeSystem& system, ByteView data, int page);
+
+/// A change that a program wants in the menu of a session window.
+struct DdeMenuChange {
+  enum class Kind { Insert, Change, Append, Delete, Remove };
+  Kind kind = Kind::Insert;
+  std::uint32_t menu = 0;     ///< The popup menu, or 0 for the menu bar.
+  std::uint32_t command = 0;  ///< The new command, or a popup menu for the menu bar.
+  std::uint32_t place = 0;    ///< The position of the item or its command.
+  bool by_position = false;
+  bool separator = false;
+  int state = 0;              ///< The values kChecked and the next ones.
+  std::string text = {};      ///< In the code page of Windows.
+
+  static constexpr int kGrayed = 1, kDisabled = 2, kChecked = 8, kBarBreak = 0x20, kBreak = 0x40;
+};
+
+/// The menu of a session window, as a conversation sees it.
+class DdeMenu {
+ public:
+  virtual ~DdeMenu() = default;
+  /// Make an empty popup menu.
+  /// @return Its number, or 0 if there is an error.
+  virtual std::uint32_t create() = 0;
+  /// @return False if the parameters are not correct.
+  virtual bool change(const DdeMenuChange& change) = 0;
+  /// Permit the input of the user, or prevent it.
+  virtual void enable(bool enable) = 0;
+  /// Return false after the session stopped.
+  virtual bool active() = 0;
+  /// Set the function that gets the command that the user selected.
+  virtual void set_select_handler(std::function<void(std::uint32_t)> handler) = 0;
+};
+
+/// Return the letter of the session if a topic is for its menu, for example
+/// 3270MenuSA.
+std::optional<char> dde_menu_session(std::string_view topic);
+/// Start a conversation about the menu of a session.
+std::unique_ptr<DdeTopic> make_dde_menu_topic(DdeSystem& system, std::unique_ptr<DdeMenu> menu, bool old);
 
 /// Return true if a name of an application is one of this emulator:
 /// IBM327032 and IBM525032, or IBM3270 and IBM5250 for 16-bit programs.

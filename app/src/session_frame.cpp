@@ -142,6 +142,8 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_SAVE_ON_EXIT, OnSaveOnExit)
   ON_UPDATE_COMMAND_UI(ID_SAVE_ON_EXIT, OnUpdateSaveOnExit)
   ON_MESSAGE(kProgramMessage, OnProgramRequest)
+  ON_COMMAND_RANGE(ID_PROGRAM_MENU_FIRST, ID_PROGRAM_MENU_LAST, OnProgramMenu)
+  ON_UPDATE_COMMAND_UI_RANGE(ID_PROGRAM_MENU_FIRST, ID_PROGRAM_MENU_LAST, OnUpdateProgramMenu)
 END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
@@ -205,6 +207,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   view_.set_action_handler([this](const Action& action) { perform(action); });
   view_.set_command_listener([this](const Action& action) { record(action); });
   view_.set_mark_handler([this] { editor_.marked(); });
+  view_.set_click_filter([this](const MouseClick& click, int position) { return take_click(click, position); });
   editor_.set_change_handler([this] {
     run();
     view_.refresh();
@@ -353,7 +356,11 @@ void SessionFrame::show_keys_menu() {
   }
   const HMENU popup = keys.m_hMenu;
   source.RemoveMenu(0, MF_BYPOSITION);
-  CMenu& assist = *GetMenu()->GetSubMenu(kAssistMenu);
+  if (assist_menu_ == nullptr) {
+    // Later, a program can add menus before this one.
+    assist_menu_ = GetMenu()->GetSubMenu(kAssistMenu)->m_hMenu;
+  }
+  CMenu& assist = *CMenu::FromHandle(assist_menu_);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
                     _T("Host K&eys"));
   assist.EnableMenuItem(assist.GetMenuItemCount() - 1, MF_BYPOSITION | (is_printer(profile_.type) ? MF_GRAYED : MF_ENABLED));

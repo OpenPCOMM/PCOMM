@@ -341,3 +341,79 @@ TEST(dde_intercept) {
   dde.emulator.remove('A');
   CHECK(topic->ended());
 }
+
+namespace {
+
+/// The menu of a window, which keeps the changes.
+class TestMenu : public DdeMenu {
+ public:
+  /// What stays after the conversation deletes the menu.
+  struct State {
+    std::vector<DdeMenuChange> changes;
+    bool enabled = true, active = true;
+    std::function<void(std::uint32_t)> select;
+  };
+  explicit TestMenu(State& state) : state_(state) {}
+  std::uint32_t create() override { return 0x12345; }
+  bool change(const DdeMenuChange& change) override {
+    state_.changes.push_back(change);
+    return change.command != 99;
+  }
+  void enable(bool enable) override { state_.enabled = enable; }
+  bool active() override { return state_.active; }
+  void set_select_handler(std::function<void(std::uint32_t)> handler) override { state_.select = std::move(handler); }
+
+ private:
+  State& state_;
+};
+
+}  // namespace
+
+TEST(dde_menu) {
+  TestDde dde;
+  CHECK_EQ(dde_menu_session("3270menusb").value(), 'B');
+  CHECK(!dde_menu_session("3270MenuS") && !dde_menu_session("3270MenuS1") && !dde_menu_session("SessionA"));
+  TestMenu::State state;
+  auto topic = make_dde_menu_topic(dde, std::make_unique<TestMenu>(state), false);
+  CHECK_EQ(topic->request("CREATEMENU", kDdeStructure).data, (Bytes{0x45, 0x23, 1, 0}));
+  CHECK_EQ(topic->request("CREATEMENU", kDdeText).code, 6);
+  CHECK_EQ(topic->request("Topics", kDdeStructure).code, 9);
+
+  // A menu in the bar, and a command before the command 7.
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0, 0, 0x2345, 1, 0, 0x100, 0}, "My Menu")), 0);
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0x2345, 1, 300, 0, 7, 0, 9}, "Send")), 0);
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0x2345, 1, 300, 0, 2, 0x200, 0x400})), 0);
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0, 0, 99, 0, 0, 0x100, 0})), 1);
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0, 0, 1, 0, 0, 0x101, 0})), 1);
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({0, 0})), 1);
+  using Kind = DdeMenuChange::Kind;
+  CHECK(state.changes[0].kind == Kind::Append && state.changes[0].menu == 0 && state.changes[0].command == 0x12345);
+  CHECK_EQ(state.changes[0].text, std::string("My Menu"));
+  CHECK(state.changes[1].kind == Kind::Insert && state.changes[1].place == 7 && !state.changes[1].by_position);
+  CHECK_EQ(state.changes[1].state, DdeMenuChange::kGrayed | DdeMenuChange::kChecked);
+  CHECK(state.changes[2].kind == Kind::Delete && state.changes[2].by_position && state.changes[2].place == 2);
+
+  // The window accepts no input until the program answers.
+  state.select(300);
+  CHECK_EQ(topic->advise("SELECTMENU", kDdeText, false, true), 6);
+  CHECK_EQ(topic->advise("SELECTMENU", kDdeStructure, false, true), 0);
+  CHECK(topic->poll().empty());
+  state.select(301);
+  const auto notices = topic->poll();
+  CHECK_EQ(notices.size(), std::size_t{1});
+  CHECK_EQ(word_at(*notices[0].data, 0), 301);
+  CHECK(!state.enabled);
+  topic->answered("SELECTMENU");
+  CHECK(state.enabled);
+  state.select(302);
+  CHECK_EQ(topic->poll().size(), std::size_t{1});
+  topic.reset();
+  CHECK(state.enabled);
+
+  topic = make_dde_menu_topic(dde, std::make_unique<TestMenu>(state), true);
+  CHECK_EQ(topic->request("CREATEMENU", kDdeStructure).data, (Bytes{0x45, 0x23}));
+  CHECK_EQ(topic->poke("CHANGEMENU", kDdeStructure, words({5, 7, 300, 0, 0}, "Old")), 0);
+  CHECK(state.changes.back().place == 7 && state.changes.back().command == 300 && state.changes.back().menu == 5);
+  state.active = false;
+  CHECK(topic->ended());
+}
