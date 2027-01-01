@@ -99,4 +99,6 @@ times for a full 27 x 132 screen with 297 fields in Chromium 159:
 1. Change the number in `web/VERSION`. After the merge, CI makes the
    release `web-vVERSION`.
 2. In the gateway repository, change `page-version.txt`.
-3. In the website repository, run `tools/update-terminal.sh VERSION`.
+
+The public page does not wait for a release. Each day, the website gets the
+page of the [latest build](building.md#the-latest-build).
