@@ -68,6 +68,8 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_MESSAGE(kNetworkMessage, OnNetwork)
   ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_MESSAGE(kMacroMessage, OnMacroQuestion)
+  ON_MESSAGE(MacroController::kCallMessage, OnScriptCall)
+  ON_MESSAGE(MacroController::kEndedMessage, OnScriptEnded)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
   ON_COMMAND(ID_SESSION_NEW, OnNew)
   ON_COMMAND(ID_SESSION_OPEN, OnOpen)
@@ -104,7 +106,7 @@ END_MESSAGE_MAP()
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
-      macros_(*this, view_, profile_) {}
+      macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -155,6 +157,11 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
     view_.refresh();
   });
   macros_.set_folder([this] { return folder(); });
+  macros_.set_connect_handler([this](bool connect) {
+    if (connect != connection_->wanted()) {
+      OnToggleConnection();
+    }
+  });
   macros_.set_change_handler([this] {
     view_.refresh();
     update_status();
@@ -585,6 +592,21 @@ LRESULT SessionFrame::OnMacroQuestion(WPARAM, LPARAM) {
   macros_.ask();
   macro_asked_ = false;
   run();
+  return 0;
+}
+
+/// Do a function for a script, then send the result to the host.
+LRESULT SessionFrame::OnScriptCall(WPARAM, LPARAM parameter) {
+  const LRESULT result = macros_.script_call(parameter);
+  if (result != 0) {
+    run();
+    view_.refresh();
+  }
+  return result;
+}
+
+LRESULT SessionFrame::OnScriptEnded(WPARAM, LPARAM) {
+  macros_.script_ended();
   return 0;
 }
 

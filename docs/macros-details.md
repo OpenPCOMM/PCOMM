@@ -45,6 +45,8 @@ Communications and from public examples. No public document gives the form of
 `at cursor` are only in this program. If a file has a step that the program
 does not know, the macro does not start, and a message shows the line.
 
+A file can also have a script. Refer to [Script details](scripts-details.md).
+
 ## How a macro plays
 
 `MacroPlayer` in `core` does the steps. It never waits in a function. The

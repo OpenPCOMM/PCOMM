@@ -79,6 +79,8 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnMacro(UINT id);
   afx_msg void OnUpdateMacro(CCmdUI* command);
   afx_msg LRESULT OnMacroQuestion(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnScriptCall(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnScriptEnded(WPARAM wparam, LPARAM lparam);
   afx_msg void OnActionNow();
   afx_msg void OnClipboard();
   afx_msg void OnToggleConnection();

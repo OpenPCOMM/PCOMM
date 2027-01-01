@@ -95,17 +95,18 @@ class MacroSetupDialog : public MacroListDialog {
   DECLARE_MESSAGE_MAP()
 
  private:
-  void edit(const CString& name);
+  void edit(const CString& name, const std::string& content);
   void show_start_macro(const CString& name);
 };
 
 /// Changes the text of a macro.
 class EditMacroDialog : public ActionDialog {
  public:
-  /// @param path    The file. It can be new.
-  /// @param type    The type of keyboard of the session.
-  /// @param parent  The owner window.
-  EditMacroDialog(CString path, KeyboardType type, CWnd* parent);
+  /// @param path     The file. It can be new.
+  /// @param content  The text to change.
+  /// @param type     The type of keyboard of the session.
+  /// @param parent   The owner window.
+  EditMacroDialog(CString path, std::string content, KeyboardType type, CWnd* parent);
 
  protected:
   BOOL OnInitDialog() override;
@@ -115,7 +116,9 @@ class EditMacroDialog : public ActionDialog {
 
  private:
   CEdit& text() { return *static_cast<CEdit*>(GetDlgItem(IDC_MACRO_TEXT)); }
+  CString content();
   CString path_;
+  std::string content_;
   CFont font_;
 };
 
