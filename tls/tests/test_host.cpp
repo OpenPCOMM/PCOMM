@@ -125,6 +125,20 @@ Host::Host(const Options& options) {
   if (!options.tls13) {
     mbedtls_ssl_conf_max_tls_version(&config_, MBEDTLS_SSL_VERSION_TLS1_2);
   }
+  if (options.tickets) {
+    // The client does not use the tickets, thus their content is not important.
+    mbedtls_ssl_conf_session_tickets_cb(
+        &config_,
+        [](void*, const mbedtls_ssl_session*, unsigned char* start, const unsigned char*, std::size_t* size,
+           std::uint32_t* lifetime) {
+          *size = 32;
+          std::fill_n(start, *size, static_cast<unsigned char>('t'));
+          *lifetime = 3600;
+          return 0;
+        },
+        [](void*, mbedtls_ssl_session*, unsigned char*, std::size_t) { return MBEDTLS_ERR_SSL_BAD_INPUT_DATA; }, nullptr);
+    mbedtls_ssl_conf_new_session_tickets(&config_, 2);
+  }
   check(mbedtls_ssl_setup(&ssl_, &config_));
   mbedtls_ssl_set_bio(
       &ssl_, this,

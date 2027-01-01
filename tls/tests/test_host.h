@@ -55,6 +55,7 @@ class Host {
     Identity* identity = nullptr;
     mbedtls_x509_crt* client_issuer = nullptr;  ///< The host asks for a certificate from this issuer.
     bool tls13 = true;                  ///< False for a host with only TLS 1.2.
+    bool tickets = false;  ///< True to send two session tickets after the start of TLS 1.3.
   };
 
   explicit Host(const Options& options);

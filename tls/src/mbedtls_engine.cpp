@@ -240,11 +240,16 @@ void MbedTlsEngine::step() {
   }
   while (state_ == State::Open) {
     std::uint8_t buffer[16 * 1024];
+    const std::size_t before = used_;
     const int result = mbedtls_ssl_read(&ssl_, buffer, sizeof buffer);
     if (result > 0) {
       append(data_, {buffer, static_cast<std::size_t>(result)});
     } else if (result == MBEDTLS_ERR_SSL_WANT_READ || result == MBEDTLS_ERR_SSL_WANT_WRITE) {
-      break;
+      // After a session ticket of TLS 1.3, mbedTLS has this result although
+      // more records can be in the input.
+      if (used_ == before) {
+        break;
+      }
     } else if (result == 0 || result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
       state_ = State::Closed;
     } else if (result != MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
