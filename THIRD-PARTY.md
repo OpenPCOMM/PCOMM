@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `cmake/clang-retro.cmake` | [clang-retro/cmake-template](https://github.com/clang-retro/cmake-template) | The Unlicense |
 | MFC, in the Windows program | [clang-retro/mfc](https://github.com/clang-retro/mfc) | Apache-2.0 with LLVM exceptions |
+| mbedTLS, in the Windows program | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), Copyright The Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later. This project uses Apache-2.0. The directory `licenses` of the package has the text |
 | DOS/32A and lwIP, in the DOS program | [clang-retro/dos-sdk](https://github.com/clang-retro/dos-sdk) | BSD and similar. The directory `licenses` of the package has the texts |
 | C and C++ runtime, in the programs | [clang-retro](https://clang-retro.github.io/) | Apache-2.0 with LLVM exceptions, BSD and others. The directory `licenses` of the package has the texts |
 | C and C++ runtime, in the web page | [Emscripten](https://emscripten.org/), musl and LLVM | MIT, and Apache-2.0 with LLVM exceptions. The directory `licenses` of the page has the texts |

@@ -69,6 +69,12 @@ class LinkDialog : public ProfileDialog {
  protected:
   BOOL OnInitDialog() override;
   void OnOK() override;
+  afx_msg void OnSecurity();
+  afx_msg void OnCertificates();
+  DECLARE_MESSAGE_MAP()
+
+ private:
+  TlsSettings tls_;  ///< The certificates. Cancel must not keep them.
 };
 
 /// The parameters of the 3270 display.
@@ -101,12 +107,19 @@ class ParametersVtDialog : public ProfileDialog {
   void OnOK() override;
 };
 
-/// Asks for the password of the automatic sign-on.
+/// Asks for a password. The program does not save it.
 class PasswordDialog : public CDialog {
  public:
+  /// Ask for the password of the automatic sign-on.
   /// @param profile  The settings with the host and the user.
   /// @param parent   The owner window.
   PasswordDialog(const Profile& profile, CWnd* parent);
+  /// Ask for a different password.
+  /// @param title   The title of the window.
+  /// @param text    A text about the password.
+  /// @param cancel  The text of the button to continue without a password.
+  /// @param parent  The owner window.
+  PasswordDialog(CString title, CString text, CString cancel, CWnd* parent);
 
   /// Return the password in ISO 8859-1.
   const std::string& password() const { return password_; }
@@ -116,7 +129,9 @@ class PasswordDialog : public CDialog {
   void OnOK() override;
 
  private:
-  const Profile& profile_;
+  CString title_;
+  CString text_;
+  CString cancel_;
   std::string password_;
 };
 

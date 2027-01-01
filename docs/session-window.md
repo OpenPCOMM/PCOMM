@@ -82,7 +82,7 @@ changes only the values that the user changed. It keeps all other lines.
 | `Telnet3270` | `HostName`, `HostPortNumber` | The host and the port |
 | `Telnet3270` | `LUName` | One or more LU names |
 | `Telnet3270` | `AutoReconnect` | `Y` or `N` |
-| `Telnet3270` | `Security` | `Y` needs TLS |
+| `Telnet3270` | `Security` | `Y` needs TLS. Refer to [Secure connections](security.md) |
 | `3270` | `ScreenSize` | Rows and columns, for example `27x132` |
 | `3270` | `HostCodePage` | For example `037` |
 
@@ -101,8 +101,14 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | `TN3270E` | `N` prevents TN3270E |
 | `AssociatedPrinter` | The printer device for a 5250 display |
 | `Enhanced5250` | `N` prevents windows and controls from the host |
+| `TLSStart` | `Connect` starts TLS first. `Telnet` waits until the host asks for it |
+| `TLSTrust` | The SHA-256 fingerprint of a certificate that you always trust |
+| `TLSIssuerFile` | A PEM file with more certificates of issuers |
+| `TLSCertificate` | Your certificate: `auto`, a fingerprint from the Windows store, or `file:` and a path |
+| `TLSOldVersions` | `Y` permits TLS 1.0 and TLS 1.1 |
+| `ExpressLogon` | The host application for express logon |
 | `SignOnUser` | The user name for automatic sign-on. The program does not save the password |
-| `SignOnMethod` | `DES` or `SHA`. Refer to [The 5250 display](5250.md) |
+| `SignOnMethod` | `DES`, `SHA` or `KERBEROS`. Refer to [The 5250 display](5250.md) |
 | `SignOnLibrary`, `SignOnMenu`, `SignOnProgram` | The first library, menu and program |
 | `KeepAlive` | 0 is off. The values 1 and 2 are the methods in the `Link Parameters` dialog |
 | `KeepAliveSeconds` | The time between signals |
@@ -119,8 +125,10 @@ the reason. These profiles have:
 
 - A different link, for example SNA.
 - A printer session.
-- `Security=Y`. This version does not have TLS, and it must not connect
-  without the security that the profile asks for.
+
+The DOS program and the web page also refuse a profile with `Security=Y`.
+They do not have TLS, and they must not connect without the security that
+the profile asks for.
 
 The key names come from public documents. No test has used a profile from
 a real installation at this time.

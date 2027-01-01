@@ -52,8 +52,10 @@ The name has a maximum of 8 characters.
 
 ## What is not available
 
-- VT hosts, secure connections (TLS), printing and file transfer. They come
-  with the steps of the [roadmap](roadmap.md).
+- VT hosts, printing and file transfer. They come with the steps of the
+  [roadmap](roadmap.md).
+- Secure connections (TLS). The program does not open a profile that needs
+  them. The Windows program has them.
 - A 132-column screen on a display without a 132-column text mode. The
   program then shows 80 columns and follows the cursor.
 

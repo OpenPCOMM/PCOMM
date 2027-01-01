@@ -28,7 +28,7 @@ programming interfaces. Write that code in this project.
 | 4. Session window | D-Modem/gui `termview.cpp` | Use its painting method in an MFC view |
 | 5. 5250 display | The tn5250 program | Compare the results. Do not copy the code |
 | 6. VT display | D-Modem/gui `core/src/vt*.c` | Put `ScreenVt` around it |
-| 7. Security | The TLS and proxy code of x3270 | Compare the design |
+| 7. Security | mbedTLS, and the TLS code of x3270 | Use mbedTLS as a library. Compare the design of x3270 |
 | 9. Printing | x3270 `pr3287` and tn5250 `lp5250d` | Use the `pr3287` code. Compare the results of `lp5250d` |
 | 10. File transfer | x3270 `ft_cut.c` and `ft_dft.c` for IND$FILE. D-Modem/gui `core/src/xfer*.c` for XMODEM, YMODEM, ZMODEM and Kermit | Put `Transfer` around it |
 | 12. Graphics and languages | D-Modem/gui `vt_gfx.c` and `vt_regis.c` for sixel and ReGIS. The double-byte code of x3270 | Put the base classes around it |

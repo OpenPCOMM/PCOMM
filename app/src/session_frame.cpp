@@ -8,8 +8,10 @@
 #include "../res/resource.h"
 #include "app.h"
 #include "dialogs.h"
+#include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
 #include "printer.h"
+#include "security_dialogs.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -17,6 +19,7 @@ namespace openpcomm {
 namespace {
 
 constexpr UINT kNetworkMessage = WM_APP + 1;
+constexpr UINT kCertificateMessage = WM_APP + 2;
 constexpr UINT_PTR kRunTimer = 1;
 // The network sends messages, thus the timer is only for the time-outs.
 constexpr UINT kRunTime = 100;
@@ -51,6 +54,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_WM_TIMER()
   ON_WM_SETFOCUS()
   ON_MESSAGE(kNetworkMessage, OnNetwork)
+  ON_MESSAGE(kCertificateMessage, OnCertificate)
   ON_COMMAND(ID_FILE_CLOSE, OnFileClose)
   ON_COMMAND(ID_SESSION_NEW, OnNew)
   ON_COMMAND(ID_SESSION_OPEN, OnOpen)
@@ -64,6 +68,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_LINK_CONFIGURE, OnConfigure)
   ON_COMMAND(ID_LINK_CONNECT, OnConnect)
   ON_COMMAND(ID_LINK_DISCONNECT, OnDisconnect)
+  ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
   ON_UPDATE_COMMAND_UI(ID_LINK_CONNECT, OnUpdateConnect)
   ON_UPDATE_COMMAND_UI(ID_LINK_DISCONNECT, OnUpdateDisconnect)
   ON_COMMAND_RANGE(ID_KEY_FIRST, ID_KEY_LAST, OnMenuKey)
@@ -106,13 +111,15 @@ BOOL SessionFrame::PreCreateWindow(CREATESTRUCT& create) {
 }
 
 int SessionFrame::OnCreate(LPCREATESTRUCT create) {
-  static constexpr UINT kPanes[] = {ID_SEPARATOR};
+  static constexpr UINT kPanes[] = {ID_SEPARATOR, ID_INDICATOR_SECURITY};
   if (CFrameWnd::OnCreate(create) == -1 || !view_.create(this, AFX_IDW_PANE_FIRST) ||
       !toolbar_.Create(this, WS_CHILD | WS_VISIBLE | CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY) ||
       !toolbar_.LoadToolBar(IDR_SESSION) || !status_bar_.Create(this) ||
       !status_bar_.SetIndicators(kPanes, std::size(kPanes))) {
     return -1;
   }
+  // The text in the resources is only for the width.
+  status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), _T(""));
   view_.set_input_handler([this] { run(); });
   SetTimer(kRunTimer, kRunTime, nullptr);
   return 0;
@@ -122,9 +129,17 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
 void SessionFrame::make_connection() {
   print_host_text(true);
   view_.set_session(nullptr);
-  auto link = std::make_unique<TcpLink>(profile_.host, profile_.port);
+  std::unique_ptr<Link> link = std::make_unique<TcpLink>(profile_.host, profile_.port);
+  tls_ = nullptr;
+  if (profile_.tls.secure()) {
+    auto secure = std::make_unique<TlsLink>(std::move(link), profile_.tls, profile_.host);
+    tls_ = secure.get();
+    link = std::move(secure);
+  }
   link->set_window(m_hWnd, kNetworkMessage);
-  auto session = profile_.make_session();
+  Profile profile = profile_;
+  profile.sign_on.ticket = [this] { return kerberos_ticket_of_host(); };
+  auto session = profile.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);
@@ -163,7 +178,44 @@ void SessionFrame::run() {
     update_status();
   }
   print_host_text(false);
+  if (tls_ != nullptr && !certificate_asked_ && tls_->state() == LinkState::Failed &&
+      is_certificate_problem(tls_->problem()) && !tls_->info().certificate.fingerprint.empty()) {
+    // The dialog has its own message loop, so it must not start here.
+    certificate_asked_ = true;
+    PostMessage(kCertificateMessage);
+  }
   running_ = false;
+}
+
+/// Get the ticket for the automatic sign-on with Kerberos. The session calls
+/// this function when the host asks for the ticket.
+std::string SessionFrame::kerberos_ticket_of_host() {
+  const KerberosTicket ticket = kerberos_ticket("krbsrv400", profile_.host);
+  sign_on_error_ = to_window(ticket.error);
+  return ticket.data;
+}
+
+/// Ask the user if the program can use a certificate that has a problem.
+LRESULT SessionFrame::OnCertificate(WPARAM, LPARAM) {
+  if (tls_ == nullptr || !is_certificate_problem(tls_->problem())) {
+    return 0;
+  }
+  const TlsInfo info = tls_->info();
+  const CString text = to_window(problem_text(tls_->problem(), profile_.host)) +
+                       _T(" A different computer could read your data and your password. ")
+                       _T("Connect only if you know that the certificate is correct.");
+  HostCertificateDialog dialog(text, info, true, this);
+  if (dialog.DoModal() != IDOK) {
+    return 0;
+  }
+  if (dialog.always()) {
+    profile_.tls.trusted_certificate = info.certificate.fingerprint;
+  }
+  tls_->trust(info.certificate.fingerprint);
+  connection_->connect();
+  view_.refresh();
+  update_status();
+  return 0;
 }
 
 /// Print the text that the host sent for the printer.
@@ -245,9 +297,27 @@ void SessionFrame::update_status() {
   if (connection_->state() != LinkState::Open && !connection_->error().empty()) {
     text = to_window(connection_->error()) + (connection_->wanted() ? _T(" The program tries again.") : _T(""));
   }
+  if (connection_->state() == LinkState::Open && !sign_on_error_.IsEmpty()) {
+    text += _T(" ") + sign_on_error_;
+  }
   if (text != status_) {
     status_ = text;
     SetMessageText(text);
+  }
+  update_security();
+}
+
+/// Show in the status bar if the connection is secure.
+void SessionFrame::update_security() {
+  CString text;
+  if (connection_->state() == LinkState::Open) {
+    text = tls_ == nullptr                 ? CString(_T("Not secure"))
+           : tls_->info().trusted_by_user ? to_window(tls_->info().protocol) + _T(", not verified")
+                                          : _T("Secure, ") + to_window(tls_->info().protocol);
+  }
+  if (text != security_) {
+    security_ = text;
+    status_bar_.SetPaneText(status_bar_.CommandToIndex(ID_INDICATOR_SECURITY), text);
   }
 }
 
@@ -317,6 +387,7 @@ void SessionFrame::OnDestroy() {
   KillTimer(kRunTimer);
   print_host_text(true);
   view_.set_session(nullptr);
+  tls_ = nullptr;
   connection_.reset();
   app().remove_session(this);
   CFrameWnd::OnDestroy();
@@ -393,14 +464,49 @@ void SessionFrame::OnConnect() {
     OnConfigure();
     return;
   }
+  if (!ask_passwords()) {
+    return;
+  }
+  certificate_asked_ = false;
+  sign_on_error_.Empty();
+  connection_->connect();
+  view_.refresh();
+  update_status();
+}
+
+/// Ask for the passwords that the connection needs.
+/// @return False if the user does not want to connect.
+bool SessionFrame::ask_passwords() {
+  const std::string key_file = profile_.tls.client_file();
+  if (tls_ != nullptr && key_file_needs_password(key_file)) {
+    PasswordDialog dialog(_T("Private Key"), _T("The private key in this file has a password:\n") + to_window(key_file),
+                          _T("Cancel"), this);
+    if (dialog.DoModal() != IDOK) {
+      return false;
+    }
+    tls_->set_key_password(dialog.password());
+  }
   if (profile_.wants_password()) {
     // Without a password, the host shows its sign-on screen.
     PasswordDialog dialog(profile_, this);
     connection_->session().set_password(dialog.DoModal() == IDOK ? dialog.password() : "");
   }
-  connection_->connect();
-  view_.refresh();
-  update_status();
+  return true;
+}
+
+void SessionFrame::OnSecurity() {
+  CString text;
+  if (tls_ == nullptr) {
+    text = _T("The settings of this session have no security. Other computers on the network can read the data and ")
+           _T("the passwords. You can select TLS in the link parameters.");
+  } else if (connection_->state() != LinkState::Open) {
+    text = _T("There is no connection now.");
+  } else if (tls_->info().trusted_by_user) {
+    text = _T("The connection uses encryption, but the certificate of the host has a problem. You decided to trust it.");
+  } else {
+    text = _T("The connection is secure. This computer trusts the certificate of the host.");
+  }
+  HostCertificateDialog(text, tls_ != nullptr ? tls_->info() : TlsInfo{}, false, this).DoModal();
 }
 
 void SessionFrame::OnDisconnect() {

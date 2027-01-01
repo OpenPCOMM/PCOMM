@@ -6,6 +6,8 @@ Refer to [Build and test](building.md) to build the programs.
 | --- | --- |
 | `core/core_tests` | Byte-level tests of the protocols, the screens and the code pages |
 | `link/link_tests` | Tests of the TCP link and of the reconnect function |
+| `tls/tls_tests` | Tests of secure connections, with a TLS host in the same program. Refer to [Secure connections](security.md#tests) |
+| `tls/tls_bench` | Measures the start of TLS and the speed of the data |
 | `dos/dos_tests` | Tests of the DOS program without hardware. Refer to [DOS details](dos-details.md#tests) |
 | `core/replay` | Gives recorded host bytes to a session and writes the screen |
 | `core/bench` | Measures the time for one screen update |

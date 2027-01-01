@@ -19,6 +19,8 @@
 #define IDD_PARAMETERS_5250 209
 #define IDD_PASSWORD 210
 #define IDD_PARAMETERS_VT 211
+#define IDD_CERTIFICATES 212
+#define IDD_HOST_CERTIFICATE 213
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -43,6 +45,8 @@
 #define IDC_AUTO_RECONNECT 1033
 #define IDC_KEEP_ALIVE 1034
 #define IDC_KEEP_ALIVE_SECONDS 1035
+#define IDC_SECURITY 1036
+#define IDC_CERTIFICATES 1037
 
 #define IDC_SCREEN_SIZE 1040
 #define IDC_CODE_PAGE 1041
@@ -53,6 +57,7 @@
 #define IDC_USER 1046
 #define IDC_METHOD 1047
 #define IDC_PASSWORD 1048
+#define IDC_EXPRESS 1049
 
 #define IDC_MACHINE 1100
 #define IDC_ENCODING 1101
@@ -84,6 +89,18 @@
 
 #define IDC_VERSION 1090
 
+#define IDC_CLIENT_CERTIFICATE 1110
+#define IDC_CLIENT_FILE 1111
+#define IDC_CLIENT_BROWSE 1112
+#define IDC_ISSUER_FILE 1113
+#define IDC_ISSUER_BROWSE 1114
+#define IDC_TRUSTED 1115
+#define IDC_FORGET 1116
+#define IDC_OLD_VERSIONS 1117
+#define IDC_PROBLEM 1118
+#define IDC_DETAILS 1119
+#define IDC_ALWAYS 1120
+
 // The commands of the session window.
 #define ID_SESSION_NEW 32770
 #define ID_SESSION_OPEN 32771
@@ -97,6 +114,10 @@
 #define ID_LINK_CONFIGURE 32779
 #define ID_LINK_CONNECT 32780
 #define ID_LINK_DISCONNECT 32781
+#define ID_LINK_SECURITY 32782
+
+// The part of the status bar that shows the security.
+#define ID_INDICATOR_SECURITY 32790
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

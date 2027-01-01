@@ -1,0 +1,13 @@
+name: Source of other libraries
+description: Restores the release files that CMake downloads, from a cache
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/openpcomm-downloads
+        key: downloads-${{ hashFiles('third_party/mbedtls/CMakeLists.txt') }}
+    - shell: bash
+      run: |
+        mkdir -p ~/.cache/openpcomm-downloads
+        echo "OPENPCOMM_DOWNLOADS=$HOME/.cache/openpcomm-downloads" >> "$GITHUB_ENV"

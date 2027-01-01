@@ -27,7 +27,8 @@ For code and tests from other projects, refer to
 | Library | Contents | Uses MFC |
 | --- | --- | --- |
 | `core` | Screens, data streams, code pages, Telnet, printer streams, file transfer protocols | No |
-| `link` | TCP, TLS, serial and SNA connections | No |
+| `link` | TCP, serial and SNA connections | No |
+| `tls` | Secure connections and certificates. It puts TLS on a `Link` | No |
 | `app` | Session windows, dialogs, printing, clipboard | Yes |
 | `dos` | The full-screen program for DOS. Refer to [DOS details](dos-details.md) | No |
 | `api` | EHLLAPI, PCSAPI, DDE and automation | Only for automation |
@@ -205,12 +206,17 @@ Done when: the applicable `vttest` menus pass.
    connections that start TLS after the connection opens.
 2. Client certificates from the Windows store and from smart cards.
 3. A TLS library for Windows versions whose own TLS is too old.
-4. Kerberos sign-on for 3270 and 5250.
+4. Kerberos sign-on for 5250. No public document describes Kerberos for
+   3270 Telnet.
 5. Express logon for 3270, also in macros.
 6. Keep passwords out of traces, profiles and macros.
 
 Done when: connections to test hosts with a correct, an expired and an
 incorrect certificate give the correct result.
+
+The tasks are complete. Step 8 adds the macros, and they must follow
+tasks 5 and 6. [Secure connections](security.md) has the details and the
+tests that are not done.
 
 ## 8. Keyboard, edit and macros
 

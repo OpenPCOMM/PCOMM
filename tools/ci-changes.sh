@@ -7,21 +7,23 @@
 #
 #   BASE   The commit before the change. "all" selects everything.
 #
-# The output has the lines core=, link=, app=, dos=, web= and build=, each with
-# true or false. A library is true if its files changed, or if a library that
+# The output has the lines core=, link=, tls=, app=, dos=, web= and build=, each
+# with true or false. A library is true if its files changed, or if a library that
 # it uses changed.
 set -eu
-core=false link=false app=false dos=false web=false
+core=false link=false tls=false app=false dos=false web=false
 if [ "$1" = all ]; then
-  core=true link=true app=true dos=true web=true
+  core=true link=true tls=true app=true dos=true web=true
 else
   for file in $(git diff --name-only "$1"...HEAD); do
     case $file in
-    core/* | third_party/* | CMakeLists.txt | CMakePresets.json) core=true link=true app=true dos=true web=true ;;
-    link/*) link=true app=true dos=true web=true ;;
+    # Only the secure connections use mbedTLS.
+    third_party/mbedtls/* | tls/*) tls=true app=true ;;
+    core/* | third_party/* | CMakeLists.txt | CMakePresets.json) core=true link=true tls=true app=true dos=true web=true ;;
+    link/*) link=true tls=true app=true dos=true web=true ;;
     # A change of the workflows or tools needs a test of each job.
-    .github/* | tools/*) core=true link=true app=true dos=true web=true ;;
-    cmake/*) app=true dos=true ;;
+    .github/* | tools/*) core=true link=true tls=true app=true dos=true web=true ;;
+    cmake/*) tls=true app=true dos=true ;;
     app/*) app=true ;;
     dos/*) dos=true ;;
     # The page has this file.
@@ -29,5 +31,5 @@ else
     esac
   done
 fi
-if $core || $link || $app || $dos || $web; then build=true; else build=false; fi
-printf 'core=%s\nlink=%s\napp=%s\ndos=%s\nweb=%s\nbuild=%s\n' "$core" "$link" "$app" "$dos" "$web" "$build"
+if $core || $link || $tls || $app || $dos || $web; then build=true; else build=false; fi
+printf 'core=%s\nlink=%s\ntls=%s\napp=%s\ndos=%s\nweb=%s\nbuild=%s\n' "$core" "$link" "$tls" "$app" "$dos" "$web" "$build"

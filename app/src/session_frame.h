@@ -11,6 +11,7 @@
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
+#include "openpcomm/tls_link.h"
 #include "terminal_view.h"
 
 namespace openpcomm {
@@ -54,6 +55,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnTimer(UINT_PTR id);
   afx_msg void OnSetFocus(CWnd* old);
   afx_msg LRESULT OnNetwork(WPARAM wparam, LPARAM lparam);
+  afx_msg LRESULT OnCertificate(WPARAM wparam, LPARAM lparam);
   afx_msg void OnFileClose() { PostMessage(WM_CLOSE); }
   afx_msg void OnNew();
   afx_msg void OnOpen();
@@ -67,6 +69,7 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnConfigure();
   afx_msg void OnConnect();
   afx_msg void OnDisconnect();
+  afx_msg void OnSecurity();
   afx_msg void OnUpdateConnect(CCmdUI* command);
   afx_msg void OnUpdateDisconnect(CCmdUI* command);
   afx_msg void OnMenuKey(UINT id);
@@ -80,6 +83,9 @@ class SessionFrame : public CFrameWnd {
   void print_host_text(bool end);
   void update_title();
   void update_status();
+  void update_security();
+  std::string kerberos_ticket_of_host();
+  bool ask_passwords();
   void edit_appearance(CDialog&& dialog);
   void fit_window();
   void read_window_state();
@@ -91,12 +97,16 @@ class SessionFrame : public CFrameWnd {
   Profile saved_;    ///< The settings in the file.
   Profile profile_;  ///< The settings now.
   std::unique_ptr<Connection> connection_;
+  TlsLink* tls_ = nullptr;  ///< The secure link, which connection_ owns, or nullptr.
   PrintJob print_job_;
   TerminalView view_;
   CToolBar toolbar_;
   CStatusBar status_bar_;
   CString title_;
   CString status_;
+  CString security_;
+  CString sign_on_error_;  ///< The cause if Windows gave no Kerberos ticket.
+  bool certificate_asked_ = false;  ///< The user decided about the certificate.
   bool running_ = false;
 };
 
