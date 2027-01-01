@@ -90,7 +90,7 @@ void ManagerDialog::OnStart() {
   for (const int index : selection(IDC_PROFILES)) {
     CString name;
     list(IDC_PROFILES).GetText(index, name);
-    paths.push_back(app().folder() + _T("\\") + name);
+    paths.push_back(app().folder() + kPathSeparator + name);
   }
   for (const CString& path : paths) {
     app().start(path, this);

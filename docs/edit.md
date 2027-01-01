@@ -24,7 +24,7 @@ you mark a block.
 | Paste | Type the text of the clipboard |
 | Paste Next | Type the part that the last paste did not use, for example on the next page |
 | Clear | Erase the input fields in the block |
-| Copy Link | Copy the block for Paste Link in a different program. That program shows the changes on the screen |
+| Copy Link | Copy the block for Paste Link in a different program. That program shows the changes on the screen. Only on Windows |
 | Unmark, Select All | Remove the frame, or mark the full screen |
 | Options | Change how copy and paste operate |
 

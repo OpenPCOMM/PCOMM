@@ -52,6 +52,9 @@ Handle make_socket(int family);
 /// @param window   The HWND, or nullptr for no messages.
 /// @param message  The number of the message.
 void send_messages(Handle socket, void* window, unsigned message);
+/// Ask for the next message, after the program read all data of a socket.
+/// Windows does this itself. The parameters are those of send_messages().
+void continue_messages(Handle socket, void* window, unsigned message);
 /// Close a socket.
 void close_socket(Handle socket);
 /// Return the code of the last error.

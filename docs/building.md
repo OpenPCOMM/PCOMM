@@ -2,7 +2,7 @@
 
 The project has seven parts. `core`, `link`, `tls` and `script` are libraries
 without MFC.
-`app` is the Windows program, `dos` is the DOS program, and `web` is the
+`app` is the program with windows, for Windows, macOS and Linux. `dos` is the DOS program, and `web` is the
 web page. You build all parts on Linux.
 
 ## Run the tests
@@ -25,7 +25,7 @@ directory.
 1. Install the compiler and build MFC. This downloads approximately
    200 MB and uses approximately 600 MB of disk space.
 
-       tools/setup-windows.sh ~/clang-retro
+       tools/setup-toolchain.sh ~/clang-retro
        export CLANG_RETRO=~/clang-retro
 
 2. Build the program:
@@ -41,11 +41,63 @@ The program is `build/win7-x64/app/openpcomm.exe`.
 | `win32-picolibc` | 32-bit Windows 95 and later | ANSI |
 
 The preset name is the name of the clang-retro configuration. To change a
-target, change `CMakePresets.json`, `tools/setup-windows.sh` and the list
+target, change `CMakePresets.json`, `tools/setup-toolchain.sh` and the list
 in `.github/workflows/build.yml`.
 
 The 32-bit program uses `win32-picolibc` and not `win95-crtdll`, because
 it then needs no C library from Windows.
+
+## Build the program for Linux and macOS
+
+MFC of clang-retro has a layer that gives the functions of Windows on other
+systems. Thus the source of the program is the same.
+
+1. Install the compiler and build MFC for the presets that you use:
+
+       tools/setup-toolchain.sh ~/clang-retro linux-x64 macos11-arm64 macos11-x86_64
+       export CLANG_RETRO=~/clang-retro
+
+2. Build the program:
+
+       cmake --preset linux-x64
+       cmake --build --preset linux-x64
+
+| Preset | Operates on |
+| --- | --- |
+| `linux-x64` | 64-bit Linux with X11 or Wayland |
+| `macos11-arm64` | macOS 11 and later, Apple silicon |
+| `macos11-x86_64` | macOS 11 and later, Intel |
+
+A program for Linux needs the C library of the build or a newer one. CI uses
+the libraries of Debian 12. To do the same, run
+`tools/setup-linux-sysroot.sh ~/clang-retro` before step 1, and give
+`-DCMAKE_SYSROOT=$CLANG_RETRO/sysroots/linux-x64` to CMake.
+
+These functions are only in the Windows program:
+
+- `Copy Link`
+- Scripts in VBScript
+- Sign-on with the Windows account (Kerberos), and the Windows certificates.
+
+## Make the disk image for macOS
+
+    pip install -r tools/mac-requirements.txt
+    tools/collect-licenses.sh macos11-arm64
+    tools/package-mac.sh OpenPCOMM.dmg 11.0 licenses \
+      build/macos11-arm64/app/openpcomm build/macos11-x86_64/app/openpcomm
+
+The script operates on Linux. It makes one program for the two processors.
+`tools/mac-smoke.sh` examines the disk image on a Mac.
+
+The program has an ad hoc signature, without a certificate. Apple silicon
+needs a signature, but macOS shows a warning for a program without a
+certificate from Apple.
+
+| File | Contents |
+| --- | --- |
+| `mac/dmg/background.svg` | The background of the disk image |
+| `mac/dmg/background.tiff`, `mac/openpcomm.icns` | The background and the icon. `tools/make-mac-art.py` makes them |
+| `tools/make-mac-dmg.py` | The position of the icons in the window |
 
 ## Build the DOS program
 
@@ -67,12 +119,12 @@ Refer to [DOS details](dos-details.md#build).
 The page is the directory `build/web/page`. [The web page](web.md) tells
 how it operates.
 
-## Start the program in Wine
+## Open the window in a test
 
-    tools/wine-smoke.sh build/win7-x64/app/openpcomm.exe OpenPCOMM window.png
+    tools/window-smoke.sh build/win7-x64/app/openpcomm.exe OpenPCOMM window.png
 
 The script starts its own display, waits for the window and saves a
-picture. Install the package `fonts-wine` also. Without it, Wine shows
+picture. A Windows program starts in Wine. Install the package `fonts-wine` also. Without it, Wine shows
 digits on the buttons of the title bar. Windows draws its own buttons.
 
 ## CI
@@ -95,7 +147,7 @@ build of an older commit ends last, CI keeps the newer files.
 
 | File | Work |
 | --- | --- |
-| `tools/package-latest.sh` | Makes the `.zip` files from the CI artifacts |
+| `tools/package-latest.sh` | Makes the files from the CI artifacts |
 | `.github/latest-build.md` | The text of the release |
 | `.github/actions/latest-build` | Moves the tag and replaces the files. The gateway repository uses it too |
 

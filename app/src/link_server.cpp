@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+#ifdef _WIN32
+
 #include "link_server.h"
 
 #include <algorithm>
@@ -147,3 +149,5 @@ HDDEDATA CALLBACK LinkServer::on_event(UINT type, UINT format, HCONV, HSZ topic,
 }
 
 }  // namespace openpcomm
+
+#endif

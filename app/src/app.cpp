@@ -12,6 +12,7 @@
 #include "dialogs.h"
 #include "openpcomm/profile.h"
 #include "session_frame.h"
+#include "socket_watcher.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -28,23 +29,24 @@ CString full_path(const CString& path) {
   return length > 0 && length < MAX_PATH ? CString(buffer) : path;
 }
 
-/// Return the folder of a path, without the last backslash.
-CString folder_of(const CString& path) { return path.Left(path.ReverseFind(_T('\\'))); }
-
-/// Remove a backslash at the end of a folder.
-CString without_backslash(const CString& path) {
-  return path.Right(1) == _T("\\") ? path.Left(path.GetLength() - 1) : path;
+/// Remove a separator at the end of a folder.
+CString without_separator(const CString& path) {
+  return path.Right(1) == kPathSeparator ? path.Left(path.GetLength() - 1) : path;
 }
 
-/// Return the folder for the documents of the user.
+/// Return the folder for the documents of the user. A Linux computer can have
+/// no such folder. Then the function returns the home folder.
 CString documents_folder() {
   TCHAR path[MAX_PATH] = _T(".");
-  LPITEMIDLIST item = nullptr;
-  if (SUCCEEDED(SHGetSpecialFolderLocation(nullptr, CSIDL_PERSONAL, &item))) {
-    SHGetPathFromIDList(item, path);
-    CoTaskMemFree(item);
+  for (const int folder : {CSIDL_PERSONAL, CSIDL_PROFILE}) {
+    LPITEMIDLIST item = nullptr;
+    if (SUCCEEDED(SHGetSpecialFolderLocation(nullptr, folder, &item))) {
+      SHGetPathFromIDList(item, path);
+      CoTaskMemFree(item);
+      break;
+    }
   }
-  return without_backslash(path);
+  return without_separator(path);
 }
 
 /// Tell the user why a profile cannot start.
@@ -89,6 +91,7 @@ bool has_extension(const CString& path, const TCHAR* extension) {
 App& app() { return the_app; }
 
 BOOL App::InitInstance() {
+  watch_sockets();
   SetRegistryKey(_T("OpenPCOMM"));
   folder_ = GetProfileString(_T("Settings"), _T("Folder"), documents_folder());
 
@@ -187,10 +190,8 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
     const auto group = SessionGroup::read(file);
     for (const std::string& member : group.profiles) {
       CString name = to_window(member);
-      if (name.FindOneOf(_T(":\\")) < 0) {
-        // A name without a folder is in the folder of the group.
-        name = folder_of(path) + _T("\\") + name;
-      }
+      // A name without a folder is in the folder of the group.
+      name = with_folder(name, folder_of(path));
       if (has_extension(name, _T(".opg"))) {
         refuse(path, _T("A group cannot have a different group in it."), parent);
         return nullptr;
@@ -289,7 +290,7 @@ void App::close_all() {
 }
 
 void App::set_folder(const CString& folder) {
-  folder_ = without_backslash(folder);
+  folder_ = without_separator(folder);
   WriteProfileString(_T("Settings"), _T("Folder"), folder_);
 }
 

@@ -5,7 +5,7 @@ This document is for programmers. For the use of the program, refer to
 
 ## Build
 
-    tools/setup-windows.sh ~/clang-retro dos32
+    tools/setup-toolchain.sh ~/clang-retro dos32
     export CLANG_RETRO=~/clang-retro
     cmake --preset dos32
     cmake --build --preset dos32

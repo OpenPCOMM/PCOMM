@@ -1,17 +1,18 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Start a Windows program in Wine, wait for its window and save a picture.
+# Start a program, wait for its window and save a picture. A Windows program
+# starts in Wine.
 #
-#   tools/wine-smoke.sh PROGRAM TITLE PICTURE [ARGUMENT...]
+#   tools/window-smoke.sh PROGRAM TITLE PICTURE [ARGUMENT...]
 #
-#   PROGRAM   The .exe file.
+#   PROGRAM   The program for Linux, or the .exe file.
 #   TITLE     Text in the title of the window.
 #   PICTURE   The .png file to write.
 #
 # The script fails if the window does not open in 60 seconds, or if the
-# program stops before it closes the window. It needs wine, Xvfb, xdotool
-# and ImageMagick. It starts its own display.
+# program stops before it closes the window. It needs Xvfb, xdotool,
+# ImageMagick and, for Windows, wine. It starts its own display.
 set -eu
 program=$1 title=$2 picture=$3
 shift 3
@@ -31,7 +32,10 @@ while [ ! -s "$screen" ]; do sleep 0.1; done
 DISPLAY=:$(cat "$screen")
 export DISPLAY
 
-wine "$program" "$@" &
+case $program in
+*.exe) wine "$program" "$@" & ;;
+*) "$program" "$@" & ;;
+esac
 app=$!
 tries=0
 until window=$(xdotool search --onlyvisible --name "$title" 2>/dev/null | head -1) && [ -n "$window" ]; do

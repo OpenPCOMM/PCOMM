@@ -250,8 +250,8 @@ void SessionFrame::make_connection() {
 
 /// Return the folder for files without a path: the one of the profile.
 CString SessionFrame::folder() const {
-  const int end = path_.ReverseFind(_T('\\'));
-  return end < 0 ? app().folder() : path_.Left(end);
+  const CString own = folder_of(path_);
+  return own.IsEmpty() ? app().folder() : own;
 }
 
 /// Use the keys that the settings select.

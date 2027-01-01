@@ -1,17 +1,21 @@
 These are the files of the newest commit on `main`. They change after each
-commit and can have errors. They have no signature, so Windows shows a
-warning the first time.
+commit and can have errors. They have no signature, so Windows and
+macOS show a warning the first time.
 
 | Computer | File |
 | --- | --- |
 | 64-bit Windows 7 and later | `openpcomm-windows-x64.zip` |
 | 32-bit Windows 95 and later | `openpcomm-windows-x86.zip` |
+| macOS 11 and later, Intel and Apple silicon | `openpcomm-macos.dmg` |
+| 64-bit Linux, for example Debian 12 and Ubuntu 24.04 | `openpcomm-linux-x64.zip` |
 | DOS with a 386 or later | `openpcomm-dos.zip` |
 | Your own web server | `openpcomm-web.zip` |
 
-On macOS and Linux, use the
-[gateway](https://github.com/OpenPCOMM/gateway/releases/tag/latest-build)
-and your browser.
+On macOS, drag the program to Applications. If macOS does not open it, go to
+`System Settings > Privacy & Security`, then select `Open Anyway`.
+
+To use OpenPCOMM in a browser on your computer, get the
+[gateway](https://github.com/OpenPCOMM/gateway/releases/tag/latest-build).
 
 `SHA256SUMS` has the checksums of the files. The source is the commit of
 this release.
