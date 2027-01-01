@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1B6B6B">
+  <title>OpenPCOMM web terminal</title>
+  <meta name="description" content="Use 3270 and 5250 sessions in your browser. A small gateway on your computer connects the page to your hosts.">
+  <link rel="icon" href="img/openpcomm-icon-small.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/3270.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <img src="img/openpcomm-icon-small.svg" width="24" height="24" alt="">
+    <h1 id="title">OpenPCOMM web terminal</h1>
+    <span id="state" role="status"></span>
+    <button type="button" id="leave" hidden>Disconnect</button>
+  </header>
+  <noscript><p class="notice">This page needs JavaScript.</p></noscript>
+
+  <main id="setup">
+    <form id="profile" autocomplete="off">
+      <h2>Connect to a host</h2>
+      <div class="saved" id="saved-row" hidden>
+        <label>Saved session <select id="saved"></select></label>
+        <button type="button" id="delete">Delete</button>
+      </div>
+      <div class="fields">
+        <fieldset class="types">
+          <legend>Host type</legend>
+          <label><input type="radio" name="type" value="3270" checked> Mainframe (3270)</label>
+          <label><input type="radio" name="type" value="5250"> IBM i (5250)</label>
+        </fieldset>
+        <label class="long">Host <input name="host" required spellcheck="false" autocapitalize="none" placeholder="mainframe.example.com"></label>
+        <label>Port <input name="port" type="number" min="1" max="65535" required></label>
+        <label>Screen size <select name="size"></select></label>
+      </div>
+      <details>
+        <summary>More settings</summary>
+        <div class="fields">
+          <label>Host code page <select name="codePage"></select></label>
+          <label><span id="names-label">LU name</span> <input name="names" spellcheck="false" autocapitalize="characters"></label>
+          <label data-only="5250">User for automatic sign-on <input name="user" spellcheck="false" autocapitalize="characters"></label>
+          <label data-only="3270" class="check"><input name="tn3270e" type="checkbox"> Use TN3270E</label>
+          <label id="port-row">Gateway port on this computer <input name="gatewayPort" type="number" min="1" max="65535" required></label>
+        </div>
+      </details>
+      <p id="problem" class="notice" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="main">Connect</button>
+        <button type="button" id="save">Save session</button>
+        <button type="button" id="open">Open a .ws file</button>
+        <button type="button" id="export">Save as a .ws file</button>
+        <input type="file" id="file" accept=".ws,.WS" hidden>
+      </div>
+      <p class="hint">Your browser keeps saved sessions on this computer. It does not keep passwords.</p>
+    </form>
+
+    <section id="gateway" aria-labelledby="gateway-title">
+      <h2 id="gateway-title">Start the gateway first</h2>
+      <p>A browser cannot open a Telnet connection. A small program on your computer, the gateway, does this for the page. Your data does not go through a server of ours.</p>
+      <ol>
+        <li><a id="download" href="https://github.com/OpenPCOMM/gateway/releases">Get the gateway</a> for your computer.</li>
+        <li>Start it with the name of your host:<code id="command"></code></li>
+        <li>Connect here. If your browser asks to let this page use your local network, permit it.</li>
+      </ol>
+      <p>If your browser blocks the connection, open <a id="local" href="http://127.0.0.1:8023">http://127.0.0.1:8023</a>. The gateway has this page too. Safari usually needs this.</p>
+    </section>
+  </main>
+
+  <main id="terminal" hidden>
+    <div id="glass">
+      <div id="screen" role="document" aria-label="Host screen"></div>
+      <input id="keys" type="text" aria-label="Terminal keyboard" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </div>
+    <div id="keypad" role="group" aria-label="Terminal keys"></div>
+  </main>
+  <div id="live" class="visually-hidden" aria-live="polite"></div>
+
+  <dialog id="password">
+    <form method="dialog">
+      <label>Password for <span id="password-user"></span> <input id="password-text" type="password" autocomplete="off"></label>
+      <p class="hint">The page uses the password for this connection only.</p>
+      <div class="actions"><button value="ok" class="main">Connect</button><button value="cancel">Cancel</button></div>
+    </form>
+  </dialog>
+
+  <footer>
+    <a href="https://openpcomm.github.io">OpenPCOMM</a>
+    <a href="https://github.com/OpenPCOMM/PCOMM/blob/main/docs/web.md">Help</a>
+    <a id="source" href="https://github.com/OpenPCOMM/PCOMM">Source</a>
+    <a href="LICENSE.txt">License</a>
+    <a href="THIRD-PARTY.txt">Code from other projects</a>
+    <span id="version"></span>
+  </footer>
+</body>
+</html>

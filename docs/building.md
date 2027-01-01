@@ -1,7 +1,7 @@
 # Build and test
 
-The project has three parts. `core` and `link` are libraries without MFC.
-`app` is the Windows program. You build all parts on Linux.
+The project has four parts. `core` and `link` are libraries without MFC.
+`app` is the Windows program, and `web` is the web page. You build all parts on Linux.
 
 ## Run the tests
 
@@ -41,6 +41,22 @@ in `.github/workflows/build.yml`.
 The 32-bit program uses `win32-picolibc` and not `win95-crtdll`, because
 it then needs no C library from Windows.
 
+## Build the web page
+
+1. Install Emscripten. This downloads approximately 300 MB.
+
+       tools/setup-web.sh ~/emsdk
+       export EMSDK=~/emsdk
+
+2. Build and test the page. The tests need Node.js 22 or later.
+
+       cmake --preset web
+       cmake --build --preset web
+       node --test web/tests/*.mjs
+
+The page is the directory `build/web/page`. [The web page](web.md) tells
+how it operates.
+
 ## Start the program in Wine
 
     tools/wine-smoke.sh build/win7-x64/app/openpcomm.exe OpenPCOMM window.png
@@ -54,7 +70,7 @@ digits on the buttons of the title bar. Windows draws its own buttons.
 | Workflow | When | Work |
 | --- | --- | --- |
 | `pull-request.yml` | Each pull request | The libraries that changed, and the libraries that use them |
-| `main.yml` | Each commit on `main` | The full project |
+| `main.yml` | Each commit on `main` | The full project, and the release of the web page if `web/VERSION` has a new number |
 
 Both use the jobs in `build.yml`. `tools/ci-changes.sh` finds the
 libraries that changed. CI keeps the packages, the compiler, MFC and the

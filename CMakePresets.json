@@ -44,13 +44,20 @@
       "inherits": "windows",
       "displayName": "32-bit Windows 95 and later",
       "cacheVariables": { "CLANG_RETRO_TARGET": "win32-picolibc" }
+    },
+    {
+      "name": "web",
+      "inherits": "base",
+      "displayName": "Web page",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
     }
   ],
   "buildPresets": [
     { "name": "linux", "configurePreset": "linux" },
     { "name": "linux-asan", "configurePreset": "linux-asan" },
     { "name": "win7-x64", "configurePreset": "win7-x64" },
-    { "name": "win32-picolibc", "configurePreset": "win32-picolibc" }
+    { "name": "win32-picolibc", "configurePreset": "win32-picolibc" },
+    { "name": "web", "configurePreset": "web" }
   ],
   "testPresets": [
     { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } },
