@@ -10,6 +10,8 @@ For code and tests from other projects, refer to
 - Write the code in C++ with MFC. Compile it with clang-retro.
 - Write code from public standards and manuals. Refer to
   [Sources](#sources).
+- Before you copy code from another project, read the
+  [license condition](reuse.md#license-condition).
 - Do not put IBM code, icons, messages, help text or code-page files in
   this repository. Draw new icons. Write new messages.
 - Do not put tables or internal names from IBM programs in this
@@ -44,8 +46,9 @@ These base classes prevent duplicated code:
 
 ## 1. Foundation
 
-1. Select a license and add the `LICENSE` file. The selection controls
-   [which code you can use again](reuse.md#license-condition).
+1. Add the license notice `SPDX-License-Identifier: AGPL-3.0-only` to
+   each source file. Write the contributor agreement that the commercial
+   license needs.
 2. Add the CMake project and the clang-retro toolchain file.
 3. Make the `core`, `link` and `app` libraries and an empty MFC window.
 4. Add a test program for `core` that operates on Linux.
@@ -138,8 +141,8 @@ are correct on a public IBM i system.
 
 ## 6. VT display
 
-Start with the VT code of D-Modem/gui, if the license permits it. Then
-do the tasks that it does not do.
+Start with the VT code of D-Modem/gui. Then do the tasks that it does
+not do.
 
 1. A parser for 7-bit and 8-bit controls. It keeps its state when a
    sequence or a UTF-8 character arrives in two parts.
@@ -210,8 +213,7 @@ Done when: saved print jobs give the same pages as the approved examples.
    transfers in the background.
 3. IBM i data transfer with SQL selection and the usual file types.
 4. XMODEM, XMODEM-1K, YMODEM and YMODEM-G for VT sessions. Use the code
-   of D-Modem/gui, if the license permits it. It also gives ZMODEM and
-   Kermit.
+   of D-Modem/gui. It also gives ZMODEM and Kermit.
 5. An FTP client with TLS.
 
 Done when: text and binary files are the same after a transfer in both
