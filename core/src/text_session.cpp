@@ -42,6 +42,9 @@ void TextSession::text_key(Key key) {
 
 void TextSession::text_type(char32_t character) {
   if (character < 0x100) {
+    // The character can be a part of a password.
+    const auto byte = static_cast<std::uint8_t>(character);
+    trace().hide({&byte, 1});
     send_and_show(std::string(1, static_cast<char>(character)));
   }
 }

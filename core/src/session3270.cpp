@@ -14,6 +14,7 @@ Tn3270e::Options protocol_options(const Session3270::Options& options) {
   out.lu_names = options.lu_names;
   out.tn3270e = options.tn3270e;
   out.functions = options.functions;
+  out.express_application = options.express_application;
   return out;
 }
 
@@ -115,6 +116,7 @@ void Session3270::do_type(char32_t character) {
 /// Send the records that a key or a command made.
 void Session3270::send_records() {
   while (const auto record = terminal_.take_output()) {
+    hide_passwords(terminal_.active_screen());
     telnet_.send(*record);
   }
 }

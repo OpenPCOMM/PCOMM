@@ -2,6 +2,7 @@
 // The base class of the code that does TLS. It does no input or output.
 #pragma once
 
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <utility>
@@ -85,5 +86,16 @@ std::unique_ptr<TlsEngine> make_windows_engine(const TlsSettings& settings, cons
 /// Return the certificates of the issuers that this computer trusts, in the
 /// DER format.
 std::vector<Bytes> system_issuers();
+
+/// Open a file to read it.
+/// @param path  The path. On Windows it can be UTF-8 or the code page of
+///              Windows.
+/// @return nullptr if there is an error.
+std::FILE* open_file(const std::string& path);
+
+/// Read a file with certificates or a private key.
+/// @param path  The path. Refer to open_file().
+/// @return The content, or an empty text if there is an error.
+std::string load_file(const std::string& path);
 
 }  // namespace openpcomm

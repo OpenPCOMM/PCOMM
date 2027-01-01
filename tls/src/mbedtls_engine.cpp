@@ -3,6 +3,7 @@
 // without TLS 1.2, and for certificates in files.
 #include <mbedtls/error.h>
 #include <mbedtls/pk.h>
+#include <mbedtls/platform_util.h>
 #include <mbedtls/ssl.h>
 #include <mbedtls/x509_crt.h>
 #include <psa/crypto.h>
@@ -30,6 +31,30 @@ constexpr struct {
     {MBEDTLS_X509_BADCERT_NOT_TRUSTED, TlsProblem::Untrusted},
     {MBEDTLS_X509_BADCERT_BAD_MD | MBEDTLS_X509_BADCERT_BAD_KEY, TlsProblem::Weak},
 };
+
+/// Read a file for the functions of mbedTLS. They need a zero at the end of
+/// a PEM text, but not at the end of other data.
+/// @param path   The path.
+/// @param parse  Gets the data and its size, and returns a code of mbedTLS.
+template <typename Parse>
+int parse_file(const std::string& path, Parse parse) {
+  std::string content = load_file(path);
+  if (content.empty()) {
+    return MBEDTLS_ERR_X509_FILE_IO_ERROR;
+  }
+  const bool text = content.find("-----BEGIN ") != std::string::npos;
+  const int result = parse(reinterpret_cast<const unsigned char*>(content.c_str()), content.size() + (text ? 1 : 0));
+  // The file can contain a private key.
+  mbedtls_platform_zeroize(content.data(), content.size());
+  return result;
+}
+
+/// Add the certificates in a file to a list.
+int parse_certificates(mbedtls_x509_crt& list, const std::string& path) {
+  return parse_file(path, [&list](const unsigned char* data, std::size_t size) {
+    return mbedtls_x509_crt_parse(&list, data, size);
+  });
+}
 
 class MbedTlsEngine final : public TlsEngine {
  public:
@@ -96,7 +121,7 @@ bool MbedTlsEngine::load_issuers() {
     mbedtls_x509_crt_parse_der(&issuers_, der.data(), der.size());
   }
   return settings_.issuer_file.empty() ||
-         check(mbedtls_x509_crt_parse_file(&issuers_, settings_.issuer_file.c_str()),
+         check(parse_certificates(issuers_, settings_.issuer_file),
                "The program cannot read the file with the certificates of the issuers.");
 }
 
@@ -112,9 +137,14 @@ bool MbedTlsEngine::load_client_certificate() {
     }
     return true;
   }
-  return check(mbedtls_x509_crt_parse_file(&certificate_, path.c_str()),
+  return check(parse_certificates(certificate_, path),
                "The program cannot read the file with your certificate.") &&
-         check(mbedtls_pk_parse_keyfile(&key_, path.c_str(), key_password_.c_str()),
+         check(parse_file(path,
+                          [this](const unsigned char* data, std::size_t size) {
+                            return mbedtls_pk_parse_key(&key_, data, size,
+                                                        reinterpret_cast<const unsigned char*>(key_password_.data()),
+                                                        key_password_.size());
+                          }),
                "The program cannot read your private key. Examine the password.") &&
          check(mbedtls_ssl_conf_own_cert(&config_, &certificate_, &key_),
                "The program cannot use your certificate.");

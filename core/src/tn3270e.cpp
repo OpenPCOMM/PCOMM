@@ -94,6 +94,25 @@ void Tn3270e::reset() {
   sequence_ = 0;
   lu_name_.clear();
   reject_reason_.clear();
+  make_environment();
+}
+
+/// Make the variables for express logon.
+void Tn3270e::make_environment() {
+  std::vector<EnvironmentVariable> list;
+  if (!options_.express_application.empty()) {
+    list.push_back({"IBMELF", "YES", true});
+    list.push_back({"IBMAPPLID", options_.express_application, true});
+  }
+  set_environment(std::move(list));
+}
+
+void Tn3270e::set_express_application(const std::string& application) {
+  if (application != options_.express_application) {
+    options_.express_application = application;
+    make_environment();
+    send_environment_change();
+  }
 }
 
 bool Tn3270e::accept_local(std::uint8_t opt) const {

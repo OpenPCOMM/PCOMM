@@ -77,6 +77,11 @@ std::optional<FieldAttribute> Screen3270::attribute_at(int position) const {
   return found ? std::optional(cells_[*found].field) : std::nullopt;
 }
 
+bool Screen3270::is_hidden(int position) const {
+  const auto attribute = attribute_at(position);
+  return attribute && attribute->is_hidden();
+}
+
 std::optional<Field> Screen3270::field_at(int position) const {
   const auto attribute = find_attribute(position);
   if (!attribute) {

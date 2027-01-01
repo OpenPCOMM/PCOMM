@@ -5,7 +5,7 @@
 
 #include <cstdio>
 
-#include "openpcomm/tls.h"
+#include "tls_engine.h"
 
 namespace openpcomm {
 
@@ -69,6 +69,25 @@ CertificateInfo read_certificate(ByteView der) {
   }
   mbedtls_x509_crt_free(&certificate);
   return out;
+}
+
+std::string load_file(const std::string& path) {
+  // A file with many certificates of issuers has less than 1 MB.
+  constexpr std::size_t kMaxSize = 16 << 20;
+  std::string out;
+  if (std::FILE* file = open_file(path)) {
+    char block[4096];
+    for (std::size_t size; out.size() < kMaxSize && (size = std::fread(block, 1, sizeof block, file)) > 0;) {
+      out.append(block, size);
+    }
+    std::fclose(file);
+  }
+  return out;
+}
+
+bool key_file_needs_password(const std::string& path) {
+  // The two PEM formats for a key with a password have this word.
+  return load_file(path).find("ENCRYPTED") != std::string::npos;
 }
 
 }  // namespace openpcomm

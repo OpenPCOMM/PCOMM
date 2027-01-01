@@ -27,8 +27,19 @@ void Session::receive(ByteView data, Clock::time_point now) {
 
 Bytes Session::take_output() {
   Bytes data = telnet().take_output();
+  for (const Bytes& secret : telnet().take_secrets()) {
+    trace_.hide(secret);
+  }
   trace_.add(TraceEntry::Kind::Sent, data);
   return data;
+}
+
+void Session::hide_passwords(const FieldScreen& screen) {
+  if (trace_.enabled()) {
+    for (const Bytes& word : screen.hidden_text()) {
+      trace_.hide(word);
+    }
+  }
 }
 
 bool Session::tick(Clock::time_point now) {

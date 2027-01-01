@@ -7,6 +7,11 @@
 #include <mbedtls/platform.h>
 #include <mbedtls/platform_util.h>
 
+#include <fcntl.h>
+#include <io.h>
+
+#include <cstdint>
+#include <cstdio>
 #include <ctime>
 
 #include "tls_engine.h"
@@ -53,6 +58,23 @@ CertificateStore::~CertificateStore() {
   if (handle_ != nullptr) {
     CertificateApi::get().close_store(handle_, 0);
   }
+}
+
+std::FILE* open_file(const std::string& path) {
+  // Windows 95 has no files with wide characters.
+  const int size = static_cast<int>(path.size());
+  const int length = GetVersion() < 0x80000000
+                         ? MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.data(), size, nullptr, 0)
+                         : 0;
+  if (length == 0) {
+    return std::fopen(path.c_str(), "rb");
+  }
+  std::wstring wide(static_cast<std::size_t>(length), L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, path.data(), size, wide.data(), length);
+  const HANDLE file = CreateFileW(wide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+  return file == INVALID_HANDLE_VALUE
+             ? nullptr
+             : _fdopen(_open_osfhandle(reinterpret_cast<std::intptr_t>(file), _O_RDONLY | _O_BINARY), "rb");
 }
 
 std::vector<Bytes> system_issuers() {

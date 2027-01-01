@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <utility>
 
 namespace openpcomm {
@@ -10,6 +11,7 @@ namespace openpcomm {
 void Trace::enable(bool enabled) {
   if (enabled && !enabled_) {
     entries_.clear();
+    secrets_.clear();
     bytes_ = total_ = 0;
     start_ = Clock::now();
   }
@@ -19,7 +21,7 @@ void Trace::enable(bool enabled) {
 /// Add an entry. Remove the oldest ones if the trace is too large.
 void Trace::push(TraceEntry entry) {
   entry.time = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start_);
-  const auto cost = [](const TraceEntry& item) { return sizeof(item) + item.data.size() + item.note.size(); };
+  const auto cost = [](const TraceEntry& item) { return sizeof(item) + item.data.size() + item.note.size() + item.secret.size() / 8; };
   bytes_ += cost(entry);
   entries_.push_back(std::move(entry));
   ++total_;
@@ -30,14 +32,34 @@ void Trace::push(TraceEntry entry) {
 }
 
 void Trace::add(TraceEntry::Kind kind, ByteView data) {
-  if (enabled_ && !data.empty()) {
-    push({{}, kind, Bytes(data.begin(), data.end()), {}});
+  if (!enabled_ || data.empty()) {
+    return;
+  }
+  TraceEntry entry{.kind = kind, .data = Bytes(data.begin(), data.end())};
+  if (kind == TraceEntry::Kind::Sent && !secrets_.empty()) {
+    entry.secret.resize(data.size());
+    for (const Bytes& secret : std::exchange(secrets_, {})) {
+      // Look in the original data, because two secrets can overlap.
+      const std::boyer_moore_horspool_searcher searcher(secret.begin(), secret.end());
+      for (auto at = data.begin(); (at = std::search(at, data.end(), searcher)) != data.end(); ++at) {
+        const auto start = at - data.begin();
+        std::fill_n(entry.secret.begin() + start, secret.size(), true);
+        std::fill_n(entry.data.begin() + start, secret.size(), std::uint8_t{0});
+      }
+    }
+  }
+  push(std::move(entry));
+}
+
+void Trace::hide(ByteView secret) {
+  if (enabled_ && !secret.empty()) {
+    secrets_.emplace_back(secret.begin(), secret.end());
   }
 }
 
 void Trace::add(std::string note) {
   if (enabled_) {
-    push({{}, TraceEntry::Kind::Note, {}, std::move(note)});
+    push({.kind = TraceEntry::Kind::Note, .note = std::move(note)});
   }
 }
 
@@ -61,6 +83,11 @@ std::string Trace::format(const TraceEntry& entry, const CodePage* codepage) {
     for (std::size_t i = start; i < start + kRow; ++i) {
       if (i >= entry.data.size()) {
         out += "   ";
+        continue;
+      }
+      if (i < entry.secret.size() && entry.secret[i]) {
+        out += " **";
+        text += '*';
         continue;
       }
       const std::uint8_t byte = entry.data[i];

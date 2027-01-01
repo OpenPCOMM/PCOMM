@@ -118,6 +118,7 @@ class Screen3270 : public FieldScreen {
   static Bytes encode_address(int position, int size, bool wide = false);
 
  protected:
+  bool is_hidden(int position) const override;
   std::uint8_t code_at(int position) const override { return cells_[position].code; }
   void put_code(int position, std::uint8_t code) override;
   void copy_cell(int to, int from) override { cells_[to] = cells_[from]; }

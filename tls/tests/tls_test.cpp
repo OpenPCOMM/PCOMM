@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Tests for secure connections, with a TLS host in the same program.
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 
 #include "issuer_store.h"
+#include "openpcomm/kerberos.h"
 #include "openpcomm/tls_link.h"
 #include "test.h"
 #include "test_host.h"
@@ -201,6 +203,62 @@ TEST(tls_sends_certificate_of_user) {
   missing.run();
   CHECK_EQ(static_cast<int>(missing.link.problem()), static_cast<int>(TlsProblem::Settings));
   CHECK(!missing.link.can_retry());
+}
+
+/// A certificate and its private key for these tests only. The password of
+/// the key is "secret".
+constexpr const char* kProtectedKey = R"(-----BEGIN CERTIFICATE-----
+MIIBWzCCAQKgAwIBAgIBAjAKBggqhkjOPQQDAjAsMREwDwYDVQQDDAhVc2VyIFR3
+bzEXMBUGA1UECgwOT3BlblBDT01NIFRlc3QwIBcNMjAwMTAxMDAwMDAwWhgPMjEy
+MDAxMDEwMDAwMDBaMCwxETAPBgNVBAMMCFVzZXIgVHdvMRcwFQYDVQQKDA5PcGVu
+UENPTU0gVGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABOM/by/Zon2afdKL
+6cAJ0KAUZEQXo/EkJps6YVZ4CVTSR/KUXqRR/JUkuotre8qirSW4Su541Q7aJOlY
+VO0OZ0OjEzARMA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDRwAwRAIgSxVa
+DYZYHWjCC+yEhCtZDC3fSwf23IUuE7vApm6eHfQCIDfydKxvagyv23TbDu7L5LvA
+VkYRlMJ7BSGgEEK1FjNT
+-----END CERTIFICATE-----
+-----BEGIN ENCRYPTED PRIVATE KEY-----
+MIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBCuTDf3Mbu8cgeyq9DE
+kjYcAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQNSvZ+eVHhkV8mqBT
+ABmB9wSBkK2+zo2fAiaojbpQEg3jEWMgdhy0BAdVPTK4t7YgC+JPGp+cywKjZxmF
+iAo64bwnH6s41Frde0bVfOGe1m5Ojrx32yIVgPu7S2OKir/Z0Ep7V6l5BRI9Wwvk
+55jKBW7atb2Q/gEHz/P+cSGctJQ5gEuniJviCVLPrJZfq/wyNFnvriao4qwN1Zvg
+cvZmbqjsTA==
+-----END ENCRYPTED PRIVATE KEY-----
+)";
+
+TEST(tls_key_file_with_password) {
+  Identity identity({.name = kHostName, .issuer = &authority()});
+  // The name of the file has a character that is not ASCII.
+  const std::filesystem::path path = std::filesystem::temp_directory_path() / u8"openpcomm-tls-t\u00ebst.pem";
+  std::ofstream(path) << kProtectedKey;
+  const std::u8string name = path.u8string();
+  const std::string text(name.begin(), name.end());
+  CHECK(key_file_needs_password(text));
+  CHECK(!key_file_needs_password("no-such-file"));
+  mbedtls_x509_crt issuer;
+  mbedtls_x509_crt_init(&issuer);
+  CHECK(mbedtls_x509_crt_parse(&issuer, reinterpret_cast<const unsigned char*>(kProtectedKey),
+                               std::strlen(kProtectedKey) + 1) >= 0);
+  const Engine engine = engines().front();
+  for (const bool correct : {false, true}) {
+    Pair pair(engine, {.identity = &identity, .client_issuer = &issuer},
+              {.start = TlsStart::Immediate, .client_certificate = "file:" + text});
+    pair.link.set_key_password(correct ? "secret" : "wrong");
+    pair.link.open();
+    pair.run();
+    CHECK_EQ(static_cast<int>(pair.link.problem()), static_cast<int>(correct ? TlsProblem::None : TlsProblem::Settings));
+    CHECK_EQ(pair.below->host().client_name(), correct ? "CN=User Two, O=OpenPCOMM Test" : "");
+  }
+  mbedtls_x509_crt_free(&issuer);
+  std::filesystem::remove(path);
+}
+
+TEST(kerberos_ticket_without_an_account) {
+  // The computer for the tests has no account of a network.
+  const KerberosTicket ticket = kerberos_ticket("krbsrv400", "HOST.example");
+  CHECK(ticket.data.empty());
+  CHECK(!ticket.error.empty());
 }
 
 TEST(tls_starts_with_telnet) {

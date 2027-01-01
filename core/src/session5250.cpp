@@ -46,6 +46,7 @@ OperatorInfo Session5250::info() const {
 /// Send the records that a key or a command made.
 void Session5250::send_records() {
   while (const auto record = terminal_.take_output()) {
+    hide_passwords(terminal_.screen());
     telnet_.send(*record);
   }
 }
@@ -89,7 +90,7 @@ void Session5250::on_5250(const Record5250& record) {
 
 void Session5250::on_startup(const StartupResponse& response) {
   if (!response.success()) {
-    const std::string message = response.message() + "\r\n";
+    const std::string message = response.message(telnet_.uses_kerberos()) + "\r\n";
     show_text(ByteView(reinterpret_cast<const std::uint8_t*>(message.data()), message.size()));
   }
 }

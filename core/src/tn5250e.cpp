@@ -26,6 +26,8 @@ const std::string kSeedName = "IBMRSEED", kDeviceName = "DEVNAME", kSendResponse
 
 // A record that is longer than this is an error of the host.
 constexpr std::size_t kMaxRecord = 1 << 20;
+// The largest Kerberos ticket (RFC 4777, section 6).
+constexpr std::size_t kMaxTicket = 16384;
 
 /// Return the keyboard type that an IBM i host uses for a code page.
 std::string keyboard_type(int code_page) {
@@ -79,7 +81,7 @@ std::vector<std::string> expand_names(const std::vector<std::string>& names) {
 
 bool StartupResponse::success() const { return code == "I901" || code == "I902" || code == "I906"; }
 
-std::string StartupResponse::message() const {
+std::string StartupResponse::message(bool kerberos) const {
   static const std::map<std::string, std::string> texts = {
       {"I901", "The session started, but the host device has fewer functions."},
       {"I902", "The session started."},
@@ -118,6 +120,26 @@ std::string StartupResponse::message() const {
       {"8937", "The host refused the automatic sign-on."},
       {"8940", "The automatic configuration failed, or the host does not permit it."},
   };
+  // RFC 4777, section 11, for the sign-on with Kerberos.
+  static const std::map<std::string, std::string> kerberos_texts = {
+      {"0001", "The user profile is disabled."},
+      {"0002", "The Kerberos name is for a system user profile."},
+      {"0003", "The identity mapping (EIM) of the host has a configuration error."},
+      {"0004", "The identity mapping (EIM) of the host does not have your Kerberos name."},
+      {"0005", "The identity mapping (EIM) of the host has more than one user profile for your Kerberos name."},
+      {"0006", "The host does not have the user profile for your Kerberos name."},
+      {"1000", "The host does not have Kerberos."},
+      {"2000", "The Kerberos name is not correct."},
+      {"6000", "The signature of the Kerberos ticket is not correct."},
+      {"7000", "The host has no Kerberos credentials."},
+      {"9000", "The host refused the Kerberos ticket."},
+      {"A000", "The Kerberos credentials of the host are not correct."},
+      {"B000", "The Kerberos ticket is too old."},
+      {"D000", "Kerberos failed on the host for an unknown cause."},
+  };
+  if (const auto found = kerberos_texts.find(code); kerberos && found != kerberos_texts.end()) {
+    return found->second;
+  }
   const auto found = texts.find(code);
   return found == texts.end() ? "The host sent the response code " + code + "." : found->second;
 }
@@ -169,8 +191,8 @@ void Tn5250e::set_password(const std::string& password) {
 // ---------------------------------------------------------------------------
 // The environment variables
 
-/// Add the sign-on with a password that only this host can read.
-void Tn5250e::add_sign_on(std::vector<EnvironmentVariable>& out) const {
+/// Add the user name and a password that only this host can read.
+void Tn5250e::add_password(std::vector<EnvironmentVariable>& out) const {
   const SignOn& sign_on = *options_.sign_on;
   const SignOnSeeds seeds = {server_seed_, options_.seed()};
   const Bytes substitute = sign_on.method == SignOn::Method::Des
@@ -181,7 +203,24 @@ void Tn5250e::add_sign_on(std::vector<EnvironmentVariable>& out) const {
   // substitute again. Then the user types the password on the screen.
   if (server_seed_ != Block8{} && !substitute.empty()) {
     out.push_back({kSeedName, std::string(seeds.client.begin(), seeds.client.end()), true});
-    out.push_back({"IBMSUBSPW", std::string(substitute.begin(), substitute.end()), true});
+    out.push_back({"IBMSUBSPW", std::string(substitute.begin(), substitute.end()), true, true});
+  }
+}
+
+/// Add the sign-on: a password or a Kerberos ticket (RFC 4777, sections 5
+/// and 6), and the first program.
+void Tn5250e::add_sign_on(std::vector<EnvironmentVariable>& out) const {
+  const SignOn& sign_on = *options_.sign_on;
+  if (sign_on.method == SignOn::Method::Kerberos) {
+    const std::string ticket = sign_on.ticket ? sign_on.ticket() : std::string();
+    if (ticket.empty() || ticket.size() > kMaxTicket) {
+      return;
+    }
+    out.push_back({"IBMTICKET", ticket, true, true});
+  } else if (!sign_on.password.empty()) {
+    add_password(out);
+  } else {
+    return;  // Without a password, the host shows its sign-on screen.
   }
   const auto add = [&out](const char* name, const std::string& value) {
     if (!value.empty()) {
@@ -222,8 +261,7 @@ void Tn5250e::add_printer(std::vector<EnvironmentVariable>& out) const {
 /// Make the list of variables for the next answer.
 void Tn5250e::make_environment() {
   std::vector<EnvironmentVariable> list;
-  // Without a password, the host shows its sign-on screen.
-  if (options_.sign_on && !options_.sign_on->password.empty() && !sign_on_refused_) {
+  if (options_.sign_on && !sign_on_refused_) {
     add_sign_on(list);
   }
   if (!names_.empty()) {

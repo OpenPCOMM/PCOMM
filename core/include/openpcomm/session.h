@@ -9,6 +9,7 @@
 #include <variant>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/field_screen.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/telnet.h"
@@ -86,6 +87,9 @@ class Session {
 
   /// Return the trace of the connection.
   Trace& trace() { return trace_; }
+  /// Return true if the host asked for a secure connection in Telnet, and
+  /// the connection is not secure.
+  bool host_wants_tls() { return telnet().tls_refused(); }
 
  protected:
   /// Return the protocol object of the derived class.
@@ -94,6 +98,9 @@ class Session {
   virtual void on_connected() = 0;
   /// Lock the keyboard after the connection ended.
   virtual void on_disconnected() = 0;
+  /// Hide the text of password fields in the trace of the next output.
+  /// @param screen  The screen that the output is from.
+  void hide_passwords(const FieldScreen& screen);
   /// Do a key now.
   virtual void do_key(Key key) = 0;
   /// Type a character now.

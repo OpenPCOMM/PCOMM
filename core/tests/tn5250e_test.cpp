@@ -143,9 +143,36 @@ TEST(wrong_password_is_not_used_again) {
   CHECK(sends_password());
 }
 
+// RFC 4777, section 6. Each connection needs a new ticket.
+TEST(kerberos_ticket) {
+  int tickets = 0;
+  Tn5250e::Options options;
+  options.sign_on = SignOn{};
+  options.sign_on->method = SignOn::Method::Kerberos;
+  options.sign_on->initial_menu = "main";
+  options.sign_on->ticket = [&tickets] { return ++tickets < 3 ? std::string("\x60\x01\xff", 3) : std::string(); };
+  Connection c(options);
+  CHECK(c.telnet.uses_kerberos());
+  const std::string ask = "IAC SB NEW-ENVIRON 01 03 'IBMTICKET' 03 'IBMIMENU' IAC SE";
+  for (int i = 1; i <= 2; ++i) {
+    c.telnet.reset();
+    c.start();
+    CHECK_EQ(c.host(ask), bytes("IAC SB NEW-ENVIRON 00 03 'IBMTICKET' 01 60 02 01 FF FF 03 'IBMIMENU' 01 'MAIN' IAC SE"));
+    CHECK_EQ(tickets, i);
+    // The trace must not show the ticket in the form on the line.
+    CHECK((c.telnet.take_secrets() == std::vector<Bytes>{bytes("60 02 01 FF FF")}));
+  }
+  // Without a ticket, the host shows its sign-on screen.
+  c.telnet.reset();
+  c.start();
+  CHECK_EQ(c.host(ask), bytes("IAC SB NEW-ENVIRON 00 IAC SE"));
+}
+
 TEST(startup_messages) {
   for (const char* code : {"I901", "I902", "I906"}) {
     CHECK((StartupResponse{code, "", ""}.success()));
   }
   CHECK((StartupResponse{"9999", "", ""}.message().find("9999") != std::string::npos));
+  const StartupResponse disabled{"0004", "", ""};
+  CHECK(disabled.message() != disabled.message(true));
 }

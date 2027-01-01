@@ -86,7 +86,11 @@ bool Connection::run(Clock::time_point now) {
       session_->disconnected();
     }
     last_state_ = state;
-    on_lost(now, link_->error());
+    std::string error = link_->error();
+    if (session_->host_wants_tls()) {
+      error += " The host asked for a secure connection. Select one in the link parameters.";
+    }
+    on_lost(now, std::move(error));
     changed = true;
   } else {
     changed = changed || state != last_state_;

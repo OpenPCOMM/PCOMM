@@ -84,6 +84,8 @@ class Tn3270e : public Telnet {
     std::string terminal_type = "IBM-3279-2-E";
     /// The LU names or pool names, in the order to try them. It can be empty.
     std::vector<std::string> lu_names;
+    /// The host application for express logon. Refer to Session3270.
+    std::string express_application = {};
     /// False to use only TN3270.
     bool tn3270e = true;
     /// The functions to ask for. The class can also use ScsControlCodes and
@@ -112,6 +114,9 @@ class Tn3270e : public Telnet {
   /// Return the message for the last LU that the host refused.
   const std::string& reject_reason() const { return reject_reason_; }
 
+  /// Set the host application for express logon and tell the host.
+  void set_express_application(const std::string& application);
+
   /// Send 3270 data or text for the control point, as the mode tells.
   /// @param record  The data without a header.
   void send(ByteView record);
@@ -135,6 +140,7 @@ class Tn3270e : public Telnet {
 
  private:
   void set_mode(Mode mode);
+  void make_environment();
   void request_device();
   void send_functions(std::uint8_t verb, Functions functions);
   void on_device_type(ByteView data);

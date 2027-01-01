@@ -4,6 +4,7 @@
 
 #include <mbedtls/x509_crt.h>
 
+#include "openpcomm/kerberos.h"
 #include "tls_engine.h"
 
 namespace openpcomm {
@@ -25,6 +26,12 @@ std::vector<Bytes> system_issuers() {
   }
   mbedtls_x509_crt_free(&list);
   return out;
+}
+
+std::FILE* open_file(const std::string& path) { return std::fopen(path.c_str(), "rb"); }
+
+KerberosTicket kerberos_ticket(const std::string&, const std::string&) {
+  return {{}, "This program uses Kerberos only on Windows."};
 }
 
 std::vector<ClientCertificate> client_certificates() { return {}; }

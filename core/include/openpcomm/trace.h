@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <string>
+#include <vector>
 
 #include "openpcomm/bytes.h"
 #include "openpcomm/codepage.h"
@@ -17,12 +18,14 @@ struct TraceEntry {
   enum class Kind : std::uint8_t { Sent, Received, Note };
   std::chrono::milliseconds time{};  ///< The time after the start of the trace.
   Kind kind = Kind::Note;
-  Bytes data;        ///< The bytes, if the entry is for data.
-  std::string note;  ///< The text, if the entry is a note.
+  Bytes data = {};        ///< The bytes, if the entry is for data. A secret byte is 0.
+  std::vector<bool> secret = {};  ///< True for each secret byte. It is empty if there are none.
+  std::string note = {};  ///< The text, if the entry is a note.
 };
 
-/// Keeps the last entries of a connection. The trace can contain passwords,
-/// so it starts only when the user asks for it.
+/// Keeps the last entries of a connection. The trace does not keep the
+/// passwords that the session knows, but it can contain other private data.
+/// Thus it starts only when the user asks for it.
 class Trace {
  public:
   using Clock = std::chrono::steady_clock;
@@ -36,6 +39,10 @@ class Trace {
   /// @param kind  Sent or Received.
   /// @param data  The bytes.
   void add(TraceEntry::Kind kind, ByteView data);
+  /// Hide a text in the next data that this side sends.
+  /// @param secret  The bytes, for example a password. Each place with
+  ///                these bytes shows as asterisks.
+  void hide(ByteView secret);
   /// Add a note to the trace. Nothing happens if the trace is off.
   void add(std::string note);
 
@@ -56,6 +63,7 @@ class Trace {
   bool enabled_ = false;
   Clock::time_point start_;
   std::deque<TraceEntry> entries_;
+  std::vector<Bytes> secrets_;  ///< The texts to hide in the next sent data.
   std::size_t bytes_ = 0;
   std::size_t total_ = 0;
 };

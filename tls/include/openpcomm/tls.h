@@ -71,4 +71,8 @@ struct ClientCertificate {
 /// Windows, smart cards are in this list. It is empty on other systems.
 std::vector<ClientCertificate> client_certificates();
 
+/// Return true if the private key in a PEM file needs a password.
+/// @param path  The path of the file.
+bool key_file_needs_password(const std::string& path);
+
 }  // namespace openpcomm

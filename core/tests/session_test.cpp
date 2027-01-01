@@ -101,6 +101,80 @@ TEST(trace_shows_the_data) {
   CHECK_EQ(text, "0.000 Sent 3 bytes\n  0000  c1 c2 00" + std::string(39, ' ') + "  AB.\n");
 }
 
+namespace {
+
+/// Return the text of the last data that a session sent, as in a trace file.
+std::string last_sent(Session& session) {
+  session.take_output();
+  return Trace::format(session.trace().entries().back(), CodePage::find(37));
+}
+
+}  // namespace
+
+TEST(trace_hides_password_fields_3270) {
+  Session3270 session({});
+  negotiate(session);
+  session.trace().enable(true);
+  // An input field that shows, and one that does not show (attribute X'4C').
+  session.receive(bytes("f5 c3 1d 40 13 11 40 c3 1d 60 1d 4c 11 40 c8 1d 60 IAC EOR"), kStart);
+  session.type(U'u');
+  session.receive(bytes("f1 c2 11 40 c5 13 IAC EOR"), kStart);
+  session.type(U'x');
+  session.key(Key::Enter);
+  const std::string text = last_sent(session);
+  CHECK(text.find("a4") != std::string::npos);
+  CHECK(text.find("a7") == std::string::npos);
+  CHECK(text.find("**") != std::string::npos);
+  // The data on the line does not change.
+  session.receive(bytes("f5 c3 1d 4c 13 11 40 c8 1d 60 IAC EOR"), kStart);
+  session.type(U'x');
+  session.key(Key::Enter);
+  CHECK_EQ(session.take_output(), bytes("7d 40 c2 11 40 c1 a7 IAC EOR"));
+}
+
+TEST(trace_hides_secret_texts) {
+  Trace trace;
+  trace.enable(true);
+  trace.hide(bytes("'AB'"));
+  trace.hide(bytes("'BC'"));
+  trace.add(TraceEntry::Kind::Received, bytes("'AB'"));
+  trace.add(TraceEntry::Kind::Sent, bytes("'ABC-AB-A'"));
+  trace.add(TraceEntry::Kind::Sent, bytes("'AB'"));
+  const auto& entries = trace.entries();
+  CHECK_EQ(entries[0].data, bytes("'AB'"));
+  CHECK_EQ(entries[1].data, bytes("00 00 00 '-' 00 00 '-A'"));
+  // A zero that is not a secret stays a zero.
+  CHECK((entries[1].secret == std::vector<bool>{true, true, true, false, true, true, false, false}));
+  CHECK_EQ(entries[2].data, bytes("'AB'"));
+}
+
+TEST(express_logon) {
+  Session3270::Options options;
+  options.express_application = "CICSA";
+  Session3270 session(options);
+  session.connected(kStart);
+  CHECK_EQ((session.receive(bytes("IAC DO NEW-ENVIRON IAC SB NEW-ENVIRON 01 IAC SE"), kStart), session.take_output()),
+           bytes("IAC WILL NEW-ENVIRON IAC SB NEW-ENVIRON 00 03 'IBMELF' 01 'YES' 03 'IBMAPPLID' 01 'CICSA' IAC SE"));
+  // A change goes to the host without a request.
+  session.set_express_application("TSO");
+  CHECK_EQ(session.take_output(),
+           bytes("IAC SB NEW-ENVIRON 02 03 'IBMELF' 01 'YES' 03 'IBMAPPLID' 01 'TSO' IAC SE"));
+  session.set_express_application("TSO");
+  CHECK_EQ(session.take_output(), Bytes{});
+}
+
+TEST(host_wants_tls) {
+  Session3270 session({});
+  session.connected(kStart);
+  CHECK(!session.host_wants_tls());
+  session.receive(bytes("IAC DO 2e"), kStart);
+  CHECK_EQ(session.take_output(), bytes("IAC WONT 2e"));
+  CHECK(session.host_wants_tls());
+  session.disconnected();
+  session.connected(kStart);
+  CHECK(!session.host_wants_tls());
+}
+
 TEST(trace_has_a_limit) {
   Trace trace;
   trace.enable(true);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "openpcomm/field_screen.h"
 
+#include <algorithm>
+
 namespace openpcomm {
 
 std::optional<Field> FieldScreen::input_field() const {
@@ -26,6 +28,42 @@ void FieldScreen::shift_right(int empty) {
   for (int to = empty; to != cursor(); to = previous_in_field(to)) {
     copy_cell(to, previous_in_field(to));
   }
+}
+
+std::vector<Bytes> FieldScreen::hidden_text() const {
+  constexpr std::uint8_t kSpace = 0x40;
+  std::vector<Bytes> words;
+  bool in_word = false;
+  // The state changes only between fields, so find it once for each field.
+  int field_end = 0;
+  bool secret = false;
+  for (int position = 0; position < size(); ++position) {
+    if (is_attribute(position)) {
+      in_word = false;
+      field_end = position + 1;
+      secret = false;
+      continue;
+    }
+    if (position >= field_end) {
+      const auto field = field_at(position);
+      secret = field && !field->is_protected && is_hidden(field->start);
+      // A field can wrap, so the end can be before this position.
+      field_end = field ? std::min(size(), field->start > position ? size() : field->start + field->length) : position + 1;
+      in_word = in_word && secret;
+    }
+    // The host gets no empty positions, and it can get spaces for them.
+    const std::uint8_t code = secret ? code_at(position) : 0;
+    if (code == 0 || code == kSpace) {
+      in_word = false;
+      continue;
+    }
+    if (!in_word) {
+      words.emplace_back();
+    }
+    words.back().push_back(code);
+    in_word = true;
+  }
+  return words;
 }
 
 EditResult FieldScreen::type(std::uint8_t code, bool numeric) {

@@ -69,12 +69,47 @@ TEST(profile_refuses_bad_values) {
   CHECK(!Profile::problem(IniFile("[Communication]\nLink=slan\n")).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=VT\n")).empty());
   CHECK(Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n")).empty());
-  CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n"), false).empty());
+  CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnetvt\nSession=VT\n"), {.vt = false}).empty());
   CHECK(!Profile::problem(IniFile("[Communication]\nSession=5250\n")).empty());
   CHECK(Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n")).empty());
-  CHECK(!Profile::problem(IniFile("[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nSecurity=Y\n")).empty());
-  // The program must not send data without encryption if the user asked for it.
-  CHECK(!Profile::problem(IniFile("[Telnet3270]\nSecurity=Y\n")).empty());
+  // A program must not send data without encryption if the user asked for it.
+  for (const char* text : {"[Telnet3270]\nSecurity=Y\n",
+                           "[Communication]\nLink=telnet5250\nSession=5250\n[Telnet5250]\nSecurity=Y\n"}) {
+    CHECK(!Profile::problem(IniFile(text), {.tls = false}).empty());
+    CHECK(Profile::problem(IniFile(text)).empty());
+    CHECK(Profile::read(IniFile(text)).tls.start == TlsStart::Immediate);
+  }
+}
+
+TEST(profile_security) {
+  Profile profile;
+  profile.tls = {TlsStart::Telnet, std::string(64, 'a'), "C:\\issuers.pem", "file:C:\\me.pem", true};
+  profile.express_application = "CICSA";
+  IniFile file;
+  profile.write(file);
+  CHECK_EQ(file.get("Telnet3270", "Security", ""), "Y");
+  CHECK(Profile::read(file) == profile);
+  CHECK_EQ(profile.options3270().express_application, "CICSA");
+  // The user changes the start and then removes the security.
+  for (const TlsStart start : {TlsStart::Immediate, TlsStart::Never, TlsStart::Telnet}) {
+    profile.tls.start = start;
+    profile.write(file);
+    CHECK(Profile::read(file) == profile);
+  }
+}
+
+TEST(profile_kerberos) {
+  Profile profile;
+  profile.type = SessionType::Display5250;
+  CHECK(!profile.options5250().connection.sign_on);
+  profile.sign_on.method = SignOn::Method::Kerberos;
+  IniFile file;
+  profile.write(file);
+  const Profile copy = Profile::read(file);
+  CHECK(copy == profile);
+  // The ticket replaces the user name and the password.
+  CHECK(!copy.wants_password());
+  CHECK(copy.options5250().connection.sign_on.has_value());
 }
 
 TEST(profile_for_5250) {
