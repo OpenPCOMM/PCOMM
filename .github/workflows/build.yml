@@ -138,6 +138,7 @@ jobs:
           cp -r ~/clang-retro/bin/"$sysroot"/share/licenses licenses
           # Each package must have this text.
           test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
+          cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
           cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
@@ -183,6 +184,7 @@ jobs:
           # The program contains the DOS extender and the network library.
           test -f licenses/DOS32A-license.txt
           test -f licenses/lwIP-license.txt
+          cp third_party/dmodem-vt/syncterm-fonts-LGPL-2.0.txt licenses
           cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()

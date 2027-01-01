@@ -3,10 +3,10 @@
 OpenPCOMM is an open-source terminal emulator for Windows and DOS. The goal is
 the same set of features as IBM Personal Communications.
 
-Today it connects to IBM mainframes (3270) and to IBM i systems (5250).
+Today it connects to IBM mainframes (3270), to IBM i systems (5250), and
+to Linux, UNIX and OpenVMS hosts (VT).
 You can save your sessions, start a group of sessions, and open the
-profiles that you already have. ASCII hosts (VT) and secure connections
-come next. The
+profiles that you already have. Secure connections come next. The
 [roadmap](docs/roadmap.md) shows the order.
 
 You can also use OpenPCOMM in a browser. Refer to

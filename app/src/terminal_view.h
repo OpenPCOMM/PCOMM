@@ -114,7 +114,8 @@ class TerminalView : public CWnd {
   ScreenImage image_;
   OperatorInfo info_;
   void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text);
-  void paint_bitmap(CDC& dc, const CRect& cell, char32_t character, COLORREF foreground, COLORREF background);
+  void paint_bitmap(CDC& dc, const CRect& cell, char32_t character, bool bold, COLORREF foreground,
+                    COLORREF background);
 
   CFont font_;
   /// The fonts for bold, italic and large characters. The view makes each

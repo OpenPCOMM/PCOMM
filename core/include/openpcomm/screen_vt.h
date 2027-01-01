@@ -116,6 +116,7 @@ class ScreenVt : public Screen {
   const VtMachine& machine_;
   std::unique_ptr<dmc_vt, Deleter> vt_;
   int scrolled_ = 0;
+  int machine_rows_ = 0;  ///< The rows that the VT code asks for at the start.
 };
 
 }  // namespace openpcomm

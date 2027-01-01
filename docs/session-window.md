@@ -62,7 +62,8 @@ error, press Help first.
 The mouse moves the cursor. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
-The VT display is not complete. Its keys are in [The VT display](vt.md).
+The keys of a VT session are in [The VT display](vt.md#keys). Shift+Page Up,
+Shift+Page Down, the mouse wheel and the scroll bar show old rows.
 
 The `Keys` menu also has the keys that a small keyboard does not have.
 
@@ -74,8 +75,8 @@ changes only the values that the user changed. It keeps all other lines.
 
 | Section | Key | Value |
 | --- | --- | --- |
-| `Communication` | `Link` | `telnet3270` or `telnet5250` |
-| `Communication` | `Session` | `3270` or `5250` |
+| `Communication` | `Link` | `telnet3270`, `telnet5250` or `telnetvt` |
+| `Communication` | `Session` | `3270`, `5250` or `VT` |
 | `Communication` | `AutoConnect` | `Y` or `N` |
 | `Telnet3270` | `HostName`, `HostPortNumber` | The host and the port |
 | `Telnet3270` | `LUName` | One or more LU names |
@@ -87,6 +88,10 @@ changes only the values that the user changed. It keeps all other lines.
 A 5250 session has the sections `Telnet5250` and `5250` with the same
 keys. Its device names are in the key `WorkStationID`, and not in
 `LUName`. The screen size is `24x80` or `27x132`.
+
+A VT session has the sections `TelnetVT` and `VT`. Its screen size has a
+maximum of 255 rows and 255 columns. Its other settings are in the section
+`OpenPCOMM`. Refer to [The VT display](vt.md#settings).
 
 The section `OpenPCOMM` has the settings that only this program uses:
 
@@ -112,7 +117,7 @@ The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
 
 - A different link, for example SNA.
-- A VT or printer session.
+- A printer session.
 - `Security=Y`. This version does not have TLS, and it must not connect
   without the security that the profile asks for.
 
@@ -138,12 +143,14 @@ cells that changed. To measure the time for a full screen:
 
     openpcomm.exe /measure-paint PROFILE.ws RESULT.txt
 
-Results for a full 27 x 132 screen in Wine 9.0, on a virtual display:
+Results for a full screen in Wine 9.0, on a virtual display:
 
-| Build | Time |
-| --- | --- |
-| `win7-x64` | 1.2 ms |
-| `win32-picolibc` | 4.0 ms |
+| Build | Screen | Time |
+| --- | --- | --- |
+| `win7-x64` | 3270, 27 x 132 | 1.2 ms |
+| `win32-picolibc` | 3270, 27 x 132 | 4.0 ms |
+| `win7-x64` | VT, 24 x 80 | 2.3 ms |
+| `win7-x64` | VT, 24 x 80, bitmap font | 3.3 ms |
 
 ## Windows 95
 

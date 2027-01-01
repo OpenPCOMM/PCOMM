@@ -6,10 +6,10 @@
 
 REPLAY is the program build/linux/core/replay. VTTEST is the program vttest.
 Each ITEM is a number of the main menu, or a path such as 11.1.2. The script
-opens all menus below it, and presses Return at each other screen. Our program answers the questions
-of vttest. xterm gets the same bytes. The script compares the characters,
-the cursor and the answers at each screen. It needs an X display, for
-example from Xvfb.
+opens all menus below it, and presses Return at each other screen. Our
+program answers the questions of vttest. xterm gets the same bytes. The
+script compares the characters, the cursor and the answers at each screen. It
+needs an X display, for example from Xvfb.
 """
 import argparse
 import difflib

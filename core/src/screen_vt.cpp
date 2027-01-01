@@ -78,12 +78,14 @@ void ScreenVt::reset() {
     throw std::bad_alloc();
   }
   dmc_vt_set_theme(vt_.get(), kDefaultForeground, kDefaultBackground, kDefaultForeground, nullptr);
-  dmc_vt_set_bold_bright(vt_.get(), 0);
+  // On a terminal that is not from DEC, a bold color is a bright color.
+  dmc_vt_set_bold_bright(vt_.get(), machine_.own_keys);
   dmc_vt_set_profile(vt_.get(), machine_.engine_id);
   const bool eight_bit = options_.encoding == VtEncoding::Ascii || options_.encoding == VtEncoding::DecMultinational;
   dmc_vt_set_charset(vt_.get(), eight_bit ? DMC_CHARSET_LATIN1 : DMC_CHARSET_UTF8);
   vt_engine_set_answerback(vt_.get(), options_.answerback.c_str());
   scrolled_ = 0;
+  machine_rows_ = dmc_vt_requested_rows(vt_.get());
   set_size(size.rows, size.columns);
 }
 
@@ -137,7 +139,11 @@ void ScreenVt::feed(ByteView data) {
 /// Use the size that the host selected.
 void ScreenVt::follow_size() {
   const int wanted_rows = dmc_vt_requested_rows(vt_.get()), wanted_columns = dmc_vt_requested_cols(vt_.get());
-  const ScreenSize size = {wanted_rows == 0 ? rows() : std::clamp(wanted_rows, 1, 144),
+  // The VT code asks for 25 rows for a PC terminal. The user selects the rows,
+  // thus only a different number comes from the host.
+  const ScreenSize size = {wanted_rows == 0               ? rows()
+                           : wanted_rows == machine_rows_ ? options_.size.rows
+                                                          : std::clamp(wanted_rows, 1, 144),
                            wanted_columns == 0 ? columns() : wanted_columns};
   if (size != screen_size()) {
     dmc_vt_resize(vt_.get(), size.columns, size.rows);

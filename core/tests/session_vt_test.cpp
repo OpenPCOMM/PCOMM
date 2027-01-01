@@ -73,7 +73,7 @@ TEST(vt_session_shows_text) {
   const auto cells = t.cells();
   CHECK(cells[0].foreground == Color::InputNormal);
   CHECK(cells[0].background == Color::Neutral);
-  CHECK(cells[80].bold && cells[80].underline);
+  CHECK(cells[80].underline);
   CHECK(cells[80].foreground != Color::InputNormal);
   // Reverse video changes the two default colors.
   CHECK(cells[84].foreground == Color::Neutral);
@@ -183,6 +183,7 @@ TEST(vt_session_characters) {
   CHECK(!dec.session.take_alarm());
   // A PC terminal has code page 437 and a bitmap for each character.
   TesterSession pc({.machine = "ANSI"});
+  CHECK_EQ(pc.session.screen().rows(), 24);
   CHECK_EQ(pc.type(U"é"), bytes("82"));
   pc.host("\xdb\x82");
   CHECK_EQ(pc.row(1, 2), "█é");
@@ -213,6 +214,17 @@ TEST(vt_session_coding_system) {
   latin9.host("\x1b%@\xa4");
   latin9.host("\xa4");
   CHECK_EQ(latin9.row(1, 2), "€€");
+}
+
+TEST(vt_session_bold_color) {
+  // A bold color is bright on a PC terminal, and a bold font on a VT525.
+  TesterSession pc({.machine = "ANSI"});
+  pc.host("\x1b[31mA\x1b[1mB");
+  CHECK(pc.cells()[0].foreground != pc.cells()[1].foreground);
+  TesterSession dec({.machine = "VT525"});
+  dec.host("\x1b[31mA\x1b[1mB");
+  CHECK(dec.cells()[0].foreground == dec.cells()[1].foreground);
+  CHECK(dec.cells()[1].bold);
 }
 
 TEST(vt_session_loaded_characters) {

@@ -301,7 +301,8 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
 
 /// Paint a character that has a bitmap from the screen.
 /// @param cell  The rectangle of the character. The bitmap fills it.
-void TerminalView::paint_bitmap(CDC& dc, const CRect& cell, char32_t character, COLORREF foreground,
+/// @param bold  True to make each line one pixel thicker.
+void TerminalView::paint_bitmap(CDC& dc, const CRect& cell, char32_t character, bool bold, COLORREF foreground,
                                 COLORREF background) {
   const Screen& screen = session_->screen();
   const ScreenSize size = screen.bitmap_size(character);
@@ -321,7 +322,10 @@ void TerminalView::paint_bitmap(CDC& dc, const CRect& cell, char32_t character, 
   // the first byte. The lowest row is the first one.
   std::vector<BYTE> bits(static_cast<std::size_t>(size.rows) * 4);
   for (int row = 0; row < size.rows; ++row) {
-    const std::uint32_t pixels = screen.bitmap_row(character, size.rows - 1 - row) << (32 - size.columns);
+    std::uint32_t pixels = screen.bitmap_row(character, size.rows - 1 - row) << (32 - size.columns);
+    if (bold) {
+      pixels |= pixels >> 1;
+    }
     for (int i = 0; i < 4; ++i) {
       bits[row * 4 + i] = static_cast<BYTE>(pixels >> (24 - 8 * i));
     }
@@ -387,7 +391,7 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
       const char32_t character = image_.at(row, at).character;
       if (look.bitmap) {
         paint_picture(dc, line, cell, [&](const CRect& whole) {
-          paint_bitmap(dc, whole, character, foreground, background);
+          paint_bitmap(dc, whole, character, look.bold, foreground, background);
         });
       } else if (is_symbol(character)) {
         paint_picture(dc, line, cell, [&](const CRect& whole) {
