@@ -25,6 +25,26 @@ give no name for the file, the program asks for it each time. If the file
 exists, the next job gets a different name, for example `report-2.pdf`. A text
 file can also get all jobs, one after the other.
 
+## Use a printer without a good driver
+
+Some printers have no driver for your Windows, or their driver prints slowly.
+This is frequent for matrix printers with continuous forms. A printer definition file
+tells the program which codes the printer uses. Then the program sends these
+codes directly to the printer.
+
+1. Select the printer in `File > Printer Setup`.
+2. Select a file for `Printer definition file`. The program comes with these
+   files in the folder `printers`:
+
+   | File | Printers |
+   | --- | --- |
+   | `pcl5.def` | Laser printers with HP PCL 5 |
+   | `escp2.def` | 24-pin printers with Epson ESC/P 2 |
+
+You can also use a file that you have from IBM Personal Communications or from
+Host On-Demand. It must be the text file, which usually has the extension
+`.pdf`. A compiled file, with the extension `.pdt`, does not operate.
+
 ## Change the page
 
 `File > Printer Control > Text` changes the font, the margins and the number of
@@ -41,4 +61,6 @@ Save the session to keep these settings.
 A host can send reports to a printer session. Refer to
 [Print jobs of a host](host-printing.md).
 
-[Print details](printing-details.md) has the technical information.
+[Print details](printing-details.md) and
+[printer definition details](printer-definition-details.md) have the technical
+information.

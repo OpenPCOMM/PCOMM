@@ -13,7 +13,8 @@ if(NOT CMAKE_CROSSCOMPILING)
   target_include_directories(core_tests PRIVATE tests)
   target_compile_definitions(core_tests PRIVATE
     OPENPCOMM_CMAKE_VERSION="${PROJECT_VERSION}"
-    OPENPCOMM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+    OPENPCOMM_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+    OPENPCOMM_PRINTERS="${PROJECT_SOURCE_DIR}/printers")
   add_test(NAME core_tests COMMAND core_tests)
 
   foreach(tool replay bench vectors5250)

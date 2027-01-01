@@ -158,6 +158,7 @@ jobs:
           path: |
             build/${{ matrix.target }}/app/openpcomm.exe
             window.png
+            printers
             LICENSE
             THIRD-PARTY.md
             licenses

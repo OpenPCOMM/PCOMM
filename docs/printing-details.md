@@ -17,6 +17,7 @@ Windows, except `WindowsPrinter`.
 | `PrintText`, `print_pages()` | Makes pages from the text of a VT host |
 | `TextOutput` | Writes the pages as text in UTF-8 |
 | `PdfOutput`, `TrueTypeFont` | Writes the pages as a PDF file with the font |
+| `PrinterDefinition`, `DefinitionOutput` | Write the codes of a [printer definition file](printer-definition-details.md) |
 | `WindowsPrinter` in `app/src/printer.cpp` | Draws the pages on a printer |
 | `PageSender`, `PrintController` in `app/src/printing.cpp` | Select the output, and do the commands of the window |
 
@@ -52,6 +53,7 @@ These keys are in the section `[OpenPCOMM]`:
 | `Printer` | The name of the printer. Without it, the default printer |
 | `PrintAsk` | `Y` shows the dialog of Windows before each job |
 | `PrintFile` | The file. Without a path, it goes in the folder of the profile |
+| `PrintDefinition` | The printer definition file. Without a path, it is in the folder of the profile |
 | `PrintAppend` | `Y` adds each job to the end of a text file |
 | `PrintPaper` | The paper of a PDF file: `Letter`, `Legal`, `Executive`, `Ledger`, `A3`, `A4`, `A5`, `B4`, `B5` or `Listing` (14 7/8 by 11 inches) |
 | `PrintLandscape` | `Y` puts the long side at the top |

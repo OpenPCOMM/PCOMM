@@ -33,6 +33,9 @@ struct PrintSettings {
   Target target = Target::Printer;
   std::string printer;  ///< The name of the printer, or an empty text for the default printer.
   std::string file;     ///< The path of the output file, or an empty text to ask for it.
+  /// The path of a printer definition file, or an empty text. With a file, the
+  /// printer gets the codes of the file, and Windows makes no pages.
+  std::string definition;
   bool append = false;  ///< Add each job to the end of the text file. Else each job has its own file.
   bool ask = false;     ///< Show the dialog of Windows before each job.
   PageSetup page;

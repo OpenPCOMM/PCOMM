@@ -237,6 +237,7 @@ TEST(print_settings_in_profile) {
   print.target = PrintSettings::Target::Pdf;
   print.printer = "Office";
   print.file = "C:\\out.pdf";
+  print.definition = "pcl5.def";
   print.append = print.ask = true;
   print.on_white = false;
   print.divisor = 3;

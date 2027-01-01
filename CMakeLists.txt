@@ -24,6 +24,11 @@ target_compile_options(openpcomm_options INTERFACE
   $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
   $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
   $<$<AND:$<BOOL:${OPENPCOMM_WERROR}>,$<COMPILE_LANGUAGE:CXX>>:-Werror>)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSROOT)
+  # std::stable_sort in the C++ library of Debian 12 uses a function that is
+  # deprecated, and clang gives the warning for our code.
+  target_compile_options(openpcomm_options INTERFACE -Wno-deprecated-declarations)
+endif()
 # Remove the functions that the program does not use.
 target_link_options(openpcomm_options INTERFACE
   $<IF:$<BOOL:${APPLE}>,-Wl$<COMMA>-dead_strip,-Wl$<COMMA>--gc-sections>)

@@ -264,6 +264,8 @@
 #define IDC_ASCII_899 1253
 #define IDC_PRINTER_SESSION 1254
 #define IDC_PRINTER_CLOSES 1255
+#define IDC_DEFINITION_FILE 1256
+#define IDC_DEFINITION_BROWSE 1257
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

@@ -18,10 +18,11 @@ inline constexpr int kInch = 1440;
 struct PaperSize {
   int width = kInch * 17 / 2;  ///< The initial value is the size Letter.
   int height = kInch * 11;
+  bool continuous = false;  ///< True for forms in a printer that gets them from the host, and not for sheets.
 
   /// Return the same paper with the long side at the top, or at the left.
   PaperSize landscape(bool wide) const {
-    return (width > height) == wide || width == height ? *this : PaperSize{height, width};
+    return (width > height) == wide || width == height ? *this : PaperSize{height, width, continuous};
   }
   bool operator==(const PaperSize&) const = default;
 };
