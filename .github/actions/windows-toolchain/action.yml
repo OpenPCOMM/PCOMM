@@ -1,5 +1,5 @@
-name: Windows toolchain
-description: Installs clang-retro and its MFC for one target, from a cache if possible
+name: Toolchain for Windows and DOS
+description: Installs clang-retro for one target, and MFC for Windows, from a cache if possible
 inputs:
   target:
     description: The target, for example win7-x64

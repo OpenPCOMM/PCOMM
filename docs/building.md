@@ -1,7 +1,8 @@
 # Build and test
 
-The project has three parts. `core` and `link` are libraries without MFC.
-`app` is the Windows program. You build all parts on Linux.
+The project has four parts. `core` and `link` are libraries without MFC.
+`app` is the Windows program, and `dos` is the DOS program. You build all
+parts on Linux.
 
 ## Run the tests
 
@@ -40,6 +41,10 @@ in `.github/workflows/build.yml`.
 
 The 32-bit program uses `win32-picolibc` and not `win95-crtdll`, because
 it then needs no C library from Windows.
+
+## Build the DOS program
+
+Refer to [DOS details](dos-details.md#build).
 
 ## Start the program in Wine
 

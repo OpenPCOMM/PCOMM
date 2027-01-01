@@ -26,10 +26,15 @@ target_compile_options(openpcomm_options INTERFACE
   $<$<AND:$<BOOL:${OPENPCOMM_WERROR}>,$<COMPILE_LANGUAGE:CXX>>:-Werror>)
 target_link_options(openpcomm_options INTERFACE -Wl,--gc-sections)
 
+# CMake has no name for DOS, thus the target tells it.
+string(COMPARE EQUAL "${CLANG_RETRO_TARGET}" dos32 OPENPCOMM_DOS)
+
 enable_testing()
 add_subdirectory(core)
 add_subdirectory(link)
 if(WIN32)
   enable_language(RC)
   add_subdirectory(app)
+else()
+  add_subdirectory(dos)
 endif()
