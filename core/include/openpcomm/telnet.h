@@ -89,6 +89,12 @@ class Telnet {
     static_cast<void>(opt);
     static_cast<void>(data);
   }
+  /// Learn which variables the host asks for, before the answer goes out. A
+  /// derived class can change the names and the variables.
+  /// @param wanted  The type and the name of each variable. An empty name
+  ///                asks for all variables of a type, and an empty list asks
+  ///                for all variables. The values are empty.
+  virtual void on_environment_request(std::vector<EnvironmentVariable>& wanted) { static_cast<void>(wanted); }
   /// Return the name for the next TERMINAL-TYPE answer.
   virtual std::string next_terminal_type() = 0;
 

@@ -53,7 +53,8 @@ void Session::key(Key key) {
   if (key == Key::Reset) {
     waiting_.clear();
   }
-  const bool urgent = key == Key::Reset || key == Key::Attention || key == Key::SysReq;
+  const bool urgent = key == Key::Reset || key == Key::Attention || key == Key::SysReq ||
+                      key == Key::TestRequest;
   if (!urgent && must_wait()) {
     if (waiting_.size() < kMaxWaitingKeys) {
       waiting_.emplace_back(key);
@@ -68,6 +69,12 @@ void Session::type(char32_t character) {
     do_type(character);
   } else if (waiting_.size() < kMaxWaitingKeys) {
     waiting_.emplace_back(character);
+  }
+}
+
+void Session::mouse(const MouseEvent& event) {
+  if (event.button == MouseEvent::Button::Left && event.action == MouseEvent::Action::Press) {
+    point(event.position);
   }
 }
 

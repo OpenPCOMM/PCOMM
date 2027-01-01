@@ -243,14 +243,10 @@ void Telnet::on_suboption() {
 /// @param request  The list of names that the host asks for. An empty list,
 ///                 or a type without a name, asks for all variables.
 void Telnet::send_environment(ByteView request) {
-  struct Wanted {
-    bool user_defined;
-    std::string name;
-  };
-  std::vector<Wanted> wanted;
+  std::vector<EnvironmentVariable> wanted;
   for (std::size_t i = 0; i < request.size(); ++i) {
     if (request[i] == kVar || request[i] == kUserVar) {
-      wanted.push_back({request[i] == kUserVar, {}});
+      wanted.push_back({{}, {}, request[i] == kUserVar});
     } else if (!wanted.empty()) {
       if (request[i] == kEsc && i + 1 < request.size()) {
         ++i;
@@ -258,8 +254,9 @@ void Telnet::send_environment(ByteView request) {
       wanted.back().name.push_back(static_cast<char>(request[i]));
     }
   }
+  on_environment_request(wanted);
   const auto is_wanted = [&](const EnvironmentVariable& variable) {
-    return wanted.empty() || std::ranges::any_of(wanted, [&](const Wanted& item) {
+    return wanted.empty() || std::ranges::any_of(wanted, [&](const EnvironmentVariable& item) {
              return item.user_defined == variable.user_defined &&
                     (item.name.empty() || item.name == variable.name);
            });

@@ -17,6 +17,13 @@ enum class Color : std::uint8_t {
 };
 inline constexpr int kColorCount = 20;
 
+/// A size in rows and columns.
+struct ScreenSize {
+  int rows = 24;
+  int columns = 80;
+  bool operator==(const ScreenSize&) const = default;
+};
+
 /// One cell, ready to paint.
 struct DisplayCell {
   char32_t character = U' ';
@@ -26,6 +33,7 @@ struct DisplayCell {
   bool underline = false;
   bool blink = false;
   bool intense = false;
+  bool separator = false;  ///< True for a vertical line between the columns.
   bool attribute = false;  ///< True for the position of a field attribute.
 
   bool operator==(const DisplayCell&) const = default;
@@ -51,6 +59,8 @@ class Screen {
   int columns() const { return columns_; }
   /// Return the number of positions.
   int size() const { return rows_ * columns_; }
+  /// Return the number of rows and columns.
+  ScreenSize screen_size() const { return {rows_, columns_}; }
   /// Return the position of the cursor. Row 1, column 1 is position 0.
   int cursor() const { return cursor_; }
   /// Move the cursor.

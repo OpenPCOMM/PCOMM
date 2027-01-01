@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Tests for the parts of TN5250E that a display session does not show: the
+// printer device, the device names and damaged records. The bytes are from
+// RFC 4777, sections 9 to 11.
+#include "openpcomm/tn5250e.h"
+
+#include "host_script.h"
+#include "test.h"
+
+using namespace openpcomm;
+using test::bytes;
+
+namespace {
+
+/// Keeps everything that the protocol gives.
+struct Recorder : Tn5250Receiver {
+  std::vector<Record5250> records;
+  std::vector<StartupResponse> responses;
+  Bytes printed;
+  int groups = 0;
+  bool accept = true;
+
+  void on_5250(const Record5250& record) override { records.push_back(record); }
+  void on_text(ByteView) override {}
+  void on_startup(const StartupResponse& response) override { responses.push_back(response); }
+  bool on_print(ByteView data, bool last) override {
+    append(printed, data);
+    groups += last;
+    return accept;
+  }
+};
+
+/// A connection with a recorder.
+struct Connection {
+  Recorder recorder;
+  Tn5250e telnet;
+  explicit Connection(Tn5250e::Options options) : telnet(std::move(options), recorder) {}
+
+  /// Receive data in the notation of the scripts and return the answer.
+  Bytes host(const std::string& text) {
+    telnet.receive(bytes(text));
+    return telnet.take_output();
+  }
+  /// Change to records.
+  void start() {
+    host("IAC DO TERMINAL-TYPE IAC DO END-OF-RECORD IAC WILL END-OF-RECORD IAC DO BINARY IAC WILL BINARY IAC DO NEW-ENVIRON");
+  }
+};
+
+}  // namespace
+
+TEST(printer_device) {
+  PrinterDevice printer;
+  printer.message_queue = "QSYSOPR";
+  printer.message_library = "*LIBL";
+  printer.font = "11";
+  printer.transform = true;
+  printer.model = "*HPII";
+  printer.form_feed = 'C';
+  printer.paper_source1 = 0xff;
+  printer.paper_source2 = 1;
+  printer.envelope = 2;
+  Tn5250e::Options options;
+  options.device_names = {"PCPRINTER"};
+  options.printer = printer;
+  Connection c(options);
+  c.start();
+  CHECK_EQ(c.host("IAC SB TERMINAL-TYPE 01 IAC SE"), bytes("IAC SB TERMINAL-TYPE 00 'IBM-3812-1' IAC SE"));
+  // The values 0 to 3 in a binary value need an escape character, and the
+  // byte X'FF' is two times on the line.
+  CHECK_EQ(c.host("IAC SB NEW-ENVIRON 01 IAC SE"),
+           bytes("IAC SB NEW-ENVIRON 00 03 'DEVNAME' 01 'PCPRINTER' 03 'IBMMSGQNAME' 01 'QSYSOPR' 03 'IBMMSGQLIB' 01 '*LIBL' "
+                 "03 'IBMTRANSFORM' 01 '1' 03 'IBMMFRTYPMDL' 01 '*HPII' 03 'IBMFONT' 01 '11' 03 'IBMFORMFEED' 01 'C' "
+                 "03 'IBMPPRSRC1' 01 FF FF 03 'IBMPPRSRC2' 01 02 01 03 'IBMENVELOPE' 01 02 02 "
+                 "03 'IBMSENDCONFREC' 01 'YES' IAC SE"));
+  // The answer of the host, figure 2 of section 10.
+  c.host("00 49 12 A0 90 00 05 60 06 00 20 C0 00 3D 00 00 F8 F9 F0 F2 E3 C1 D9 C7 C5 E3 40 40 D7 C3 D7 D9 C9 D5 E3 C5 D9 40 "
+         "00 00 00 00 IAC EOR");
+  CHECK_EQ(c.recorder.responses.size(), 1u);
+  CHECK_EQ(c.recorder.responses[0].code, "8902");
+  CHECK_EQ(c.recorder.responses[0].system, "TARGET");
+  CHECK_EQ(c.recorder.responses[0].device, "PCPRINTER");
+  CHECK(!c.recorder.responses[0].success());
+  // A print record. The next one comes only after the answer.
+  CHECK_EQ(c.host("00 1C 12 A0 01 01 06 18 00 01 00 00 \"PAGE\" IAC EOR"),
+           bytes("00 0A 12 A0 01 02 04 00 00 01 IAC EOR"));
+  CHECK_EQ(c.recorder.printed, bytes("\"PAGE\""));
+  CHECK_EQ(c.recorder.groups, 1);
+  // The clear request ends the job. It has no data for the printer.
+  CHECK_EQ(c.host("00 0A 12 A0 01 01 06 08 00 02 00 00 IAC EOR"), bytes("00 0A 12 A0 01 02 04 00 00 01 IAC EOR"));
+  CHECK_EQ(c.recorder.printed.size(), 4u);
+  c.recorder.accept = false;
+  CHECK_EQ(c.host("00 1C 12 A0 01 01 06 10 00 01 00 00 \"MORE\" IAC EOR"), Bytes{});
+}
+
+TEST(device_names_with_numbers) {
+  Tn5250e::Options options;
+  options.device_names = {"pc="};
+  Connection c(options);
+  c.start();
+  std::string last;
+  for (int i = 0; i < 40; ++i) {
+    c.host("IAC SB NEW-ENVIRON 01 03 'DEVNAME' IAC SE");
+    if (i == 0) {
+      CHECK_EQ(c.telnet.device_name(), "PC1");
+    } else if (i == 9) {
+      CHECK_EQ(c.telnet.device_name(), "PCA");
+    }
+  }
+  CHECK_EQ(c.telnet.device_name(), "PCZ");
+}
+
+TEST(damaged_5250_records) {
+  Connection c({});
+  c.start();
+  for (const char* record : {"", "00", "00 0A 12 A0 00 00 04 00 00", "00 0A 12 A1 00 00 04 00 00 03",
+                             "00 0A 12 A0 00 00 FE 00 00 03", "00 0A 12 A0 90 00 05 60 06 00", "00 0A 12 A0 01 01 20 00 00 01"}) {
+    CHECK_EQ(c.host(std::string(record) + " IAC EOR"), Bytes{});
+  }
+  CHECK_EQ(c.recorder.records.size(), 0u);
+  CHECK_EQ(c.recorder.responses.size(), 0u);
+}
+
+TEST(startup_messages) {
+  for (const char* code : {"I901", "I902", "I906"}) {
+    CHECK((StartupResponse{code, "", ""}.success()));
+  }
+  CHECK((StartupResponse{"9999", "", ""}.message().find("9999") != std::string::npos));
+}

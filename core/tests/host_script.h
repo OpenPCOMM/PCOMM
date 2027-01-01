@@ -3,11 +3,13 @@
 // docs/testing.md.
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "openpcomm/session3270.h"
+#include "openpcomm/session5250.h"
 
 namespace test {
 
@@ -21,6 +23,13 @@ std::optional<openpcomm::Bytes> parse_bytes(const std::string& text);
 /// and a failure.
 openpcomm::Bytes bytes(const std::string& text);
 
+/// Return the characters on a part of the screen, as ASCII. Each other
+/// character is a question mark.
+/// @param row     The row, from 1.
+/// @param column  The column, from 1.
+/// @param length  The number of positions.
+std::string screen_text(const openpcomm::Screen& screen, int row, int column, std::size_t length);
+
 /// A script, as a list of steps.
 struct HostScript {
   /// One line of the script.
@@ -30,7 +39,9 @@ struct HostScript {
     std::string argument;
   };
   std::string name;
-  openpcomm::Session3270::Options options;
+  bool is_5250 = false;
+  openpcomm::Session3270::Options options3270;
+  openpcomm::Session5250::Options options5250;
   std::vector<Step> steps;
 
   /// Read a script.
@@ -38,9 +49,17 @@ struct HostScript {
   /// @return The script. It has no steps if the file has an error.
   static HostScript load(const std::string& path);
 
+  /// Make the session that the script is for.
+  std::unique_ptr<openpcomm::Session> make_session() const;
+
   /// Play the script and compare the answers of the session.
   /// @param byte_at_a_time  True to give each host byte in its own call.
   void play(bool byte_at_a_time) const;
+
+ private:
+  /// Read a line that changes the options.
+  /// @return False if the line is a step.
+  bool read_option(const Step& step);
 };
 
 }  // namespace test

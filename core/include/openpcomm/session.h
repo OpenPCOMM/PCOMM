@@ -57,6 +57,9 @@ class Session {
   void type(char32_t character);
   /// Move the cursor to a position.
   virtual void point(int position) = 0;
+  /// Do the function of a mouse button. In most sessions, only the left
+  /// button has a function: it moves the cursor.
+  virtual void mouse(const MouseEvent& event);
 
   /// Return the screen to paint. The object can change after each event.
   virtual const Screen& screen() const = 0;

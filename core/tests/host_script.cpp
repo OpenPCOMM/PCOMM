@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "host_script.h"
 
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -24,18 +25,22 @@ const std::map<std::string, std::uint8_t> kNames = {
 };
 
 const std::map<std::string, Key> kKeys = {
+    {"FieldExit", Key::FieldExit}, {"Help", Key::Help}, {"Print", Key::Print},
+    {"RollUp", Key::RollUp}, {"RollDown", Key::RollDown}, {"TestRequest", Key::TestRequest},
     {"Enter", Key::Enter},   {"Clear", Key::Clear}, {"Pa1", Key::Pa1},     {"Pf3", Key::Pf3},
     {"Attention", Key::Attention}, {"SysReq", Key::SysReq}, {"Reset", Key::Reset}, {"Tab", Key::Tab},
 };
 
 const std::map<std::string, Inhibit> kInhibits = {
-    {"None", Inhibit::None}, {"Wait", Inhibit::Wait}, {"System", Inhibit::System}};
+    {"None", Inhibit::None}, {"Wait", Inhibit::Wait}, {"System", Inhibit::System},
+    {"OperatorError", Inhibit::OperatorError}};
 
 const std::map<std::string, Tn3270e::Mode> kModes = {
     {"Nvt", Tn3270e::Mode::Nvt},         {"Tn3270", Tn3270e::Mode::Tn3270}, {"Unbound", Tn3270e::Mode::Unbound},
     {"Bound", Tn3270e::Mode::Bound},     {"Sscp", Tn3270e::Mode::Sscp}};
 
-/// Return the characters on a part of the screen, as ASCII.
+}  // namespace
+
 std::string screen_text(const Screen& screen, int row, int column, std::size_t length) {
   std::vector<DisplayCell> cells(screen.size());
   screen.render(cells);
@@ -46,8 +51,6 @@ std::string screen_text(const Screen& screen, int row, int column, std::size_t l
   }
   return out;
 }
-
-}  // namespace
 
 std::optional<Bytes> parse_bytes(const std::string& text) {
   Bytes out;
@@ -96,24 +99,54 @@ HostScript HostScript::load(const std::string& path) {
     if (step.command.empty() || step.command[0] == '#') {
       continue;
     }
-    if (step.command == "lu") {
-      std::istringstream names(step.argument);
-      for (std::string name; names >> name;) {
-        script.options.lu_names.push_back(name);
-      }
-    } else if (step.command == "model") {
-      script.options.terminal.alternate = model_size(std::stoi(step.argument));
-    } else if (step.command == "functions") {
-      script.options.functions = Tn3270e::Functions(std::stoul(step.argument, nullptr, 2));
-    } else {
+    if (!script.read_option(step)) {
       script.steps.push_back(step);
     }
   }
   return script;
 }
 
+bool HostScript::read_option(const Step& step) {
+  std::istringstream words(step.argument);
+  auto& connection = options5250.connection;
+  if (step.command == "lu" || step.command == "device") {
+    auto& names = step.command == "lu" ? options3270.lu_names : connection.device_names;
+    for (std::string item; words >> item;) {
+      names.push_back(item);
+    }
+  } else if (step.command == "model") {
+    options3270.terminal.alternate = model_size(std::stoi(step.argument));
+  } else if (step.command == "functions") {
+    options3270.functions = Tn3270e::Functions(std::stoul(step.argument, nullptr, 2));
+  } else if (step.command == "type-5250") {
+    is_5250 = true;
+    options5250.terminal.model = *Model5250::find(step.argument);
+  } else if (step.command == "user") {
+    SignOn sign_on;
+    std::string method;
+    words >> sign_on.user >> sign_on.password >> method;
+    sign_on.method = method == "DES" ? SignOn::Method::Des : SignOn::Method::Sha1;
+    connection.sign_on = sign_on;
+  } else if (step.command == "seed") {
+    Block8 seed{};
+    std::ranges::copy(bytes(step.argument), seed.begin());
+    connection.seed = [seed] { return seed; };
+  } else {
+    return false;
+  }
+  return true;
+}
+
+std::unique_ptr<Session> HostScript::make_session() const {
+  if (is_5250) {
+    return std::make_unique<Session5250>(options5250);
+  }
+  return std::make_unique<Session3270>(options3270);
+}
+
 void HostScript::play(bool byte_at_a_time) const {
-  Session3270 session(options);
+  const std::unique_ptr<Session> owner = make_session();
+  Session& session = *owner;
   const Session::Clock::time_point now{};
   session.connected(now);
   Bytes output;
@@ -143,11 +176,14 @@ void HostScript::play(bool byte_at_a_time) const {
       }
       append(output, session.take_output());
     } else if (step.command == "mode") {
-      check(session.protocol().mode() == kModes.at(step.argument), true);
+      const auto* display = dynamic_cast<const Session3270*>(&session);
+      check(display != nullptr && display->protocol().mode() == kModes.at(step.argument), true);
+    } else if (step.command == "error") {
+      check(std::to_string(session.info().error_code), step.argument);
     } else if (step.command == "inhibit") {
       check(session.info().inhibit == kInhibits.at(step.argument), true);
     } else if (step.command == "lu-name") {
-      check(session.protocol().lu_name(), step.argument);
+      check(session.info().lu_name, step.argument);
     } else if (step.command == "size") {
       const Screen& screen = session.screen();
       check(std::to_string(screen.rows()) + "x" + std::to_string(screen.columns()), step.argument);
@@ -176,7 +212,7 @@ TEST(host_scripts) {
     script.play(true);
     ++count;
   }
-  CHECK(count >= 10);
+  CHECK(count >= 16);
 }
 
 }  // namespace test

@@ -26,7 +26,8 @@ struct Field {
 };
 
 /// The keyboard functions that are the same for all screens with fields.
-/// A derived class stores the cells and gives the fields.
+/// A derived class stores the cells and gives the fields. It can also change
+/// how the positions of a field follow each other.
 class FieldScreen : public Screen {
  public:
   using Screen::Screen;
@@ -49,16 +50,16 @@ class FieldScreen : public Screen {
   /// Clear the field from the cursor to its end.
   EditResult erase_to_end_of_field();
   /// Clear all input fields and move the cursor to the first one.
-  void erase_input();
+  virtual void erase_input();
 
   /// Move the cursor to the next input field.
   void tab();
   /// Move the cursor to the start of this field or of the input field before.
   void back_tab();
   /// Move the cursor to the first input field.
-  void home();
+  virtual void home();
   /// Move the cursor to the first input position in the rows below.
-  void new_line();
+  virtual void new_line();
   /// Move the cursor by a number of rows and columns. It wraps.
   void move_cursor(int rows, int columns);
 
@@ -81,17 +82,36 @@ class FieldScreen : public Screen {
   /// @param modified  The new value.
   virtual void set_modified(int position, bool modified) = 0;
 
+  /// Return the position after another one in the same field.
+  virtual int next_in_field(int position) const { return next(position); }
+  /// Return the position before another one in the same field.
+  virtual int previous_in_field(int position) const { return previous(position); }
+  /// Return the last position of an input field.
+  virtual int last_in_field(const Field& field) const { return wrap(field.start + field.length - 1); }
+
+  /// Return the input field of the cursor. A screen without fields is one
+  /// large input field.
+  /// @return No value if the user cannot type at the cursor.
+  std::optional<Field> input_field() const;
+  /// Return the last position that insert and delete can change. This is the
+  /// end of the field, or the end of the row on a screen without fields.
+  int last_position() const;
+  /// Move characters one position right to make a space at the cursor.
+  /// @param empty  The last position that changes. Its character is lost.
+  void shift_right(int empty);
+
   /// Find the next input position after an attribute.
   /// @param position  The position to start from.
   /// @return The first position of the next input field, or no value.
-  std::optional<int> next_input_field(int position) const;
+  virtual std::optional<int> next_input_field(int position) const;
+  /// Find the last input field that starts before a position.
+  /// @param position  The position to start from.
+  /// @return The first position of the input field, or no value.
+  virtual std::optional<int> previous_input_field(int position) const;
   /// Move the cursor over attributes after a character was typed.
   void skip_attributes();
 
  private:
-  std::optional<Field> input_field() const;
-  int last_position() const;
-
   bool insert_mode_ = false;
 };
 
