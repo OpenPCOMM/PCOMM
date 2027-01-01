@@ -95,6 +95,21 @@ std::string status_text(SECURITY_STATUS status) {
   }
 }
 
+/// An access to TLS. Windows keeps the data to continue a session with it.
+struct WindowsSession final : TlsSession {
+  WindowsSession() = default;
+  ~WindowsSession() override {
+    if (valid) {
+      security_functions()->FreeCredentialsHandle(&credentials);
+    }
+  }
+  WindowsSession(const WindowsSession&) = delete;
+  WindowsSession& operator=(const WindowsSession&) = delete;
+
+  CredHandle credentials{};
+  bool valid = false;
+};
+
 class WindowsEngine final : public TlsEngine {
  public:
   /// Refer to the base class.
@@ -106,14 +121,12 @@ class WindowsEngine final : public TlsEngine {
     if (has_context_) {
       api_.DeleteSecurityContext(&context_);
     }
-    if (has_credentials_) {
-      api_.FreeCredentialsHandle(&credentials_);
-    }
   }
 
   void start() override;
   void send(ByteView data) override;
   void close() override;
+  std::shared_ptr<TlsSession> session() const override { return session_; }
 
  protected:
   void step() override;
@@ -126,9 +139,8 @@ class WindowsEngine final : public TlsEngine {
   void keep_rest(const SecBuffer& buffer);
 
   const SecurityFunctionTableW& api_;
-  CredHandle credentials_{};
+  std::shared_ptr<WindowsSession> session_;  ///< A context can use it until its end.
   CtxtHandle context_{};
-  bool has_credentials_ = false;
   bool has_context_ = false;
   bool negotiating_ = true;  ///< It is also true while the keys change.
   ULONG request_ = ISC_REQ_SEQUENCE_DETECT | ISC_REQ_REPLAY_DETECT | ISC_REQ_CONFIDENTIALITY | ISC_REQ_EXTENDED_ERROR |
@@ -137,6 +149,11 @@ class WindowsEngine final : public TlsEngine {
 };
 
 void WindowsEngine::start() {
+  if (auto resumed = std::dynamic_pointer_cast<WindowsSession>(resumed_)) {
+    session_ = std::move(resumed);
+    negotiate({});
+    return;
+  }
   const std::string& wanted = settings_.client_certificate;
   PCCERT_CONTEXT certificate = nullptr;
   DWORD flags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_SERVERNAME_CHECK;
@@ -158,7 +175,8 @@ void WindowsEngine::start() {
       return;
     }
   }
-  const SECURITY_STATUS status = acquire(credentials_, certificate, flags, settings_.old_versions);
+  auto session = std::make_shared<WindowsSession>();
+  const SECURITY_STATUS status = acquire(session->credentials, certificate, flags, settings_.old_versions);
   if (certificate != nullptr) {
     CertificateApi::get().free_certificate(certificate);
   }
@@ -166,7 +184,8 @@ void WindowsEngine::start() {
     fail(TlsProblem::Settings, status_text(status));
     return;
   }
-  has_credentials_ = true;
+  session->valid = true;
+  session_ = std::move(session);
   negotiate({});
 }
 
@@ -190,7 +209,7 @@ bool WindowsEngine::negotiate(ByteView input) {
   ULONG attributes = 0;
   TimeStamp expires;
   const SECURITY_STATUS status = api_.InitializeSecurityContextW(
-      &credentials_, has_context_ ? &context_ : nullptr, host.data(), request_, 0, 0, has_context_ ? &in_list : nullptr,
+      &session_->credentials, has_context_ ? &context_ : nullptr, host.data(), request_, 0, 0, has_context_ ? &in_list : nullptr,
       0, &context_, &out_list, &attributes, &expires);
   for (const SecBuffer& buffer : out) {
     if (buffer.pvBuffer != nullptr) {
@@ -390,7 +409,7 @@ void WindowsEngine::close() {
   SecBufferDesc out_list = {SECBUFFER_VERSION, 1, &out};
   ULONG attributes = 0;
   TimeStamp expires;
-  api_.InitializeSecurityContextW(&credentials_, &context_, nullptr, request_, 0, 0, nullptr, 0, &context_, &out_list,
+  api_.InitializeSecurityContextW(&session_->credentials, &context_, nullptr, request_, 0, 0, nullptr, 0, &context_, &out_list,
                                   &attributes, &expires);
   if (out.pvBuffer != nullptr) {
     append(output_, {static_cast<const std::uint8_t*>(out.pvBuffer), out.cbBuffer});

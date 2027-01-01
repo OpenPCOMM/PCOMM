@@ -2,7 +2,8 @@
 
 This page is for developers. It tells how file transfer operates. The user page
 is [Transfer files](transfer.md), and [Transfer files with a VT
-session](transfer-vt.md).
+session](transfer-vt.md). For IBM i, refer to
+[Data transfer details](transfer-data-details.md).
 
 ## Parts
 

@@ -9,10 +9,13 @@
 #include <string>
 #include <vector>
 
+#include "openpcomm/data_request.h"
 #include "openpcomm/profile.h"
 #include "openpcomm/transfer_queue.h"
 
 namespace openpcomm {
+
+class DataJob;
 
 /// A file on this computer that a transfer reads or writes. A file that the
 /// host sends has a different name until it is complete, thus an error does
@@ -83,7 +86,9 @@ class TransferController {
   void set_session(Session* session);
 
   /// Return true if this type of session has file transfer.
-  bool available() const { return profile_.type == SessionType::Display3270 || is_vt(); }
+  bool available() const { return has_settings() || is_data(); }
+  /// Return true if the session has settings for file transfer.
+  bool has_settings() const { return has_types() || is_vt(); }
   /// Return true if the session uses the transfer types, the translation
   /// table and the host types of IND$FILE.
   bool has_types() const { return profile_.type == SessionType::Display3270; }
@@ -92,10 +97,11 @@ class TransferController {
   /// Ask for files and transfer them. During a transfer, show its state.
   /// @param send  True to send.
   void transfer(bool send);
-  /// Return true if the host waits for a transfer, and the user did not get
-  /// a question yet.
+  /// Return true if the host or the database waits for an answer of the
+  /// user, who did not get the question yet.
   bool has_request();
-  /// Ask the user about the transfer that the host waits for.
+  /// Ask the user about the transfer that the host waits for, or about the
+  /// certificate of the database.
   void answer_request();
   /// Show the window with the state of the last transfer.
   void show_status();
@@ -113,8 +119,12 @@ class TransferController {
 
  private:
   bool is_vt() const { return profile_.type == SessionType::DisplayVt; }
+  /// Return true if the session transfers tables of IBM i.
+  bool is_data() const { return profile_.type == SessionType::Display5250; }
   std::unique_ptr<TransferJob> ask(bool send);
   std::unique_ptr<TransferJob> ask_modem(bool send, bool requested);
+  std::unique_ptr<TransferJob> ask_data(bool send);
+  void answer_certificate();
   void start(std::unique_ptr<TransferJob> job, bool send);
   CString local_folder() const;
   bool may_replace(const std::vector<TransferItem>& items) const;
@@ -126,7 +136,9 @@ class TransferController {
   std::function<CString()> folder_;
   Session* session_ = nullptr;
   std::unique_ptr<TransferJob> queue_;
-  bool asked_ = false;  ///< True while the user answers a request of the host.
+  DataJob* data_ = nullptr;  ///< The same object as queue_, if it moves a table.
+  DataRequest requests_[2];  ///< The last values of the dialogs, to receive and to send.
+  bool asked_ = false;  ///< True while the user answers a question about a transfer.
   TransferStatusDialog status_;
   bool send_ = true;  ///< The direction of the queue.
   DWORD shown_ = 0;   ///< When the status window got its last text.

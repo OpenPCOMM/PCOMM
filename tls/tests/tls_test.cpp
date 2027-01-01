@@ -173,6 +173,43 @@ TEST(tls_moves_large_data) {
   }
 }
 
+TEST(tls_data_after_session_tickets) {
+  Identity identity({.name = kHostName, .issuer = &authority()});
+  for (const Engine& engine : engines()) {
+    Pair pair(engine, {.identity = &identity, .tickets = true});
+    pair.link.open();
+    for (int i = 0; i < 12 && !pair.below->host().open(); ++i) {
+      pair.link.poll();
+    }
+    CHECK(pair.below->host().open());
+    // The tickets and the data arrive at the same time. No more bytes come.
+    pair.below->host().send("hello");
+    const Bytes data = pair.link.poll();
+    CHECK_EQ(std::string(data.begin(), data.end()), "hello");
+  }
+}
+
+TEST(tls_continues_a_session) {
+  Identity identity({.name = kHostName, .issuer = &authority()});
+  for (const Engine& engine : engines()) {
+    for (const bool tls13 : {false, true}) {
+      Pair first(engine, {.identity = &identity, .tls13 = tls13, .tickets = true});
+      first.link.open();
+      first.run();
+      CHECK(first.link.session() != nullptr);
+
+      // The host does not know its own tickets. Then a new session starts.
+      Pair second(engine, {.identity = &identity, .tls13 = tls13, .tickets = true});
+      second.link.resume(first.link.session());
+      second.link.open();
+      second.link.send(bytes_of("data"));
+      second.run();
+      CHECK(second.link.state() == LinkState::Open);
+      CHECK_EQ(second.below->host().received(), "data");
+    }
+  }
+}
+
 TEST(tls_sends_certificate_of_user) {
   Identity identity({.name = kHostName, .issuer = &authority()});
   Identity user({.name = "User One", .issuer = &authority()});

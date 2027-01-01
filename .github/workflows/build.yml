@@ -26,6 +26,7 @@ jobs:
       tls: ${{ steps.find.outputs.tls }}
       script: ${{ steps.find.outputs.script }}
       modem: ${{ steps.find.outputs.modem }}
+      sql: ${{ steps.find.outputs.sql }}
       app: ${{ steps.find.outputs.app }}
       dos: ${{ steps.find.outputs.dos }}
       web: ${{ steps.find.outputs.web }}
@@ -42,7 +43,7 @@ jobs:
   linux:
     name: Tests on Linux
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.dos == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.link == 'true' || needs.changes.outputs.tls == 'true' || needs.changes.outputs.script == 'true' || needs.changes.outputs.modem == 'true' || needs.changes.outputs.sql == 'true' || needs.changes.outputs.dos == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -59,6 +60,7 @@ jobs:
           TLS: ${{ needs.changes.outputs.tls }}
           SCRIPT: ${{ needs.changes.outputs.script }}
           MODEM: ${{ needs.changes.outputs.modem }}
+          SQL: ${{ needs.changes.outputs.sql }}
           DOS: ${{ needs.changes.outputs.dos }}
         run: |
           tests=
@@ -67,6 +69,7 @@ jobs:
           if [ "$TLS" = true ]; then tests="$tests tls_tests"; fi
           if [ "$SCRIPT" = true ]; then tests="$tests script_tests"; fi
           if [ "$MODEM" = true ]; then tests="$tests modem_tests"; fi
+          if [ "$SQL" = true ]; then tests="$tests sql_tests"; fi
           if [ "$DOS" = true ]; then tests="$tests dos_tests"; fi
           echo "TESTS=${tests# }" >> "$GITHUB_ENV"
       - name: Build

@@ -53,6 +53,8 @@
 #define IDD_MODEM_SEND 241
 #define IDD_MODEM_RECEIVE 242
 #define IDD_MODEM_SETTINGS 243
+#define IDD_DATA_SEND 244
+#define IDD_DATA_RECEIVE 245
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -335,6 +337,30 @@
 #define IDC_MODEM_COMMAND 1313
 #define IDC_MODEM_RESUME 1314
 #define IDC_MODEM_ASK 1315
+// The dialogs for the data of IBM i.
+#define IDC_DATA_HOST 1316
+#define IDC_DATA_DATABASE 1317
+#define IDC_DATA_USER 1318
+#define IDC_DATA_PORT 1319
+#define IDC_DATA_SECURE 1320
+#define IDC_DATA_TABLE 1321
+#define IDC_DATA_COLUMNS 1322
+#define IDC_DATA_WHERE 1323
+#define IDC_DATA_ORDER 1324
+#define IDC_DATA_MOST 1325
+#define IDC_DATA_OWN_SQL 1326
+#define IDC_DATA_SQL 1327
+#define IDC_DATA_CCSID 1328
+#define IDC_DATA_FILE 1329
+#define IDC_DATA_BROWSE 1330
+#define IDC_DATA_FORMAT 1331
+#define IDC_DATA_NAMES 1332
+#define IDC_DATA_PAGE 1333
+#define IDC_DATA_SEPARATOR 1334
+#define IDC_DATA_DECIMAL 1335
+#define IDC_DATA_ACTION 1336
+#define IDC_DATA_OPEN 1337
+#define IDC_DATA_SAVE 1338
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

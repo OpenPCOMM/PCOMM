@@ -59,6 +59,13 @@ struct TlsInfo {
   bool trusted_by_user = false;
 };
 
+/// The data to continue a TLS session in a new connection to the same host.
+/// Each engine has its own type.
+class TlsSession {
+ public:
+  virtual ~TlsSession() = default;
+};
+
 /// A personal certificate that the user can select.
 struct ClientCertificate {
   std::string name;

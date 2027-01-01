@@ -40,7 +40,7 @@ class TransferJob {
   /// @return True if the state of a file changed.
   virtual bool tick(Clock::time_point now) = 0;
   /// Stop the transfer that operates, and do not start the other ones.
-  void stop();
+  virtual void stop();
 
   /// Return the files. There is a minimum of one.
   const std::vector<Entry>& entries() const { return entries_; }

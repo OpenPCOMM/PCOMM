@@ -39,6 +39,8 @@ void TlsLink::open() {
   link_->open();
 }
 
+std::shared_ptr<TlsSession> TlsLink::session() const { return engine_ ? engine_->session() : nullptr; }
+
 void TlsLink::close() {
   if (engine_ && engine_->state() == TlsEngine::State::Open) {
     engine_->close();
@@ -76,6 +78,7 @@ void TlsLink::flush() {
 void TlsLink::start_engine() {
   engine_ = factory_(settings_, host_);
   engine_->set_key_password(key_password_);
+  engine_->resume(resumed_);
   engine_->start();
 }
 

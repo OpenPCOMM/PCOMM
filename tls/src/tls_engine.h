@@ -37,6 +37,12 @@ class TlsEngine {
   virtual void send(ByteView data) = 0;
   /// Tell the host that the connection ends.
   virtual void close() = 0;
+  /// Return the data to continue this session in a new connection, or
+  /// nullptr. Refer to TlsLink::session().
+  virtual std::shared_ptr<TlsSession> session() const = 0;
+  /// Continue the session of a different connection to the same host. Call
+  /// it before start().
+  void resume(std::shared_ptr<TlsSession> session) { resumed_ = std::move(session); }
 
   /// Use a password for the file with the private key of the user.
   void set_key_password(std::string password) { key_password_ = std::move(password); }
@@ -64,6 +70,7 @@ class TlsEngine {
   const TlsSettings settings_;
   const std::string host_;
   std::string key_password_;
+  std::shared_ptr<TlsSession> resumed_;  ///< The session to continue, or nullptr.
   State state_ = State::Start;
   TlsInfo info_;
   Bytes input_;
