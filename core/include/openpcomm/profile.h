@@ -18,6 +18,7 @@
 #include "openpcomm/session_vt.h"
 #include "openpcomm/table.h"
 #include "openpcomm/tls_settings.h"
+#include "openpcomm/toolbar_layout.h"
 
 namespace openpcomm {
 
@@ -43,6 +44,8 @@ struct Appearance {
   /// The place of the window: left, top, width and height. The width 0 is
   /// for a place that Windows selects.
   std::array<int, 4> window{};
+  std::string toolbar_file;  ///< A toolbar file, or an empty text for the standard toolbar.
+  ToolbarStyle toolbar_style = ToolbarStyle::PicturesAndText;
 
   bool operator==(const Appearance&) const = default;
 

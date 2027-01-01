@@ -71,7 +71,8 @@ TEST(profile_writes_all_settings) {
   profile.screen_size = {62, 160};
   profile.code_page = 1140;
   Appearance& look = profile.appearance;
-  look = {"Terminal", false, 20, look.colors, CursorShape::Block, false, RuleLines::Cross, false, true, false, {-5, 10, 700, 500}};
+  look = {"Terminal", false, 20, look.colors, CursorShape::Block, false, RuleLines::Cross, false, true, false,
+          {-5, 10, 700, 500}, "c.bar", ToolbarStyle::Text};
   look.colors[3] = 0x123456;
   IniFile file;
   profile.write(file);

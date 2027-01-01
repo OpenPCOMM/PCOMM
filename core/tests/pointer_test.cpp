@@ -5,6 +5,7 @@
 #include "openpcomm/mouse_map.h"
 #include "openpcomm/response_time.h"
 #include "openpcomm/screen_text.h"
+#include "openpcomm/toolbar_layout.h"
 #include "test.h"
 
 using namespace openpcomm;
@@ -115,4 +116,20 @@ TEST(response_times) {
   CHECK_EQ(time.update(Inhibit::NotConnected, start + 9s), false);
   CHECK_EQ(time.count(), 2);
   CHECK_EQ(time.last() == 400ms && time.average() == 300ms && time.longest() == 400ms, true);
+}
+
+TEST(toolbar_files) {
+  for (const auto type : {KeyboardType::Keyboard3270, KeyboardType::KeyboardVt}) {
+    ToolbarLayout layout = ToolbarLayout::standard();
+    layout.items.insert(layout.items.begin() + 2, ActionButton{"Sign on", RunMacro{"logon"}, {}});
+    layout.items.emplace_back(ActionButton{"", TypeText{"a#\"b"}, {}});
+    CHECK_EQ(ToolbarLayout::read(IniFile(layout.to_file(type).text()), type) == layout, true);
+  }
+  const auto read = [](const char* text) { return ToolbarLayout::read(IniFile(text), KeyboardType::Keyboard3270); };
+  CHECK_EQ(read("[Profile]\nid=BAR\n").has_value(), false);
+  CHECK_EQ(read("[OpenPCOMM]\nToolBarItems=65\n").has_value(), false);
+  CHECK_EQ(read("[OpenPCOMM]\nToolBarItems=0\n")->items.size(), 0u);
+  // The program ignores a part that it does not know.
+  const auto newer = read("[OpenPCOMM]\nToolBarItems=3\n[ToolBar]\nItem1=Copy\nItem2=Future\nItem3=Separator\n");
+  CHECK_EQ(newer->items == (std::vector<ToolbarItem>{ToolbarPart::Copy, ToolbarPart::Separator}), true);
 }

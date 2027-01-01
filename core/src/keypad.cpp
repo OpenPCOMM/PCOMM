@@ -12,16 +12,6 @@ namespace {
 
 constexpr const char* kOwn = "OpenPCOMM";
 
-/// Read a number.
-/// @param text  The text.
-/// @param base  10 or 16.
-/// @return No value if the text has other characters.
-std::optional<int> read_number(const std::string& text, int base = 10) {
-  int out = 0;
-  const auto result = std::from_chars(text.data(), text.data() + text.size(), out, base);
-  return result.ec == std::errc{} && result.ptr == text.data() + text.size() ? std::optional(out) : std::nullopt;
-}
-
 /// Return the keys that follow each other.
 Keypad::Pad keys(const char* prefix, Key first, int number, int count) {
   Keypad::Pad out;
@@ -39,6 +29,12 @@ Keypad::Pad join(Keypad::Pad first, const Keypad::Pad& second) {
 
 }  // namespace
 
+std::optional<int> read_number(const std::string& text, int base) {
+  int out = 0;
+  const auto result = std::from_chars(text.data(), text.data() + text.size(), out, base);
+  return result.ec == std::errc{} && result.ptr == text.data() + text.size() ? std::optional(out) : std::nullopt;
+}
+
 std::string ActionButton::text() const {
   if (!label.empty() || std::holds_alternative<std::monostate>(action)) {
     return label;
@@ -48,6 +44,34 @@ std::string ActionButton::text() const {
   }
   const auto* macro = std::get_if<RunMacro>(&action);
   return macro != nullptr ? macro->name : action_label(action);
+}
+
+ActionButton ActionButton::read(const IniFile& file, const std::string& section, int number, KeyboardType type) {
+  const std::string key = std::to_string(number);
+  ActionButton out;
+  if (const auto text = file.get(section, "Button" + key)) {
+    out.action = parse_action(*text, type == KeyboardType::KeyboardVt);
+  }
+  out.label = file.get(section, "Label" + key, "");
+  if (const auto color = read_number(file.get(section, "Color" + key, ""), 16); color && *color >= 0 && *color <= 0xffffff) {
+    out.color = static_cast<std::uint32_t>(*color);
+  }
+  return out;
+}
+
+void ActionButton::write(IniFile& file, const std::string& section, int number, KeyboardType type) const {
+  const std::string key = std::to_string(number);
+  if (!std::holds_alternative<std::monostate>(action)) {
+    file.set(section, "Button" + key, action_text(action, type == KeyboardType::KeyboardVt));
+  }
+  if (!label.empty()) {
+    file.set(section, "Label" + key, label);
+  }
+  if (color) {
+    char text[16];
+    std::snprintf(text, sizeof text, "%06X", static_cast<unsigned>(*color));
+    file.set(section, "Color" + key, text);
+  }
 }
 
 Keypad Keypad::standard(KeyboardType type) {
@@ -111,15 +135,7 @@ std::optional<Keypad> Keypad::read(const IniFile& file, KeyboardType type) {
   for (int pad = 0; pad < kPads; ++pad) {
     const std::string section = "Pad" + std::to_string(pad + 1);
     for (std::size_t i = 0; i < out.pads[pad].size(); ++i) {
-      const std::string number = std::to_string(i + 1);
-      ActionButton& button = out.pads[pad][i];
-      if (const auto text = file.get(section, "Button" + number)) {
-        button.action = parse_action(*text, type == KeyboardType::KeyboardVt);
-      }
-      button.label = file.get(section, "Label" + number, "");
-      if (const auto color = read_number(file.get(section, "Color" + number, ""), 16); color && *color >= 0 && *color <= 0xffffff) {
-        button.color = static_cast<std::uint32_t>(*color);
-      }
+      out.pads[pad][i] = ActionButton::read(file, section, static_cast<int>(i) + 1, type);
     }
   }
   return out;
@@ -133,19 +149,7 @@ IniFile Keypad::to_file(KeyboardType type) const {
   for (int pad = 0; pad < kPads; ++pad) {
     const std::string section = "Pad" + std::to_string(pad + 1);
     for (std::size_t i = 0; i < pads[pad].size(); ++i) {
-      const ActionButton& button = pads[pad][i];
-      const std::string number = std::to_string(i + 1);
-      if (!std::holds_alternative<std::monostate>(button.action)) {
-        out.set(section, "Button" + number, action_text(button.action, type == KeyboardType::KeyboardVt));
-      }
-      if (!button.label.empty()) {
-        out.set(section, "Label" + number, button.label);
-      }
-      if (button.color) {
-        char color[16];
-        std::snprintf(color, sizeof color, "%06X", static_cast<unsigned>(*button.color));
-        out.set(section, "Color" + number, color);
-      }
+      pads[pad][i].write(out, section, static_cast<int>(i) + 1, type);
     }
   }
   return out;

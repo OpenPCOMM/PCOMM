@@ -5,43 +5,18 @@
 
 #include <utility>
 
-#include "keyboard_dialogs.h"
+#include "action_file.h"
 #include "macros.h"
 #include "pointer_dialogs.h"
-#include "text.h"
 
 namespace openpcomm {
 
-namespace {
-
-/// Read a file with actions.
-/// @tparam File   The class of the content.
-/// @param name    The name in the settings. It can be empty.
-/// @param usual   The content if there is no file.
-/// @param profile, folder, error  The parameters of load_keypad().
-template <typename File>
-File load(const std::string& name, File usual, const Profile& profile, const CString& folder, CString& error) {
-  if (name.empty()) {
-    return usual;
-  }
-  const CString path = with_folder(to_window(name), folder);
-  const auto text = read_file(path);
-  if (const auto file = text ? File::read(IniFile(*text), keyboard_of(profile.type)) : std::nullopt) {
-    return *file;
-  }
-  error = (text ? _T("A different program made the file ") : _T("The program cannot read the file ")) + path +
-          _T(". The session uses the standard functions.");
-  return usual;
-}
-
-}  // namespace
-
 Keypad load_keypad(const Profile& profile, const CString& folder, CString& error) {
-  return load(profile.pointer.keypad_file, Keypad::standard(keyboard_of(profile.type)), profile, folder, error);
+  return load_action_file(profile.pointer.keypad_file, Keypad::standard(keyboard_of(profile.type)), profile, folder, error);
 }
 
 MouseMap load_mouse(const Profile& profile, const CString& folder, CString& error) {
-  return load(profile.pointer.mouse_file, MouseMap(), profile, folder, error);
+  return load_action_file(profile.pointer.mouse_file, MouseMap(), profile, folder, error);
 }
 
 PointerController::PointerController(CWnd& window, TerminalView& view, Profile& profile)

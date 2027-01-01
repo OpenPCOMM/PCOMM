@@ -13,6 +13,12 @@
 
 namespace openpcomm {
 
+/// Read a number in a file.
+/// @param text  The text.
+/// @param base  10 or 16.
+/// @return No value if the text has other characters.
+std::optional<int> read_number(const std::string& text, int base = 10);
+
 /// A button with an action. The keypad and the toolbar have such buttons.
 struct ActionButton {
   std::string label;  ///< The text on the button, or an empty text for the name of the action.
@@ -21,6 +27,13 @@ struct ActionButton {
 
   /// Return the text to show.
   std::string text() const;
+  /// Read a button from a file.
+  /// @param section  The section.
+  /// @param number   The number of the button, from 1.
+  /// @param type     The type of keyboard of the session.
+  static ActionButton read(const IniFile& file, const std::string& section, int number, KeyboardType type);
+  /// Write the button. The parameters are the same as for read().
+  void write(IniFile& file, const std::string& section, int number, KeyboardType type) const;
   bool operator==(const ActionButton&) const = default;
 };
 
