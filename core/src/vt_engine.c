@@ -18,3 +18,7 @@ struct vt_key_modes vt_engine_key_modes(const dmc_vt* vt) {
 void vt_engine_set_answerback(dmc_vt* vt, const char* text) {
   snprintf(vt->answerback, sizeof vt->answerback, "%s", text);
 }
+
+int vt_engine_is_loaded(const dmc_vt* vt, uint32_t character) {
+  return vt->soft_glyphs != NULL && font_index(vt->soft_glyphs, character) >= 0;
+}

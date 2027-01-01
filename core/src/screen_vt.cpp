@@ -161,7 +161,8 @@ void ScreenVt::render(std::span<DisplayCell> cells) const {
       out->blink = has(DMC_CELL_BLINK);
       out->bold = has(DMC_CELL_BOLD);
       out->italic = has(DMC_CELL_ITALIC);
-      out->bitmap = has(DMC_CELL_GLYPH) && !has(DMC_CELL_INVISIBLE);
+      out->bitmap = has(DMC_CELL_GLYPH) && !has(DMC_CELL_INVISIBLE) &&
+                    (options_.bitmap_font || vt_engine_is_loaded(vt_.get(), cell.ch));
       out->wide = has(DMC_CELL_WIDE);
       out->line = line;
     }
@@ -252,11 +253,12 @@ std::optional<Bytes> ScreenVt::character(char32_t character) const {
 }
 
 Bytes ScreenVt::mouse(const MouseEvent& event) const {
-  using Button = MouseEvent::Button;
+  // The codes of the buttons, in the order of MouseEvent::Button.
+  constexpr int kButtons[] = {0, 2, 1, 64, 65};
   if (scrolled_ != 0 || !dmc_vt_mouse_wanted(vt_.get())) {
     return {};
   }
-  const int button = event.button == Button::Left ? 0 : event.button == Button::Middle ? 1 : 2;
+  const int button = kButtons[static_cast<int>(event.button)];
   const bool press = event.action != MouseEvent::Action::Release;
   char buffer[32];
   const int count = dmc_vt_mouse(vt_.get(), button, event.position % columns(), event.position / columns(), press, 0,

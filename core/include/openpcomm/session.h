@@ -79,8 +79,6 @@ class Session {
   virtual void scroll(int rows) { static_cast<void>(rows); }
   /// Return the number of old rows that the session keeps now.
   virtual int history() const { return 0; }
-  /// Return the number of old rows that the screen shows.
-  virtual int scrolled() const { return 0; }
   /// Return the title that the host gave the window, or an empty text.
   virtual std::string title() const { return {}; }
   /// Return the text that the host sent to the printer, and forget it.

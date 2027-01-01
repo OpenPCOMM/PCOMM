@@ -9,6 +9,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "openpcomm/profile.h"
@@ -79,6 +80,8 @@ class TerminalView : public CWnd {
   afx_msg void OnMButtonDblClk(UINT flags, CPoint point) {
     send_mouse(MouseEvent::Button::Middle, MouseEvent::Action::DoubleClick, flags, point);
   }
+  afx_msg BOOL OnMouseWheel(UINT flags, short delta, CPoint point);
+  afx_msg void OnVScroll(UINT code, UINT position, CScrollBar* bar);
   afx_msg UINT OnGetDlgCode() { return DLGC_WANTALLKEYS; }
   DECLARE_MESSAGE_MAP()
 
@@ -98,9 +101,12 @@ class TerminalView : public CWnd {
   void invert_overlay(CDC& dc);
   void show_overlay(CDC& dc);
   void hide_overlay(CDC& dc);
+  void scroll(int rows);
+  void show_scroll_bar();
   void type(char32_t character);
   bool handle_key(UINT key, UINT flags);
   KeyboardType keyboard() const;
+  int position_at(CPoint point) const;
   void send_mouse(MouseEvent::Button button, MouseEvent::Action action, UINT flags, CPoint point);
 
   Session* session_ = nullptr;
@@ -109,6 +115,7 @@ class TerminalView : public CWnd {
   ScreenImage image_;
   OperatorInfo info_;
   void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text);
+  void paint_bitmap(CDC& dc, const CRect& cell, char32_t character, COLORREF foreground, COLORREF background);
 
   CFont font_;
   /// The fonts for bold, italic and large characters. The view makes each
@@ -121,6 +128,8 @@ class TerminalView : public CWnd {
   bool blink_hidden_ = false;  ///< The blinking characters do not show now.
   bool cursor_hidden_ = false;
   bool overlay_shown_ = false;
+  bool overlay_has_cursor_ = true;  ///< The host did not hide the cursor.
+  std::pair<int, int> scroll_bar_{-1, -1};  ///< The values that it shows: old rows and place.
   CPoint overlay_;             ///< The cell of the cursor: column and row.
   /// The function of a Ctrl key that is down while no other key came.
   std::optional<Key> control_key_;

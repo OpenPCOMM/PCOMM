@@ -46,9 +46,15 @@ class ScreenVt : public Screen {
     ScreenSize size = {};
     int history = 1000;      ///< The maximum number of old rows.
     std::string answerback = {};  ///< The answer to ENQ.
+    /// Use the bitmap font of a PC terminal. Characters that the host loads
+    /// always have a bitmap.
+    bool bitmap_font = true;
 
     bool operator==(const Options&) const = default;
   };
+
+  /// The longest answer to ENQ, in characters.
+  static constexpr int kMaxAnswerback = 30;
 
   /// @param options  The settings.
   explicit ScreenVt(Options options);
@@ -63,6 +69,8 @@ class ScreenVt : public Screen {
 
   void render(std::span<DisplayCell> cells) const override;
   bool cursor_visible() const override;
+  ScreenSize bitmap_size(char32_t character) const override;
+  std::uint32_t bitmap_row(char32_t character, int row) const override;
 
   /// Show older or newer rows.
   /// @param rows  A positive number shows older rows.
@@ -92,13 +100,6 @@ class ScreenVt : public Screen {
   std::string title() const;
   /// Return the text for the printer, and forget it.
   std::string take_printed();
-
-  /// Return the size of the bitmap of a character.
-  /// @return Rows and columns in pixels. The size is 0 if the terminal has no
-  ///         bitmap for the character.
-  ScreenSize bitmap_size(char32_t character) const;
-  /// Return one row of a bitmap. The pixel at the left is the highest bit.
-  std::uint32_t bitmap_row(char32_t character, int row) const;
 
  private:
   /// Deletes the terminal.

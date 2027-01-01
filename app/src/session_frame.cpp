@@ -25,7 +25,11 @@ constexpr Key kMenuKeys[] = {
     Key::Enter, Key::Clear,           Key::Reset,      Key::Attention, Key::SysReq,    Key::Pa1,         Key::Pa2,
     Key::Pa3,   Key::EraseEndOfField, Key::EraseInput, Key::Duplicate, Key::FieldMark, Key::CursorSelect,
     Key::FieldExit, Key::FieldPlus,    Key::FieldMinus, Key::Help,      Key::Print,     Key::RollUp,      Key::RollDown,
-    Key::TestRequest};
+    Key::TestRequest,
+    // The keys of a VT display.
+    Key::Escape, Key::HoldScreen, Key::Break, Key::Compose, Key::Answerback, Key::Find, Key::Insert, Key::Delete,
+    Key::Select, Key::PreviousScreen, Key::NextScreen, Key::KeypadPf1, Key::KeypadPf2, Key::KeypadPf3, Key::KeypadPf4,
+    Key::F15, Key::F16};
 static_assert(std::size(kMenuKeys) == ID_KEY_LAST - ID_KEY_FIRST + 1);
 
 /// Return the place of a window when it is not minimized or maximized.
@@ -131,10 +135,12 @@ void SessionFrame::make_connection() {
 /// Show the keys of the type of session in the Keys menu.
 void SessionFrame::show_keys_menu() {
   constexpr int kKeysPopup = 3;
-  const bool is_5250 = profile_.type == SessionType::Display5250;
-  const int place = is_5250 ? 0 : kKeysPopup;
+  // The menus in the order of the type SessionType.
+  constexpr UINT kMenus[] = {IDR_SESSION, IDR_KEYS_5250, IDR_KEYS_VT};
+  const UINT menu = kMenus[static_cast<int>(profile_.type)];
+  const int place = menu == IDR_SESSION ? kKeysPopup : 0;
   CMenu source;
-  source.LoadMenu(is_5250 ? IDR_KEYS_5250 : IDR_SESSION);
+  source.LoadMenu(menu);
   // The popup must not be in two menus, because each one deletes it.
   const HMENU popup = source.GetSubMenu(place)->m_hMenu;
   source.RemoveMenu(place, MF_BYPOSITION);
@@ -189,6 +195,9 @@ void SessionFrame::update_title() {
   title.Format(_T("Session %c - %s [%d x %d]"), letter_,
                static_cast<LPCTSTR>(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_)), screen.rows(),
                screen.columns());
+  if (const std::string host = connection_->session().title(); !host.empty()) {
+    title += _T(" - ") + to_window(host);
+  }
   if (title != title_) {
     title_ = title;
     SetWindowText(title);
@@ -318,7 +327,9 @@ void SessionFrame::OnColors() { edit_appearance(ColorsDialog(profile_, this)); }
 void SessionFrame::OnCursor() { edit_appearance(CursorDialog(profile_, this)); }
 
 void SessionFrame::OnTrace() {
-  TraceDialog(connection_->session().trace(), CodePage::find(profile_.code_page), this).DoModal();
+  // A VT host sends ASCII, which needs no code page.
+  const CodePage* page = profile_.type == SessionType::DisplayVt ? nullptr : CodePage::find(profile_.code_page);
+  TraceDialog(connection_->session().trace(), page, this).DoModal();
 }
 
 /// Make the window as large as the font needs. An automatic font starts

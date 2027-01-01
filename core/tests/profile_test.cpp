@@ -116,7 +116,7 @@ TEST(profile_for_vt) {
   profile.type = SessionType::DisplayVt;
   profile.host = "host.example";
   profile.screen_size = {144, 132};
-  profile.vt.terminal = {"VT340", VtEncoding::Latin9, {}, 500, "answer"};
+  profile.vt.terminal = {"VT340", VtEncoding::Latin9, {}, 500, "answer", false};
   profile.vt.backspace_is_delete = false;
   IniFile file;
   profile.write(file);

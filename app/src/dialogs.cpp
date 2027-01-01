@@ -14,8 +14,6 @@ namespace openpcomm {
 
 namespace {
 
-constexpr int kMaxScreenPositions = 16383;
-
 /// The languages of the code pages.
 constexpr struct {
   int number;
@@ -39,7 +37,16 @@ constexpr const TCHAR* kColorNames[kColorCount] = {
     _T("Pale turquoise"), _T("Grey"), _T("Bright white"), _T("No color: input"), _T("No color: bright input"),
     _T("No color: protected"), _T("No color: bright protected")};
 
-constexpr const TCHAR* kScreenSizes[] = {_T("24x80"), _T("32x80"), _T("43x80"), _T("27x132"), _T("62x160")};
+/// The names of the sets of characters, in the order of VtEncoding.
+constexpr const TCHAR* kEncodingNames[] = {_T("ASCII"), _T("DEC Multinational"), _T("ISO 8859-1, Latin 1"),
+                                           _T("ISO 8859-15, Latin 9"), _T("UTF-8")};
+
+/// Return a size as text, for example 24x80.
+CString size_text(ScreenSize size) {
+  CString out;
+  out.Format(_T("%dx%d"), size.rows, size.columns);
+  return out;
+}
 
 COLORREF to_colorref(std::uint32_t rgb) { return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff); }
 
@@ -97,6 +104,33 @@ CString ProfileDialog::trimmed_text(int id) {
   return text;
 }
 
+void ProfileDialog::show_sizes(const std::vector<ScreenSize>& sizes) {
+  for (const ScreenSize size : sizes) {
+    add_item(IDC_SCREEN_SIZE, size_text(size));
+  }
+  SetDlgItemText(IDC_SCREEN_SIZE, size_text(profile_.screen_size));
+}
+
+bool ProfileDialog::read_size() {
+  CString text = trimmed_text(IDC_SCREEN_SIZE);
+  text.MakeLower();
+  ScreenSize size{0, 0};
+  if (const int x = text.Find(_T('x')); x > 0) {
+    size = {_ttoi(text.Left(x)), _ttoi(text.Mid(x + 1))};
+  }
+  const int max = Profile::max_positions(profile_.type);
+  if (size.rows < 24 || size.columns < 80 || size.rows > 255 || size.columns > 255 || size.rows * size.columns > max) {
+    text.Format(_T("Enter a size of 24x80 or larger, for example 43x80. The screen can have up to %d positions, ")
+                _T("and up to 255 rows and columns."),
+                max);
+    MessageBox(text, _T("Session Parameters"), MB_ICONEXCLAMATION);
+    GetDlgItem(IDC_SCREEN_SIZE)->SetFocus();
+    return false;
+  }
+  profile_.screen_size = size;
+  return true;
+}
+
 void ProfileDialog::show_code_pages() {
   for (const int number : CodePage::numbers()) {
     add_item(IDC_CODE_PAGE, code_page_name(number), number);
@@ -120,6 +154,7 @@ BOOL SessionDialog::OnInitDialog() {
   CDialog::OnInitDialog();
   add_item(IDC_HOST_TYPE, _T("IBM mainframe, 3270 display"), static_cast<int>(SessionType::Display3270));
   add_item(IDC_HOST_TYPE, _T("IBM i, 5250 display"), static_cast<int>(SessionType::Display5250));
+  add_item(IDC_HOST_TYPE, _T("Linux, UNIX or OpenVMS, VT display"), static_cast<int>(SessionType::DisplayVt));
   select_data(IDC_HOST_TYPE, static_cast<int>(profile_.type));
   OnHostType();
   return TRUE;
@@ -128,11 +163,15 @@ BOOL SessionDialog::OnInitDialog() {
 /// Use the selected type of host.
 void SessionDialog::OnHostType() {
   profile_.type = static_cast<SessionType>(selected_data(IDC_HOST_TYPE));
-  const bool is_5250 = profile_.type == SessionType::Display5250;
+  // The links in the order of the type SessionType.
+  constexpr const TCHAR* kLinks[] = {_T("Telnet (TN3270 and TN3270E) over TCP/IP"),
+                                     _T("Telnet (TN5250 and TN5250E) over TCP/IP"), _T("Telnet over TCP/IP")};
   static_cast<CComboBox*>(GetDlgItem(IDC_LINK_TYPE))->ResetContent();
-  add_item(IDC_LINK_TYPE, is_5250 ? _T("Telnet (TN5250 and TN5250E) over TCP/IP") : _T("Telnet (TN3270 and TN3270E) over TCP/IP"));
+  add_item(IDC_LINK_TYPE, kLinks[static_cast<int>(profile_.type)]);
   select_data(IDC_LINK_TYPE, 0);
-  if (is_5250 && std::ranges::count(Profile::sizes5250(), profile_.screen_size) == 0) {
+  const ScreenSize size = profile_.screen_size;
+  if (size.rows * size.columns > Profile::max_positions(profile_.type) ||
+      (profile_.type == SessionType::Display5250 && std::ranges::count(Profile::sizes5250(), size) == 0)) {
     profile_.screen_size = {};
   }
   show_summary();
@@ -147,9 +186,13 @@ void SessionDialog::show_summary() {
     text.Format(_T("%s, port %d"), static_cast<LPCTSTR>(to_window(profile_.host)), profile_.port);
   }
   SetDlgItemText(IDC_LINK_TEXT, text);
-  text.Format(_T("%dx%d, code page %03d"), profile_.screen_size.rows, profile_.screen_size.columns,
-              profile_.code_page);
-  SetDlgItemText(IDC_PARAMETERS_TEXT, text);
+  if (profile_.type == SessionType::DisplayVt) {
+    const ScreenVt::Options& terminal = profile_.vt.terminal;
+    text = _T(", ") + to_window(terminal.machine) + _T(", ") + kEncodingNames[static_cast<int>(terminal.encoding)];
+  } else {
+    text.Format(_T(", code page %03d"), profile_.code_page);
+  }
+  SetDlgItemText(IDC_PARAMETERS_TEXT, size_text(profile_.screen_size) + text);
 }
 
 void SessionDialog::OnLink() {
@@ -158,10 +201,10 @@ void SessionDialog::OnLink() {
 }
 
 void SessionDialog::OnParameters() {
-  if (profile_.type == SessionType::Display5250) {
-    Parameters5250Dialog(profile_, this).DoModal();
-  } else {
-    ParametersDialog(profile_, this).DoModal();
+  switch (profile_.type) {
+    case SessionType::Display3270: ParametersDialog(profile_, this).DoModal(); break;
+    case SessionType::Display5250: Parameters5250Dialog(profile_, this).DoModal(); break;
+    case SessionType::DisplayVt: ParametersVtDialog(profile_, this).DoModal(); break;
   }
   show_summary();
 }
@@ -230,12 +273,7 @@ ParametersDialog::ParametersDialog(Profile& profile, CWnd* parent)
 
 BOOL ParametersDialog::OnInitDialog() {
   CDialog::OnInitDialog();
-  for (const TCHAR* size : kScreenSizes) {
-    add_item(IDC_SCREEN_SIZE, size);
-  }
-  CString size;
-  size.Format(_T("%dx%d"), profile_.screen_size.rows, profile_.screen_size.columns);
-  SetDlgItemText(IDC_SCREEN_SIZE, size);
+  show_sizes({{24, 80}, {32, 80}, {43, 80}, {27, 132}, {62, 160}});
   show_code_pages();
   SetDlgItemText(IDC_LU_NAMES, to_window(profile_.lu_names));
   CheckDlgButton(IDC_TN3270E, profile_.tn3270e);
@@ -243,23 +281,9 @@ BOOL ParametersDialog::OnInitDialog() {
 }
 
 void ParametersDialog::OnOK() {
-  CString text;
-  GetDlgItemText(IDC_SCREEN_SIZE, text);
-  text.MakeLower();
-  ScreenSize size{0, 0};
-  const int x = text.Find(_T('x'));
-  if (x > 0) {
-    size = {_ttoi(text.Left(x)), _ttoi(text.Mid(x + 1))};
-  }
-  if (size.rows < 24 || size.columns < 80 || size.rows > 255 || size.columns > 255 ||
-      size.rows * size.columns > kMaxScreenPositions) {
-    MessageBox(_T("Enter a size of 24x80 or larger, for example 43x80. The screen can have up to 16383 positions, ")
-               _T("and up to 255 rows and columns."),
-               _T("Session Parameters"), MB_ICONEXCLAMATION);
-    GetDlgItem(IDC_SCREEN_SIZE)->SetFocus();
+  if (!read_size()) {
     return;
   }
-  profile_.screen_size = size;
   profile_.code_page = selected_data(IDC_CODE_PAGE);
   profile_.lu_names = from_window(trimmed_text(IDC_LU_NAMES));
   profile_.tn3270e = IsDlgButtonChecked(IDC_TN3270E) != 0;
@@ -275,9 +299,7 @@ Parameters5250Dialog::Parameters5250Dialog(Profile& profile, CWnd* parent)
 BOOL Parameters5250Dialog::OnInitDialog() {
   CDialog::OnInitDialog();
   for (const ScreenSize size : Profile::sizes5250()) {
-    CString text;
-    text.Format(_T("%dx%d"), size.rows, size.columns);
-    add_item(IDC_SCREEN_SIZE, text, size.columns);
+    add_item(IDC_SCREEN_SIZE, size_text(size), size.columns);
   }
   select_data(IDC_SCREEN_SIZE, profile_.screen_size.columns);
   show_code_pages();
@@ -308,6 +330,57 @@ void Parameters5250Dialog::OnOK() {
   profile_.enhanced = IsDlgButtonChecked(IDC_ENHANCED) != 0;
   profile_.sign_on.user = from_window(trimmed_text(IDC_USER));
   profile_.sign_on.method = static_cast<SignOn::Method>(selected_data(IDC_METHOD));
+  CDialog::OnOK();
+}
+
+// ---------------------------------------------------------------------------
+// ParametersVtDialog
+
+ParametersVtDialog::ParametersVtDialog(Profile& profile, CWnd* parent)
+    : ProfileDialog(IDD_PARAMETERS_VT, profile, parent) {}
+
+BOOL ParametersVtDialog::OnInitDialog() {
+  CDialog::OnInitDialog();
+  const ScreenVt::Options& terminal = profile_.vt.terminal;
+  const auto machines = VtMachine::all();
+  for (int i = 0; i < static_cast<int>(machines.size()); ++i) {
+    add_item(IDC_MACHINE, to_window(machines[i].name), i);
+    if (terminal.machine == machines[i].name) {
+      select_data(IDC_MACHINE, i);
+    }
+  }
+  show_sizes({{24, 80}, {36, 80}, {48, 80}, {72, 80}, {144, 80}, {24, 132}, {36, 132}, {48, 132}, {72, 132}, {144, 132}});
+  for (int i = 0; i < static_cast<int>(std::size(kEncodingNames)); ++i) {
+    add_item(IDC_ENCODING, kEncodingNames[i], i);
+  }
+  select_data(IDC_ENCODING, static_cast<int>(terminal.encoding));
+  SetDlgItemInt(IDC_HISTORY, static_cast<UINT>(terminal.history), FALSE);
+  static_cast<CEdit*>(GetDlgItem(IDC_ANSWERBACK))->SetLimitText(ScreenVt::kMaxAnswerback);
+  SetDlgItemText(IDC_ANSWERBACK, to_window(terminal.answerback));
+  CheckDlgButton(IDC_BACKSPACE, profile_.vt.backspace_is_delete);
+  CheckDlgButton(IDC_BITMAP_FONT, terminal.bitmap_font);
+  return TRUE;
+}
+
+void ParametersVtDialog::OnOK() {
+  const UINT history = GetDlgItemInt(IDC_HISTORY, nullptr, FALSE);
+  if (history > static_cast<UINT>(Profile::kMaxHistory)) {
+    CString text;
+    text.Format(_T("The program can keep up to %d old rows."), Profile::kMaxHistory);
+    MessageBox(text, _T("Session Parameters"), MB_ICONEXCLAMATION);
+    GetDlgItem(IDC_HISTORY)->SetFocus();
+    return;
+  }
+  if (!read_size()) {
+    return;
+  }
+  ScreenVt::Options& terminal = profile_.vt.terminal;
+  terminal.machine = VtMachine::all()[selected_data(IDC_MACHINE)].name;
+  terminal.encoding = static_cast<VtEncoding>(selected_data(IDC_ENCODING));
+  terminal.history = static_cast<int>(history);
+  terminal.answerback = from_window(trimmed_text(IDC_ANSWERBACK));
+  terminal.bitmap_font = IsDlgButtonChecked(IDC_BITMAP_FONT) != 0;
+  profile_.vt.backspace_is_delete = IsDlgButtonChecked(IDC_BACKSPACE) != 0;
   CDialog::OnOK();
 }
 

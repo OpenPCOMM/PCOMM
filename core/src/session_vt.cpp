@@ -57,6 +57,7 @@ OperatorInfo SessionVt::info() const {
   out.column = screen_.cursor() % screen_.columns() + 1;
   out.owner = connected_ ? OperatorInfo::Owner::Text : OperatorInfo::Owner::None;
   out.inhibit = !connected_ ? Inhibit::NotConnected : held_ ? Inhibit::Hold : Inhibit::None;
+  out.scrolled = screen_.scrolled();
   out.compose = compose_.active();
   return out;
 }
@@ -172,8 +173,13 @@ void SessionVt::do_type(char32_t character) {
 }
 
 void SessionVt::mouse(const MouseEvent& event) {
+  constexpr int kWheelRows = 3;
   if (const Bytes data = screen_.mouse(event); connected_ && !data.empty()) {
     telnet_.send(data);
+  } else if (event.button == MouseEvent::Button::WheelUp) {
+    screen_.scroll(kWheelRows);
+  } else if (event.button == MouseEvent::Button::WheelDown) {
+    screen_.scroll(-kWheelRows);
   }
 }
 

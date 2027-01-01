@@ -26,7 +26,8 @@ class SessionVt : public Session {
 
   /// The user cannot move the cursor of a VT terminal with the mouse.
   void point(int) override {}
-  /// Send the mouse event, if the host asked for it.
+  /// Send the mouse event, if the host asked for it. Else the wheel moves
+  /// the view to older or newer rows.
   void mouse(const MouseEvent& event) override;
   KeyboardType keyboard() const override { return KeyboardType::KeyboardVt; }
   const Screen& screen() const override { return screen_; }
@@ -34,7 +35,6 @@ class SessionVt : public Session {
   bool take_alarm() override;
   void scroll(int rows) override { screen_.scroll(rows); }
   int history() const override { return screen_.history(); }
-  int scrolled() const override { return screen_.scrolled(); }
   std::string title() const override { return screen_.title(); }
   std::string take_printed() override { return screen_.take_printed(); }
 

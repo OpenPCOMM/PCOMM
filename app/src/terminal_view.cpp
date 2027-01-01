@@ -29,28 +29,31 @@ const char* inhibit_text(Inhibit inhibit) {
     case Inhibit::NumericOnly: return "X  Numbers only";
     case Inhibit::FieldFull: return "X  Field is full";
     case Inhibit::NotSupported: return "X  No function";
+    case Inhibit::Hold: return "X  Hold";
     case Inhibit::OperatorError: return "X  Error ";
   }
   return "";
 }
 
-/// Paint a symbol in a cell. A row of large characters shows one half of it.
-/// @param line  The size of the row. The other parameters are the same as
-///              the ones of paint_symbol().
-void paint_cell_symbol(CDC& dc, LineSize line, const CRect& cell, char32_t character, COLORREF foreground,
-                       COLORREF background) {
+/// Paint a picture in a cell. A row of large characters shows one half of it.
+/// @param line   The size of the row.
+/// @param cell   The rectangle of the cell.
+/// @param paint  The function that paints. It gets the rectangle of the full
+///               picture.
+template <typename Paint>
+void paint_picture(CDC& dc, LineSize line, const CRect& cell, Paint paint) {
   CRect whole = cell;
   if (line == LineSize::DoubleTop) {
     whole.bottom += cell.Height();
   } else if (line == LineSize::DoubleBottom) {
     whole.top -= cell.Height();
   } else {
-    paint_symbol(dc, cell, character, foreground, background);
+    paint(cell);
     return;
   }
   const int saved = dc.SaveDC();
   dc.IntersectClipRect(&cell);
-  paint_symbol(dc, whole, character, foreground, background);
+  paint(whole);
   dc.RestoreDC(saved);
 }
 
@@ -76,6 +79,8 @@ BEGIN_MESSAGE_MAP(TerminalView, CWnd)
   ON_WM_MBUTTONDOWN()
   ON_WM_MBUTTONUP()
   ON_WM_MBUTTONDBLCLK()
+  ON_WM_MOUSEWHEEL()
+  ON_WM_VSCROLL()
   ON_WM_GETDLGCODE()
 END_MESSAGE_MAP()
 
@@ -91,6 +96,9 @@ BOOL TerminalView::create(CWnd* parent, UINT id) {
 void TerminalView::set_session(Session* session) {
   session_ = session;
   image_.clear();
+  // Only a VT session keeps old rows.
+  scroll_bar_ = {-1, -1};
+  ShowScrollBar(SB_VERT, keyboard() == KeyboardType::KeyboardVt);
   select_font();
   refresh();
 }
@@ -185,6 +193,9 @@ CSize TerminalView::ideal_size() const {
   const Screen& screen = session_->screen();
   CRect rect(0, 0, cell_.cx * screen.columns(), cell_.cy * (screen.rows() + 1) + 2);
   ::AdjustWindowRectEx(&rect, GetStyle(), FALSE, GetExStyle());
+  if (keyboard() == KeyboardType::KeyboardVt) {
+    rect.right += GetSystemMetrics(SM_CXVSCROLL);
+  }
   return rect.Size();
 }
 
@@ -223,12 +234,13 @@ void TerminalView::refresh() {
   const OperatorInfo info = session_->info();
   const bool info_changed = info != info_;
   info_ = info;
+  show_scroll_bar();
   if (resized) {
     select_font();
     return;
   }
   const CPoint cursor(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
-  if (runs.empty() && !info_changed && cursor == overlay_) {
+  if (runs.empty() && !info_changed && cursor == overlay_ && screen.cursor_visible() == overlay_has_cursor_) {
     return;
   }
   CClientDC dc(this);
@@ -285,12 +297,17 @@ void TerminalView::paint_all(CDC& dc, const CRect& area) {
 /// @param dc    The device context. Its colors are set.
 /// @param look  The look of the cells.
 /// @param rect  The rectangle of the cells.
-/// @param text  The characters, one for each cell.
+/// @param text  The characters in UTF-16, one for each cell.
 void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text) {
   // The widths keep each character in its cell, also if the font uses a
   // different font for a character.
-  const int width = look.line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
-  const std::vector<INT> widths(text.size(), width);
+  const int width = (look.line == LineSize::Normal ? cell_.cx : 2 * cell_.cx) * (look.wide ? 2 : 1);
+  std::vector<INT> widths(text.size(), width);
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] >= 0xdc00 && text[i] <= 0xdfff) {
+      widths[i] = 0;  // The second half of a character has no cell.
+    }
+  }
   // The second row of large characters shows their lower half.
   const int top = look.line == LineSize::DoubleBottom ? rect.top - cell_.cy : rect.top;
   dc.SelectObject(&font_for(look));
@@ -298,11 +315,45 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
                 widths.data());
 }
 
+/// Paint a character that has a bitmap from the screen.
+/// @param cell  The rectangle of the character. The bitmap fills it.
+void TerminalView::paint_bitmap(CDC& dc, const CRect& cell, char32_t character, COLORREF foreground,
+                                COLORREF background) {
+  const Screen& screen = session_->screen();
+  const ScreenSize size = screen.bitmap_size(character);
+  const auto quad = [](COLORREF c) { return RGBQUAD{GetBValue(c), GetGValue(c), GetRValue(c), 0}; };
+  struct {
+    BITMAPINFOHEADER header;
+    RGBQUAD colors[2];
+  } info{};
+  info.header.biSize = sizeof info.header;
+  info.header.biWidth = size.columns;
+  info.header.biHeight = size.rows;
+  info.header.biPlanes = 1;
+  info.header.biBitCount = 1;
+  info.colors[0] = quad(background);
+  info.colors[1] = quad(foreground);
+  // Each row has 32 bits, with the pixel at the left in the highest bit of
+  // the first byte. The lowest row is the first one.
+  std::vector<BYTE> bits(static_cast<std::size_t>(size.rows) * 4);
+  for (int row = 0; row < size.rows; ++row) {
+    const std::uint32_t pixels = screen.bitmap_row(character, size.rows - 1 - row) << (32 - size.columns);
+    for (int i = 0; i < 4; ++i) {
+      bits[row * 4 + i] = static_cast<BYTE>(pixels >> (24 - 8 * i));
+    }
+  }
+  ::StretchDIBits(dc, cell.left, cell.top, cell.Width(), cell.Height(), 0, 0, size.columns, size.rows, bits.data(),
+                  reinterpret_cast<const BITMAPINFO*>(&info), DIB_RGB_COLORS, SRCCOPY);
+}
+
 /// Paint cells side by side. Cells with the same look go in one call.
 void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
   const LineSize line = image_.at(row, 0).line;
   const int shown = line == LineSize::Normal ? image_.columns() : (image_.columns() + 1) / 2;
   const int end = std::min(column + length, shown);
+  if (column > 0 && image_.at(row, column - 1).wide) {
+    --column;  // The character before also uses this cell.
+  }
   CFont* old_font = dc.SelectObject(&font_);
   std::vector<wchar_t> text;
   const auto same_look = [](DisplayCell a, const DisplayCell& b) {
@@ -313,12 +364,20 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     const DisplayCell& look = image_.at(row, column);
     const int start = column;
     text.clear();
-    bool has_symbols = false;
-    for (; column < end && same_look(look, image_.at(row, column)); ++column) {
+    bool has_symbols = look.bitmap;
+    // A wide character uses two cells. The second one is empty.
+    const int step = look.wide ? 2 : 1;
+    for (; column < end && same_look(look, image_.at(row, column)); column += step) {
       const char32_t character = image_.at(row, column).character;
-      const bool symbol = is_symbol(character);
-      has_symbols = has_symbols || symbol;
-      text.push_back(symbol ? L' ' : static_cast<wchar_t>(character));
+      if (look.bitmap || is_symbol(character)) {
+        has_symbols = true;
+        text.push_back(L' ');
+      } else if (character > 0xffff) {
+        text.push_back(static_cast<wchar_t>(0xd7c0 + (character >> 10)));
+        text.push_back(static_cast<wchar_t>(0xdc00 | (character & 0x3ff)));
+      } else {
+        text.push_back(static_cast<wchar_t>(character));
+      }
     }
     has_blink_ = has_blink_ || look.blink;
     COLORREF foreground = color(look.foreground);
@@ -336,10 +395,20 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     if (look.underline && line != LineSize::DoubleTop) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
     }
+    if (look.strike) {
+      dc.FillSolidRect(rect.left, rect.top + cell_.cy / 2, rect.Width(), 1, foreground);
+    }
     for (int at = start; (has_symbols || look.separator) && at < column; ++at) {
       const CRect cell = cell_rect(row, at);
-      if (const char32_t character = image_.at(row, at).character; is_symbol(character)) {
-        paint_cell_symbol(dc, line, cell, character, foreground, background);
+      const char32_t character = image_.at(row, at).character;
+      if (look.bitmap) {
+        paint_picture(dc, line, cell, [&](const CRect& whole) {
+          paint_bitmap(dc, whole, character, foreground, background);
+        });
+      } else if (is_symbol(character)) {
+        paint_picture(dc, line, cell, [&](const CRect& whole) {
+          paint_symbol(dc, whole, character, foreground, background);
+        });
       }
       if (look.separator) {
         dc.FillSolidRect(cell.left, cell.bottom - cell_.cy / 4, 1, cell_.cy / 4, foreground);
@@ -368,6 +437,12 @@ std::string TerminalView::oia_text() const {
   if (session_ != nullptr && session_->keyboard() == KeyboardType::Keyboard5250) {
     out += info_.message_waiting ? "Message  " : "         ";
     out += info_.system_request ? "SysReq  " : "        ";
+  }
+  if (info_.compose) {
+    out += "Compose  ";
+  }
+  if (info_.scrolled != 0) {
+    out += "History " + std::to_string(info_.scrolled) + "  ";
   }
   return out + info_.lu_name;
 }
@@ -398,7 +473,7 @@ void TerminalView::paint_oia(CDC& dc) {
 void TerminalView::invert_overlay(CDC& dc) {
   const CRect cell = cell_rect(overlay_.y, overlay_.x);
   const auto invert = [&dc](int x, int y, int width, int height) { dc.PatBlt(x, y, width, height, DSTINVERT); };
-  if (!cursor_hidden_) {
+  if (!cursor_hidden_ && overlay_has_cursor_) {
     int height = cell.Height();
     switch (appearance_.cursor) {
       case CursorShape::Underline: height = std::max(height / 8, 2); break;
@@ -421,6 +496,7 @@ void TerminalView::show_overlay(CDC& dc) {
   if (!overlay_shown_ && session_ != nullptr && image_.columns() > 0) {
     const Screen& screen = session_->screen();
     overlay_ = CPoint(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
+    overlay_has_cursor_ = screen.cursor_visible();
     invert_overlay(dc);
     overlay_shown_ = true;
   }
@@ -511,6 +587,13 @@ bool TerminalView::handle_key(UINT key, UINT flags) {
     type(*vt_control(key));
     return true;
   }
+  if (keyboard() == KeyboardType::KeyboardVt && modifiers == Modifiers{.shift = true} &&
+      (key == VK_PRIOR || key == VK_NEXT)) {
+    // One row of the last page stays on the screen.
+    const int page = session_->screen().rows() - 1;
+    scroll(key == VK_PRIOR ? page : -page);
+    return true;
+  }
   const bool keypad = key == VK_RETURN && (flags & kExtended) != 0;
   const auto found = find_key(keypad ? kKeypadReturn : key, modifiers, keyboard());
   if (found) {
@@ -576,6 +659,15 @@ KeyboardType TerminalView::keyboard() const {
   return session_ == nullptr ? KeyboardType::Keyboard3270 : session_->keyboard();
 }
 
+/// Return the position of the cell that is the nearest to a point.
+/// @param point  The place in the window.
+int TerminalView::position_at(CPoint point) const {
+  const int row = std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1);
+  const int width = image_.at(row, 0).line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
+  const int column = std::clamp<int>((point.x - origin_.x) / width, 0, image_.columns() - 1);
+  return row * image_.columns() + column;
+}
+
 /// Send an event of the mouse to the session.
 /// @param button  The button.
 /// @param action  What the user did with it.
@@ -595,14 +687,77 @@ void TerminalView::send_mouse(MouseEvent::Button button, MouseEvent::Action acti
   if (!release) {
     SetCapture();  // Thus the release comes here also from a different window.
   }
-  const int row = std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1);
-  const int width = image_.at(row, 0).line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
-  const int column = std::clamp<int>((point.x - origin_.x) / width, 0, image_.columns() - 1);
-  session_->mouse({button, action, (flags & MK_SHIFT) != 0, row * image_.columns() + column});
+  session_->mouse({button, action, (flags & MK_SHIFT) != 0, position_at(point)});
   if (on_input_) {
     on_input_();
   }
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// The old rows
+
+/// Show older or newer rows.
+/// @param rows  A positive number shows older rows.
+void TerminalView::scroll(int rows) {
+  if (session_ != nullptr) {
+    session_->scroll(rows);
+    refresh();
+  }
+}
+
+/// Show the number of old rows and the place of the view.
+void TerminalView::show_scroll_bar() {
+  const int history = session_->history();
+  const std::pair<int, int> values(history, history - info_.scrolled);
+  if (keyboard() != KeyboardType::KeyboardVt || values == scroll_bar_) {
+    return;
+  }
+  scroll_bar_ = values;
+  const int page = session_->screen().rows();
+  SCROLLINFO info{};
+  info.cbSize = sizeof info;
+  info.fMask = SIF_ALL | SIF_DISABLENOSCROLL;
+  info.nMax = history + page - 1;
+  info.nPage = static_cast<UINT>(page);
+  info.nPos = values.second;
+  SetScrollInfo(SB_VERT, &info);
+}
+
+void TerminalView::OnVScroll(UINT code, UINT, CScrollBar*) {
+  if (session_ == nullptr) {
+    return;
+  }
+  const int page = session_->screen().rows() - 1;
+  switch (code) {
+    case SB_LINEUP: scroll(1); break;
+    case SB_LINEDOWN: scroll(-1); break;
+    case SB_PAGEUP: scroll(page); break;
+    case SB_PAGEDOWN: scroll(-page); break;
+    case SB_THUMBTRACK:
+    case SB_THUMBPOSITION: {
+      // The place in the message has only 16 bits.
+      SCROLLINFO info{};
+      GetScrollInfo(SB_VERT, &info, SIF_TRACKPOS);
+      scroll(session_->history() - info_.scrolled - info.nTrackPos);
+      break;
+    }
+    default: break;
+  }
+}
+
+BOOL TerminalView::OnMouseWheel(UINT flags, short delta, CPoint point) {
+  if (keyboard() != KeyboardType::KeyboardVt) {
+    return CWnd::OnMouseWheel(flags, delta, point);
+  }
+  ScreenToClient(&point);
+  const auto button = delta > 0 ? MouseEvent::Button::WheelUp : MouseEvent::Button::WheelDown;
+  session_->mouse({button, MouseEvent::Action::Press, (flags & MK_SHIFT) != 0, position_at(point)});
+  if (on_input_) {
+    on_input_();
+  }
+  refresh();
+  return TRUE;
 }
 
 double TerminalView::measure_paint() {

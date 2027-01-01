@@ -190,7 +190,21 @@ TEST(vt_session_characters) {
   const ScreenSize size = pc.session.terminal().bitmap_size(U'█');
   CHECK((size == ScreenSize{16, 8}));
   CHECK_EQ(pc.session.terminal().bitmap_row(U'█', 0), 0xffu);
+  TesterSession no_bitmaps({.machine = "ANSI", .bitmap_font = false});
+  no_bitmaps.host("x");
+  CHECK(!no_bitmaps.cells()[0].bitmap);
   CHECK((TesterSession().session.terminal().bitmap_size(U'A') == ScreenSize{0, 0}));
+}
+
+TEST(vt_session_loaded_characters) {
+  // DECDLD: load a bitmap for the code X'21' of the set "@", 8 pixels wide.
+  TesterSession t({.bitmap_font = false});
+  t.host("\x1bP1;1;1;8;0;2;10;0{ @~??????~/~??????~\x1b\\\x1b( @!");
+  const DisplayCell cell = t.cells()[0];
+  CHECK(cell.bitmap);
+  const Screen& screen = t.session.screen();
+  CHECK_EQ(screen.bitmap_size(cell.character).columns, 8);
+  CHECK_EQ(screen.bitmap_row(cell.character, 0), 0x81u);
 }
 
 TEST(vt_session_compose) {
@@ -237,7 +251,7 @@ TEST(vt_session_history) {
   // New text does not move the rows that the user reads.
   t.host(lines(31, 32));
   CHECK_EQ(t.row(1, 6), "line 4");
-  CHECK_EQ(t.session.scrolled(), 5);
+  CHECK_EQ(t.session.info().scrolled, 5);
   // The history has a limit.
   t.host(lines(33, 60));
   CHECK_EQ(t.session.history(), 10);
@@ -247,7 +261,7 @@ TEST(vt_session_history) {
   CHECK_EQ(t.row(1, 7), "line 31");
   // The user types: the newest rows come back.
   t.type(U"x");
-  CHECK_EQ(t.session.scrolled(), 0);
+  CHECK_EQ(t.session.info().scrolled, 0);
   CHECK(t.session.screen().cursor_visible());
   CHECK_EQ(t.row(24, 7), "line 60");
 }
@@ -297,6 +311,12 @@ TEST(vt_session_mouse) {
   CHECK_EQ(send(), bytes("1B '[<0;3;2M'"));
   event.action = MouseEvent::Action::Release;
   CHECK_EQ(send(), bytes("1B '[<0;3;2m'"));
+  event = {.button = MouseEvent::Button::WheelUp, .position = 82};
+  CHECK_EQ(send(), bytes("1B '[<64;3;2M'"));
+  // The host does not want the wheel: it shows old rows.
+  t.host("\x1b[?1000l" + lines(1, 30));
+  CHECK_EQ(send(), Bytes{});
+  CHECK_EQ(t.session.info().scrolled, 3);
 }
 
 TEST(vt_session_printer) {

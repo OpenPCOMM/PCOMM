@@ -30,6 +30,12 @@ class ProfileDialog : public CDialog {
   void select_data(int id, int data);
   /// Return the text of a control without the spaces at its ends.
   CString trimmed_text(int id);
+  /// Fill the combo box of the screen size and show the one of the profile.
+  /// @param sizes  The sizes in the list.
+  void show_sizes(const std::vector<ScreenSize>& sizes);
+  /// Write the size in the combo box to the profile.
+  /// @return False if the size is not correct. Then the user sees a message.
+  bool read_size();
   /// Fill the combo box of the code pages and select the one of the profile.
   void show_code_pages();
 
@@ -79,6 +85,16 @@ class ParametersDialog : public ProfileDialog {
 class Parameters5250Dialog : public ProfileDialog {
  public:
   Parameters5250Dialog(Profile& profile, CWnd* parent);
+
+ protected:
+  BOOL OnInitDialog() override;
+  void OnOK() override;
+};
+
+/// The parameters of the VT display.
+class ParametersVtDialog : public ProfileDialog {
+ public:
+  ParametersVtDialog(Profile& profile, CWnd* parent);
 
  protected:
   BOOL OnInitDialog() override;

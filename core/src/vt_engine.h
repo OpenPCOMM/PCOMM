@@ -28,6 +28,11 @@ struct vt_key_modes vt_engine_key_modes(const dmc_vt* vt);
    text: the text, in ASCII */
 void vt_engine_set_answerback(dmc_vt* vt, const char* text);
 
+/* Return 1 if the host loaded a bitmap for a character.
+   vt: the terminal
+   character: the character */
+int vt_engine_is_loaded(const dmc_vt* vt, uint32_t character);
+
 #ifdef __cplusplus
 }
 #endif

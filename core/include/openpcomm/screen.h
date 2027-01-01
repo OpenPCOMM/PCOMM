@@ -97,6 +97,21 @@ class Screen {
   /// @param cells  The output. It must have size() cells.
   virtual void render(std::span<DisplayCell> cells) const = 0;
 
+  /// Return the size of the bitmap of a character, in pixels.
+  /// @return The size 0 if the screen has no bitmap for the character.
+  virtual ScreenSize bitmap_size(char32_t character) const {
+    static_cast<void>(character);
+    return {0, 0};
+  }
+  /// Return one row of a bitmap. The pixel at the right is bit 0.
+  /// @param character  The character. It must have a bitmap.
+  /// @param row        The row, from 0.
+  virtual std::uint32_t bitmap_row(char32_t character, int row) const {
+    static_cast<void>(character);
+    static_cast<void>(row);
+    return 0;
+  }
+
   /// Return the position after another one. The last position wraps to 0.
   int next(int position) const { return position + 1 == size() ? 0 : position + 1; }
   /// Return the position before another one. Position 0 wraps to the end.
