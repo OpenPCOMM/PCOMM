@@ -81,7 +81,10 @@ jobs:
           cmake --build --preset ${{ matrix.target }}
       - name: Open the window in Wine
         run: |
+          # The first start of Wine has no display. Wait until it ends, or the
+          # program uses its desktop, which has no windows.
           wineboot --init
+          wineserver --wait
           tools/wine-smoke.sh build/${{ matrix.target }}/app/openpcomm.exe OpenPCOMM window.png
       - uses: actions/upload-artifact@v7
         if: always()
