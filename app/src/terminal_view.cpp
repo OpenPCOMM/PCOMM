@@ -47,8 +47,13 @@ void paint_picture(CDC& dc, LineSize line, const CRect& cell, Paint paint) {
 KeyChord chord_now(UINT key, UINT flags) {
   const auto down = [](int code) { return (GetKeyState(code) & 0x8000) != 0; };
   KeyChord out{0, down(VK_SHIFT), down(VK_CONTROL), down(VK_MENU)};
+#ifdef _WIN32
   // A program that makes key messages can forget the scan code.
   const UINT scan = (flags & 0xff) != 0 ? flags & 0xff : MapVirtualKey(key, 0);
+#else
+  // The messages have the key codes of Linux or the Mac, not those of a PC.
+  const UINT scan = MapVirtualKey(key, 0);
+#endif
   out.position = key_position(static_cast<std::uint8_t>(scan), (flags & kExtended) != 0);
   if (out.control && key >= 'A' && key <= 'Z') {
     // Ctrl+C is always the key with the letter C. On a French keyboard, for

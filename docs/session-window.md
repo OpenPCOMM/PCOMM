@@ -6,10 +6,14 @@ Thus, a maximum of 52 sessions can operate together.
 
 All sessions operate in one program. If you start the program a second
 time, the first program opens the profile and the second program stops.
+On macOS and Linux, the second program continues, with its own sessions.
 
 ## Start the program
 
     openpcomm.exe [PROFILE.ws | GROUP.opg]...
+
+On Linux, the name of the program is `openpcomm`. On macOS, open OpenPCOMM
+in the Applications folder.
 
 Without a file name, the program opens the session manager.
 

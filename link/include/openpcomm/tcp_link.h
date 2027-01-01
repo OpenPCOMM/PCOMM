@@ -11,6 +11,17 @@
 
 namespace openpcomm {
 
+/// Asks for one window message when a socket has data. The link calls the
+/// function again after it reads the data.
+/// @param socket   The number of the socket.
+/// @param window   The window, or nullptr before the link closes the socket.
+/// @param message  The number of the message.
+using SocketWatcher = void (*)(int socket, void* window, unsigned message);
+
+/// Set the function that watches the sockets. Only a program with windows on
+/// a system other than Windows needs it. Call it before the first connection.
+void set_socket_watcher(SocketWatcher watcher);
+
 /// A TCP connection. The link tries each address of the host until one
 /// answers. A thread looks for the addresses, because that function of the
 /// operating system waits.

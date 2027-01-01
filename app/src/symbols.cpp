@@ -2,6 +2,7 @@
 #include "symbols.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "openpcomm/box_lines.h"
 

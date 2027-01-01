@@ -24,27 +24,52 @@
       }
     },
     {
-      "name": "windows",
+      "name": "program",
       "hidden": true,
       "inherits": "base",
-      "toolchainFile": "${sourceDir}/cmake/clang-retro.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "MinSizeRel",
-        "CLANG_RETRO_ROOT": "$env{CLANG_RETRO}",
         "OPENPCOMM_MFC_DIR": "$env{CLANG_RETRO}/mfc/${presetName}"
       }
     },
     {
+      "name": "program-cross",
+      "hidden": true,
+      "inherits": "program",
+      "toolchainFile": "${sourceDir}/cmake/clang-retro.cmake",
+      "cacheVariables": {
+        "CLANG_RETRO_ROOT": "$env{CLANG_RETRO}",
+        "CLANG_RETRO_TARGET": "${presetName}"
+      }
+    },
+    {
       "name": "win7-x64",
-      "inherits": "windows",
-      "displayName": "64-bit Windows 7 and later",
-      "cacheVariables": { "CLANG_RETRO_TARGET": "win7-x64" }
+      "inherits": "program-cross",
+      "displayName": "64-bit Windows 7 and later"
     },
     {
       "name": "win32-picolibc",
-      "inherits": "windows",
-      "displayName": "32-bit Windows 95 and later",
-      "cacheVariables": { "CLANG_RETRO_TARGET": "win32-picolibc" }
+      "inherits": "program-cross",
+      "displayName": "32-bit Windows 95 and later"
+    },
+    {
+      "name": "linux-x64",
+      "inherits": "program",
+      "displayName": "64-bit Linux",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "$env{CLANG_RETRO}/bin/clang",
+        "CMAKE_CXX_COMPILER": "$env{CLANG_RETRO}/bin/clang++"
+      }
+    },
+    {
+      "name": "macos11-arm64",
+      "inherits": "program-cross",
+      "displayName": "macOS 11 and later, Apple silicon"
+    },
+    {
+      "name": "macos11-x86_64",
+      "inherits": "program-cross",
+      "displayName": "macOS 11 and later, Intel"
     },
     {
       "name": "dos32",
@@ -69,6 +94,9 @@
     { "name": "linux-asan", "configurePreset": "linux-asan" },
     { "name": "win7-x64", "configurePreset": "win7-x64" },
     { "name": "win32-picolibc", "configurePreset": "win32-picolibc" },
+    { "name": "linux-x64", "configurePreset": "linux-x64" },
+    { "name": "macos11-arm64", "configurePreset": "macos11-arm64" },
+    { "name": "macos11-x86_64", "configurePreset": "macos11-x86_64" },
     { "name": "dos32", "configurePreset": "dos32" },
     { "name": "web", "configurePreset": "web" }
   ],

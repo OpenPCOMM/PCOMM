@@ -1,6 +1,7 @@
 # OpenPCOMM
 
-OpenPCOMM is an open-source terminal emulator for Windows and DOS. The goal is
+OpenPCOMM is an open-source terminal emulator for Windows, macOS, Linux and
+DOS. The goal is
 the same set of features as IBM Personal Communications.
 
 Today it connects to IBM mainframes (3270), to IBM i systems (5250), and

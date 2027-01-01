@@ -140,7 +140,14 @@ std::vector<std::uint8_t> TcpLink::poll() {
     return {};
   }
   send_queue();
-  return state() == LinkState::Open ? receive() : std::vector<std::uint8_t>{};
+  if (state() != LinkState::Open) {
+    return {};
+  }
+  std::vector<std::uint8_t> data = receive();
+  if (state() == LinkState::Open) {
+    sockets::continue_messages(socket_->get(), window_, message_);
+  }
+  return data;
 }
 
 void TcpLink::send(std::span<const std::uint8_t> data) {

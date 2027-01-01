@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "socket_api.h"
 
+#include "openpcomm/tcp_link.h"
+
 #include <cstring>
 #include <utility>
 
@@ -149,6 +151,7 @@ void send_messages(Handle socket, void* window, unsigned message) {
   }
 }
 
+void continue_messages(Handle, void*, unsigned) {}
 void close_socket(Handle socket) { closesocket(socket); }
 int last_error() { return WSAGetLastError(); }
 bool is_waiting(int error) { return error == WSAEWOULDBLOCK || error == WSAEINPROGRESS; }
@@ -167,6 +170,8 @@ std::string error_text(int error) {
 }
 
 #else
+
+static SocketWatcher watcher = nullptr;
 
 bool start() { return true; }
 
@@ -198,8 +203,18 @@ Handle make_socket(int family) {
   return made;
 }
 
-void send_messages(Handle, void*, unsigned) {}
-void close_socket(Handle socket) { ::close(socket); }
+void send_messages(Handle, void*, unsigned) {}  // The socket has no connection yet.
+void continue_messages(Handle socket, void* window, unsigned message) {
+  if (watcher != nullptr && window != nullptr) {
+    watcher(socket, window, message);
+  }
+}
+void close_socket(Handle socket) {
+  if (watcher != nullptr) {
+    watcher(socket, nullptr, 0);
+  }
+  ::close(socket);
+}
 int last_error() { return errno; }
 bool is_waiting(int error) { return error == EAGAIN || error == EWOULDBLOCK || error == EINPROGRESS; }
 std::string error_text(int error) {
@@ -209,3 +224,13 @@ std::string error_text(int error) {
 #endif
 
 }  // namespace openpcomm::sockets
+
+namespace openpcomm {
+
+#ifdef _WIN32
+void set_socket_watcher(SocketWatcher) {}
+#else
+void set_socket_watcher(SocketWatcher watcher) { sockets::watcher = watcher; }
+#endif
+
+}  // namespace openpcomm
