@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "openpcomm/ind_file.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen3270.h"
 #include "openpcomm/structured_fields.h"
@@ -69,6 +70,10 @@ class Terminal3270 : public Screen, private StructuredFields {
   /// Return true if the host divided the display into partitions.
   bool has_partitions() const { return explicit_; }
 
+  /// Give the data for file transfers to an object.
+  /// @param transfer  The transfer, or nullptr. The terminal does not own it.
+  void set_transfer(ScreenTransfer* transfer);
+
   /// Return the next record for the host.
   /// @return No value if there is none.
   std::optional<Bytes> take_output();
@@ -119,6 +124,7 @@ class Terminal3270 : public Screen, private StructuredFields {
   void use_one_partition();
   void activate(int pid);
   void send_inbound(int pid, const Bytes& data);
+  void receive_transfer(ByteView data);
   void send_aid(std::uint8_t aid);
   void clear_key();
   void use_edit_result(EditResult result);
@@ -138,6 +144,9 @@ class Terminal3270 : public Screen, private StructuredFields {
   bool text_mode_ = false;
   int text_start_ = 0;
   std::vector<Bytes> output_;
+  ScreenTransfer* transfer_ = nullptr;
+  int transfer_size_ = IndFileTransfer::kUsualPacket;  ///< The size that the host gets.
+  Bytes transfer_reply_;  ///< The last record of a file transfer.
 };
 
 }  // namespace openpcomm

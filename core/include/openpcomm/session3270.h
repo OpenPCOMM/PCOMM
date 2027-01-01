@@ -60,6 +60,8 @@ class Session3270 : public TextSession, private Tn3270Receiver {
   void do_type(char32_t character) override;
   bool must_wait() const override;
   FieldScreen* editable_screen() override;
+  bool attach(FileTransfer& transfer) override;
+  void detach() override { terminal_.set_transfer(nullptr); }
 
   CommandResult on_3270(ByteView record) override;
   void on_sscp(ByteView text) override;

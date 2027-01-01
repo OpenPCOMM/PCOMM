@@ -9,7 +9,8 @@ You can save your sessions, start a group of sessions, and open the
 profiles that you already have. You can also give your own functions to
 [the keys](docs/keyboard.md) and [the mouse](docs/mouse.md),
 [copy](docs/edit.md) tables to a spreadsheet, [print](docs/printing.md)
-screens and [host reports](docs/host-printing.md), and record [macros](docs/macros.md). Connections can be [secure](docs/security.md),
+screens and [host reports](docs/host-printing.md), record [macros](docs/macros.md), and
+[transfer files](docs/transfer.md) with a mainframe. Connections can be [secure](docs/security.md),
 with TLS and certificates. The [roadmap](docs/roadmap.md) shows the order.
 
 You can also use OpenPCOMM in a browser. Refer to

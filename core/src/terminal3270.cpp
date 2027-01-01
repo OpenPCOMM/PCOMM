@@ -275,6 +275,11 @@ CommandResult Terminal3270::write(Partition& partition, std::uint8_t command, By
   alarm_ = alarm_ || actions.sound_alarm;
   print_ = print_ || actions.start_printer;
   update_cursor();
+  if (transfer_ != nullptr && actions.restore_keyboard && !explicit_) {
+    if (const auto answer = transfer_->receive_screen(*partition.screen)) {
+      key(*answer);
+    }
+  }
   return result;
 }
 
@@ -284,6 +289,10 @@ CommandResult Terminal3270::write(Partition& partition, std::uint8_t command, By
 /// @param command    The SNA code of the command.
 /// @param aid        The attention identifier to send.
 CommandResult Terminal3270::read(const Partition& partition, int pid, std::uint8_t command, std::uint8_t aid) {
+  if (aid == kStructuredField && command != kReadBuffer) {
+    output_.push_back(transfer_reply_);
+    return CommandResult::Replied;
+  }
   Bytes reply{aid};
   if (aid == kTestRequest && command != kReadBuffer) {
     // The Test Request key sends the header SOH % / STX and no cursor address.
@@ -350,6 +359,7 @@ CommandResult Terminal3270::structured_field(std::uint8_t id, ByteView data) {
     case kSetReplyMode: return set_reply_mode(data);
     case kCreatePartition: return create_partition(data);
     case kOutbound3270: return outbound_3270(data);
+    case kDataTransfer: receive_transfer(data); return CommandResult::Done;
     default: break;
   }
   // The other fields start with the number of a partition.
@@ -382,6 +392,25 @@ CommandResult Terminal3270::structured_field(std::uint8_t id, ByteView data) {
       }
       return CommandResult::Done;
     default: return CommandResult::BadCommand;
+  }
+}
+
+void Terminal3270::set_transfer(ScreenTransfer* transfer) {
+  transfer_ = transfer;
+  if (transfer_ != nullptr) {
+    transfer_size_ = transfer_->packet_size();
+  }
+}
+
+/// Do a field of a file transfer. The host can read the reply again with
+/// Read Modified.
+/// @param data  The data after the type of the field.
+void Terminal3270::receive_transfer(ByteView data) {
+  Bytes reply = transfer_ != nullptr ? transfer_->receive_field(data) : IndFileTransfer::refuse_field(data);
+  if (!reply.empty()) {
+    aid_ = kStructuredField;
+    transfer_reply_ = reply;
+    output_.push_back(std::move(reply));
   }
 }
 
@@ -437,7 +466,7 @@ Bytes Terminal3270::query_codes() const {
   if (options_.extended) {
     append(out, Bytes{kColor, kHighlighting});
   }
-  append(out, Bytes{kReplyModes, kImplicitPartition});
+  append(out, Bytes{kReplyModes, kDataManagement, kImplicitPartition});
   return out;
 }
 
@@ -482,6 +511,12 @@ void Terminal3270::append_query_reply(Bytes& out, std::uint8_t code) const {
       add({5, 0x00, 0xf0, kBlink, kBlink, kReverse, kReverse, kUnderscore, kUnderscore, kIntensify, kIntensify});
       break;
     case kReplyModes: add({0x00, 0x01, 0x02}); break;
+    case kDataManagement:
+      add({0x00, 0x00});
+      append16(out, transfer_size_);
+      append16(out, transfer_size_);
+      add({0x01, 0x01});  // One file at a time, with the format of IND$FILE.
+      break;
     case kImplicitPartition:
       add({0x00, 0x00, 0x0b, 0x01, 0x00});
       append16(out, 80);

@@ -115,6 +115,7 @@ enum StructuredFieldId : std::uint8_t {
   kActivatePartition = 0x0e,
   kOutbound3270 = 0x40,
   kScsData = 0x41,
+  kDataTransfer = 0xd0,
   kLongId = 0x0f,       ///< The ID has two bytes.
   kBeginEndOfFile = 0x85,  ///< The second byte of the ID.
 };
@@ -128,6 +129,7 @@ enum QueryCode : std::uint8_t {
   kColor = 0x86,
   kHighlighting = 0x87,
   kReplyModes = 0x88,
+  kDataManagement = 0x95,  ///< The transfer of files.
   kFileLimits = 0x9f,
   kDeviceCharacteristics = 0xa0,
   kImplicitPartition = 0xa6,

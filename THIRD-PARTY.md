@@ -18,13 +18,15 @@
 | The 8x8 and 8x16 glyphs in the same file | [Unscii](http://viznut.fi/unscii/) | Public domain |
 | The old character sets in the same file | The Legacy Computing mappings of Rebecca Bettencourt | The notice is in the file |
 | The code page tables in `core/src/codepage_tables.cpp` | [x3270](https://github.com/pmattes/x3270), Copyright (c) 2008-2026 Paul Mattes | BSD, 3 clauses. The file has the full text |
+| The tables of IND$FILE in `core/src/ind_file_tables.cpp` | [x3270](https://github.com/pmattes/x3270), Copyright (c) 1996-2026 Paul Mattes, Copyright (c) 1995 Dick Altenbern | BSD, 3 clauses. The file has the full text |
 
 Give this file and the directory `licenses` to each person who gets the program. The license of x3270
 asks for its text with the program.
 
 ## License of x3270
 
-> Copyright (c) 2008-2026 Paul Mattes.
+> Copyright (c) 1996-2026 Paul Mattes.
+> Copyright (c) 1995, Dick Altenbern.
 > All rights reserved.
 >
 > Redistribution and use in source and binary forms, with or without
