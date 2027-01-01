@@ -96,7 +96,11 @@ jobs:
           cat paint.txt
       - name: Get the licenses of the runtime libraries
         run: |
-          cp -r ~/clang-retro/share/licenses licenses
+          # The configuration of the target names its sysroot, which has the texts.
+          sysroot=$(sed -n 's|^--sysroot=<CFGDIR>/||p' ~/clang-retro/bin/${{ matrix.target }}.cfg)
+          cp -r ~/clang-retro/bin/"$sysroot"/share/licenses licenses
+          # Each package must have this text.
+          test -f licenses/mingw-w64/COPYING.MinGW-w64-runtime.txt
           cp ~/clang-retro/BRANCHES.txt .
       - uses: actions/upload-artifact@v7
         if: always()
