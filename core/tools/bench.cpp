@@ -6,6 +6,7 @@
 
 #include "openpcomm/session3270.h"
 #include "openpcomm/session5250.h"
+#include "openpcomm/screen_vt.h"
 
 using namespace openpcomm;
 
@@ -109,9 +110,41 @@ void measure_screen_5250(const char* name, const char* model, ScreenSize size, i
   });
 }
 
+/// Measure the work for the output of a VT host.
+/// @param name  The name of the load.
+/// @param text  Approximately 64 KB from the host.
+void measure_screen_vt(const char* name, const std::string& text) {
+  std::printf("VT 24x80, %zu KB of %s\n", text.size() / 1024, name);
+  ScreenVt screen({.history = 1000});
+  const Bytes data(text.begin(), text.end());
+  measure("  use the text", [&] { screen.write(data); });
+  std::vector<DisplayCell> cells(static_cast<std::size_t>(screen.size()));
+  measure("  make the picture", [&] { screen.render(cells); });
+  ScreenImage image;
+  image.update(screen);
+  measure("  find the changed cells", [&] { image.update(screen); });
+}
+
+/// Repeat a text until it has 64 KB.
+/// @param make  Makes the text for a number.
+template <typename Make>
+std::string repeat(Make make) {
+  std::string out;
+  for (int i = 0; out.size() < 64 * 1024; ++i) {
+    out += make(i);
+  }
+  return out;
+}
+
 }  // namespace
 
 int main() {
+  measure_screen_vt("lines", repeat([](int i) { return "The line " + std::to_string(i) + " of a log file, with some words in it.\r\n"; }));
+  measure_screen_vt("colors and positions", repeat([](int i) {
+    return "\x1b[" + std::to_string(i % 24 + 1) + ";" + std::to_string(i % 70 + 1) + "H\x1b[1;3" +
+           std::to_string(i % 8) + "mword\x1b[0m";
+  }));
+  measure_screen_vt("UTF-8 lines", repeat([](int) { return std::string("Größe: 5 µm, Preis: 12 €, Ελληνικά, 日本語\r\n"); }));
   measure_screen("27x132", {27, 132}, 12);
   measure_screen("127x129", {127, 129}, 12);
   measure_screen("127x129", {127, 129}, 2);
