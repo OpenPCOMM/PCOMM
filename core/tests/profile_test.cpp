@@ -71,7 +71,7 @@ TEST(profile_writes_all_settings) {
   profile.screen_size = {62, 160};
   profile.code_page = 1140;
   Appearance& look = profile.appearance;
-  look = {"Terminal", false, 20, look.colors, CursorShape::Block, false, RuleLines::Cross, false, false, {-5, 10, 700, 500}};
+  look = {"Terminal", false, 20, look.colors, CursorShape::Block, false, RuleLines::Cross, false, true, false, {-5, 10, 700, 500}};
   look.colors[3] = 0x123456;
   IniFile file;
   profile.write(file);
@@ -203,6 +203,15 @@ TEST(profile_keeps_the_edit_settings) {
   CHECK(read.edit.table.skip_rules);
   Profile changed;
   changed.edit = {true, true, true, {PasteRules::Flow::Fields, true, true}, {false, false, false}};
+  IniFile file;
+  changed.write(file);
+  CHECK(Profile::read(file) == changed);
+}
+
+TEST(profile_keeps_the_pointer_settings) {
+  CHECK_EQ(Profile::read(IniFile("[Poppad]\nDefaultPoppad=C:\\my.pmp\n")).pointer.keypad_file, "C:\\my.pmp");
+  Profile changed;
+  changed.pointer = {"a.pmp", "b.mmp", true, {true, false, false, true, true, true}};
   IniFile file;
   changed.write(file);
   CHECK(Profile::read(file) == changed);

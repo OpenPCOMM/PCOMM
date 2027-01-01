@@ -1043,6 +1043,7 @@ TEST(edit_keys_5250) {
 TEST(cursor_select_5250) {
   Tester5250 t;
   t.host(kNewScreen + "1D 46 00 81 02 22 00 08 \"? * Item\" 11 02 01 1D 46 00 81 06 22 00 08 \"? * Exit\"" + kReadModified);
+  CHECK(t.terminal.screen().can_select(1) && !t.terminal.screen().can_select(1000));
   t.press(Key::CursorSelect);
   CHECK_EQ(t.text(1, 2, 1), ">");
   t.press(Key::CursorSelect);

@@ -62,6 +62,8 @@ class FieldScreen : public Screen {
   /// Return true if the field of the cursor does not show the characters that
   /// the user types.
   bool hides_input() const;
+  /// Return true if a light pen can select the field at a position.
+  virtual bool can_select(int position) const = 0;
   /// Return true if the user can type at a position.
   bool accepts(int position) const;
   /// Find the input field after the one that has a position.

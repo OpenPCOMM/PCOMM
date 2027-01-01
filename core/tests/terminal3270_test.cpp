@@ -501,6 +501,7 @@ TEST(duplicate_and_field_mark) {
 TEST(light_pen) {
   Tester t;
   t.host("f5 c3 1d 64 \"?ONE\" 1d 64 \" TWO\" 1d 64 \"&THREE\" 1d 60 \"NO\"");
+  CHECK(t.terminal.active_screen().can_select(2) && t.terminal.active_screen().can_select(7) && !t.terminal.active_screen().can_select(20));
   t.terminal.point(2);
   CHECK_EQ(t.press(Key::CursorSelect), Bytes{});
   CHECK_EQ(t.text(1, 4), ">ONE");

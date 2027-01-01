@@ -48,7 +48,8 @@ If you make an error in a 5250 session, the last row shows its number and
 the reason. Press Reset, then continue. To get help from the host for the
 error, press Help first.
 
-A click moves the cursor. If you move the mouse while the button is down, you
+[The mouse and the keypad](mouse.md) tells how to use the right mouse button and
+the words that operate as buttons. A click moves the cursor. If you move the mouse while the button is down, you
 mark a block. In a 5250 session it also selects choices,
 presses buttons and moves scroll bars.
 
