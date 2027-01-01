@@ -66,6 +66,8 @@ class Session3270 : public TextSession, private Tn3270Receiver {
   void do_type(char32_t character) override;
   bool must_wait() const override;
   FieldScreen* editable_screen() override;
+  void show_cursor(int position) override { terminal_.set_cursor(position); }
+  void reverse_screen() override { terminal_.set_right_to_left(!terminal_.right_to_left()); }
   bool attach(FileTransfer& transfer) override;
   void detach() override { terminal_.set_transfer(nullptr); }
 

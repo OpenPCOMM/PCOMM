@@ -1,7 +1,9 @@
 # Languages: details
 
-This document is for programmers. Users read
-[Chinese, Japanese and Korean](languages.md).
+This document is for programmers. Users read [Languages](languages.md).
+
+The first sections are about Chinese, Japanese and Korean. The last one is about
+[Arabic and Hebrew](#arabic-and-hebrew).
 
 ## Code pages
 
@@ -80,3 +82,80 @@ codes. The length of a record includes these codes.
 - `core/tests/double_byte_test.cpp` has the examples of the manuals GA23-0059
   (chapter 12) and SC30-3533 (appendix A), and a test with random keys.
 - The jobs `*-double-byte.txt` in `core/tests/data/jobs` have the approved pages.
+
+## Arabic and Hebrew
+
+`tools/make-codepages.py icu` makes `icu_codepage_tables.cpp` with the code pages
+420, 12712 and 16804 from the tables of ICU. The file has the notice of Unicode.
+The code pages 424 and 803 come from x3270. `CodePage::right_to_left()` tells if a
+code page has Arabic or Hebrew letters.
+
+### Order
+
+The host keeps the characters in the order of the columns. `bidi.h` has the
+functions between this order and the order in which a person reads the text:
+
+- `change_order()` follows the main rules of the Unicode bidirectional algorithm
+  (UAX #9), for one line without control characters. The rule N0 for brackets is
+  in it.
+- `shape_arabic()` selects the shape of each Arabic letter. Lam and Alef become one
+  character.
+- `CodePage::from_shape()` finds the code of a shape. If the code page does not
+  have the shape, it uses a similar one.
+
+`Screen::text()` gives the order of the reader. `Screen::characters()` and the
+programming interfaces give the order of the columns.
+
+### Keyboard
+
+`BidiKeyboard` is between `Session` and the terminal. It operates only if the code
+page has Arabic or Hebrew letters. It keeps the text that the user types now. For
+each new character it does these steps:
+
+1. Put the character at the end of the text, and find the shapes and the order.
+2. Write the codes at the positions of the text.
+3. Type the last code after them with the usual function of the terminal. Thus all
+   checks of the field stay the same.
+4. Put the cursor at the place of the next character.
+
+The text ends at the end of the row or of the field, when the cursor moves, and when
+the host sends data. Backspace removes the last character of the text.
+
+### Direction of the screen and of a field
+
+`Screen::set_right_to_left()` only changes the view. `Screen::show()` gives the
+cells like a mirror image, and the signs with two forms, for example (, change too.
+`Screen::shown()` changes a position, a block or a group of cells between the
+screen and the view.
+
+`FieldScreen::turn_field()` changes the order of the cells in the field for one key,
+and `straighten()` changes it back. Between these two calls, all edit functions
+operate from right to left. A field with a sign position and a continued field
+cannot turn.
+
+These flags are in the first data byte of the 5250 order Start of Header
+(SC30-3533):
+
+| Flag | Function |
+| --- | --- |
+| X'80' | The cursor goes from right to left |
+| X'40' | The user can reverse the screen. OpenPCOMM always permits it |
+| X'20' | The display shows the screen from right to left |
+
+Field control words for the direction of one 5250 field are not in the public
+manual, and the program ignores them.
+
+### View
+
+One code is often for two shapes of a letter. `Screen::show()` selects the correct
+one from the letter at the right. Windows changes the order of letters that go
+together in one call, thus `piece_end()` gives each letter its own call. The page for
+browsers uses `unicode-bidi: bidi-override`.
+
+The 32-bit program changes the bytes of `WM_CHAR` with the code page of the selected
+keyboard, not with the one of Windows.
+
+### Tests
+
+`core/tests/bidi_test.cpp` has tests for the order, the shapes, the code pages, the
+keys and the 5250 flags, and a test with random keys.

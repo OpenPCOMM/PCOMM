@@ -11,6 +11,7 @@
 #include <string_view>
 #include <variant>
 
+#include "openpcomm/bidi_keyboard.h"
 #include "openpcomm/bytes.h"
 #include "openpcomm/field_screen.h"
 #include "openpcomm/host_pages.h"
@@ -226,6 +227,10 @@ class Session {
   virtual FieldScreen* editable_screen() { return nullptr; }
   /// Move the cursor to an input position of the editable screen.
   virtual void move_to(int position) { point(position); }
+  /// Show the cursor of the editable screen at a new position.
+  virtual void show_cursor(int position) { static_cast<void>(position); }
+  /// Change the direction of the screen.
+  virtual void reverse_screen() {}
   /// Type text with the keys that a user presses.
   /// @return The number of bytes that it typed.
   virtual std::size_t type_text(std::string_view text);
@@ -235,6 +240,8 @@ class Session {
   virtual char32_t pasted_tab() const { return U' '; }
 
  private:
+  friend class BidiKeyboard;
+
   /// The screen before the last change by the edit functions.
   struct Undo {
     Bytes codes;
@@ -243,6 +250,7 @@ class Session {
 
   void use_key(Key key);
   void use_character(char32_t character);
+  FieldScreen* bidi_screen();
   void do_waiting_keys();
   void check_command();
   bool type_at(int position, char32_t character);
@@ -259,6 +267,7 @@ class Session {
   Clock::time_point last_probe_{};
   Trace trace_;
   std::optional<Undo> undo_;
+  BidiKeyboard bidi_keyboard_{*this};
   SessionListener* listener_ = nullptr;
   std::unique_ptr<FileTransfer> transfer_;
 };

@@ -31,7 +31,7 @@ programming interfaces. Write that code in this project.
 | 7. Security | mbedTLS, and the TLS code of x3270 | Use mbedTLS as a library. Compare the design of x3270 |
 | 9. Printing | x3270 `pr3287` and tn5250 `lp5250d` | The code is new and comes from public manuals. Compare the results with these programs |
 | 10. File transfer | x3270 `ft_cut.c` and `ft_dft.c` for IND$FILE. D-Modem/gui `core/src/xfer*.c` for XMODEM, YMODEM, ZMODEM and Kermit | Put `ModemTransfer` around it. The data transfer with IBM i is new code from the public specification of DRDA. The FTP client is new code from RFC 959, 1123, 2428, 3659 and 4217 |
-| 12. Graphics and languages | D-Modem/gui `vt_gfx.c` and `vt_regis.c` for sixel and ReGIS. The double-byte tables of x3270 | Put the base classes around it |
+| 12. Graphics and languages | D-Modem/gui `vt_gfx.c` and `vt_regis.c` for sixel and ReGIS. The double-byte tables of x3270, and the Arabic and Hebrew code pages of ICU | Put the base classes around it |
 
 ## VT code from D-Modem/gui
 
@@ -81,6 +81,7 @@ program must be permitted under both licenses.
 | D-Modem | Yes | The same person owns D-Modem and OpenPCOMM, and permits all D-Modem code under the two licenses. This does not include the parts of other projects in D-Modem |
 | Fonts in D-Modem/gui `vt_data.c` | Yes | They stay LGPL-2.0 or later. Give their license text and their source with each program. A person with the commercial license must also be able to replace them |
 | x3270 | Yes | Keep the copyright notices |
+| ICU, code page tables | Yes | Keep the notice of Unicode |
 | lib3270, tn5250 and tn5250j | No | Their licenses do not permit a commercial license from this project |
 
 For the code that you cannot copy, run the program and compare the

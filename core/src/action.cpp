@@ -49,6 +49,8 @@ constexpr NamedAction kActions[] = {
     {"dup", "Dup", Key::Duplicate, kOnFields},
     {"field mark", "Field mark", Key::FieldMark, kOnFields},
     {"cursor select", "Cursor select", Key::CursorSelect, kOnFields},
+    {"screen reverse", "Reverse the screen (Arabic and Hebrew)", Key::ScreenReverse, kOnFields},
+    {"field reverse", "Reverse the field (Arabic and Hebrew)", Key::FieldReverse, kOnFields},
     {"pa1", "PA1", Key::Pa1, kOnFields},
     {"pa2", "PA2", Key::Pa2, kOnFields},
     {"pa3", "PA3", Key::Pa3, kOnFields},

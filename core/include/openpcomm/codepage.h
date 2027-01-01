@@ -66,12 +66,19 @@ class CodePage {
   /// Return the character set ID and code page ID for the Query Reply.
   std::uint32_t charset_id() const { return charset_id_; }
 
+  /// Return true if the code page has Arabic or Hebrew letters.
+  bool right_to_left() const { return right_to_left_; }
+
   /// Change one EBCDIC byte to Unicode.
   /// @return The character, or 0 if the byte has no character.
   char32_t to_unicode(std::uint8_t byte) const { return unicode_[byte]; }
   /// Change one Unicode character to EBCDIC.
   /// @return The byte, or no value if the code page does not have the character.
   std::optional<std::uint8_t> from_unicode(char32_t character) const;
+  /// Change one Unicode character to EBCDIC. If the code page does not have
+  /// the shape of an Arabic letter, the result is a similar shape.
+  /// @return The byte, or no value if the code page does not have the letter.
+  std::optional<std::uint8_t> from_shape(char32_t character) const;
   /// Change ASCII text to EBCDIC. A character that is not in the code page
   /// becomes a SUB character (X'3F').
   Bytes encode(const std::string& text) const;
@@ -96,6 +103,7 @@ class CodePage {
   int number_;
   std::uint32_t charset_id_;
   const std::uint16_t* unicode_;
+  bool right_to_left_ = false;
   std::unordered_map<char32_t, std::uint8_t> ebcdic_;
   std::unique_ptr<DoubleBytePage> double_byte_;
 };

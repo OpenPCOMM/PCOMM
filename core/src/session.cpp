@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "openpcomm/bidi.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
@@ -28,6 +29,7 @@ void Session::disconnected() {
 
 void Session::receive(ByteView data, Clock::time_point now) {
   undo_.reset();
+  bidi_keyboard_.forget();
   last_traffic_ = now;
   trace_.add(TraceEntry::Kind::Received, data);
   telnet().receive(data);
@@ -100,6 +102,12 @@ void Session::type(char32_t character) {
   }
 }
 
+/// Return the screen if the user types Arabic or Hebrew on it, or nullptr.
+FieldScreen* Session::bidi_screen() {
+  FieldScreen* const screen = is_transferring() ? nullptr : editable_screen();
+  return screen != nullptr && screen->codepage().right_to_left() ? screen : nullptr;
+}
+
 /// Do a key and tell the listener.
 void Session::use_key(Key key) {
   // The command of a transfer is not the input of the user.
@@ -107,7 +115,11 @@ void Session::use_key(Key key) {
   if (listener != nullptr) {
     listener->before_key(*this, key);
   }
-  do_key(key);
+  if (FieldScreen* const screen = bidi_screen()) {
+    bidi_keyboard_.key(*screen, key);
+  } else {
+    do_key(key);
+  }
   if (listener != nullptr) {
     listener->after_input(*this);
   }
@@ -119,7 +131,11 @@ void Session::use_character(char32_t character) {
   if (listener != nullptr) {
     listener->before_type(*this, character);
   }
-  do_type(character);
+  if (FieldScreen* const screen = bidi_screen()) {
+    bidi_keyboard_.type(*screen, character);
+  } else {
+    do_type(character);
+  }
   if (listener != nullptr) {
     listener->after_input(*this);
   }
@@ -203,6 +219,51 @@ char32_t take_pasted(std::string_view& text) {
   return control && character != U'\n' && character != U'\t' ? 0 : character;
 }
 
+/// Arabic or Hebrew text in the order of the columns.
+struct ColumnText {
+  std::string text;
+  /// For each character of `text`, and for its end: the number of bytes in
+  /// `text` and in the text of the user before it.
+  std::vector<std::pair<std::size_t, std::size_t>> places{{0, 0}};
+
+  /// @param source         The text in the order in which a person reads it.
+  /// @param page           The code page of the host.
+  /// @param right_to_left  The direction of the screen.
+  ColumnText(std::string_view source, const CodePage& page, bool right_to_left) {
+    const std::size_t size = source.size();
+    while (!source.empty()) {
+      std::u32string line;
+      char32_t end = 0;
+      std::vector<std::size_t> used;  // The end of each character in the source.
+      while (!source.empty() && end == 0) {
+        const char32_t character = take_pasted(source);
+        if (character == U'\n' || character == U'\t') {
+          end = character;
+        } else if (character != 0) {
+          line.push_back(character);
+          used.push_back(size - source.size());
+        }
+      }
+      // Lam and Alef can become one character, thus the line can be shorter.
+      const std::u32string columns = screen_text(line, page, right_to_left);
+      for (std::size_t i = 0; i < columns.size(); ++i) {
+        append_utf8(text, columns[i]);
+        places.emplace_back(text.size(), i + 1 == columns.size() ? used.back() : used[i]);
+      }
+      if (end != 0) {
+        append_utf8(text, end);
+        places.emplace_back(text.size(), size - source.size());
+      }
+    }
+    places.back().second = size;
+  }
+
+  /// Return the number of bytes of the user for a number of bytes in `text`.
+  std::size_t source_size(std::size_t used) const {
+    return std::ranges::lower_bound(places, used, {}, &std::pair<std::size_t, std::size_t>::first)->second;
+  }
+};
+
 }  // namespace
 
 std::size_t Session::paste(std::string_view text, const PasteRules& rules, const std::optional<Block>& area) {
@@ -218,6 +279,12 @@ std::size_t Session::paste(std::string_view text, const PasteRules& rules, const
     text.remove_suffix(1);
   }
   std::size_t used = 0;
+  std::optional<ColumnText> columns;
+  if (const FieldScreen* const screen = bidi_screen()) {
+    bidi_keyboard_.forget();
+    columns.emplace(text, screen->codepage(), this->screen().right_to_left());
+  }
+  const std::string_view source = std::exchange(text, columns ? std::string_view(columns->text) : text);
   if (FieldScreen* const screen = editable_screen()) {
     undo_ = Undo{screen->codes(), screen->cursor()};
     if (rules.flow == PasteRules::Flow::Fields) {
@@ -234,7 +301,8 @@ std::size_t Session::paste(std::string_view text, const PasteRules& rules, const
     used = type_text(text);
     listener_ = listener;
   }
-  return used == text.size() ? size : used;
+  used = columns ? columns->source_size(used) : used;
+  return used == source.size() ? size : used;
 }
 
 std::size_t Session::type_text(std::string_view text) {

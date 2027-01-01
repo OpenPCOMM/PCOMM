@@ -102,9 +102,10 @@ PrintGrid PrintGrid::make(const PageSetup& setup, PaperSize paper, int columns, 
 
 PrintScreen::PrintScreen(const Screen& screen, const Block& block, const Palette& palette) {
   std::vector<DisplayCell> cells(static_cast<std::size_t>(screen.size()));
-  screen.render(cells);
+  screen.show(cells);
   const auto in_color = [&palette](Color color) { return to_rgb(color, palette); };
-  const int first = std::max(block.column, 0), end = std::min(block.column + block.columns, screen.columns());
+  const int left = screen.shown(block).column;
+  const int first = std::max(left, 0), end = std::min(left + block.columns, screen.columns());
   columns_ = end - first;
   for (int row = std::max(block.row, 0); row < std::min(block.row + block.rows, screen.rows()); ++row) {
     PrintLine& line = lines_.emplace_back();
@@ -122,7 +123,7 @@ PrintScreen::PrintScreen(const Screen& screen, const Block& block, const Palette
           std::swap(ink, paper);
           style.reverse = false;
         }
-        const CellPicture picture = screen.picture(start + column);
+        const CellPicture picture = screen.picture(screen.shown(start + column));
         add_picture(line, {column * scale - first, 0, scale, 1, picture.columns, picture.rows,
                            picture.to_rgb(ink, paper, palette)});
       }

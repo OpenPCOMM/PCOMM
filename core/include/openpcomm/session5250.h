@@ -47,6 +47,7 @@ class Session5250 : public TextSession, private Tn5250Receiver {
   void do_mouse(const MouseEvent& event) override;
   bool must_wait() const override { return !text_mode() && terminal_.is_busy(); }
   FieldScreen* editable_screen() override;
+  void reverse_screen() override { terminal_.screen().set_right_to_left(!terminal_.screen().right_to_left()); }
   void move_to(int position) override { terminal_.move_to(position); }
   bool keeps_keys() const override { return terminal_.keeps_keys(); }
 

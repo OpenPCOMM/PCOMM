@@ -60,6 +60,7 @@ This is the standard layout:
 | Ctrl+F9 | Cursor select |
 | Ctrl+C, Ctrl+V | Copy, paste |
 | Ctrl+Home | Change the rule lines |
+| Alt+Enter, Alt+Shift+Enter | Change the direction of the screen, of the field (Arabic and Hebrew) |
 | Ctrl+F10, Alt+F11 | Cursor blink, cursor shape |
 | Alt+Page Up | The next session |
 

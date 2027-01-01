@@ -141,19 +141,41 @@ class Screen {
   /// @param position  The new position. The function wraps it at the end.
   void set_cursor(int position) { cursor_ = wrap(position); }
 
-  /// Write all cells for a view.
+  /// Return true if the view must show the screen like a mirror image. Column
+  /// 1 is then at the right, for Arabic and Hebrew.
+  bool right_to_left() const { return right_to_left_; }
+  /// Select the direction of the screen.
+  virtual void set_right_to_left(bool right_to_left) { right_to_left_ = right_to_left; }
+  /// Return the place where the view shows a position, and the position of a
+  /// place. The two are equal if the screen goes from left to right.
+  int shown(int position) const {
+    return right_to_left_ ? position - position % columns_ + columns_ - 1 - position % columns_ : position;
+  }
+  /// Return the block where the view shows a block of positions, and the
+  /// other way.
+  Block shown(Block block) const;
+  /// Return the places where the view shows a group of cells.
+  CellRun shown(CellRun run) const;
+  /// Write all cells in the order in which a view shows them. The signs with a
+  /// left and a right form, for example (, are also correct.
+  /// @param cells  The output. It must have size() cells.
+  void show(std::span<DisplayCell> cells) const;
+
+  /// Write all cells for a view. The order is the one of the host.
   /// @param cells  The output. It must have size() cells.
   virtual void render(std::span<DisplayCell> cells) const = 0;
 
   /// Return the characters of all rows as text, in UTF-8. Each row ends with
   /// CR LF and has no spaces at its end. Hidden characters are spaces. The
-  /// empty rows at the end are not in the text.
+  /// empty rows at the end are not in the text. Arabic and Hebrew words are in
+  /// the order in which a person reads them.
   std::string text() const;
   /// Return the characters of a block as text, in UTF-8. CR LF is between
-  /// two rows. The rows have no spaces at their end.
+  /// two rows. The rows have no spaces at their end. Arabic and Hebrew words
+  /// are in the order in which a person reads them.
   std::string text(const Block& block) const;
-  /// Return the characters of each row of a block. Hidden characters are
-  /// spaces.
+  /// Return the characters of each row of a block, in the order of the
+  /// columns. Hidden characters are spaces.
   std::vector<std::u32string> characters(const Block& block) const;
 
   /// Return the picture of a cell. The cell must have one.
@@ -165,7 +187,7 @@ class Screen {
 
   /// Return the pictures of cells side by side as one picture. Each cell must
   /// have one.
-  /// @param position  The position of the first cell.
+  /// @param position  The place of the cell at the left in a view.
   /// @param count     The number of cells, 1 or more.
   CellPicture pictures(int position, int count) const;
 
@@ -207,6 +229,7 @@ class Screen {
   int rows_;
   int columns_;
   int cursor_ = 0;
+  bool right_to_left_ = false;
 };
 
 /// Keeps a picture of a screen and finds the cells that changed. A view

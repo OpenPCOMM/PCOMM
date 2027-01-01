@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "openpcomm/bidi.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
@@ -26,7 +27,7 @@ std::vector<std::uint32_t> CellPicture::to_rgb(std::uint32_t ink, std::uint32_t 
 CellPicture Screen::pictures(int position, int count) const {
   CellPicture out;
   for (int cell = 0; cell < count; ++cell) {
-    const CellPicture part = picture(position + cell);
+    const CellPicture part = picture(shown(position + cell));
     if (cell == 0) {
       out = CellPicture(part.columns * count, part.rows);
     }
@@ -37,6 +38,37 @@ CellPicture Screen::pictures(int position, int count) const {
     }
   }
   return out;
+}
+
+Block Screen::shown(Block block) const {
+  block.column = right_to_left_ ? columns_ - block.column - block.columns : block.column;
+  return block;
+}
+
+CellRun Screen::shown(CellRun run) const {
+  run.column = right_to_left_ ? columns_ - run.column - run.length : run.column;
+  return run;
+}
+
+void Screen::show(std::span<DisplayCell> cells) const {
+  render(cells);
+  const auto columns = static_cast<std::size_t>(columns_);
+  if (right_to_left_) {
+    for (std::size_t start = 0; start < cells.size(); start += columns) {
+      std::ranges::reverse(cells.subspan(start, columns));
+    }
+    for (DisplayCell& cell : cells) {
+      cell.character = mirrored(cell.character);
+    }
+  }
+  // From right to left, because the shape of a letter needs the one at its
+  // right.
+  for (std::size_t place = cells.size(); place-- > 0;) {
+    if (is_arabic(cells[place].character)) {
+      const bool is_last = place % columns == columns - 1;
+      cells[place].character = shown_shape(cells[place].character, is_last ? U' ' : cells[place + 1].character);
+    }
+  }
 }
 
 std::vector<std::u32string> Screen::characters(const Block& block) const {
@@ -59,11 +91,15 @@ std::vector<std::u32string> Screen::characters(const Block& block) const {
 std::string Screen::text(const Block& block) const {
   std::string out;
   bool first = true;
-  for (const std::u32string& row : characters(block)) {
+  for (std::u32string& row : characters(block)) {
     if (!std::exchange(first, false)) {
       out += "\r\n";
     }
-    for (const char32_t character : row.substr(0, row.find_last_not_of(U' ') + 1)) {
+    row.resize(row.find_last_not_of(U' ') + 1);
+    if (std::ranges::any_of(row, [](char32_t c) { return direction_of(c) == TextDirection::Right; })) {
+      row = remove_shapes(change_order(row, right_to_left_));
+    }
+    for (const char32_t character : row) {
       append_utf8(out, character);
     }
   }
@@ -79,7 +115,7 @@ std::string Screen::text() const {
 
 std::vector<CellRun> ScreenImage::update(const Screen& screen) {
   scratch_.assign(screen.size(), DisplayCell{});
-  screen.render(scratch_);
+  screen.show(scratch_);
   const bool all = columns_ != screen.columns() || cells_.size() != scratch_.size();
   columns_ = screen.columns();
 

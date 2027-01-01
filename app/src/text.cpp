@@ -3,9 +3,21 @@
 
 #include <algorithm>
 
+#include "openpcomm/bidi.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
+
+std::size_t piece_end(std::wstring_view text, std::size_t start) {
+  const auto alone = [text](std::size_t at) {
+    return direction_of(static_cast<char16_t>(text[at])) == TextDirection::Right;
+  };
+  std::size_t end = start + 1;
+  while (end < text.size() && !alone(start) && !alone(end)) {
+    ++end;
+  }
+  return end;
+}
 
 CString to_window(const std::string& text) {
 #ifdef UNICODE

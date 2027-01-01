@@ -2,8 +2,10 @@
 #include "openpcomm/field_screen.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "double_byte_editor.h"
+#include "openpcomm/bidi.h"
 
 namespace openpcomm {
 
@@ -130,8 +132,63 @@ Bytes FieldScreen::codes() const {
 void FieldScreen::restore(const Bytes& codes) {
   for (int position = 0; position < std::min(size(), static_cast<int>(codes.size())); ++position) {
     if (code_at(position) != codes[position] && accepts(position)) {
-      put_code(position, codes[position]);
-      set_modified(position, true);
+      overwrite(position, codes[position]);
+    }
+  }
+}
+
+void FieldScreen::overwrite(int position, std::uint8_t code) {
+  put_code(position, code);
+  set_modified(position, true);
+}
+
+// ---------------------------------------------------------------------------
+// Fields from right to left
+
+int FieldScreen::opposite(const Field& field, int position) const {
+  const int row = position - position % columns();
+  const auto holds = [&](int at) { return wrap(at - field.start) < field.length; };
+  int first = position, last = position;
+  while (first > row && holds(first - 1)) {
+    --first;
+  }
+  while (last < row + columns() - 1 && holds(last + 1)) {
+    ++last;
+  }
+  return first + last - position;
+}
+
+/// Change the order of the cells in each row of a field.
+void FieldScreen::mirror_cells(const Field& field) {
+  for (int i = 0, position = field.start; i < field.length; ++i, position = next(position)) {
+    if (const int other = opposite(field, position); other > position) {
+      swap_cells(position, other);
+    }
+    // For example ( is at the other side of the text, and it becomes ).
+    const char32_t character = codepage().to_unicode(code_at(position));
+    if (const auto code = codepage().from_unicode(mirrored(character)); mirrored(character) != character && code) {
+      change_code(position, *code);
+    }
+  }
+}
+
+bool FieldScreen::turn_field() {
+  const auto field = input_field();
+  // The parts of a continued field are not one rectangle.
+  if (!field || turned_ || has_double_byte() || last_in_field(*field) != wrap(field->start + field->length - 1)) {
+    return false;
+  }
+  mirror_cells(*field);
+  turned_ = field;
+  set_cursor(opposite(*field, cursor()));
+  return true;
+}
+
+void FieldScreen::straighten() {
+  if (const auto field = std::exchange(turned_, std::nullopt)) {
+    mirror_cells(*field);
+    if (wrap(cursor() - field->start) < field->length) {
+      set_cursor(opposite(*field, cursor()));
     }
   }
 }

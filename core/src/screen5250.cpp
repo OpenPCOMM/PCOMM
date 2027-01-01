@@ -244,6 +244,11 @@ void Screen5250::render(std::span<DisplayCell> cells) const {
 void Screen5250::clear_format(const Header5250& header) {
   fields_.clear();
   header_ = header;
+  if (const bool reverse = header.reverse_screen() && codepage_.right_to_left(); reverse || host_reversed_) {
+    // The direction that the user selected stays.
+    set_right_to_left(reverse);
+    host_reversed_ = reverse;
+  }
   home_.reset();
 }
 

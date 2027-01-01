@@ -80,7 +80,7 @@ class TerminalView : public CWnd {
   /// macro before the view does it.
   void set_command_listener(std::function<void(const Action&)> listener) { on_command_ = std::move(listener); }
   /// Return the marked block, or no value.
-  const std::optional<Block>& mark() const { return mark_; }
+  std::optional<Block> mark() const;
   /// Mark a block, or remove the mark.
   void set_mark(std::optional<Block> block);
   /// Return the size that the window needs for the font.
@@ -142,7 +142,7 @@ class TerminalView : public CWnd {
   void make_font(int height);
   void place_cells();
   CRect cell_rect(int row, int column, int length = 1) const;
-  CFont& font_for(const DisplayCell& cell, bool asian);
+  CFont& font_for(const DisplayCell& cell, bool special);
   int oia_top() const;
   COLORREF color(Color value) const;
 
@@ -162,6 +162,9 @@ class TerminalView : public CWnd {
   KeyboardType keyboard() const;
   int position_at(CPoint point) const;
   CPoint cell_at(CPoint point) const;
+  CPoint cursor_cell() const;
+  std::vector<CellRun> find_hotspots() const;
+  void show_mark(std::optional<Block> block);
   bool mark_command(Command command);
   void release_mark_button(CPoint point);
   void paint_hotspots(CDC& dc);
@@ -184,7 +187,7 @@ class TerminalView : public CWnd {
   KeyboardMap keyboard_map_;
   ScreenImage image_;
   OperatorInfo info_;
-  void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool asian);
+  void paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool special);
   void paint_pictures(CDC& dc, const CRect& cells, int position, int count, COLORREF foreground, COLORREF background);
   void paint_bitmap(CDC& dc, const CRect& cell, char32_t character, bool bold, COLORREF foreground,
                     COLORREF background);
@@ -195,7 +198,7 @@ class TerminalView : public CWnd {
   std::map<int, CFont> other_fonts_;
   CSize cell_{8, 16};
   int ascent_ = 12;
-  BYTE asian_charset_ = DEFAULT_CHARSET;  ///< The character set of the wide characters.
+  BYTE language_charset_ = DEFAULT_CHARSET;  ///< The character set of the language.
   CPoint origin_;
   bool has_blink_ = false;     ///< The screen has blinking characters.
   bool blink_hidden_ = false;  ///< The blinking characters do not show now.
@@ -213,7 +216,7 @@ class TerminalView : public CWnd {
   bool drag_control_ = false;  ///< Ctrl was down when the button went down.
   bool drag_shift_ = false;    ///< Shift was down when the button went down.
   CPoint drag_from_;           ///< The cell where the button went down: column and row.
-  std::optional<Block> mark_;
+  std::optional<Block> mark_;  ///< The block where the view shows it.
   CPoint mark_from_, mark_to_;  ///< Two corners of the mark. The keys move the second one.
   /// A Ctrl key that is down while no other key came.
   std::optional<KeyChord> control_key_;

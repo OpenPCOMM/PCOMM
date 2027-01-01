@@ -16,6 +16,9 @@ struct CodePageData {
 
 extern const CodePageData kCodePages[];
 extern const std::size_t kCodePageCount;
+/// The code pages that come from ICU.
+extern const CodePageData kIcuCodePages[];
+extern const std::size_t kIcuCodePageCount;
 
 /// The two-byte characters of one EBCDIC code page.
 struct DoubleByteData {

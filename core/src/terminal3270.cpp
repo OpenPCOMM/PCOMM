@@ -685,6 +685,7 @@ void Terminal3270::send_aid(std::uint8_t aid) {
     }
     return;
   }
+  active_screen().straighten();
   insert_mode_ = false;
   inhibit_ = Inhibit::Wait;
   aid_ = aid;

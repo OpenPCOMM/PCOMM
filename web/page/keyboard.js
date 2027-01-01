@@ -6,6 +6,7 @@
 // the key of the browser event.
 const KEYS_3270 = {
   Enter: "Enter", "Shift+Enter": "NewLine",
+  "Alt+Enter": "ScreenReverse", "Alt+Shift+Enter": "FieldReverse",
   Escape: "Attention", "Shift+Escape": "SysReq",
   Pause: "Clear",
   Tab: "Tab", "Shift+Tab": "BackTab",

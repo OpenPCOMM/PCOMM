@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "openpcomm/bytes.h"
@@ -67,7 +68,7 @@ class Screen3270 : public FieldScreen {
   /// @param codepage  The host code page. It must live longer than the screen.
   Screen3270(int rows, int columns, const CodePage& codepage);
 
-  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
+  const CodePage& codepage() const override { return codepage_; }
 
   /// Clear the screen and change its size. The reply mode does not change.
   void erase(int rows, int columns);
@@ -151,6 +152,8 @@ class Screen3270 : public FieldScreen {
   std::uint8_t code_at(int position) const override { return cells_[position].code; }
   void put_code(int position, std::uint8_t code) override;
   void copy_cell(int to, int from) override { cells_[to] = cells_[from]; }
+  void swap_cells(int first, int second) override { std::swap(cells_[first], cells_[second]); }
+  void change_code(int position, std::uint8_t code) override { cells_[position].code = code; }
   void set_modified(int position, bool modified) override;
   CellRole role_at(int position) const override;
   void put_double(int left, int right, std::uint16_t code) override;

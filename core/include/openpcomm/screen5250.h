@@ -40,6 +40,8 @@ enum class Glyph5250 : std::uint8_t {
 /// The data of the Start of Header order.
 struct Header5250 {
   static constexpr std::uint8_t kInputOnlyCursor = 0x10;
+  static constexpr std::uint8_t kRightToLeft = 0x80;
+  static constexpr std::uint8_t kReverseScreen = 0x20;
 
   std::uint8_t flags = 0;
   std::uint8_t first_field = 0;  ///< The first field to send. 0 is for the order of the screen.
@@ -49,6 +51,10 @@ struct Header5250 {
 
   /// Return true if the cursor can be only in input fields.
   bool input_only_cursor() const { return flags & kInputOnlyCursor; }
+  /// Return true if the cursor moves from right to left.
+  bool right_to_left() const { return flags & kRightToLeft; }
+  /// Return true if the display must show the screen like a mirror image.
+  bool reverse_screen() const { return flags & kReverseScreen; }
 };
 
 /// A window on the screen.
@@ -96,7 +102,10 @@ class Screen5250 : public FieldScreen {
   /// Return true for a color display.
   bool color() const { return color_; }
   /// Return true if the screen can have two-byte characters.
-  bool has_double_byte() const override { return codepage_.double_byte() != nullptr; }
+  const CodePage& codepage() const override { return codepage_; }
+  bool types_right_to_left() const override {
+    return codepage_.right_to_left() && header_.right_to_left() && !right_to_left();
+  }
 
   // --- The cells ---
 
@@ -253,6 +262,8 @@ class Screen5250 : public FieldScreen {
   int fast_step() const override { return 3; }
   bool is_hidden(int position) const override;
   void copy_cell(int to, int from) override;
+  void swap_cells(int first, int second) override { std::swap(cells_[first], cells_[second]); }
+  void change_code(int position, std::uint8_t code) override { cells_[position].code = code; }
   void set_modified(int position, bool modified) override;
   CellRole role_at(int position) const override;
 
@@ -279,6 +290,7 @@ class Screen5250 : public FieldScreen {
   std::vector<InputField5250> fields_;
   std::vector<Window5250> windows_;
   Header5250 header_;
+  bool host_reversed_ = false;  ///< True if the host selected the direction of the screen.
   std::optional<int> home_;
   std::vector<Cell5250> line_;
   int line_start_ = 0;

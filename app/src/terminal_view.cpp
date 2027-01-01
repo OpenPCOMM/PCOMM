@@ -6,9 +6,10 @@
 #include "openpcomm/api_types.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
-#include "asian_font.h"
+#include "language_font.h"
 #include "openpcomm/oia.h"
 #include "openpcomm/utf8.h"
 #include "openpcomm/vt_keyboard.h"
@@ -70,6 +71,18 @@ KeyChord chord_now(UINT key, UINT flags) {
   return out;
 }
 
+#ifndef UNICODE
+/// Return the code page of the characters that the keyboard sends. It can be a
+/// different one than the code page of Windows.
+UINT keyboard_code_page() {
+  char number[8] = "";
+  const LCID locale = MAKELCID(LOWORD(reinterpret_cast<ULONG_PTR>(::GetKeyboardLayout(0))), SORT_DEFAULT);
+  ::GetLocaleInfoA(locale, LOCALE_IDEFAULTANSICODEPAGE, number, sizeof number);
+  const int page = std::atoi(number);
+  return page == 0 ? CP_ACP : static_cast<UINT>(page);
+}
+#endif
+
 }  // namespace
 
 BEGIN_MESSAGE_MAP(TerminalView, CWnd)
@@ -111,8 +124,8 @@ BOOL TerminalView::create(CWnd* parent, UINT id) {
 
 void TerminalView::set_session(Session* session, int code_page) {
   session_ = session;
-  asian_charset_ = asian_charset(code_page);
-  set_mark(std::nullopt);
+  language_charset_ = language_charset(code_page);
+  show_mark(std::nullopt);
   image_.clear();
   // Only a VT session keeps old rows.
   scroll_bar_ = {-1, -1};
@@ -149,11 +162,11 @@ void TerminalView::make_font(int height) {
 
 /// Return the font for the look of a cell.
 /// @param cell   The cell. Only its style and the size of its line are important.
-/// @param asian  True for a font with Chinese, Japanese and Korean characters.
-CFont& TerminalView::font_for(const DisplayCell& cell, bool asian) {
+/// @param special  True for a font with the characters of the language.
+CFont& TerminalView::font_for(const DisplayCell& cell, bool special) {
   const bool tall = cell.line == LineSize::DoubleTop || cell.line == LineSize::DoubleBottom;
   const bool wide = cell.line != LineSize::Normal;
-  const int style = cell.bold | cell.italic << 1 | wide << 2 | tall << 3 | asian << 4;
+  const int style = cell.bold | cell.italic << 1 | wide << 2 | tall << 3 | special << 4;
   if (style == 0) {
     return font_;
   }
@@ -161,9 +174,9 @@ CFont& TerminalView::font_for(const DisplayCell& cell, bool asian) {
   if (font.GetSafeHandle() == nullptr) {
     LOGFONT description{};
     font_.GetLogFont(&description);
-    if (asian) {
+    if (special) {
       // Windows selects a different font if this one does not have the set.
-      description.lfCharSet = asian_charset_;
+      description.lfCharSet = language_charset_;
     }
     description.lfWeight = cell.bold ? FW_BOLD : FW_NORMAL;
     description.lfItalic = cell.italic;
@@ -262,14 +275,14 @@ void TerminalView::refresh() {
   info_ = info;
   show_scroll_bar();
   // The places of the hotspots can change only with the characters.
-  std::vector<CellRun> spots = hotspot_source_ && !runs.empty() ? hotspot_source_() : hotspots_;
+  std::vector<CellRun> spots = runs.empty() ? hotspots_ : find_hotspots();
   if (resized) {
     hotspots_ = std::move(spots);
     mark_.reset();
     select_font();
     return;
   }
-  const CPoint cursor(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
+  const CPoint cursor = cursor_cell();
   if (runs.empty() && !info_changed && cursor == overlay_ && screen.cursor_visible() == overlay_has_cursor_) {
     return;
   }
@@ -341,9 +354,18 @@ void TerminalView::paint_hotspots(CDC& dc) {
   }
 }
 
+/// Return the cells where the view shows the hotspots.
+std::vector<CellRun> TerminalView::find_hotspots() const {
+  std::vector<CellRun> out = hotspot_source_ && session_ != nullptr ? hotspot_source_() : std::vector<CellRun>();
+  for (CellRun& spot : out) {
+    spot = session_->screen().shown(spot);
+  }
+  return out;
+}
+
 void TerminalView::set_hotspots(std::function<std::vector<CellRun>()> source) {
   hotspot_source_ = std::move(source);
-  hotspots_ = hotspot_source_ ? hotspot_source_() : std::vector<CellRun>();
+  hotspots_ = find_hotspots();
   if (GetSafeHwnd() != nullptr) {
     Invalidate();
   }
@@ -354,9 +376,9 @@ void TerminalView::set_hotspots(std::function<std::vector<CellRun>()> source) {
 /// @param look  The look of the cells.
 /// @param rect  The rectangle of the cells.
 /// @param text  The characters in UTF-16, one for each cell.
-/// @param asian True if the characters need a font for Chinese, Japanese or
-///              Korean.
-void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool asian) {
+/// @param special  True if the characters need a font for the language of
+///                 the session.
+void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rect, const std::vector<wchar_t>& text, bool special) {
   // The widths keep each character in its cell, also if the font uses a
   // different font for a character.
   const int width = (look.line == LineSize::Normal ? cell_.cx : 2 * cell_.cx) * (look.wide ? 2 : 1);
@@ -368,11 +390,17 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
   }
   // The second row of large characters shows their lower half.
   const int top = look.line == LineSize::DoubleBottom ? rect.top - cell_.cy : rect.top;
-  dc.SelectObject(&font_for(look, asian));
+  CRect place = rect;
+  dc.SelectObject(&font_for(look, special));
   // A picture is the background of its cells.
   const UINT options = look.picture != 0 ? ETO_CLIPPED : ETO_OPAQUE | ETO_CLIPPED;
-  ::ExtTextOutW(dc, rect.left, top, options, &rect, text.data(), static_cast<UINT>(text.size()),
-                widths.data());
+  for (std::size_t start = 0; start < text.size();) {
+    const std::size_t end = piece_end({text.data(), text.size()}, start);
+    place.right = end == text.size() ? rect.right : place.left + width * static_cast<int>(end - start);
+    ::ExtTextOutW(dc, place.left, top, options, &place, &text[start], static_cast<UINT>(end - start), &widths[start]);
+    place.left = place.right;
+    start = end;
+  }
 }
 
 /// Paint the pictures of cells side by side.
@@ -456,9 +484,9 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     bool has_symbols = look.bitmap;
     // A wide character uses two cells. The second one is empty.
     const int step = look.wide ? 2 : 1;
-    const auto is_asian = [](const DisplayCell& cell) { return cell.wide || is_asian_half(cell.character); };
-    const bool asian = is_asian(look);
-    for (; column < end && same_look(look, image_.at(row, column)) && is_asian(image_.at(row, column)) == asian;
+    const auto is_special = [](const DisplayCell& cell) { return cell.wide || needs_language_font(cell.character); };
+    const bool special = is_special(look);
+    for (; column < end && same_look(look, image_.at(row, column)) && is_special(image_.at(row, column)) == special;
          column += step) {
       const char32_t character = image_.at(row, column).character;
       if (look.bitmap || is_symbol(character)) {
@@ -486,7 +514,7 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
         paint_pictures(dc, whole, row * image_.columns() + start, column - start, foreground, background);
       });
     }
-    paint_text(dc, look, rect, text, asian);
+    paint_text(dc, look, rect, text, special);
     dc.SetBkMode(old_mode);
     if (look.underline && line != LineSize::DoubleTop) {
       dc.FillSolidRect(rect.left, rect.top + std::min<int>(ascent_ + 1, cell_.cy - 1), rect.Width(), 1, foreground);
@@ -568,10 +596,17 @@ void TerminalView::invert_overlay(CDC& dc) {
   }
 }
 
+/// Return the column and the row where the view shows the cursor.
+CPoint TerminalView::cursor_cell() const {
+  const Screen& screen = session_->screen();
+  const int place = screen.shown(screen.cursor());
+  return {place % screen.columns(), place / screen.columns()};
+}
+
 void TerminalView::show_overlay(CDC& dc) {
   if (!overlay_shown_ && session_ != nullptr && image_.columns() > 0) {
     const Screen& screen = session_->screen();
-    overlay_ = CPoint(screen.cursor() % screen.columns(), screen.cursor() / screen.columns());
+    overlay_ = cursor_cell();
     overlay_has_cursor_ = screen.cursor_visible();
     overlay_is_wide_ = overlay_.y < image_.rows() && overlay_.x < image_.columns() && image_.at(overlay_.y, overlay_.x).wide;
     invert_overlay(dc);
@@ -589,7 +624,17 @@ void TerminalView::hide_overlay(CDC& dc) {
 // ---------------------------------------------------------------------------
 // The marked block
 
+std::optional<Block> TerminalView::mark() const {
+  return mark_ ? std::optional(session_->screen().shown(*mark_)) : std::nullopt;
+}
+
 void TerminalView::set_mark(std::optional<Block> block) {
+  show_mark(block ? std::optional(session_->screen().shown(*block)) : std::nullopt);
+}
+
+/// Mark a block, or remove the mark.
+/// @param block  The block where the view shows it.
+void TerminalView::show_mark(std::optional<Block> block) {
   if (GetSafeHwnd() == nullptr) {
     mark_ = block;
     return;
@@ -610,11 +655,11 @@ bool TerminalView::mark_command(Command command) {
   const Screen& screen = session_->screen();
   const auto is_one_of = [command](Command first, Command last) { return command >= first && command <= last; };
   if (command == Command::Unmark) {
-    set_mark(std::nullopt);
+    show_mark(std::nullopt);
     return true;
   }
   if (command == Command::SelectAll) {
-    set_mark(Block{0, 0, screen.rows(), screen.columns()});
+    show_mark(Block{0, 0, screen.rows(), screen.columns()});
     return true;
   }
   const bool moves = is_one_of(Command::MoveMarkUp, Command::MoveMarkRight);
@@ -623,7 +668,8 @@ bool TerminalView::mark_command(Command command) {
   }
   if (!mark_) {
     // The first key marks the position of the cursor.
-    set_mark(Block{screen.cursor() / screen.columns(), screen.cursor() % screen.columns(), 1, 1});
+    const CPoint cursor = cursor_cell();
+    show_mark(Block{cursor.y, cursor.x, 1, 1});
     return true;
   }
   const CSize kSteps[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  // Up, down, left and right.
@@ -631,7 +677,7 @@ bool TerminalView::mark_command(Command command) {
   const CPoint from = moves ? mark_from_ + step : mark_from_, to = mark_to_ + step;
   const CRect all(0, 0, screen.columns(), screen.rows());
   if (all.PtInRect(from) && all.PtInRect(to)) {
-    set_mark(Block::between(from.y, from.x, to.y, to.x));
+    show_mark(Block::between(from.y, from.x, to.y, to.x));
     mark_from_ = from;
     mark_to_ = to;
   }
@@ -654,14 +700,14 @@ void TerminalView::OnMouseMove(UINT flags, CPoint point) {
     drag_ = mark_ && mark_->contains(drag_from_.y, drag_from_.x) ? Drag::Move : Drag::Mark;
   }
   if (drag_ == Drag::Mark) {
-    set_mark(Block::between(drag_from_.y, drag_from_.x, cell.y, cell.x));
+    show_mark(Block::between(drag_from_.y, drag_from_.x, cell.y, cell.x));
     return;
   }
   Block block = *mark_;
   block.row = std::clamp<int>(block.row + cell.y - drag_from_.y, 0, image_.rows() - block.rows);
   block.column = std::clamp<int>(block.column + cell.x - drag_from_.x, 0, image_.columns() - block.columns);
   drag_from_ = cell;
-  set_mark(block);
+  show_mark(block);
 }
 
 /// Learn that the left button went up after it started a mark.
@@ -669,7 +715,7 @@ void TerminalView::release_mark_button(CPoint point) {
   const Drag drag = std::exchange(drag_, Drag::None);
   if (drag == Drag::Press) {
     // The mouse did not move, thus this is a click.
-    set_mark(std::nullopt);
+    show_mark(std::nullopt);
     const int position = position_at(point);
     if (!on_click_ || !on_click_({MouseEvent::Button::Left, false, drag_shift_, drag_control_}, position)) {
       for (const auto action : {MouseEvent::Action::Press, MouseEvent::Action::Release}) {
@@ -857,7 +903,7 @@ void TerminalView::OnChar(UINT character, UINT, UINT) {
 #else
   const char narrow = static_cast<char>(character);
   wchar_t wide = 0;
-  MultiByteToWideChar(CP_ACP, 0, &narrow, 1, &wide, 1);
+  MultiByteToWideChar(keyboard_code_page(), 0, &narrow, 1, &wide, 1);
 #endif
   type_unit(wide);
 }
@@ -879,9 +925,8 @@ void TerminalView::type_unit(wchar_t unit) {
 
 /// Put the input method at the cursor.
 void TerminalView::place_input_method() {
-  const Screen& screen = session_->screen();
-  const int row = screen.cursor() / screen.columns(), column = screen.cursor() % screen.columns();
-  input_method_.place(cell_rect(row, column).TopLeft(), font_);
+  const CPoint cursor = cursor_cell();
+  input_method_.place(cell_rect(cursor.y, cursor.x).TopLeft(), font_);
 }
 
 LRESULT TerminalView::OnStartComposition(WPARAM, LPARAM) {
@@ -919,7 +964,7 @@ int TerminalView::position_at(CPoint point) const {
   const int row = std::clamp<int>((point.y - origin_.y) / cell_.cy, 0, image_.rows() - 1);
   const int width = image_.at(row, 0).line == LineSize::Normal ? cell_.cx : 2 * cell_.cx;
   const int column = std::clamp<int>((point.x - origin_.x) / width, 0, image_.columns() - 1);
-  return row * image_.columns() + column;
+  return session_->screen().shown(row * image_.columns() + column);
 }
 
 void TerminalView::click(int position) {

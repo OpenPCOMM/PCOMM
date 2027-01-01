@@ -50,7 +50,7 @@ class WebSession {
 
   int rows() const { return session().screen().rows(); }
   int columns() const { return session().screen().columns(); }
-  int cursor() const { return session().screen().cursor(); }
+  int cursor() const { return session().screen().shown(session().screen().cursor()); }
   bool take_alarm() { return session().take_alarm(); }
   /// Take a new picture of the screen.
   /// @return A list with the numbers of the rows that changed.
