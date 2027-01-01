@@ -5,7 +5,9 @@
 // loads getaddrinfo when it runs, because Windows before XP does not have it.
 #pragma once
 
+#include <atomic>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -40,6 +42,15 @@ bool start();
 /// @param port  The TCP port.
 /// @return The addresses in the order to try them. Empty if there are none.
 std::vector<Address> find_addresses(const std::string& host, int port);
+/// The result of a thread that looks for the addresses of a host.
+struct Lookup {
+  std::atomic<bool> done = false;
+  std::vector<Address> addresses;  ///< Read it only after done.
+};
+/// Look for the addresses of a host in a thread.
+/// @param host  The name or the address.
+/// @param port  The TCP port.
+std::shared_ptr<Lookup> start_lookup(const std::string& host, int port);
 /// Return the address of a different port of the same computer.
 Address with_port(Address address, int port);
 /// Run a function in its own thread. Nothing waits for its end.
@@ -49,6 +60,12 @@ void run_in_thread(std::function<void()> function);
 /// @param family  AF_INET or AF_INET6.
 /// @return kNoSocket if there is an error.
 Handle make_socket(int family);
+/// Make a UDP socket that does not wait, and give it a port.
+/// @param family  AF_INET or AF_INET6.
+/// @param port    The port of this computer.
+/// @return kNoSocket if there is an error, for example if a different
+///         program uses the port. Refer to last_error().
+Handle make_datagram_socket(int family, int port);
 /// Ask for a window message after each event of a socket.
 /// @param socket   The socket.
 /// @param window   The HWND, or nullptr for no messages.
@@ -59,6 +76,23 @@ void send_messages(Handle socket, void* window, unsigned message);
 void continue_messages(Handle socket, void* window, unsigned message);
 /// Close a socket.
 void close_socket(Handle socket);
+/// Owns one socket and closes it.
+class Owner {
+ public:
+  explicit Owner(Handle handle) : handle_(handle) {}
+  ~Owner() {
+    if (handle_ != kNoSocket) {
+      close_socket(handle_);
+    }
+  }
+  Owner(const Owner&) = delete;
+  Owner& operator=(const Owner&) = delete;
+  Handle get() const { return handle_; }
+
+ private:
+  Handle handle_;
+};
+
 /// Return the code of the last error.
 int last_error();
 /// Return true if a code tells that the function needs more time.

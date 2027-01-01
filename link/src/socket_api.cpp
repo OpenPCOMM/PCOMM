@@ -65,6 +65,25 @@ void set_options(Handle socket) {
   set(IPPROTO_TCP, TCP_NODELAY);
 }
 
+/// Set a socket to return an error when it must wait.
+void do_not_wait(Handle socket) {
+#ifdef _WIN32
+  u_long on = 1;
+  ioctlsocket(socket, FIONBIO, &on);
+#else
+  fcntl(socket, F_SETFL, fcntl(socket, F_GETFL) | O_NONBLOCK);
+#endif
+}
+
+/// Set the code that last_error() returns.
+void set_error(int error) {
+#ifdef _WIN32
+  WSASetLastError(error);
+#else
+  errno = error;
+#endif
+}
+
 #ifdef _WIN32
 /// The first function of each thread.
 /// @param argument  The std::function to run. This function deletes it.
@@ -82,6 +101,35 @@ Address with_port(Address address, int port) {
   // The port has the same place in the addresses of IPv4 and IPv6.
   reinterpret_cast<sockaddr_in&>(address.data).sin_port = htons(static_cast<unsigned short>(port));
   return address;
+}
+
+std::shared_ptr<Lookup> start_lookup(const std::string& host, int port) {
+  auto out = std::make_shared<Lookup>();
+  run_in_thread([out, host, port] {
+    out->addresses = find_addresses(host, port);
+    out->done = true;
+  });
+  return out;
+}
+
+Handle make_datagram_socket(int family, int port) {
+  const Handle made = ::socket(family, SOCK_DGRAM, IPPROTO_UDP);
+  if (made == kNoSocket) {
+    return made;
+  }
+  // The address with only zeros is the one for each adapter.
+  Address own;
+  own.data.ss_family = static_cast<decltype(own.data.ss_family)>(family);
+  own.size = family == AF_INET ? sizeof(sockaddr_in) : sizeof(sockaddr_in6);
+  own = with_port(own, port);
+  if (::bind(made, reinterpret_cast<const sockaddr*>(&own.data), own.size) != 0) {
+    const int error = last_error();
+    close_socket(made);
+    set_error(error);
+    return kNoSocket;
+  }
+  do_not_wait(made);
+  return made;
 }
 
 #ifdef _WIN32
@@ -144,8 +192,7 @@ void run_in_thread(std::function<void()> function) {
 Handle make_socket(int family) {
   const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
   if (made != kNoSocket) {
-    u_long on = 1;
-    ioctlsocket(made, FIONBIO, &on);
+    do_not_wait(made);
     set_options(made);
   }
   return made;
@@ -169,6 +216,7 @@ std::string error_text(int error) {
     case WSAETIMEDOUT: return "The host did not answer.";
     case WSAENETUNREACH:
     case WSAEHOSTUNREACH: return "There is no route to the host.";
+    case WSAEADDRINUSE: return "A different program uses the port.";
     case WSAECONNRESET:
     case WSAECONNABORTED: return "The connection was lost.";
     default: return "Network error " + std::to_string(error) + ".";
@@ -203,7 +251,7 @@ void run_in_thread(std::function<void()> function) { std::thread(std::move(funct
 Handle make_socket(int family) {
   const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
   if (made != kNoSocket) {
-    fcntl(made, F_SETFL, fcntl(made, F_GETFL) | O_NONBLOCK);
+    do_not_wait(made);
     set_options(made);
   }
   return made;
@@ -224,7 +272,9 @@ void close_socket(Handle socket) {
 int last_error() { return errno; }
 bool is_waiting(int error) { return error == EAGAIN || error == EWOULDBLOCK || error == EINPROGRESS; }
 std::string error_text(int error) {
-  return error == ECONNREFUSED ? "The host refused the connection." : std::string(std::strerror(error)) + ".";
+  return error == ECONNREFUSED ? "The host refused the connection."
+         : error == EADDRINUSE ? "A different program uses the port."
+                               : std::string(std::strerror(error)) + ".";
 }
 
 #endif

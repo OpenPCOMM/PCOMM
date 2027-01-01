@@ -9,6 +9,7 @@
 #include <thread>
 
 #include "openpcomm/connection.h"
+#include "openpcomm/datagram_port.h"
 #include "openpcomm/session3270.h"
 #include "openpcomm/tcp_link.h"
 #include "test.h"
@@ -264,4 +265,30 @@ TEST(connection_finds_a_dead_host) {
   CHECK(f.connection.run(f.now + 20s));
   CHECK_EQ(f.connection.error(), "The host does not answer.");
   CHECK_EQ(f.link->opened, 2);
+}
+
+TEST(datagrams_go_between_two_ports) {
+  // The two objects use different ports of this computer.
+  UdpPort first("127.0.0.1", {42311}), second("127.0.0.1", {42312, 42313});
+  first.open();
+  second.open();
+  const auto wait = [](auto condition) {
+    for (int i = 0; i < 500 && !condition(); ++i) {
+      std::this_thread::sleep_for(2ms);
+    }
+  };
+  wait([&] { return first.poll().empty() && first.state() == LinkState::Open; });
+  wait([&] { return second.poll().empty() && second.state() == LinkState::Open; });
+  CHECK(first.state() == LinkState::Open && second.state() == LinkState::Open);
+  std::vector<DatagramPort::Datagram> got;
+  first.send(42313, Bytes{1, 2, 3});
+  wait([&] { return !(got = second.poll()).empty(); });
+  CHECK_EQ(got.size(), std::size_t{1});
+  CHECK_EQ(got[0].port, 42313);
+  CHECK(got[0].data == (Bytes{1, 2, 3}));
+  // A second program cannot use the same port.
+  UdpPort third("127.0.0.1", {42311});
+  third.open();
+  wait([&] { return third.poll().empty() && third.state() == LinkState::Failed; });
+  CHECK_EQ(third.error(), "A different program uses the port.");
 }

@@ -11,6 +11,10 @@
 
 namespace openpcomm {
 
+namespace sockets {
+struct Lookup;
+}  // namespace sockets
+
 /// Asks for one window message when a socket has data. The link calls the
 /// function again after it reads the data.
 /// @param socket   The number of the socket.
@@ -50,7 +54,6 @@ class TcpLink : public Link {
   void set_connect_timeout(std::chrono::milliseconds timeout) { timeout_ = timeout; }
 
  private:
-  struct Lookup;
   class Socket;
   using Clock = std::chrono::steady_clock;
 
@@ -63,8 +66,8 @@ class TcpLink : public Link {
   std::string host_;
   int port_;
   std::chrono::milliseconds timeout_ = std::chrono::seconds(10);
-  std::shared_ptr<Lookup> known_;   ///< The address, if the link must not look for it.
-  std::shared_ptr<Lookup> lookup_;  ///< The thread also holds this object.
+  std::shared_ptr<sockets::Lookup> known_;   ///< The address, if the link must not look for it.
+  std::shared_ptr<sockets::Lookup> lookup_;  ///< The thread also holds this object.
   std::unique_ptr<Socket> socket_;
   std::size_t next_address_ = 0;
   Clock::time_point connect_start_;
