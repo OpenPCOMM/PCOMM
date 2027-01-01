@@ -5,6 +5,10 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <limits>
+#include <type_traits>
 
 #include "openpcomm/codepage.h"
 #include "openpcomm/ddm.h"
@@ -75,12 +79,33 @@ std::int64_t read_signed(ByteView data, bool little_endian) {
   return static_cast<std::int64_t>(read_unsigned(data, little_endian) << unused) >> unused;
 }
 
-/// Add a number to a text.
+/// Change a text to a floating-point number.
+/// @param end  Gets the place after the number.
+void read_float(const char* text, char** end, double& value) { value = std::strtod(text, end); }
+void read_float(const char* text, char** end, float& value) { value = std::strtof(text, end); }
+
+/// Add a number to a text. A floating-point number gets only the digits that
+/// it needs to be the same again.
 template <typename Number>
 void append_number(std::string& out, Number value) {
-  char text[32];
-  const auto end = std::to_chars(std::begin(text), std::end(text), value);
-  out.append(text, end.ptr);
+  char text[40];
+  if constexpr (std::is_floating_point_v<Number>) {
+    // macOS 11 does not have std::to_chars for these types.
+    using Limits = std::numeric_limits<Number>;
+    Number again = 0;
+    for (int digits = Limits::digits10; digits <= Limits::max_digits10; ++digits) {
+      std::snprintf(text, sizeof text, "%.*g", digits, static_cast<double>(value));
+      char* end = nullptr;
+      read_float(text, &end, again);
+      if (again == value) {
+        break;
+      }
+    }
+    out += text;
+  } else {
+    const auto end = std::to_chars(std::begin(text), std::end(text), value);
+    out.append(text, end.ptr);
+  }
 }
 
 /// Add a decimal number to a text.
@@ -678,8 +703,19 @@ bool parse(std::string_view text, Number& value) {
   if (text.starts_with('+')) {
     text.remove_prefix(1);
   }
-  const auto end = std::from_chars(text.data(), text.data() + text.size(), value);
-  return end.ec == std::errc() && end.ptr == text.data() + text.size();
+  if constexpr (std::is_floating_point_v<Number>) {
+    // The function also knows texts such as "inf" and hexadecimal numbers.
+    if (text.empty() || text.find_first_not_of("0123456789.eE+-") != std::string_view::npos) {
+      return false;
+    }
+    const std::string copy(text);
+    char* end = nullptr;
+    read_float(copy.c_str(), &end, value);
+    return end == copy.c_str() + copy.size() && std::isfinite(value);
+  } else {
+    const auto end = std::from_chars(text.data(), text.data() + text.size(), value);
+    return end.ec == std::errc() && end.ptr == text.data() + text.size();
+  }
 }
 
 /// Read hexadecimal digits.
