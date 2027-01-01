@@ -46,7 +46,8 @@ it then needs no C library from Windows.
     tools/wine-smoke.sh build/win7-x64/app/openpcomm.exe OpenPCOMM window.png
 
 The script starts its own display, waits for the window and saves a
-picture.
+picture. Install the package `fonts-wine` also. Without it, Wine shows
+digits on the buttons of the title bar. Windows draws its own buttons.
 
 ## CI
 
