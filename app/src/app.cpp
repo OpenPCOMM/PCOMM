@@ -14,6 +14,7 @@
 #include "session_frame.h"
 #include "socket_watcher.h"
 #include "text.h"
+#include "x11_errors.h"
 
 namespace openpcomm {
 
@@ -96,6 +97,7 @@ bool has_extension(const CString& path, const TCHAR* extension) {
 App& app() { return the_app; }
 
 BOOL App::InitInstance() {
+  ignore_x11_errors();
   watch_sockets();
   SetRegistryKey(_T("OpenPCOMM"));
   folder_ = GetProfileString(_T("Settings"), _T("Folder"), documents_folder());
