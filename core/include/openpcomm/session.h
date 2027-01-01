@@ -113,6 +113,8 @@ class Session {
   virtual void do_type(char32_t character) = 0;
   /// Return true if the host works and keys must wait.
   virtual bool must_wait() const = 0;
+  /// Return true to keep the keys that the user presses while the host works.
+  virtual bool keeps_keys() const { return true; }
   /// Return the key that goes to the next line of pasted text.
   virtual Key next_line_key() const { return Key::NewLine; }
   /// Return the character for a tab in pasted text.
@@ -120,6 +122,7 @@ class Session {
 
  private:
   void do_waiting_keys();
+  void keep(std::variant<Key, char32_t> item);
 
   static constexpr std::size_t kMaxWaitingKeys = 256;
   std::deque<std::variant<Key, char32_t>> waiting_;

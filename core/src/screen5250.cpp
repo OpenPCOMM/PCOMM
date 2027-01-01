@@ -366,6 +366,7 @@ void Screen5250::append_field(Bytes& out, int index, ReadFormat5250 format) cons
   Bytes text = field_text(index);
   if (field.control_word(fcw::kTransparent)) {
     if (!all) {
+      append_address(field.start);
       out.push_back(ds5250::kTransparentData);
       append16(out, static_cast<int>(text.size()));
     }

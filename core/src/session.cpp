@@ -69,9 +69,7 @@ void Session::key(Key key) {
   const bool urgent = key == Key::Reset || key == Key::Attention || key == Key::SysReq ||
                       key == Key::TestRequest;
   if (!urgent && must_wait()) {
-    if (waiting_.size() < kMaxWaitingKeys) {
-      waiting_.emplace_back(key);
-    }
+    keep(key);
   } else {
     do_key(key);
   }
@@ -80,8 +78,15 @@ void Session::key(Key key) {
 void Session::type(char32_t character) {
   if (!must_wait()) {
     do_type(character);
-  } else if (waiting_.size() < kMaxWaitingKeys) {
-    waiting_.emplace_back(character);
+  } else {
+    keep(character);
+  }
+}
+
+/// Keep a key or a character until the host unlocks the keyboard.
+void Session::keep(std::variant<Key, char32_t> item) {
+  if (keeps_keys() && waiting_.size() < kMaxWaitingKeys) {
+    waiting_.push_back(item);
   }
 }
 
