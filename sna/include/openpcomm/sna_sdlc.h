@@ -5,11 +5,11 @@
 #pragma once
 
 #include <chrono>
-#include <deque>
 #include <memory>
 
 #include "openpcomm/link.h"
 #include "openpcomm/sna_link.h"
+#include "openpcomm/sna_window.h"
 
 namespace openpcomm::sna {
 
@@ -80,15 +80,13 @@ class SdlcLink : public DataLink {
   void open() override;
   void close() override;
   std::vector<Bytes> poll() override;
-  void send(Bytes part) override { output_.push_back(std::move(part)); }
+  void send(Bytes part) override { window_.push(std::move(part)); }
   std::size_t maximum() const override { return options_.maximum; }
   void set_window(void* window, unsigned message) override { line_->set_window(window, message); }
 
  private:
   void receive(ByteView frame, std::vector<Bytes>& parts);
-  Bytes exchange_id() const;
   void on_unnumbered(std::uint8_t command, bool poll, ByteView data);
-  void acknowledge(int next);
   void answer_poll();
   void reject(std::uint8_t command, std::uint8_t cause);
   void send_frame(std::uint8_t control, ByteView data = {});
@@ -97,10 +95,7 @@ class SdlcLink : public DataLink {
   std::unique_ptr<Link> line_;
   std::unique_ptr<FrameCode> code_;
   Options options_;
-  std::deque<Bytes> output_;      ///< The parts that have no acknowledgement.
-  int sent_ = 0;                  ///< The number of parts in output_ that were sent.
-  int acknowledged_ = 0;          ///< The number of the first part in output_.
-  int expected_ = 0;              ///< The number of the next frame from the host.
+  FrameWindow window_{8};
   bool host_busy_ = false;
   Clock::time_point last_frame_{};
 };

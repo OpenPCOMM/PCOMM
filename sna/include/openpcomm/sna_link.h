@@ -26,6 +26,9 @@ struct NodeIdentity {
 
   /// Return the four bytes of the two numbers.
   std::uint32_t value() const { return static_cast<std::uint32_t>(block & 0xfff) << 20 | (number & 0xfffff); }
+  /// Return the data that identifies the node on a link (XID).
+  /// @param maximum  The longest part of a message that the node accepts.
+  Bytes exchange_id(std::size_t maximum) const;
 };
 
 /// A connection of a data link control, for example SDLC. It carries

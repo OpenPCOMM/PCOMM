@@ -4,7 +4,7 @@
 file(GLOB sources CONFIGURE_DEPENDS src/*.cpp)
 add_library(sna STATIC ${sources})
 target_include_directories(sna PUBLIC include)
-target_link_libraries(sna PUBLIC link PRIVATE openpcomm_options)
+target_link_libraries(sna PUBLIC link PRIVATE openpcomm_options ${CMAKE_DL_LIBS})
 
 if(NOT CMAKE_CROSSCOMPILING)
   file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp)

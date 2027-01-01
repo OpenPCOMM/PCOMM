@@ -23,29 +23,9 @@
 #include <string>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/library.h"
 
 namespace openpcomm {
-
-/// A DLL that the program loads when it runs. It stays in memory.
-class Library {
- public:
-  /// @param name  The name of the file.
-  explicit Library(const char* name) : module_(LoadLibraryA(name)) {}
-  /// Get a function.
-  /// @param function  The variable for the address. It is nullptr if the
-  ///                  DLL does not have the function.
-  /// @param name      The name of the function.
-  /// @return True if the DLL has the function.
-  template <typename Function>
-  bool get(Function& function, const char* name) const {
-    const FARPROC address = module_ != nullptr ? GetProcAddress(module_, name) : nullptr;
-    function = reinterpret_cast<Function>(reinterpret_cast<void*>(address));
-    return function != nullptr;
-  }
-
- private:
-  HMODULE module_;
-};
 
 /// The functions for certificates in crypt32.dll.
 struct CertificateApi {

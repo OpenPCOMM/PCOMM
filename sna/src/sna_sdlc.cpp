@@ -159,8 +159,7 @@ void SdlcLink::close() {
 
 /// Go to the state at the start of a connection.
 void SdlcLink::reset_counts() {
-  output_.clear();
-  sent_ = acknowledged_ = expected_ = 0;
+  window_.reset();
   host_busy_ = false;
 }
 
@@ -203,16 +202,13 @@ void SdlcLink::receive(ByteView frame, std::vector<Bytes>& parts) {
     }
     return;
   }
-  const int count = (next - acknowledged_ + kModulus) % kModulus;
-  if (count > sent_) {
+  if (!window_.acknowledge(next)) {
     reject(control, kBadCount);
     return;
   }
-  acknowledge(count);
   if ((control & 0x01) == 0) {
     // The host sends a frame again if it arrives with an incorrect number.
-    if ((control >> 1 & 7) == expected_) {
-      expected_ = (expected_ + 1) % kModulus;
+    if (window_.accept(control >> 1 & 7)) {
       parts.emplace_back(data.begin(), data.end());
     }
   } else {
@@ -221,21 +217,6 @@ void SdlcLink::receive(ByteView frame, std::vector<Bytes>& parts) {
   if (poll) {
     answer_poll();
   }
-}
-
-/// Return the data that identifies this node (XID).
-Bytes SdlcLink::exchange_id() const {
-  const bool controller = options_.identity.type == NodeType::Type1;
-  // A node of type 2 sends a fixed format. A 5250 controller sends its
-  // length, the longest frame, and that it does not use segments.
-  Bytes out = controller ? Bytes{0x11, 0x14} : Bytes{0x02, 0x00};
-  append32(out, options_.identity.value());
-  if (controller) {
-    append(out, Bytes{0x00, 0x00, 0x00, 0x30});
-    append16(out, static_cast<int>(options_.maximum));
-    out.resize(out[1]);
-  }
-  return out;
 }
 
 /// Use a command without a number.
@@ -255,42 +236,33 @@ void SdlcLink::on_unnumbered(std::uint8_t command, bool poll, ByteView data) {
       reset_counts();
       set_state(LinkState::Connecting);
       break;
-    case kExchangeId: send_frame(kExchangeId | final, exchange_id()); break;
+    case kExchangeId: send_frame(kExchangeId | final, options_.identity.exchange_id(options_.maximum)); break;
     case kTest: send_frame(kTest | final, data); break;
     default: reject(command, kBadCommand); break;
   }
 }
 
-/// Remove the parts that the host has.
-/// @param count  The number of these parts.
-void SdlcLink::acknowledge(int count) {
-  output_.erase(output_.begin(), output_.begin() + count);
-  sent_ -= count;
-  acknowledged_ = (acknowledged_ + count) % kModulus;
-}
-
 /// Send the parts that the host does not have, or tell that there are none.
 void SdlcLink::answer_poll() {
-  const int count = host_busy_ ? 0 : std::min(static_cast<int>(output_.size()), options_.window);
-  const int receive_count = expected_ << 5;
+  const int count = host_busy_ ? 0 : std::min(static_cast<int>(window_.size()), options_.window);
+  const int receive_count = window_.expected() << 5;
   if (count == 0) {
     send_frame(static_cast<std::uint8_t>(receive_count | kPollFinal | kReady));
     return;
   }
   for (int i = 0; i < count; ++i) {
-    const int number = (acknowledged_ + i) % kModulus;
     const int final = i + 1 == count ? kPollFinal : 0;
-    send_frame(static_cast<std::uint8_t>(receive_count | final | number << 1), output_[static_cast<std::size_t>(i)]);
+    send_frame(static_cast<std::uint8_t>(receive_count | final | window_.number(i) << 1), window_.data(i));
   }
-  sent_ = std::max(sent_, count);
+  window_.set_sent(count);
 }
 
 /// Tell the host that a command is not correct.
 /// @param command  The control field of the command.
 /// @param cause    The bits that tell the cause.
 void SdlcLink::reject(std::uint8_t command, std::uint8_t cause) {
-  const int next = (acknowledged_ + sent_) % kModulus;
-  send_frame(kFrameReject | kPollFinal, Bytes{command, static_cast<std::uint8_t>(expected_ << 5 | next << 1), cause});
+  const int next = window_.number(window_.sent());
+  send_frame(kFrameReject | kPollFinal, Bytes{command, static_cast<std::uint8_t>(window_.expected() << 5 | next << 1), cause});
 }
 
 /// Send a frame from this station.
