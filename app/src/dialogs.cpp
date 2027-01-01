@@ -135,6 +135,19 @@ bool ProfileDialog::read_size() {
   return true;
 }
 
+void ProfileDialog::show_fonts(const std::string& current) {
+  auto& faces = *static_cast<CComboBox*>(GetDlgItem(IDC_FACE));
+  {
+    CClientDC dc(this);
+    ::EnumFontFamilies(dc, nullptr, reinterpret_cast<FONTENUMPROC>(add_font), reinterpret_cast<LPARAM>(&faces));
+  }
+  const CString name = to_window(current);
+  if (faces.FindStringExact(-1, name) == CB_ERR) {
+    faces.AddString(name);
+  }
+  faces.SetCurSel(faces.FindStringExact(-1, name));
+}
+
 void ProfileDialog::show_code_pages() {
   for (const int number : CodePage::numbers()) {
     add_item(IDC_CODE_PAGE, code_page_name(number), number);
@@ -466,16 +479,7 @@ FontDialog::FontDialog(Profile& profile, CWnd* parent) : ProfileDialog(IDD_FONT,
 
 BOOL FontDialog::OnInitDialog() {
   CDialog::OnInitDialog();
-  auto& faces = *static_cast<CComboBox*>(GetDlgItem(IDC_FACE));
-  {
-    CClientDC dc(this);
-    ::EnumFontFamilies(dc, nullptr, reinterpret_cast<FONTENUMPROC>(add_font), reinterpret_cast<LPARAM>(&faces));
-  }
-  const CString current = to_window(profile_.appearance.font);
-  if (faces.FindStringExact(-1, current) == CB_ERR) {
-    faces.AddString(current);
-  }
-  faces.SetCurSel(faces.FindStringExact(-1, current));
+  show_fonts(profile_.appearance.font);
   CheckRadioButton(IDC_AUTOMATIC, IDC_FIXED, profile_.appearance.automatic_font ? IDC_AUTOMATIC : IDC_FIXED);
   SetDlgItemInt(IDC_HEIGHT, profile_.appearance.font_height, FALSE);
   OnMode();

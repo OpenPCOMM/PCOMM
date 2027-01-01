@@ -14,7 +14,6 @@
 #include "macro_dialogs.h"
 #include "openpcomm/kerberos.h"
 #include "openpcomm/tcp_link.h"
-#include "printer.h"
 #include "security_dialogs.h"
 #include "text.h"
 
@@ -78,6 +77,15 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_SESSION_MANAGER, OnManager)
   ON_COMMAND(ID_SESSION_SAME, OnRunSame)
   ON_COMMAND(ID_SCREEN_PRINT, OnPrintScreen)
+  ON_COMMAND(ID_PRINT_PICTURE, OnPrintPicture)
+  ON_COMMAND(ID_PRINT_COLLECT, OnPrintCollect)
+  ON_COMMAND(ID_PRINT_COLLECTION, OnPrintCollection)
+  ON_COMMAND(ID_PRINT_CLEAR_COLLECTION, OnPrintClearCollection)
+  ON_UPDATE_COMMAND_UI(ID_PRINT_COLLECTION, OnUpdatePrintCollection)
+  ON_UPDATE_COMMAND_UI(ID_PRINT_CLEAR_COLLECTION, OnUpdatePrintCollection)
+  ON_COMMAND(ID_PRINT_SETUP, OnPrintSetup)
+  ON_COMMAND(ID_PRINT_PAGE_SETUP, OnPrintPageSetup)
+  ON_COMMAND(ID_PRINT_PICTURE_SETUP, OnPrintPictureSetup)
   ON_COMMAND_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnEdit)
   ON_UPDATE_COMMAND_UI_RANGE(ID_BLOCK_FIRST, ID_BLOCK_LAST, OnUpdateEdit)
   ON_COMMAND(ID_EDIT_OPTIONS, OnEditOptions)
@@ -118,7 +126,7 @@ SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile pro
     : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
       profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, std::string(1, static_cast<char>(letter))),
-      pointer_(*this, view_, profile_), toolbar_(*this, profile_) {}
+      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), toolbar_(*this, profile_) {}
 
 bool SessionFrame::open() {
   if (!LoadFrame(IDR_SESSION, WS_OVERLAPPEDWINDOW)) {
@@ -172,6 +180,8 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
   });
   macros_.set_folder([this] { return folder(); });
   pointer_.set_folder([this] { return folder(); });
+  printing_.set_folder([this] { return folder(); });
+  printing_.set_title([this] { return title_; });
   pointer_.set_text_handler([this](const CString& text) { SetMessageText(text); });
   macros_.set_connect_handler([this](bool connect) {
     if (connect != connection_->wanted()) {
@@ -389,7 +399,7 @@ void SessionFrame::print_host_text(bool end) {
   if (text.empty()) {
     return;
   }
-  if (const CString error = print_text(title_, text); !error.IsEmpty() && !end) {
+  if (const CString error = printing_.print_text(text); !error.IsEmpty() && !end) {
     SetMessageText(error);
   }
 }
@@ -605,12 +615,6 @@ void SessionFrame::OnRunSame() {
     app().copy_session(profile_, this);
   } else {
     app().start(path_, this);
-  }
-}
-
-void SessionFrame::OnPrintScreen() {
-  if (const CString error = print_text(title_, connection_->session().screen().text()); !error.IsEmpty()) {
-    MessageBox(error, _T("Print Screen"), MB_ICONEXCLAMATION);
   }
 }
 

@@ -161,8 +161,7 @@ bool Profile::operator==(const Profile& other) const {
          express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
-         pointer == other.pointer &&
-         start_macro == other.start_macro;
+         pointer == other.pointer && print == other.print && start_macro == other.start_macro;
 }
 
 std::string Profile::problem(const IniFile& file, const ProgramFeatures& features) {
@@ -229,6 +228,8 @@ Profile Profile::read(const IniFile& file) {
   out.vt.backspace_is_delete = flag(own("VTBackspaceDelete"), out.vt.backspace_is_delete);
   out.keep_alive.method = static_cast<KeepAlive::Method>(number(own("KeepAlive"), 0, 2, 0));
   out.keep_alive.interval = std::chrono::seconds(number(own("KeepAliveSeconds"), 5, 86400, 60));
+
+  out.print = PrintSettings::read(file, kOwn);
 
   Appearance& look = out.appearance;
   look.font = file.get(kOwn, "Font", look.font);
@@ -340,6 +341,8 @@ void Profile::write(IniFile& file) const {
       std::to_string(static_cast<int>(keep_alive.method)));
   set(kOwn, "KeepAliveSeconds", keep_alive.interval != old.keep_alive.interval,
       std::to_string(static_cast<long>(keep_alive.interval.count())));
+
+  print.write(file, kOwn);
 
   const Appearance& look = appearance;
   const Appearance& before = old.appearance;

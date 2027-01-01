@@ -166,13 +166,12 @@ print page, print display, print all pages, print cursor line, auto print,
 and printer controller mode. The print extent mode and the print form feed
 mode also operate.
 
-The text goes to the default printer of Windows in the font Courier New. A
-page has 80 columns. If a line is longer, the font is smaller, to a maximum
-of 132 columns. The printer does not get the escape sequences of the host,
-thus the text has no bold characters.
+The text goes to the output that the user selected, with the page setup of the
+session. Refer to [Print](printing.md). The printer does not get the escape
+sequences of the host, thus the text has no bold characters.
 
 A job ends 3 seconds after its last text, when the connection parameters
-change, or when the window closes. If there is no default printer, the
+change, or when the window closes. If the output has an error, the
 status bar shows a message and the program ignores the job.
 
 ## User-defined keys

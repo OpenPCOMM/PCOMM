@@ -933,6 +933,45 @@ BOOL TerminalView::OnMouseWheel(UINT flags, short delta, CPoint point) {
   return TRUE;
 }
 
+PrintPicture TerminalView::picture() {
+  PrintPicture out;
+  out.columns = image_.columns() * cell_.cx;
+  out.rows = image_.rows() * cell_.cy;
+  out.pixels.resize(static_cast<std::size_t>(out.columns) * static_cast<std::size_t>(out.rows));
+  CRect client;
+  GetClientRect(&client);
+  CClientDC dc(this);
+  CDC memory;
+  CBitmap bitmap;
+  memory.CreateCompatibleDC(&dc);
+  bitmap.CreateCompatibleBitmap(&dc, std::max<int>(client.right, origin_.x + out.columns),
+                                std::max<int>(client.bottom, origin_.y + out.rows));
+  CBitmap* const old = memory.SelectObject(&bitmap);
+  paint_all(memory, client);
+
+  // Copy only the cells, in 32 bits for each pixel.
+  BITMAPINFO info{};
+  info.bmiHeader.biSize = sizeof info.bmiHeader;
+  info.bmiHeader.biWidth = out.columns;
+  info.bmiHeader.biHeight = -out.rows;  // The first row is at the top.
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  void* bits = nullptr;
+  CBitmap cells;
+  if (cells.Attach(::CreateDIBSection(dc.m_hDC, &info, DIB_RGB_COLORS, &bits, nullptr, 0))) {
+    CDC target;
+    target.CreateCompatibleDC(&dc);
+    CBitmap* const last = target.SelectObject(&cells);
+    target.BitBlt(0, 0, out.columns, out.rows, &memory, origin_.x, origin_.y, SRCCOPY);
+    GdiFlush();
+    std::ranges::transform(std::span(static_cast<const std::uint32_t*>(bits), out.pixels.size()), out.pixels.begin(),
+                           [](std::uint32_t pixel) { return pixel & 0xffffff; });
+    target.SelectObject(last);
+  }
+  memory.SelectObject(old);
+  return out;
+}
+
 double TerminalView::measure_paint() {
   constexpr int kRuns = 50;
   CClientDC dc(this);

@@ -16,6 +16,7 @@
 #include "openpcomm/response_time.h"
 #include "openpcomm/tls_link.h"
 #include "pointer.h"
+#include "printing.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
 
@@ -74,7 +75,15 @@ class SessionFrame : public CFrameWnd {
   afx_msg void OnConfigure();
   afx_msg void OnInitMenuPopup(CMenu* menu, UINT index, BOOL system);
   afx_msg void OnRunSame();
-  afx_msg void OnPrintScreen();
+  afx_msg void OnPrintScreen() { printing_.print_screen(connection_->session().screen()); }
+  afx_msg void OnPrintPicture() { printing_.print_picture(); }
+  afx_msg void OnPrintCollect() { printing_.collect(connection_->session().screen()); }
+  afx_msg void OnPrintCollection() { printing_.print_collection(); }
+  afx_msg void OnPrintClearCollection() { printing_.clear_collection(); }
+  afx_msg void OnUpdatePrintCollection(CCmdUI* command) { command->Enable(printing_.collected() > 0); }
+  afx_msg void OnPrintSetup() { printing_.printer_setup(); }
+  afx_msg void OnPrintPageSetup() { printing_.page_setup(); }
+  afx_msg void OnPrintPictureSetup() { printing_.picture_setup(); }
   afx_msg void OnEdit(UINT id);
   afx_msg void OnUpdateEdit(CCmdUI* command);
   afx_msg void OnEditOptions();
@@ -145,6 +154,7 @@ class SessionFrame : public CFrameWnd {
   Editor editor_;
   MacroController macros_;
   PointerController pointer_;
+  PrintController printing_;
   ResponseTime response_time_;
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;

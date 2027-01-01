@@ -19,7 +19,7 @@ The toolbar and the menus have the order of IBM Personal Communications.
 
 | Button | Function |
 | --- | --- |
-| PrtScrn | Print the text of the screen on the default printer |
+| PrtScrn | Print the text of the screen. Refer to [Print](printing.md) |
 | Copy | Copy the marked block, or the full screen |
 | Paste | Type the text of the clipboard at the cursor |
 | Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
@@ -128,6 +128,7 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | `ToolbarFile`, `ToolbarStyle` | Refer to [Toolbar details](toolbar-details.md) |
 | `Color0` and higher | A color, `RRGGBB` in hexadecimal |
 | `Window` | Left, top, width and height |
+| `Print...` | Refer to [Print details](printing-details.md) |
 
 The program does not open a profile that it cannot use safely. It shows
 the reason. These profiles have:
