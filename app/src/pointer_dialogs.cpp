@@ -66,7 +66,7 @@ void ActionFileDialog::show_file() {
 /// Use a file.
 /// @return False if there is an error. Then the values do not change.
 bool ActionFileDialog::load(const CString& path) {
-  const auto text = read_file(with_folder(path, folder_));
+  const auto text = read_file(profile_file(from_window(path), folder_));
   const IniFile file = text ? IniFile(*text) : IniFile();
   if (!text || !use(&file)) {
     show_error(action_file_error(path, text.has_value()));
@@ -91,7 +91,7 @@ bool ActionFileDialog::save(bool ask) {
     }
   }
   const std::string text = content().text();
-  if (!write_file(with_folder(path, folder_), text)) {
+  if (!write_file(profile_file(from_window(path), folder_), text)) {
     show_error(tr("The program cannot write the file %1.", path));
     return false;
   }

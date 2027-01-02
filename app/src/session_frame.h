@@ -13,6 +13,7 @@
 #include "macros.h"
 #include "openpcomm/connection.h"
 #include "openpcomm/idle_limit.h"
+#include "openpcomm/launch.h"
 #include "openpcomm/ini_file.h"
 #include "openpcomm/print_text.h"
 #include "openpcomm/profile.h"
@@ -25,8 +26,17 @@
 #include "session_toolbar.h"
 #include "terminal_view.h"
 #include "transfers.h"
+#include "window_controller.h"
 
 namespace openpcomm {
+
+/// How a session starts.
+struct StartOptions {
+  char letter = 0;    ///< The letter that the session must have, or 0 for the next free one.
+  std::string macro{};  ///< The macro that starts at the first connection, or an empty text.
+  LaunchShow show = LaunchShow::Window;
+  bool active = true;  ///< The keyboard input goes to the new window.
+};
 
 /// The frame of a session: the menu, the toolbar, the view and the status
 /// bar. It owns the connection.
@@ -39,9 +49,9 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile);
 
   /// Make and show the window. Connect if the profile asks for it.
-  /// @param active  True if the keyboard input goes to the new window.
+  /// @param options  How the window shows, and what starts.
   /// @return False if there is an error. Then the object is deleted.
-  bool open(bool active = true);
+  bool open(const StartOptions& options = {});
 
   /// Make and show the window for a program.
   /// @return False if there is an error. Then the object is deleted.
@@ -84,6 +94,18 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   void print_for(const std::string& display_lu);
   /// Return the view.
   TerminalView& view() { return view_; }
+  /// Return the menu of the window, also if it does not show.
+  CMenu& menu() { return window_.menu(); }
+  /// Return the place and the font of the window.
+  WindowState window_state() { return window_.state(static_cast<char>(letter_)); }
+  /// Use the place and the font of a view.
+  void use_state(const WindowState& state) { window_.use_state(state); }
+  /// Show the window and give it the keyboard input.
+  void show();
+  /// Hide the window. The session continues.
+  void hide();
+  /// Return true if the user hid the window, and no program did.
+  bool hidden_by_user() const { return hidden_by_user_ && !IsWindowVisible(); }
   /// Save the profile. Ask for a name if it has none.
   /// @return False if the user stops, or if there is an error.
   bool save();
@@ -172,6 +194,20 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   afx_msg void OnAutoConnect();
   afx_msg void OnUpdateAutoConnect(CCmdUI* command);
   afx_msg void OnJump(UINT id);
+  afx_msg void OnShowHidden(UINT id);
+  afx_msg void OnUseView(UINT id);
+  afx_msg void OnRecent(UINT id);
+  afx_msg void OnHide() { hide(); }
+  afx_msg void OnUpdateHide(CCmdUI* command);
+  afx_msg void OnViewsSetup();
+  afx_msg void OnWindowSetup();
+  afx_msg void OnQuickConnect();
+  afx_msg void OnMenuBar() { window_.toggle_menu_bar(); }
+  afx_msg void OnUpdateMenuBar(CCmdUI* command) { command->SetCheck(profile_.appearance.menu_bar); }
+  afx_msg void OnFullScreen() { window_.toggle_full_screen(); }
+  afx_msg void OnUpdateFullScreen(CCmdUI* command) { command->SetCheck(window_.full_screen()); }
+  afx_msg void OnSysCommand(UINT id, LPARAM lparam);
+  afx_msg void OnContextMenu(CWnd* window, CPoint point);
   afx_msg void OnHelpIndex();
   afx_msg void OnHelpKeys();
   afx_msg void OnHelpTopic(UINT id);
@@ -212,8 +248,7 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   std::string kerberos_ticket_of_host();
   bool ask_passwords();
   void edit_appearance(CDialog&& dialog);
-  void fit_window();
-  void read_window_state();
+  void use_link_settings(const Profile& changed);
   bool save_as();
 
   TCHAR letter_;
@@ -239,10 +274,12 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   KeyboardMap keyboard_;  ///< The functions of the keys now.
   ToolbarController toolbar_;
   CStatusBar status_bar_;
+  WindowController window_;
   HMENU assist_menu_ = nullptr;
   CString title_;
   CString program_title_;      ///< The name that a program gave to the window.
   std::function<void(UINT)> on_program_menu_;
+  std::string first_macro_;    ///< The macro for the first connection, from the command line.
   std::string program_macro_;  ///< The macro that a program wants to play.
   CString status_;
   CString security_;
@@ -250,6 +287,7 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   bool certificate_asked_ = false;  ///< The user decided about the certificate.
   bool macro_asked_ = false;  ///< The dialog for the input of a macro opens or shows.
   bool running_ = false;
+  bool hidden_by_user_ = false;
 };
 
 }  // namespace openpcomm

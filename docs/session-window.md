@@ -10,12 +10,34 @@ On macOS and Linux, the second program continues, with its own sessions.
 
 ## Start the program
 
-    openpcomm.exe [PROFILE.ws | GROUP.opg]...
+    openpcomm.exe [PROFILE.ws | GROUP.opg | BATCH.bch]... [OPTIONS]
 
 On Linux, the name of the program is `openpcomm`. On macOS, open OpenPCOMM
 in the Applications folder.
 
-Without a file name, the program opens the session manager.
+Without a file name, the program opens the session manager. `File > Recent
+Profiles` has the last ten files that you opened.
+[Start options and batch files](start-details.md) has the options.
+
+## The window
+
+| To do this | Select |
+| --- | --- |
+| Use the full display, or go back to the window | `Appearance > Full Screen`, or press Alt+Enter |
+| Change the title, the icon and the parts of the window | `Appearance > Window Setup` |
+| Hide the window while the session continues | `Window > Hide` |
+| Show a hidden window | `Window > Show` |
+| Save the places and the fonts of all windows | `Window > Setup View` |
+| Use the saved places again | `Window > View` |
+| Connect the session to a different host | `Communication > Quick Connect` |
+
+If you hide the menu bar, the menu of the title bar shows it again. Press
+Alt+Space to open that menu. The menu key of the keyboard opens a menu with the
+most important commands. To use the right mouse button for it, refer to
+[The mouse and the keypad](mouse.md).
+
+In a session with Arabic or Hebrew, Alt+Enter changes the direction of the
+screen. Use the menu for the full screen.
 
 ## Toolbar
 
@@ -26,8 +48,8 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | PrtScrn | Print the text of the screen. Refer to [Print](printing.md) |
 | Copy | Copy the marked block, or the full screen |
 | Paste | Type the text of the clipboard at the cursor |
-| Send, Recv | Send a file to the host, or receive one. Step 10 of the [roadmap](roadmap.md) |
-| Display | Change the cursor and the rule lines |
+| Send, Recv | Send a file to the host, or receive one. Refer to [File transfer](transfer.md) |
+| Display | Change the cursor, the rule lines and the sound |
 | Color | Change the colors |
 | Map | Change the functions of the keys. Refer to [The keyboard](keyboard.md) |
 | Record, Stop | Record a macro. Refer to [Macros](macros.md) |
@@ -35,7 +57,8 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | Clipbrd | Show the text of the clipboard |
 | Index | Open the help |
 
-A grey button or a grey menu item has no function in this version.
+A grey button or a grey menu item is not available now. An administrator can
+also lock it.
 
 [Copy and paste](edit.md) tells how to mark a block and how text goes into
 the input fields. PrtScrn uses the full screen. Copy and PrtScrn do not
@@ -138,7 +161,12 @@ The section `OpenPCOMM` has the settings that only this program uses:
 | `Cursor` | 0 underline, 1 half block, 2 block |
 | `CursorBlink` | `Y` or `N` |
 | `RuleLines` | 0 none, 1 horizontal, 2 vertical, 3 both |
-| `Toolbar`, `StatusBar` | `Y` or `N` |
+| `Toolbar`, `StatusBar`, `MenuBar` | `Y` or `N` |
+| `Sound` | `N` prevents the sound for the alarm of the host |
+| `Title` | Your title for the window |
+| `TitleLetter`, `TitleSize`, `TitleHost` | `N` removes this part of the title |
+| `IconFile` | An icon file for the window |
+| `FullScreen`, `FullScreenBars` | `Y` starts with a full screen, and `Y` keeps the bars on it |
 | `ToolbarFile`, `ToolbarStyle` | Refer to [Toolbar details](toolbar-details.md) |
 | `Color0` and higher | A color, `RRGGBB` in hexadecimal |
 | `Window` | Left, top, width and height |
@@ -168,6 +196,9 @@ to the group file.
 
 To make a group, start the sessions, then select `Save as Group` in the
 session manager.
+
+The program also starts the batch files of IBM Personal Communications. Refer to
+[Start options and batch files](start-details.md#batch-files).
 
 ## Paint time
 

@@ -152,6 +152,10 @@ TEST(keyboard_layouts) {
   CHECK_EQ(at(vt, "C-S-KEY112"), "[vt user f11]");
   // The host gets these control characters.
   CHECK_EQ(at(vt, "C-KEY48"), "");
+  // Arabic and Hebrew use Alt+Enter for the direction of the screen.
+  CHECK_EQ(at(standard, "A-KEY43"), "[fullscreen]");
+  CHECK_EQ(at(vt, "A-KEY43"), "[fullscreen]");
+  CHECK_EQ(at({KeyboardType::Keyboard5250, KeyboardLayout::Standard, true}, "A-KEY43"), "[screen reverse]");
 }
 
 TEST(keyboard_file) {

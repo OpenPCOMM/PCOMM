@@ -2,7 +2,7 @@
 
 ## File
 
-Make, open and save profiles, print the screen, and start more sessions. `File > Permit Other Programs` lets programs on your computer read and control the session.
+Make, open and save profiles, print the screen, and start more sessions. `File > Recent Profiles` has the last ten profiles. `File > Permit Other Programs` lets programs on your computer read and control the session.
 
 ## Edit
 
@@ -14,11 +14,11 @@ Send files to the host and receive files. `Transfer > FTP Client` opens a window
 
 ## Appearance
 
-Change the font, the colors, the cursor, the toolbar and the language.
+Change the font, the colors, the cursor, the toolbar, the title of the window and the language. `Appearance > Full Screen` and Alt+Enter use the full display.
 
 ## Communication
 
-Connect to the host or end the connection, and change the settings of the session.
+Connect to the host or end the connection, and change the settings of the session. `Communication > Quick Connect` uses a different host.
 
 ## Assist
 
@@ -26,7 +26,7 @@ Change the functions of the keys and of the mouse, and record and play macros. `
 
 ## Window
 
-Go to a different session.
+Go to a different session, and hide or show a session. `Window > Setup View` saves the places of all windows, and `Window > View` shows them again.
 
 ## Help
 

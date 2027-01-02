@@ -8,6 +8,7 @@ accessibility
 manager
 language
 session
+quick-connect
 link
 sna
 sna-status
@@ -22,6 +23,8 @@ host-certificate
 font
 colors
 cursor
+window-setup
+view-setup
 edit-options
 trace
 clipboard

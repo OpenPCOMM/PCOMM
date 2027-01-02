@@ -110,6 +110,9 @@ constexpr NamedAction kActions[] = {
     {"keypad", "Show the keypad", Command::ShowKeypad, kOnAll},
     {"jump next", "Go to the next session", Command::NextSession, kOnAll},
     {"rtm", "Response time monitor", Command::ResponseTime, kOnFields},
+    {"fullscreen", "Full screen on or off", Command::FullScreen, kOnAll},
+    {"menu bar", "Show or hide the menu bar", Command::MenuBar, kOnAll},
+    {"popup menu", "Show a menu at the pointer", Command::PopupMenu, kOnAll},
     {"scroll up", "Show older rows", Command::ScrollUp, kOnVt},
     {"scroll down", "Show newer rows", Command::ScrollDown, kOnVt},
 };

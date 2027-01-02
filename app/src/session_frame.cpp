@@ -19,6 +19,7 @@
 #include "security_dialogs.h"
 #include "sna_dialogs.h"
 #include "text.h"
+#include "window_dialogs.h"
 
 namespace openpcomm {
 
@@ -51,15 +52,6 @@ constexpr Command kEditCommands[] = {Command::Undo,      Command::Cut,       Com
                                      Command::Paste,     Command::PasteNext, Command::ClearText, Command::CopyLink,
                                      Command::Unmark,    Command::SelectAll};
 static_assert(std::size(kEditCommands) == ID_BLOCK_LAST - ID_BLOCK_FIRST + 1);
-
-/// Return the place of a window when it is not minimized or maximized.
-std::array<int, 4> window_place(CWnd& window) {
-  WINDOWPLACEMENT place{};
-  place.length = sizeof place;
-  window.GetWindowPlacement(&place);
-  const CRect rect(place.rcNormalPosition);
-  return {rect.left, rect.top, rect.Width(), rect.Height()};
-}
 
 }  // namespace
 
@@ -136,6 +128,20 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND(ID_LINK_AUTO_CONNECT, OnAutoConnect)
   ON_UPDATE_COMMAND_UI(ID_LINK_AUTO_CONNECT, OnUpdateAutoConnect)
   ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
+  ON_COMMAND_RANGE(ID_WINDOW_SHOW_FIRST, ID_WINDOW_SHOW_LAST, OnShowHidden)
+  ON_COMMAND_RANGE(ID_VIEWS_FIRST, ID_VIEWS_LAST, OnUseView)
+  ON_COMMAND_RANGE(ID_RECENT_FIRST, ID_RECENT_LAST, OnRecent)
+  ON_COMMAND(ID_WINDOW_HIDE, OnHide)
+  ON_UPDATE_COMMAND_UI(ID_WINDOW_HIDE, OnUpdateHide)
+  ON_COMMAND(ID_VIEWS_SETUP, OnViewsSetup)
+  ON_COMMAND(ID_VIEW_WINDOW_SETUP, OnWindowSetup)
+  ON_COMMAND(ID_LINK_QUICK, OnQuickConnect)
+  ON_COMMAND(ID_VIEW_MENU_BAR, OnMenuBar)
+  ON_UPDATE_COMMAND_UI(ID_VIEW_MENU_BAR, OnUpdateMenuBar)
+  ON_COMMAND(ID_VIEW_FULL_SCREEN, OnFullScreen)
+  ON_UPDATE_COMMAND_UI(ID_VIEW_FULL_SCREEN, OnUpdateFullScreen)
+  ON_WM_SYSCOMMAND()
+  ON_WM_CONTEXTMENU()
   ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
   ON_WM_SYSCOLORCHANGE()
@@ -156,10 +162,19 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
 END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
-    : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(policies().enforce(Profile::read(file_))),
-      profile_(policies().enforce(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
+    : letter_(letter),
+      path_(std::move(path)),
+      file_(std::move(file)),
+      saved_(policies().enforce(Profile::read(file_))),
+      profile_(policies().enforce(profile)),
+      editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, static_cast<char>(letter)),
-      pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), ftp_(profile_), toolbar_(*this, profile_) {}
+      pointer_(*this, view_, profile_),
+      printing_(*this, view_, profile_),
+      transfers_(*this, profile_, kNetworkMessage),
+      ftp_(profile_),
+      toolbar_(*this, profile_),
+      window_(*this, view_, toolbar_, status_bar_, profile_) {}
 
 /// Make the window in its place. It does not show.
 /// @return False if there is an error. Then the object is deleted.
@@ -168,10 +183,10 @@ bool SessionFrame::make_window() {
     return false;
   }
   translate_menu(*GetMenu());
+  window_.attach();
   make_connection();
   const Appearance& look = profile_.appearance;
-  ShowControlBar(&toolbar_.bar(), look.toolbar, FALSE);
-  ShowControlBar(&status_bar_, look.status_bar, FALSE);
+  window_.use_settings();
   const CRect place(CPoint(look.window[0], look.window[1]), CSize(look.window[2], look.window[3]));
   // The display can be smaller than at the time of the last start.
   const CRect display(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
@@ -179,17 +194,25 @@ bool SessionFrame::make_window() {
   if (place.Width() > 0 && visible.IntersectRect(&place, &display)) {
     MoveWindow(&place);
   } else {
-    fit_window();
+    window_.fit();
   }
   return true;
 }
 
-bool SessionFrame::open(bool active) {
+bool SessionFrame::open(const StartOptions& options) {
   if (!make_window()) {
     return false;
   }
-  ShowWindow(active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
-  UpdateWindow();
+  first_macro_ = options.macro;
+  if (options.show == LaunchShow::Icon) {
+    ShowWindow(SW_SHOWMINNOACTIVE);
+  } else if (options.show == LaunchShow::Window) {
+    ShowWindow(options.active ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
+    if (profile_.appearance.full_screen) {
+      window_.toggle_full_screen();
+    }
+    UpdateWindow();
+  }
   if (profile_.auto_connect && !profile_.host_name().empty()) {
     OnConnect();
   }
@@ -237,6 +260,7 @@ int SessionFrame::OnCreate(LPCREATESTRUCT create) {
     run();
     view_.refresh();
   });
+  window_.set_folder([this] { return folder(); });
   macros_.set_folder([this] { return folder(); });
   pointer_.set_folder([this] { return folder(); });
   printing_.set_folder([this] { return folder(); });
@@ -352,12 +376,21 @@ void SessionFrame::perform(const Action& action) {
     case Command::PlayMacro: macros_.perform(MacroCommand::Play); return;
     case Command::StopMacro: macros_.perform(MacroCommand::Quit); return;
     case Command::NextSession: {
+      // A hidden window does not get the keyboard input.
       const auto& sessions = app().sessions();
-      const auto here = std::ranges::find(sessions, this);
-      (here + 1 == sessions.end() ? sessions.front() : *(here + 1))->ActivateFrame();
+      const std::size_t here = static_cast<std::size_t>(std::ranges::find(sessions, this) - sessions.begin());
+      for (std::size_t i = 1; i < sessions.size(); ++i) {
+        if (SessionFrame* const next = sessions[(here + i) % sessions.size()]; next->IsWindowVisible()) {
+          next->ActivateFrame();
+          break;
+        }
+      }
       return;
     }
     case Command::ShowKeypad: pointer_.toggle_keypad(); return;
+    case Command::FullScreen: window_.toggle_full_screen(); return;
+    case Command::MenuBar: window_.toggle_menu_bar(); return;
+    case Command::PopupMenu: window_.show_popup_menu(); return;
     case Command::ResponseTime:
       look.response_time = !look.response_time;
       show_response_time();
@@ -397,7 +430,7 @@ void SessionFrame::show_keys_menu() {
   source.RemoveMenu(0, MF_BYPOSITION);
   if (assist_menu_ == nullptr) {
     // Later, a program can add menus before this one.
-    assist_menu_ = GetMenu()->GetSubMenu(kAssistMenu)->m_hMenu;
+    assist_menu_ = window_.menu().GetSubMenu(kAssistMenu)->m_hMenu;
   }
   CMenu& assist = *CMenu::FromHandle(assist_menu_);
   assist.ModifyMenu(assist.GetMenuItemCount() - 1, MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(popup),
@@ -580,15 +613,20 @@ CString SessionFrame::summary() const {
 }
 
 void SessionFrame::update_title() {
-  CString title;
+  const Appearance& look = profile_.appearance;
   const Screen& screen = connection_->session().screen();
-  title = tr("Session %1 - %2", letter_, path_.IsEmpty() ? to_window(profile_.host_name()) : file_title(path_));
-  if (!is_printer(profile_.type)) {
+  CString title = !look.title.empty() ? utf8_to_window(look.title)
+                  : path_.IsEmpty()   ? to_window(profile_.host_name())
+                                      : file_title(path_);
+  if (look.title_letter) {
+    title = tr("Session %1 - %2", letter_, title);
+  }
+  if (!is_printer(profile_.type) && look.title_size) {
     CString size;
     size.Format(_T(" [%d x %d]"), screen.rows(), screen.columns());
     title += size;
   }
-  if (const std::string host = connection_->session().title(); !host.empty()) {
+  if (const std::string host = connection_->session().title(); !host.empty() && look.title_host) {
     title += _T(" - ") + to_window(host);
   }
   if (!program_title_.IsEmpty()) {
@@ -612,9 +650,6 @@ void SessionFrame::GetMessageString(UINT id, CString& text) const {
     CString both;
     both.LoadString(id);
     text = both.IsEmpty() ? both : tr(static_cast<LPCTSTR>(both)).SpanExcluding(_T("\n"));
-    if (text.IsEmpty() && id >= ID_LATER_FIRST && id <= ID_LATER_LAST) {
-      text = tr("This version does not have the function.");
-    }
   }
 }
 
@@ -692,14 +727,6 @@ void SessionFrame::update_security() {
 // ---------------------------------------------------------------------------
 // The profile
 
-/// Copy the state of the window to the settings.
-void SessionFrame::read_window_state() {
-  Appearance& look = profile_.appearance;
-  look.toolbar = toolbar_.bar().IsWindowVisible() != 0;
-  look.status_bar = status_bar_.IsWindowVisible() != 0;
-  look.window = window_place(*this);
-}
-
 bool SessionFrame::save() {
   if (policies().locks(Lock::Profiles)) {
     return false;
@@ -707,7 +734,7 @@ bool SessionFrame::save() {
   if (path_.IsEmpty()) {
     return save_as();
   }
-  read_window_state();
+  window_.read_state();
   IniFile file = file_;
   profile_.write(file);
   if (!write_file(path_, file.text())) {
@@ -739,6 +766,9 @@ bool SessionFrame::save_as() {
 }
 
 void SessionFrame::OnClose() {
+  if (!IsWindowEnabled()) {
+    return;  // A dialog is open. It needs this window.
+  }
   if (app().programs().service().closing(*this)) {
     return;  // A program decides.
   }
@@ -752,7 +782,7 @@ void SessionFrame::OnClose() {
   }
   // The place of the window is not a reason to ask.
   const auto place = profile_.appearance.window;
-  read_window_state();
+  window_.read_state();
   saved_.appearance.window = profile_.appearance.window;
   if (profile_.save_on_exit && !(profile_ == saved_) && !path_.IsEmpty()) {
     if (!save()) {
@@ -898,19 +928,99 @@ BOOL SessionFrame::OnToolbarTip(UINT, NMHDR* header, LRESULT* result) {
 
 void SessionFrame::OnClipboard() { ClipboardDialog(this).DoModal(); }
 
-/// Write the active sessions to the menu Window > Jump before it opens.
+namespace {
+
+/// Write the items of a menu that changes while the program operates.
+/// @param menu   The menu. Its first item has the first command.
+/// @param first  The first command.
+/// @param texts  The texts of the items. The first character is the key for
+///               the item.
+void fill_menu(CMenu& menu, UINT first, const std::vector<CString>& texts) {
+  while (menu.DeleteMenu(0, MF_BYPOSITION)) {
+  }
+  UINT id = first;
+  for (CString text : texts) {
+    text.Replace(_T("&"), _T("&&"));
+    menu.AppendMenu(MF_STRING, id++, _T("&") + text);
+  }
+  if (texts.empty()) {
+    menu.AppendMenu(MF_STRING, first, tr("(none)"));
+  }
+}
+
+/// Put a number before each text.
+std::vector<CString> with_numbers(std::vector<CString> texts) {
+  for (std::size_t i = 0; i < texts.size(); ++i) {
+    CString number;
+    number.Format(_T("%u  "), static_cast<unsigned>((i + 1) % 10));
+    texts[i] = number + texts[i];
+  }
+  return texts;
+}
+
+/// Return the sessions with a hidden window.
+std::vector<SessionFrame*> hidden_sessions() {
+  std::vector<SessionFrame*> out = app().sessions();
+  std::erase_if(out, [](const SessionFrame* session) { return session->IsWindowVisible() != 0; });
+  return out;
+}
+
+/// Return the lines about some sessions for a menu.
+std::vector<CString> summaries(const std::vector<SessionFrame*>& sessions) {
+  std::vector<CString> out;
+  std::ranges::transform(sessions, std::back_inserter(out), &SessionFrame::summary);
+  return out;
+}
+
+}  // namespace
+
+/// Write the sessions, the views and the last profiles to their menus before
+/// the menus open.
 void SessionFrame::OnInitMenuPopup(CMenu* menu, UINT index, BOOL system) {
-  if (const UINT first = menu->GetMenuItemID(0); !system && first >= ID_WINDOW_FIRST && first <= ID_WINDOW_LAST) {
-    while (menu->DeleteMenu(0, MF_BYPOSITION)) {
+  if (system) {
+    window_.update_system_menu(*menu);
+  }
+  const UINT first = system ? 0 : menu->GetMenuItemID(0);
+  std::optional<std::vector<CString>> texts;
+  if (first == ID_WINDOW_FIRST) {
+    texts = summaries(app().sessions());
+  } else if (first == ID_WINDOW_SHOW_FIRST) {
+    texts = summaries(hidden_sessions());
+  } else if (first == ID_RECENT_FIRST) {
+    texts = with_numbers(app().recent());
+  } else if (first == ID_VIEWS_FIRST) {
+    texts.emplace();
+    for (const WindowView& view : app().views().all()) {
+      texts->push_back(utf8_to_window(view.name));
     }
-    UINT id = ID_WINDOW_FIRST;
-    for (const SessionFrame* session : app().sessions()) {
-      CString text = session->summary();
-      text.Replace(_T("&"), _T("&&"));
-      menu->AppendMenu(MF_STRING | (session == this ? MF_CHECKED : 0), id++, _T("&") + text);
-    }
+    texts = with_numbers(std::move(*texts));
+  }
+  if (texts) {
+    fill_menu(*menu, first, *texts);
   }
   CFrameWnd::OnInitMenuPopup(menu, index, system);
+  if (texts && texts->empty()) {
+    menu->EnableMenuItem(0, MF_BYPOSITION | MF_GRAYED);
+  }
+  if (first == ID_WINDOW_FIRST) {
+    const auto& sessions = app().sessions();
+    menu->CheckMenuItem(static_cast<UINT>(std::ranges::find(sessions, this) - sessions.begin()),
+                        MF_BYPOSITION | MF_CHECKED);
+  }
+}
+
+void SessionFrame::OnSysCommand(UINT id, LPARAM lparam) {
+  if (!window_.system_command(id)) {
+    CFrameWnd::OnSysCommand(id, lparam);
+  }
+}
+
+/// Show the menu for the menu key of the keyboard. The mouse buttons have
+/// the functions that the user selects.
+void SessionFrame::OnContextMenu(CWnd*, CPoint point) {
+  if (point.x == -1 && point.y == -1) {
+    window_.show_popup_menu();
+  }
 }
 
 /// Go to the window of a session.
@@ -918,7 +1028,60 @@ void SessionFrame::OnInitMenuPopup(CMenu* menu, UINT index, BOOL system) {
 void SessionFrame::OnJump(UINT id) {
   const auto& sessions = app().sessions();
   if (const std::size_t place = id - ID_WINDOW_FIRST; place < sessions.size()) {
-    sessions[place]->ActivateFrame();
+    sessions[place]->show();
+  }
+}
+
+void SessionFrame::show() {
+  hidden_by_user_ = false;
+  ShowWindow(IsIconic() ? SW_RESTORE : SW_SHOW);
+  ActivateFrame();
+  SetForegroundWindow();
+}
+
+void SessionFrame::hide() {
+  // The user needs one window to show the other ones again.
+  if (app().visible_sessions() < 2) {
+    return;
+  }
+  hidden_by_user_ = true;
+  ShowWindow(SW_HIDE);
+}
+
+void SessionFrame::OnUpdateHide(CCmdUI* command) { command->Enable(app().visible_sessions() > 1); }
+
+/// Show a hidden session.
+/// @param id  The command of the session in the menu Window > Show.
+void SessionFrame::OnShowHidden(UINT id) {
+  const auto sessions = hidden_sessions();
+  if (const std::size_t place = id - ID_WINDOW_SHOW_FIRST; place < sessions.size()) {
+    sessions[place]->show();
+  }
+}
+
+/// Use a view.
+/// @param id  The command of the view in the menu Window > View.
+void SessionFrame::OnUseView(UINT id) {
+  const WindowViews views = app().views();
+  if (const std::size_t place = id - ID_VIEWS_FIRST; place < views.all().size()) {
+    app().use_view(views.all()[place].name);
+  }
+}
+
+void SessionFrame::OnViewsSetup() { ViewSetupDialog(this).DoModal(); }
+
+/// Start one of the last profiles.
+/// @param id  The command of the profile in the menu File > Recent Profiles.
+void SessionFrame::OnRecent(UINT id) {
+  const std::vector<CString> recent = app().recent();
+  if (const std::size_t place = id - ID_RECENT_FIRST; place < recent.size()) {
+    app().start(recent[place], this);
+  }
+}
+
+void SessionFrame::OnWindowSetup() {
+  if (window_.setup()) {
+    update_title();
   }
 }
 
@@ -942,6 +1105,7 @@ void SessionFrame::show_help(std::string_view name) {
 void SessionFrame::OnSysColorChange() {
   CFrameWnd::OnSysColorChange();
   toolbar_.use_settings();
+  window_.use_settings();
   RecalcLayout();
   view_.set_appearance(profile_.appearance);
 }
@@ -968,7 +1132,7 @@ void SessionFrame::OnFont() {
   const Appearance old = profile_.appearance;
   edit_appearance(FontDialog(profile_, this));
   if (!profile_.appearance.automatic_font && !(profile_.appearance == old)) {
-    fit_window();
+    window_.fit();
   }
 }
 
@@ -981,30 +1145,31 @@ void SessionFrame::OnTrace() {
   TraceDialog(connection_->session().trace(), page, this).DoModal();
 }
 
-/// Make the window as large as the font needs. An automatic font starts
-/// with its usual size.
-void SessionFrame::fit_window() {
-  Appearance look = profile_.appearance;
-  look.automatic_font = false;
-  view_.set_appearance(look);
-  RecalcLayout();
-  CRect view, window;
-  view_.GetWindowRect(&view);
-  GetWindowRect(&window);
-  CSize size = window.Size() + view_.ideal_size() - view.Size();
-  if (look.toolbar) {
-    size.cx = std::max<int>(size.cx, toolbar_.bar().full_width() + window.Width() - view.Width());
-  }
-  SetWindowPos(nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER);
-  view_.set_appearance(profile_.appearance);
-}
-
 void SessionFrame::OnConfigure() {
   Profile changed = profile_;
   if (SessionDialog(changed, this).DoModal() != IDOK || changed == profile_) {
     return;
   }
+  use_link_settings(changed);
+}
+
+/// Ask for a different host and connect to it.
+void SessionFrame::OnQuickConnect() {
+  Profile changed = profile_;
+  if (QuickConnectDialog(changed, this).DoModal() == IDOK) {
+    use_link_settings(changed);
+    if (!connection_->wanted()) {
+      OnConnect();
+    }
+  }
+}
+
+/// Use new parameters. The connection ends, and the session connects again.
+void SessionFrame::use_link_settings(const Profile& changed) {
   const bool was_wanted = connection_->wanted();
+  if (changed == profile_) {
+    return;
+  }
   if (connection_->state() == LinkState::Open &&
       MessageBox(tr("The new parameters end the connection to the host. Do you want to continue?"), title_,
                  MB_OKCANCEL | MB_ICONQUESTION) != IDOK) {
@@ -1029,7 +1194,7 @@ void SessionFrame::OnConnect() {
   certificate_asked_ = false;
   sign_on_error_.Empty();
   connection_->connect();
-  macros_.connected();
+  macros_.connected(std::exchange(first_macro_, {}));
   view_.refresh();
   update_status();
 }

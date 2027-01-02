@@ -7,10 +7,9 @@
 
 OpenPCOMM is an open-source terminal emulator. It connects your computer to
 IBM mainframes (3270), IBM i systems (5250), and Linux, UNIX and OpenVMS
-hosts (VT). The goal is the same set of features as IBM Personal
-Communications.
+hosts (VT). It does the daily work of IBM Personal Communications.
 
-**[Download the latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)** ·
+**[Download version 1.0](https://github.com/OpenPCOMM/PCOMM/releases/latest)** ·
 **[Use it in your browser](docs/web.md)** ·
 **[Visit the website](https://openpcomm.github.io)**
 
@@ -18,7 +17,8 @@ Communications.
 
 ## What you can do
 
-- **Keep your setup.** Open the profiles and macros that you already have.
+- **Keep your setup.** [Move from IBM Personal Communications](docs/comparison.md)
+  with your profiles, macros and keyboard files.
 - **Connect securely.** Use [TLS and certificates](docs/security.md).
 - **Work your way.** Change [the keys](docs/keyboard.md), [the mouse](docs/mouse.md)
   and the toolbar. Record [macros](docs/macros.md) or write [scripts](docs/scripts.md).
@@ -50,20 +50,23 @@ the limits.
 
 ## Status
 
-There is no finished version yet. The latest build changes after each
-change of the program, and it can have errors. It still needs tests on real
-Windows computers and with production hosts.
+Version 1.0 is the first release. Our tests used test hosts, emulated computers
+and Wine. It still needs tests on real Windows computers and with production
+hosts, so try your own work before you depend on it. The files have no signature
+yet, so Windows and macOS show a warning the first time.
 
-Steps 1 to 13 of the 14 steps to version 1.0 are complete. The
-[roadmap](docs/roadmap.md) shows all of them.
+The [latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build) has the newest changes, and it can have errors.
 
 ## Learn more
 
+- [Move from IBM Personal Communications](docs/comparison.md)
 - [Install on Windows](docs/install.md)
 - [Use the keyboard, a screen reader or a high contrast](docs/accessibility.md)
 - [Lock functions and settings](docs/policies.md), for administrators
 - [Use the session window](docs/session-window.md)
 - [Build and test the program](docs/building.md)
+- [Make and sign a release](docs/release.md)
+- [See the roadmap](docs/roadmap.md)
 - [Contribute](CONTRIBUTING.md)
 - [Report a problem](https://github.com/OpenPCOMM/PCOMM/issues). Issues are
   public, so remove private host data first.

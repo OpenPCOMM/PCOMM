@@ -287,7 +287,9 @@ void TerminalView::refresh() {
   const bool resized = screen.rows() != image_.rows() || screen.columns() != image_.columns();
   const auto runs = image_.update(screen);
   if (session_->take_alarm()) {
-    MessageBeep(MB_OK);
+    if (appearance_.sound) {
+      MessageBeep(MB_OK);
+    }
     if (on_alarm_) {
       on_alarm_();
     }

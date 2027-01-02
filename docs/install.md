@@ -5,7 +5,7 @@ Windows 95. It selects the correct program for your computer.
 
 ## Install
 
-1. Get [`openpcomm-setup.exe`](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build).
+1. Get [`openpcomm-setup.exe`](https://github.com/OpenPCOMM/PCOMM/releases/latest).
 2. Start it. The file has no signature yet, so Windows can show a warning.
    Select `More info`, and then `Run anyway`.
 3. Select the components that you want.

@@ -39,6 +39,11 @@ BEGIN
     MENUITEM "R&un the Same", ID_SESSION_SAME
     MENUITEM "Run O&ther...", ID_SESSION_OPEN
     MENUITEM "Session &Manager...", ID_SESSION_MANAGER
+    POPUP "Recent Pro&files"
+    BEGIN
+      // The window puts the profiles here.
+      MENUITEM "", ID_RECENT_FIRST
+    END
     MENUITEM SEPARATOR
     MENUITEM "Exit A&ll", ID_APP_EXIT
     MENUITEM "E&xit", ID_FILE_CLOSE
@@ -67,14 +72,12 @@ BEGIN
     MENUITEM "&Receive File From Host...", ID_TRANSFER_RECEIVE
     MENUITEM "Transfer St&atus...", ID_TRANSFER_STATUS
     MENUITEM "&FTP Client...", ID_TRANSFER_FTP
-    MENUITEM "&Import/Export", ID_LATER_IMPORT
     MENUITEM SEPARATOR
     POPUP "Se&tup"
     BEGIN
       MENUITEM "&Define Transfer Types...", ID_TRANSFER_TYPES
       MENUITEM "&Miscellaneous Settings...", ID_TRANSFER_SETTINGS
       MENUITEM "&Translation Table...", ID_TRANSFER_TABLE
-      MENUITEM "Cr&eate IDP File...", ID_LATER_IDP_FILE
     END
     MENUITEM SEPARATOR
     MENUITEM "&VM/CMS", ID_TRANSFER_CMS
@@ -86,7 +89,7 @@ BEGIN
     MENUITEM "&Display Setup...", ID_VIEW_CURSOR
     MENUITEM "&Color Mapping...", ID_VIEW_COLORS
     MENUITEM "&Font...", ID_VIEW_FONT
-    MENUITEM "&Window Setup...", ID_LATER_WINDOW_SETUP
+    MENUITEM "&Window Setup...", ID_VIEW_WINDOW_SETUP
     POPUP "&Tool Bar"
     BEGIN
       MENUITEM "Sh&ow Tool Bar", ID_VIEW_TOOLBAR
@@ -98,6 +101,8 @@ BEGIN
       MENUITEM "S&ave...", ID_TOOLBAR_SAVE
     END
     MENUITEM "&Status Bar", ID_VIEW_STATUS_BAR
+    MENUITEM "&Menu Bar", ID_VIEW_MENU_BAR
+    MENUITEM "F&ull Screen", ID_VIEW_FULL_SCREEN
     MENUITEM SEPARATOR
     MENUITEM "&Language...", ID_VIEW_LANGUAGE
   END
@@ -107,6 +112,7 @@ BEGIN
     MENUITEM "&Connect", ID_LINK_TOGGLE
     MENUITEM SEPARATOR
     MENUITEM "&Autoconnect", ID_LINK_AUTO_CONNECT
+    MENUITEM "&Quick Connect...", ID_LINK_QUICK
     MENUITEM SEPARATOR
     MENUITEM "Con&figure...", ID_LINK_CONFIGURE
     MENUITEM SEPARATOR
@@ -148,12 +154,20 @@ BEGIN
       // The window puts the sessions here.
       MENUITEM "", ID_WINDOW_FIRST
     END
-    MENUITEM "&Show", ID_LATER_WINDOW_SHOW
-    MENUITEM "&Hide", ID_LATER_WINDOW_HIDE
+    POPUP "&Show"
+    BEGIN
+      // The window puts the hidden sessions here.
+      MENUITEM "", ID_WINDOW_SHOW_FIRST
+    END
+    MENUITEM "&Hide", ID_WINDOW_HIDE
     MENUITEM SEPARATOR
-    MENUITEM "&View", ID_LATER_WINDOW_VIEW
+    POPUP "&View"
+    BEGIN
+      // The window puts the views here.
+      MENUITEM "", ID_VIEWS_FIRST
+    END
     MENUITEM SEPARATOR
-    MENUITEM "Setup V&iew...", ID_LATER_VIEW_SETUP
+    MENUITEM "Setup V&iew...", ID_VIEWS_SETUP
   END
   POPUP "&Help"
   BEGIN
@@ -181,6 +195,27 @@ BEGIN
     MENUITEM SEPARATOR
     MENUITEM "&Load...", ID_TOOLBAR_LOAD
     MENUITEM "S&ave...", ID_TOOLBAR_SAVE
+  END
+END
+
+// The menu of the function "Show a menu at the pointer".
+IDR_SESSION_POPUP MENU
+BEGIN
+  POPUP "Session"
+  BEGIN
+    MENUITEM "Cu&t", ID_BLOCK_CUT
+    MENUITEM "&Copy", ID_BLOCK_COPY
+    MENUITEM "&Paste", ID_BLOCK_PASTE
+    MENUITEM "Select &All", ID_BLOCK_SELECT_ALL
+    MENUITEM SEPARATOR
+    MENUITEM "Print &Screen", ID_SCREEN_PRINT
+    MENUITEM SEPARATOR
+    MENUITEM "Conn&ect", ID_LINK_TOGGLE
+    MENUITEM "Keyboard/Macro &Function...", ID_ACTION_NOW
+    MENUITEM "&Display Popup Keypad", ID_KEYPAD_SHOW
+    MENUITEM SEPARATOR
+    MENUITEM "&Menu Bar", ID_VIEW_MENU_BAR
+    MENUITEM "F&ull Screen", ID_VIEW_FULL_SCREEN
   END
 END
 
@@ -614,20 +649,75 @@ BEGIN
   PUSHBUTTON "Cancel", IDCANCEL, 173, 138, 50, 14
 END
 
-IDD_CURSOR DIALOG 0, 0, 180, 112
+IDD_CURSOR DIALOG 0, 0, 180, 126
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Cursor"
+CAPTION "Display Setup"
 FONT 8, "MS Sans Serif"
 BEGIN
-  GROUPBOX "Shape", -1, 7, 5, 166, 44
+  GROUPBOX "Cursor", -1, 7, 5, 166, 44
   CONTROL "&Underline", IDC_UNDERLINE, "Button", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 14, 16, 60, 10
   CONTROL "&Half block", IDC_HALF_BLOCK, "Button", BS_AUTORADIOBUTTON, 80, 16, 60, 10
   CONTROL "&Block", IDC_BLOCK, "Button", BS_AUTORADIOBUTTON, 14, 32, 60, 10
   AUTOCHECKBOX "B&link", IDC_BLINK, 7, 55, 80, 10, WS_GROUP | WS_TABSTOP
   LTEXT "&Rule lines:", -1, 7, 73, 45, 8
   COMBOBOX IDC_RULE_LINES, 55, 71, 118, 70, CBS_DROPDOWNLIST | WS_TABSTOP
-  DEFPUSHBUTTON "OK", IDOK, 69, 92, 50, 14
-  PUSHBUTTON "Cancel", IDCANCEL, 123, 92, 50, 14
+  AUTOCHECKBOX "&Sound for the alarm of the host", IDC_SOUND, 7, 90, 166, 10
+  DEFPUSHBUTTON "OK", IDOK, 69, 106, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 123, 106, 50, 14
+END
+
+IDD_WINDOW_SETUP DIALOG 0, 0, 250, 228
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Window Setup"
+FONT 8, "MS Sans Serif"
+BEGIN
+  GROUPBOX "Title", -1, 7, 5, 236, 70
+  LTEXT "&Text:", -1, 14, 19, 30, 8
+  EDITTEXT IDC_WINDOW_TITLE, 46, 17, 190, 12, ES_AUTOHSCROLL
+  AUTOCHECKBOX "Start with the &letter of the session", IDC_TITLE_LETTER, 14, 34, 222, 10
+  AUTOCHECKBOX "Show the si&ze of the screen", IDC_TITLE_SIZE, 14, 46, 222, 10
+  AUTOCHECKBOX "Show the title that the &host sends", IDC_TITLE_HOST, 14, 58, 222, 10
+  LTEXT "&Icon file:", -1, 14, 84, 44, 8
+  EDITTEXT IDC_ICON_FILE, 60, 82, 122, 12, ES_AUTOHSCROLL
+  PUSHBUTTON "&Browse...", IDC_BROWSE_ICON, 187, 81, 56, 14
+  GROUPBOX "Show in the window", -1, 7, 100, 236, 50
+  AUTOCHECKBOX "&Menu bar", IDC_SHOW_MENU_BAR, 14, 112, 222, 10
+  AUTOCHECKBOX "T&ool bar", IDC_SHOW_TOOLBAR, 14, 124, 222, 10
+  AUTOCHECKBOX "&Status bar", IDC_SHOW_STATUS_BAR, 14, 136, 222, 10
+  GROUPBOX "Full screen", -1, 7, 155, 236, 40
+  AUTOCHECKBOX "Sta&rt the session as a full screen", IDC_FULL_SCREEN, 14, 167, 222, 10
+  AUTOCHECKBOX "&Keep the menu and the bars on the full screen", IDC_FULL_SCREEN_BARS, 14, 179, 222, 10
+  DEFPUSHBUTTON "OK", IDOK, 139, 207, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 193, 207, 50, 14
+END
+
+IDD_VIEW_SETUP DIALOG 0, 0, 240, 82
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Setup View"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "A view has the places and the fonts of the windows of all active sessions.", -1, 7, 7, 166, 18
+  LTEXT "&Name:", -1, 7, 32, 26, 8
+  COMBOBOX IDC_VIEW_NAME, 35, 30, 138, 100, CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+  DEFPUSHBUTTON "&Save", IDC_VIEW_SAVE, 179, 7, 54, 14
+  PUSHBUTTON "Sho&w", IDC_VIEW_SHOW, 179, 25, 54, 14
+  PUSHBUTTON "&Delete", IDC_VIEW_DELETE, 179, 43, 54, 14
+  PUSHBUTTON "Close", IDCANCEL, 179, 61, 54, 14
+END
+
+IDD_QUICK_CONNECT DIALOG 0, 0, 220, 82
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Quick Connect"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Host name or address:", -1, 7, 9, 80, 8
+  EDITTEXT IDC_QUICK_HOST, 90, 7, 123, 12, ES_AUTOHSCROLL
+  LTEXT "&Port:", -1, 7, 25, 80, 8
+  EDITTEXT IDC_QUICK_PORT, 90, 23, 40, 12, ES_NUMBER
+  LTEXT "&LU or device name:", -1, 7, 41, 80, 8
+  EDITTEXT IDC_QUICK_LU, 90, 39, 123, 12, ES_AUTOHSCROLL
+  DEFPUSHBUTTON "OK", IDOK, 109, 61, 50, 14
+  PUSHBUTTON "Cancel", IDCANCEL, 163, 61, 50, 14
 END
 
 IDD_EDIT_OPTIONS DIALOG 0, 0, 230, 213
@@ -1403,6 +1493,12 @@ BEGIN
   ID_SESSION_SAVE "Save the settings of this session\nSave session"
   ID_LINK_TOGGLE "Connect to the host, or end the connection\nConnect"
   ID_LINK_AUTO_CONNECT "Connect when the session opens\nAutoconnect"
+  ID_LINK_QUICK "Connect this session to a different host\nQuick connect"
+  ID_VIEW_MENU_BAR "Show or hide the menu bar\nMenu bar"
+  ID_VIEW_FULL_SCREEN "Use the full display for the session, or go back to the window\nFull screen"
+  ID_VIEW_WINDOW_SETUP "Change the title, the icon and the parts of the window\nWindow setup"
+  ID_WINDOW_HIDE "Hide this window. The session continues\nHide"
+  ID_VIEWS_SETUP "Save the places of all session windows with a name\nSetup view"
   ID_LINK_CONFIGURE "Change the link and session parameters\nConfigure"
   ID_SESSION_SAME "Start one more session with the same settings\nRun the same"
   ID_SCREEN_PRINT "Print the text of the screen\nPrint the screen"

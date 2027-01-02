@@ -63,6 +63,9 @@ msgstr ""
 msgid "Session &Manager..."
 msgstr ""
 
+msgid "Recent Pro&files"
+msgstr ""
+
 msgid "Exit A&ll"
 msgstr ""
 
@@ -120,9 +123,6 @@ msgstr ""
 msgid "&FTP Client..."
 msgstr ""
 
-msgid "&Import/Export"
-msgstr ""
-
 msgid "Se&tup"
 msgstr ""
 
@@ -133,9 +133,6 @@ msgid "&Miscellaneous Settings..."
 msgstr ""
 
 msgid "&Translation Table..."
-msgstr ""
-
-msgid "Cr&eate IDP File..."
 msgstr ""
 
 msgid "Ap&pearance"
@@ -174,6 +171,12 @@ msgstr ""
 msgid "&Status Bar"
 msgstr ""
 
+msgid "&Menu Bar"
+msgstr ""
+
+msgid "F&ull Screen"
+msgstr ""
+
 msgid "&Language..."
 msgstr ""
 
@@ -184,6 +187,9 @@ msgid "&Connect"
 msgstr ""
 
 msgid "&Autoconnect"
+msgstr ""
+
+msgid "&Quick Connect..."
 msgstr ""
 
 msgid "Con&figure..."
@@ -283,6 +289,15 @@ msgid "&About OpenPCOMM..."
 msgstr ""
 
 msgid "Tool Bar"
+msgstr ""
+
+msgid "Session"
+msgstr ""
+
+msgid "Print &Screen"
+msgstr ""
+
+msgid "Conn&ect"
 msgstr ""
 
 msgid "&Keys"
@@ -448,9 +463,6 @@ msgid "Link"
 msgstr ""
 
 msgid "&Link Parameters..."
-msgstr ""
-
-msgid "Session"
 msgstr ""
 
 msgid "&Session Parameters..."
@@ -801,10 +813,10 @@ msgstr ""
 msgid "&High Contrast"
 msgstr ""
 
-msgid "Cursor"
+msgid "Display Setup"
 msgstr ""
 
-msgid "Shape"
+msgid "Cursor"
 msgstr ""
 
 msgid "&Underline"
@@ -820,6 +832,72 @@ msgid "B&link"
 msgstr ""
 
 msgid "&Rule lines:"
+msgstr ""
+
+msgid "&Sound for the alarm of the host"
+msgstr ""
+
+msgid "Window Setup"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "&Text:"
+msgstr ""
+
+msgid "Start with the &letter of the session"
+msgstr ""
+
+msgid "Show the si&ze of the screen"
+msgstr ""
+
+msgid "Show the title that the &host sends"
+msgstr ""
+
+msgid "&Icon file:"
+msgstr ""
+
+msgid "Show in the window"
+msgstr ""
+
+msgid "&Menu bar"
+msgstr ""
+
+msgid "T&ool bar"
+msgstr ""
+
+msgid "&Status bar"
+msgstr ""
+
+msgid "Full screen"
+msgstr ""
+
+msgid "Sta&rt the session as a full screen"
+msgstr ""
+
+msgid "&Keep the menu and the bars on the full screen"
+msgstr ""
+
+msgid "Setup View"
+msgstr ""
+
+msgid "A view has the places and the fonts of the windows of all active sessions."
+msgstr ""
+
+msgid "&Name:"
+msgstr ""
+
+msgid "Sho&w"
+msgstr ""
+
+msgid "&Delete"
+msgstr ""
+
+msgid "Quick Connect"
+msgstr ""
+
+msgid "&LU or device name:"
 msgstr ""
 
 msgid "Edit Options"
@@ -936,9 +1014,6 @@ msgstr ""
 msgid "Start Recording Macro"
 msgstr ""
 
-msgid "&Name:"
-msgstr ""
-
 msgid "&Description:"
 msgstr ""
 
@@ -970,9 +1045,6 @@ msgid "Macro Setup"
 msgstr ""
 
 msgid "&Edit..."
-msgstr ""
-
-msgid "&Delete"
 msgstr ""
 
 msgid "&Play this macro when the session connects:"
@@ -1575,6 +1647,24 @@ msgstr ""
 msgid "Connect when the session opens\nAutoconnect"
 msgstr ""
 
+msgid "Connect this session to a different host\nQuick connect"
+msgstr ""
+
+msgid "Show or hide the menu bar\nMenu bar"
+msgstr ""
+
+msgid "Use the full display for the session, or go back to the window\nFull screen"
+msgstr ""
+
+msgid "Change the title, the icon and the parts of the window\nWindow setup"
+msgstr ""
+
+msgid "Hide this window. The session continues\nHide"
+msgstr ""
+
+msgid "Save the places of all session windows with a name\nSetup view"
+msgstr ""
+
 msgid "Change the link and session parameters\nConfigure"
 msgstr ""
 
@@ -1746,13 +1836,22 @@ msgstr ""
 msgid "52 sessions are active. Close one before you start the next."
 msgstr ""
 
+msgid "The session cannot have the letter %1. A different session has it, or it is not a letter."
+msgstr ""
+
 msgid "A group cannot have a different group in it."
+msgstr ""
+
+msgid "The file %1 also starts these programs:\n%2\n\nDo you want to start them?"
+msgstr ""
+
+msgid "This program does not start: %1"
 msgstr ""
 
 msgid "This profile is not for a printer session."
 msgstr ""
 
-msgid "Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"
+msgid "Session profiles and groups (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|All files (*.*)|*.*||"
 msgstr ""
 
 msgid "Keypad"
@@ -2011,9 +2110,6 @@ msgid "The program can keep up to %1 old rows."
 msgstr ""
 
 msgid "User %1 on %2"
-msgstr ""
-
-msgid "&Text:"
 msgstr ""
 
 msgid "Enter a height from 4 to 200 pixels."
@@ -2436,9 +2532,6 @@ msgstr ""
 msgid "Go to this session"
 msgstr ""
 
-msgid "This version does not have the function."
-msgstr ""
-
 msgid "Connecting to %1, port %2..."
 msgstr ""
 
@@ -2730,6 +2823,21 @@ msgstr ""
 msgid "The transfer type is not known."
 msgstr ""
 
+msgid "Status &Bar"
+msgstr ""
+
+msgid "&Full Screen"
+msgstr ""
+
+msgid "Icons (*.ico)|*.ico||"
+msgstr ""
+
+msgid "Type a port from 1 to 65535."
+msgstr ""
+
+msgid "There are already %1 views. Delete one before you save the next."
+msgstr ""
+
 msgid "Enter"
 msgstr ""
 
@@ -2974,6 +3082,15 @@ msgid "Go to the next session"
 msgstr ""
 
 msgid "Response time monitor"
+msgstr ""
+
+msgid "Full screen on or off"
+msgstr ""
+
+msgid "Show or hide the menu bar"
+msgstr ""
+
+msgid "Show a menu at the pointer"
 msgstr ""
 
 msgid "Show older rows"

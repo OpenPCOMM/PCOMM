@@ -81,7 +81,9 @@ class MacroController : private ScriptOwner {
   /// Return true if there is a macro with a name.
   bool has(const std::string& name) { return session_ != nullptr && load_macro(name).has_value(); }
   /// Play the macro of the settings after the user connects.
-  void connected();
+  /// @param macro  The macro to play. If it is empty, the one of the profile
+  ///               starts.
+  void connected(const std::string& macro = {});
 
   /// Do the steps of the macro that do not have to wait.
   /// @return True if the session can have output.

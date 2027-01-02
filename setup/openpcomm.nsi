@@ -42,6 +42,11 @@ ${StrStr}
 
 Name "${NAME}"
 OutFile "${OUT}"
+!ifdef SIGN
+  ; Sign the uninstaller and the setup program.
+  !uninstfinalize '"${SIGN}" "%1"' = 0
+  !finalize '"${SIGN}" "%1"' = 0
+!endif
 Icon "..\app\res\openpcomm.ico"
 BrandingText "${NAME} ${VERSION}"
 VIProductVersion "${VERSION}.0"

@@ -67,12 +67,15 @@ class KeyboardMap {
   /// Make the map of a layout.
   /// @param type    The type of keyboard that the session needs.
   /// @param layout  The layout. A VT keyboard has only one.
-  KeyboardMap(KeyboardType type, KeyboardLayout layout);
+  /// @param bidi    True for a session with Arabic or Hebrew. Then Alt+Enter
+  ///                changes the direction of the screen, else its size.
+  KeyboardMap(KeyboardType type, KeyboardLayout layout, bool bidi = false);
 
   /// Read a keyboard file. A file from a different program starts from the
   /// classic layout.
   /// @param type  The type of keyboard that the session needs.
-  static KeyboardMap read(const IniFile& file, KeyboardType type);
+  /// @param bidi  True for a session with Arabic or Hebrew.
+  static KeyboardMap read(const IniFile& file, KeyboardType type, bool bidi = false);
   /// Return the file for the map.
   /// @param file  The file before the change. Its other lines stay.
   IniFile to_file(IniFile file = {}) const;

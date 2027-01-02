@@ -21,8 +21,8 @@ step uses the steps before it.
 | 13. SNA connections | Connect without Telnet |
 | 14. Setup and release | Install the program and get help |
 
-Version 0.1 is steps 1 to 4. Version 0.5 is steps 1 to 10. Version 1.0
-is all of the steps.
+Version 1.0 has all of the steps. [Comparison details](comparison-details.md)
+has the functions that are different from IBM Personal Communications.
 
 For the tasks in each step, refer to [Roadmap details](roadmap-details.md).
 For code and tests from other projects, refer to

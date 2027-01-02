@@ -35,15 +35,17 @@ KeyboardType keyboard_of(SessionType type) {
 
 KeyboardMap load_keyboard(const Profile& profile, const CString& folder, CString& error) {
   const KeyboardType type = keyboard_of(profile.type);
+  const CodePage* const page = type == KeyboardType::KeyboardVt ? nullptr : CodePage::find(profile.code_page);
+  const bool bidi = page != nullptr && page->right_to_left();
   if (profile.keyboard.file.empty()) {
-    return {type, profile.keyboard.layout};
+    return {type, profile.keyboard.layout, bidi};
   }
-  const CString path = with_folder(to_window(profile.keyboard.file), folder);
+  const CString path = profile_file(profile.keyboard.file, folder);
   if (const auto text = read_file(path)) {
-    return KeyboardMap::read(IniFile(*text), type);
+    return KeyboardMap::read(IniFile(*text), type, bidi);
   }
   error = tr("The program cannot read the keyboard file %1. The session uses the standard layout.", path);
-  return {type, KeyboardLayout::Standard};
+  return {type, KeyboardLayout::Standard, bidi};
 }
 
 // ---------------------------------------------------------------------------
@@ -315,7 +317,7 @@ void KeyboardDialog::OnCustomize() {
   }
   const CString path = dialog.GetPathName();
   // The lines that the program does not know must stay in the file.
-  const auto text = current.IsEmpty() ? std::nullopt : read_file(with_folder(current, folder_));
+  const auto text = current.IsEmpty() ? std::nullopt : read_file(profile_file(changed.keyboard.file, folder_));
   if (!write_file(path, map.to_file(text ? IniFile(*text) : IniFile()).text())) {
     MessageBox(tr("The program cannot write the file %1.", path), tr("Keyboard Setup"), MB_ICONEXCLAMATION);
     return;

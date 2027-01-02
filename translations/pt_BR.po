@@ -67,6 +67,9 @@ msgstr "E&xecutar outra..."
 msgid "Session &Manager..."
 msgstr "&Gerenciador de sessões..."
 
+msgid "Recent Pro&files"
+msgstr "Perfis recen&tes"
+
 msgid "Exit A&ll"
 msgstr "Sair &de tudo"
 
@@ -124,9 +127,6 @@ msgstr "&Status da transferência..."
 msgid "&FTP Client..."
 msgstr "Cliente &FTP..."
 
-msgid "&Import/Export"
-msgstr "&Importar/Exportar"
-
 msgid "Se&tup"
 msgstr "C&onfiguração"
 
@@ -138,9 +138,6 @@ msgstr "&Configurações diversas..."
 
 msgid "&Translation Table..."
 msgstr "&Tabela de conversão..."
-
-msgid "Cr&eate IDP File..."
-msgstr "Criar &arquivo IDP..."
 
 msgid "Ap&pearance"
 msgstr "A&parência"
@@ -178,6 +175,12 @@ msgstr "&Salvar..."
 msgid "&Status Bar"
 msgstr "Barra de &status"
 
+msgid "&Menu Bar"
+msgstr "Barra &de menus"
+
+msgid "F&ull Screen"
+msgstr "&Tela inteira"
+
 msgid "&Language..."
 msgstr "&Idioma..."
 
@@ -189,6 +192,9 @@ msgstr "&Conectar"
 
 msgid "&Autoconnect"
 msgstr "Conexão &automática"
+
+msgid "&Quick Connect..."
+msgstr "Con&exão rápida..."
 
 msgid "Con&figure..."
 msgstr "C&onfigurar..."
@@ -288,6 +294,15 @@ msgstr "&Sobre o OpenPCOMM..."
 
 msgid "Tool Bar"
 msgstr "Barra de ferramentas"
+
+msgid "Session"
+msgstr "Sessão"
+
+msgid "Print &Screen"
+msgstr "&Imprimir tela"
+
+msgid "Conn&ect"
+msgstr "C&onectar"
 
 msgid "&Keys"
 msgstr "&Teclas"
@@ -453,9 +468,6 @@ msgstr "Link"
 
 msgid "&Link Parameters..."
 msgstr "Parâmetros do &link..."
-
-msgid "Session"
-msgstr "Sessão"
 
 msgid "&Session Parameters..."
 msgstr "Parâmetros da &sessão..."
@@ -805,11 +817,11 @@ msgstr "&Padrões"
 msgid "&High Contrast"
 msgstr "Alto &contraste"
 
+msgid "Display Setup"
+msgstr "Configurar a tela"
+
 msgid "Cursor"
 msgstr "Cursor"
-
-msgid "Shape"
-msgstr "Forma"
 
 msgid "&Underline"
 msgstr "&Sublinhado"
@@ -825,6 +837,72 @@ msgstr "&Piscar"
 
 msgid "&Rule lines:"
 msgstr "&Linhas-guia:"
+
+msgid "&Sound for the alarm of the host"
+msgstr "Som para &o alarme do host"
+
+msgid "Window Setup"
+msgstr "Configurar a janela"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "&Text:"
+msgstr "&Texto:"
+
+msgid "Start with the &letter of the session"
+msgstr "Começar com a &letra da sessão"
+
+msgid "Show the si&ze of the screen"
+msgstr "Mostrar &o tamanho da tela"
+
+msgid "Show the title that the &host sends"
+msgstr "Mostrar o título que o &host envia"
+
+msgid "&Icon file:"
+msgstr "&Arquivo de ícone:"
+
+msgid "Show in the window"
+msgstr "Mostrar na janela"
+
+msgid "&Menu bar"
+msgstr "&Barra de menus"
+
+msgid "T&ool bar"
+msgstr "Barra &de ferramentas"
+
+msgid "&Status bar"
+msgstr "Barra de &status"
+
+msgid "Full screen"
+msgstr "Tela inteira"
+
+msgid "Sta&rt the session as a full screen"
+msgstr "&Iniciar a sessão em tela inteira"
+
+msgid "&Keep the menu and the bars on the full screen"
+msgstr "&Manter o menu e as barras na tela inteira"
+
+msgid "Setup View"
+msgstr "Configurar a exibição"
+
+msgid "A view has the places and the fonts of the windows of all active sessions."
+msgstr "Uma exibição contém as posições e as fontes das janelas de todas as sessões ativas."
+
+msgid "&Name:"
+msgstr "&Nome:"
+
+msgid "Sho&w"
+msgstr "&Mostrar"
+
+msgid "&Delete"
+msgstr "&Excluir"
+
+msgid "Quick Connect"
+msgstr "Conexão rápida"
+
+msgid "&LU or device name:"
+msgstr "Nome da &LU ou do dispositivo:"
 
 msgid "Edit Options"
 msgstr "Opções de edição"
@@ -940,9 +1018,6 @@ msgstr "At&ribuir"
 msgid "Start Recording Macro"
 msgstr "Iniciar gravação de macro"
 
-msgid "&Name:"
-msgstr "&Nome:"
-
 msgid "&Description:"
 msgstr "&Descrição:"
 
@@ -975,9 +1050,6 @@ msgstr "Configurar as macros"
 
 msgid "&Edit..."
 msgstr "E&ditar..."
-
-msgid "&Delete"
-msgstr "&Excluir"
 
 msgid "&Play this macro when the session connects:"
 msgstr "Executar esta &macro quando a sessão se conectar:"
@@ -1579,6 +1651,24 @@ msgstr "Conectar ao host ou encerrar a conexão\nConectar"
 msgid "Connect when the session opens\nAutoconnect"
 msgstr "Conectar quando a sessão abrir\nConexão automática"
 
+msgid "Connect this session to a different host\nQuick connect"
+msgstr "Conectar esta sessão a outro host\nConexão rápida"
+
+msgid "Show or hide the menu bar\nMenu bar"
+msgstr "Mostrar ou ocultar a barra de menus\nBarra de menus"
+
+msgid "Use the full display for the session, or go back to the window\nFull screen"
+msgstr "Usar a tela toda para a sessão, ou voltar à janela\nTela inteira"
+
+msgid "Change the title, the icon and the parts of the window\nWindow setup"
+msgstr "Alterar o título, o ícone e as partes da janela\nConfigurar a janela"
+
+msgid "Hide this window. The session continues\nHide"
+msgstr "Ocultar esta janela. A sessão continua\nOcultar"
+
+msgid "Save the places of all session windows with a name\nSetup view"
+msgstr "Salvar com um nome as posições de todas as janelas de sessão\nConfigurar a exibição"
+
 msgid "Change the link and session parameters\nConfigure"
 msgstr "Alterar os parâmetros do link e da sessão\nConfigurar"
 
@@ -1750,14 +1840,23 @@ msgstr "O programa não consegue ler este arquivo."
 msgid "52 sessions are active. Close one before you start the next."
 msgstr "52 sessões estão ativas. Feche uma antes de iniciar a próxima."
 
+msgid "The session cannot have the letter %1. A different session has it, or it is not a letter."
+msgstr "A sessão não pode ter a letra %1. Outra sessão a usa, ou não é uma letra."
+
 msgid "A group cannot have a different group in it."
 msgstr "Um grupo não pode conter outro grupo."
+
+msgid "The file %1 also starts these programs:\n%2\n\nDo you want to start them?"
+msgstr "O arquivo %1 também inicia estes programas:\n%2\n\nDeseja iniciá-los?"
+
+msgid "This program does not start: %1"
+msgstr "Este programa não inicia: %1"
 
 msgid "This profile is not for a printer session."
 msgstr "Este perfil não é de uma sessão de impressora."
 
-msgid "Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"
-msgstr "Perfis e grupos de sessões (*.ws;*.opg)|*.ws;*.opg|Todos os arquivos (*.*)|*.*||"
+msgid "Session profiles and groups (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|All files (*.*)|*.*||"
+msgstr "Perfis e grupos de sessões (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|Todos os arquivos (*.*)|*.*||"
 
 msgid "Keypad"
 msgstr "Teclado auxiliar"
@@ -2016,9 +2115,6 @@ msgstr "O programa pode manter até %1 linhas antigas."
 
 msgid "User %1 on %2"
 msgstr "Usuário %1 em %2"
-
-msgid "&Text:"
-msgstr "&Texto:"
 
 msgid "Enter a height from 4 to 200 pixels."
 msgstr "Digite uma altura de 4 a 200 pixels."
@@ -2440,9 +2536,6 @@ msgstr "Sessão %1 - %2"
 msgid "Go to this session"
 msgstr "Ir para esta sessão"
 
-msgid "This version does not have the function."
-msgstr "Esta versão não tem a função."
-
 msgid "Connecting to %1, port %2..."
 msgstr "Conectando a %1, porta %2..."
 
@@ -2734,6 +2827,21 @@ msgstr "O programa não consegue ler o arquivo."
 msgid "The transfer type is not known."
 msgstr "O tipo de transferência não é conhecido."
 
+msgid "Status &Bar"
+msgstr "&Barra de status"
+
+msgid "&Full Screen"
+msgstr "&Tela inteira"
+
+msgid "Icons (*.ico)|*.ico||"
+msgstr "Ícones (*.ico)|*.ico||"
+
+msgid "Type a port from 1 to 65535."
+msgstr "Digite uma porta de 1 a 65535."
+
+msgid "There are already %1 views. Delete one before you save the next."
+msgstr "Já existem %1 exibições. Exclua uma antes de salvar a próxima."
+
 msgid "Enter"
 msgstr "Enter"
 
@@ -2979,6 +3087,15 @@ msgstr "Ir para a próxima sessão"
 
 msgid "Response time monitor"
 msgstr "Monitor do tempo de resposta"
+
+msgid "Full screen on or off"
+msgstr "Ativar ou desativar a tela inteira"
+
+msgid "Show or hide the menu bar"
+msgstr "Mostrar ou ocultar a barra de menus"
+
+msgid "Show a menu at the pointer"
+msgstr "Mostrar um menu no ponteiro"
 
 msgid "Show older rows"
 msgstr "Mostrar linhas mais antigas"

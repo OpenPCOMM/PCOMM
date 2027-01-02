@@ -154,9 +154,10 @@ void MacroController::show_error() {
   }
 }
 
-void MacroController::connected() {
-  if (!profile_.start_macro.empty() && !playing()) {
-    play(profile_.start_macro);
+void MacroController::connected(const std::string& macro) {
+  const std::string& name = macro.empty() ? profile_.start_macro : macro;
+  if (!name.empty() && !playing()) {
+    play(name);
   }
 }
 

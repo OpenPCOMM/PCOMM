@@ -69,6 +69,9 @@ msgstr "別のセッションを開始(&T)..."
 msgid "Session &Manager..."
 msgstr "セッション マネージャー(&M)..."
 
+msgid "Recent Pro&files"
+msgstr "最近使ったプロファイル(&F)"
+
 msgid "Exit A&ll"
 msgstr "すべて終了(&L)"
 
@@ -126,9 +129,6 @@ msgstr "転送の状況(&A)..."
 msgid "&FTP Client..."
 msgstr "FTP クライアント(&F)..."
 
-msgid "&Import/Export"
-msgstr "インポート/エクスポート(&I)"
-
 msgid "Se&tup"
 msgstr "設定(&T)"
 
@@ -140,9 +140,6 @@ msgstr "その他の設定(&M)..."
 
 msgid "&Translation Table..."
 msgstr "変換テーブル(&T)..."
-
-msgid "Cr&eate IDP File..."
-msgstr "IDP ファイルの作成(&E)..."
 
 msgid "Ap&pearance"
 msgstr "外観(&P)"
@@ -180,6 +177,12 @@ msgstr "保存(&A)..."
 msgid "&Status Bar"
 msgstr "ステータス バー(&S)"
 
+msgid "&Menu Bar"
+msgstr "メニュー バー(&M)"
+
+msgid "F&ull Screen"
+msgstr "全画面表示(&U)"
+
 msgid "&Language..."
 msgstr "言語(&L)..."
 
@@ -191,6 +194,9 @@ msgstr "接続(&C)"
 
 msgid "&Autoconnect"
 msgstr "自動接続(&A)"
+
+msgid "&Quick Connect..."
+msgstr "クイック接続(&Q)..."
 
 msgid "Con&figure..."
 msgstr "構成(&F)..."
@@ -290,6 +296,15 @@ msgstr "OpenPCOMM について(&A)..."
 
 msgid "Tool Bar"
 msgstr "ツール バー"
+
+msgid "Session"
+msgstr "セッション"
+
+msgid "Print &Screen"
+msgstr "画面の印刷(&S)"
+
+msgid "Conn&ect"
+msgstr "接続(&E)"
 
 msgid "&Keys"
 msgstr "キー(&K)"
@@ -455,9 +470,6 @@ msgstr "リンク"
 
 msgid "&Link Parameters..."
 msgstr "リンク パラメーター(&L)..."
-
-msgid "Session"
-msgstr "セッション"
 
 msgid "&Session Parameters..."
 msgstr "セッション パラメーター(&S)..."
@@ -807,11 +819,11 @@ msgstr "既定値(&D)"
 msgid "&High Contrast"
 msgstr "ハイコントラスト(&H)"
 
+msgid "Display Setup"
+msgstr "表示の設定"
+
 msgid "Cursor"
 msgstr "カーソル"
-
-msgid "Shape"
-msgstr "形"
 
 msgid "&Underline"
 msgstr "下線(&U)"
@@ -827,6 +839,72 @@ msgstr "点滅(&L)"
 
 msgid "&Rule lines:"
 msgstr "罫線(&R):"
+
+msgid "&Sound for the alarm of the host"
+msgstr "ホストの警報で音を鳴らす(&S)"
+
+msgid "Window Setup"
+msgstr "ウィンドウの設定"
+
+msgid "Title"
+msgstr "タイトル"
+
+msgid "&Text:"
+msgstr "テキスト(&T):"
+
+msgid "Start with the &letter of the session"
+msgstr "セッションの文字で始める(&L)"
+
+msgid "Show the si&ze of the screen"
+msgstr "画面のサイズを表示する(&Z)"
+
+msgid "Show the title that the &host sends"
+msgstr "ホストが送るタイトルを表示する(&H)"
+
+msgid "&Icon file:"
+msgstr "アイコン ファイル(&I):"
+
+msgid "Show in the window"
+msgstr "ウィンドウに表示"
+
+msgid "&Menu bar"
+msgstr "メニュー バー(&M)"
+
+msgid "T&ool bar"
+msgstr "ツール バー(&O)"
+
+msgid "&Status bar"
+msgstr "ステータス バー(&S)"
+
+msgid "Full screen"
+msgstr "全画面表示"
+
+msgid "Sta&rt the session as a full screen"
+msgstr "セッションを全画面で開始する(&R)"
+
+msgid "&Keep the menu and the bars on the full screen"
+msgstr "全画面でもメニューとバーを残す(&K)"
+
+msgid "Setup View"
+msgstr "ビューの設定"
+
+msgid "A view has the places and the fonts of the windows of all active sessions."
+msgstr "ビューには、すべての使用中のセッションのウィンドウの位置とフォントが含まれます。"
+
+msgid "&Name:"
+msgstr "名前(&N):"
+
+msgid "Sho&w"
+msgstr "表示(&W)"
+
+msgid "&Delete"
+msgstr "削除(&D)"
+
+msgid "Quick Connect"
+msgstr "クイック接続"
+
+msgid "&LU or device name:"
+msgstr "LU 名または装置名(&L):"
 
 msgid "Edit Options"
 msgstr "編集オプション"
@@ -942,9 +1020,6 @@ msgstr "割り当て(&A)"
 msgid "Start Recording Macro"
 msgstr "マクロの記録を開始"
 
-msgid "&Name:"
-msgstr "名前(&N):"
-
 msgid "&Description:"
 msgstr "説明(&D):"
 
@@ -977,9 +1052,6 @@ msgstr "マクロの設定"
 
 msgid "&Edit..."
 msgstr "編集(&E)..."
-
-msgid "&Delete"
-msgstr "削除(&D)"
 
 msgid "&Play this macro when the session connects:"
 msgstr "セッションの接続時にこのマクロを実行する(&P):"
@@ -1581,6 +1653,24 @@ msgstr "ホストに接続、または接続を終了します\n接続"
 msgid "Connect when the session opens\nAutoconnect"
 msgstr "セッションを開くときに接続します\n自動接続"
 
+msgid "Connect this session to a different host\nQuick connect"
+msgstr "このセッションを別のホストに接続します\nクイック接続"
+
+msgid "Show or hide the menu bar\nMenu bar"
+msgstr "メニュー バーの表示と非表示を切り替えます\nメニュー バー"
+
+msgid "Use the full display for the session, or go back to the window\nFull screen"
+msgstr "セッションを画面全体に表示するか、ウィンドウに戻します\n全画面表示"
+
+msgid "Change the title, the icon and the parts of the window\nWindow setup"
+msgstr "ウィンドウのタイトル、アイコン、部品を変更します\nウィンドウの設定"
+
+msgid "Hide this window. The session continues\nHide"
+msgstr "このウィンドウを隠します。セッションは続きます\n非表示"
+
+msgid "Save the places of all session windows with a name\nSetup view"
+msgstr "すべてのセッション ウィンドウの位置を名前を付けて保存します\nビューの設定"
+
 msgid "Change the link and session parameters\nConfigure"
 msgstr "リンクとセッションのパラメーターを変更します\n構成"
 
@@ -1752,14 +1842,23 @@ msgstr "このファイルを読み取れません。"
 msgid "52 sessions are active. Close one before you start the next."
 msgstr "52 個のセッションが活動中です。次を開始する前に 1 つ閉じてください。"
 
+msgid "The session cannot have the letter %1. A different session has it, or it is not a letter."
+msgstr "セッションに文字 %1 を使用できません。別のセッションが使用しているか、英字ではありません。"
+
 msgid "A group cannot have a different group in it."
 msgstr "グループに別のグループを入れることはできません。"
+
+msgid "The file %1 also starts these programs:\n%2\n\nDo you want to start them?"
+msgstr "ファイル %1 は次のプログラムも開始します:\n%2\n\n開始しますか?"
+
+msgid "This program does not start: %1"
+msgstr "このプログラムは開始しません: %1"
 
 msgid "This profile is not for a printer session."
 msgstr "このプロファイルはプリンター セッション用ではありません。"
 
-msgid "Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"
-msgstr "セッション プロファイルとグループ (*.ws;*.opg)|*.ws;*.opg|すべてのファイル (*.*)|*.*||"
+msgid "Session profiles and groups (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|All files (*.*)|*.*||"
+msgstr "セッションのプロファイルとグループ (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|すべてのファイル (*.*)|*.*||"
 
 msgid "Keypad"
 msgstr "キーパッド"
@@ -2018,9 +2117,6 @@ msgstr "保持できる古い行は最大 %1 行です。"
 
 msgid "User %1 on %2"
 msgstr "ユーザー %1、ホスト %2"
-
-msgid "&Text:"
-msgstr "テキスト(&T):"
 
 msgid "Enter a height from 4 to 200 pixels."
 msgstr "4 から 200 ピクセルまでの高さを入力してください。"
@@ -2442,9 +2538,6 @@ msgstr "セッション %1 - %2"
 msgid "Go to this session"
 msgstr "このセッションへ移動します"
 
-msgid "This version does not have the function."
-msgstr "このバージョンにこの機能はありません。"
-
 msgid "Connecting to %1, port %2..."
 msgstr "%1、ポート %2 に接続しています..."
 
@@ -2736,6 +2829,21 @@ msgstr "ファイルを読み取れません。"
 msgid "The transfer type is not known."
 msgstr "転送タイプが不明です。"
 
+msgid "Status &Bar"
+msgstr "ステータス バー(&B)"
+
+msgid "&Full Screen"
+msgstr "全画面表示(&F)"
+
+msgid "Icons (*.ico)|*.ico||"
+msgstr "アイコン (*.ico)|*.ico||"
+
+msgid "Type a port from 1 to 65535."
+msgstr "1 から 65535 までのポートを入力してください。"
+
+msgid "There are already %1 views. Delete one before you save the next."
+msgstr "すでに %1 個のビューがあります。次のビューを保存する前に 1 つ削除してください。"
+
 msgid "Enter"
 msgstr "実行"
 
@@ -2981,6 +3089,15 @@ msgstr "次のセッションへ移動"
 
 msgid "Response time monitor"
 msgstr "応答時間モニター"
+
+msgid "Full screen on or off"
+msgstr "全画面表示のオンとオフ"
+
+msgid "Show or hide the menu bar"
+msgstr "メニュー バーの表示と非表示"
+
+msgid "Show a menu at the pointer"
+msgstr "ポインターの位置にメニューを表示"
 
 msgid "Show older rows"
 msgstr "古い行を表示"

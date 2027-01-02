@@ -51,6 +51,15 @@ struct Appearance {
   /// The place of the window: left, top, width and height. The width 0 is
   /// for a place that Windows selects.
   std::array<int, 4> window{};
+  bool menu_bar = true;
+  bool sound = true;           ///< The alarm of the host makes a sound.
+  std::string title;           ///< The title of the window, or an empty text for the name of the profile.
+  bool title_letter = true;    ///< The title starts with the letter of the session.
+  bool title_size = true;      ///< The title has the size of the screen.
+  bool title_host = true;      ///< The title has the text that the host sends for it.
+  std::string icon_file;       ///< A file with the icon of the window, or an empty text.
+  bool full_screen = false;    ///< The session starts as a full screen.
+  bool full_screen_bars = false;  ///< The bars and the menu stay on a full screen.
   std::string toolbar_file;  ///< A toolbar file, or an empty text for the standard toolbar.
   ToolbarStyle toolbar_style = ToolbarStyle::PicturesAndText;
 

@@ -113,7 +113,7 @@ BOOL App::InitInstance() {
     return FALSE;
   }
   if (paths.size() == 2 && paths[0] == _T("/check-dialogs")) {
-    write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_HELP));
+    write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_QUICK_CONNECT));
     return FALSE;
   }
   if (paths.size() == 1 && paths[0] == _T("/unregister")) {
@@ -126,8 +126,13 @@ BOOL App::InitInstance() {
   if (quiet) {
     paths.clear();
   }
-  std::ranges::transform(paths, paths.begin(), full_path);
-  if (send_to_running_program(paths)) {
+  std::vector<std::string> words;
+  std::ranges::transform(paths, std::back_inserter(words), from_window);
+  LaunchCommand command = LaunchCommand::parse(words);
+  for (std::string& path : command.paths) {
+    path = from_window(full_path(to_window(path)));
+  }
+  if (send_to_running_program(command) || command.stop_all || command.stop != 0) {
     return FALSE;
   }
   if (!manager_.create()) {
@@ -135,9 +140,7 @@ BOOL App::InitInstance() {
   }
   m_pMainWnd = &manager_;
   programs_.start(quiet);
-  for (const CString& path : paths) {
-    start(path, &manager_);
-  }
+  launch(command, &manager_);
   if (sessions_.empty() && !quiet) {
     show_manager();
   }
@@ -159,25 +162,40 @@ BOOL App::OnIdle(LONG count) {
   return CWinApp::OnIdle(count);
 }
 
-/// Give the profiles to the program that operates already. Then all
+/// Give the command line to the program that operates already. Then all
 /// sessions have different letters.
 /// @return False if there is no such program.
-bool App::send_to_running_program(const std::vector<CString>& paths) {
+bool App::send_to_running_program(const LaunchCommand& command) {
   const HWND window = ::FindWindow(nullptr, ManagerDialog::title());
   if (window == nullptr) {
     return false;
   }
-  const auto send = [window](const CString& path) {
-    COPYDATASTRUCT data{};
-    data.cbData = static_cast<DWORD>(path.GetLength() * sizeof(TCHAR));
-    data.lpData = const_cast<TCHAR*>(static_cast<LPCTSTR>(path));
-    ::SendMessage(window, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data));
-  };
-  if (paths.empty()) {
-    send(CString());
-  }
-  std::ranges::for_each(paths, send);
+  const CString text = to_window(command.text());
+  COPYDATASTRUCT data{};
+  data.cbData = static_cast<DWORD>(text.GetLength() * sizeof(TCHAR));
+  data.lpData = const_cast<TCHAR*>(static_cast<LPCTSTR>(text));
+  ::SendMessage(window, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data));
   return true;
+}
+
+void App::launch(const LaunchCommand& command, CWnd* parent) {
+  if (command.stop_all) {
+    // The other program must not wait while a session asks the user.
+    manager_.PostMessage(WM_COMMAND, ID_APP_EXIT);
+    return;
+  }
+  if (const auto found = std::ranges::find(sessions_, static_cast<TCHAR>(command.stop), &SessionFrame::letter);
+      command.stop != 0 && found != sessions_.end()) {
+    (*found)->PostMessage(WM_CLOSE);
+  }
+  StartOptions options{command.letter, command.macro, command.show, true};
+  for (const std::string& path : command.paths) {
+    start(to_window(path), parent, options);
+    options.letter = 0;
+  }
+  if (!command.view.empty()) {
+    use_view(command.view);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -201,18 +219,23 @@ TCHAR App::free_letter(TCHAR wanted) const {
 /// @param file     The content of the profile.
 /// @param profile  The settings.
 /// @param parent   The owner of the message boxes.
-/// @param active   True if the keyboard input goes to the new window.
+/// @param options  How the session starts.
 /// @return The session, or nullptr if there is an error.
-SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active) {
-  const TCHAR letter = free_letter();
+SessionFrame* App::add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent,
+                               const StartOptions& options) {
+  const TCHAR letter = free_letter(static_cast<TCHAR>(options.letter));
   if (letter == 0) {
-    parent->MessageBox(tr("52 sessions are active. Close one before you start the next."), _T("OpenPCOMM"),
-                       MB_ICONEXCLAMATION);
+    parent->MessageBox(
+        options.letter == 0
+            ? tr("52 sessions are active. Close one before you start the next.")
+            : tr("The session cannot have the letter %1. A different session has it, or it is not a letter.",
+                 static_cast<TCHAR>(options.letter)),
+        _T("OpenPCOMM"), MB_ICONEXCLAMATION);
     return nullptr;
   }
   auto* session = new SessionFrame(letter, path, file, profile);
   sessions_.push_back(session);
-  if (!session->open(active)) {
+  if (!session->open(options)) {
     return nullptr;
   }
   sessions_changed();
@@ -240,15 +263,24 @@ ApiResult App::start_for_program(const CString& path, char& letter, ApiShow show
   return ApiResult::Ok;
 }
 
-SessionFrame* App::start(const CString& path, CWnd* parent) {
+SessionFrame* App::start(const CString& path, CWnd* parent) { return start(path, parent, {}); }
+
+SessionFrame* App::start(const CString& path, CWnd* parent, const StartOptions& options) {
   const auto content = read_file(path);
   if (!content) {
     refuse(path, tr(kCannotRead), parent);
     return nullptr;
   }
+  if (has_extension(path, _T(".bch"))) {
+    add_recent(path);
+    start_batch(path, *content, parent);
+    return sessions_.empty() ? nullptr : sessions_.back();
+  }
   const IniFile file(*content);
   if (has_extension(path, _T(".opg"))) {
+    add_recent(path);
     SessionFrame* last = nullptr;
+    StartOptions member_options = options;
     const auto group = SessionGroup::read(file);
     for (const std::string& member : group.profiles) {
       CString name = to_window(member);
@@ -258,7 +290,8 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
         refuse(path, tr("A group cannot have a different group in it."), parent);
         return nullptr;
       }
-      last = start(name, parent);
+      last = start(name, parent, member_options);
+      member_options.letter = 0;
     }
     return last;
   }
@@ -266,7 +299,144 @@ SessionFrame* App::start(const CString& path, CWnd* parent) {
     refuse(path, translated(problem), parent);
     return nullptr;
   }
-  return add_session(path, file, Profile::read(file), parent);
+  add_recent(path);
+  return add_session(path, file, Profile::read(file), parent, options);
+}
+
+namespace {
+
+/// Start a different program.
+/// @param command  The path of the program and its parameters.
+/// @param folder   The folder where the program starts.
+/// @return False if the program does not start.
+bool run_program(const CString& command, const CString& folder) {
+#ifdef _WIN32
+  STARTUPINFO start{};
+  start.cb = sizeof start;
+  PROCESS_INFORMATION process{};
+  CString line = command;
+  const BOOL out = ::CreateProcess(nullptr, line.GetBuffer(0), nullptr, nullptr, FALSE, 0, nullptr,
+                                   folder.IsEmpty() ? nullptr : static_cast<LPCTSTR>(folder), &start, &process);
+  line.ReleaseBuffer();
+  if (out) {
+    ::CloseHandle(process.hThread);
+    ::CloseHandle(process.hProcess);
+  }
+  return out != FALSE;
+#else
+  // The batch files have paths of Windows.
+  (void)command;
+  (void)folder;
+  return false;
+#endif
+}
+
+}  // namespace
+
+/// Start the sessions and the programs of a batch file.
+/// @param path     The path of the file.
+/// @param content  The content of the file.
+/// @param parent   The owner of the message boxes.
+void App::start_batch(const CString& path, const std::string& content, CWnd* parent) {
+  const BatchFile batch = BatchFile::parse(content);
+  CString programs;
+  for (const BatchFile::Item& item : batch.items) {
+    programs += item.command.empty() ? CString() : _T("\n") + to_window(item.command);
+  }
+  const bool run_programs =
+      !programs.IsEmpty() &&
+      parent->MessageBox(
+          tr("The file %1 also starts these programs:\n%2\n\nDo you want to start them?", path, programs),
+          _T("OpenPCOMM"), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+  for (const BatchFile::Item& item : batch.items) {
+    if (!item.command.empty()) {
+      if (run_programs && !run_program(to_window(item.command), folder_of(path))) {
+        refuse(path, tr("This program does not start: %1", to_window(item.command)), parent);
+      }
+      continue;
+    }
+    LaunchCommand command = item.sessions;
+    for (std::string& member : command.paths) {
+      // The files of a different computer can have a different folder here.
+      const CString name = with_folder(to_window(member), folder_of(path));
+      const std::size_t last = member.find_last_of("\\/");
+      const CString near_batch =
+          with_folder(to_window(member.substr(last == std::string::npos ? 0 : last + 1)), folder_of(path));
+      member = from_window(read_file(name) ? name : near_batch);
+    }
+    launch(command, parent);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The last profiles and the views
+
+std::vector<CString> App::recent() const {
+  std::vector<CString> out;
+  for (int i = 1; i <= kMaxRecent; ++i) {
+    CString key;
+    key.Format(_T("Recent%d"), i);
+    if (const CString path = const_cast<App*>(this)->GetProfileString(_T("Settings"), key); !path.IsEmpty()) {
+      out.push_back(path);
+    }
+  }
+  return out;
+}
+
+/// Put a profile at the start of the list of the last profiles.
+void App::add_recent(const CString& path) {
+  std::vector<CString> all = recent();
+  if (!all.empty() && all.front() == path) {
+    return;
+  }
+  std::erase_if(all, [&path](const CString& item) { return item.CompareNoCase(path) == 0; });
+  all.insert(all.begin(), path);
+  all.resize(std::min<std::size_t>(all.size(), kMaxRecent));
+  for (std::size_t i = 0; i < all.size(); ++i) {
+    CString key;
+    key.Format(_T("Recent%d"), static_cast<int>(i + 1));
+    WriteProfileString(_T("Settings"), key, all[i]);
+  }
+}
+
+/// The name of the file with the views, in the folder of the profiles.
+static constexpr TCHAR kViewsFile[] = _T("views.ini");
+
+WindowViews App::views() const {
+  return WindowViews::read(IniFile(read_file(with_folder(kViewsFile, folder_)).value_or("")));
+}
+
+bool App::save_views(const WindowViews& views) const {
+  return write_file(with_folder(kViewsFile, folder_), views.to_file().text());
+}
+
+std::vector<WindowState> App::window_states() const {
+  std::vector<WindowState> out;
+  for (SessionFrame* session : sessions_) {
+    if (session->IsWindowVisible()) {
+      out.push_back(session->window_state());
+    }
+  }
+  return out;
+}
+
+void App::use_view(const std::string& name) const {
+  const WindowViews all = views();
+  const WindowView* const view = all.find(name);
+  if (view == nullptr) {
+    return;
+  }
+  for (const WindowState& state : view->windows) {
+    const auto session = std::ranges::find(sessions_, static_cast<TCHAR>(state.letter), &SessionFrame::letter);
+    if (session != sessions_.end()) {
+      (*session)->use_state(state);
+    }
+  }
+}
+
+std::size_t App::visible_sessions() const {
+  return static_cast<std::size_t>(
+      std::ranges::count_if(sessions_, [](const SessionFrame* session) { return session->IsWindowVisible() != 0; }));
 }
 
 SessionFrame* App::start_printer(const CString& path, const std::string& display_lu, CWnd* parent) {
@@ -287,7 +457,7 @@ SessionFrame* App::start_printer(const CString& path, const std::string& display
     return *active;
   }
   profile.display_lu = display_lu;
-  return add_session(path, file, profile, parent, false);
+  return add_session(path, file, profile, parent, {.active = false});
 }
 
 void App::new_session(CWnd* parent) {
@@ -298,12 +468,13 @@ void App::new_session(CWnd* parent) {
 }
 
 void App::copy_session(const Profile& profile, CWnd* parent) {
-  add_session(CString(), IniFile(), profile, parent);
+  add_session(CString(), IniFile(), profile, parent, {});
 }
 
 void App::open_session(CWnd* parent) {
   CFileDialog dialog(TRUE, _T("ws"), nullptr, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,
-                     tr("Session profiles and groups (*.ws;*.opg)|*.ws;*.opg|All files (*.*)|*.*||"), parent);
+                     tr("Session profiles and groups (*.ws;*.opg;*.bch)|*.ws;*.opg;*.bch|All files (*.*)|*.*||"),
+                     parent);
   dialog.m_ofn.lpstrInitialDir = folder_;
   if (dialog.DoModal() == IDOK) {
     start(dialog.GetPathName(), parent);
@@ -313,6 +484,11 @@ void App::open_session(CWnd* parent) {
 void App::remove_session(SessionFrame* session) {
   std::erase(sessions_, session);
   programs_.service().closed(static_cast<char>(session->letter()));
+  // Without a window, the user cannot show the hidden sessions.
+  if (const auto hidden = std::ranges::find_if(sessions_, &SessionFrame::hidden_by_user);
+      visible_sessions() == 0 && hidden != sessions_.end()) {
+    (*hidden)->show();
+  }
   sessions_changed();
 }
 

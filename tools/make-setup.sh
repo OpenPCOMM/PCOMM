@@ -8,6 +8,8 @@
 #   ARTIFACTS   The directory with the CI artifacts openpcomm-win7-x64 and
 #               openpcomm-win32-picolibc.
 #   OUT         The .exe file to write.
+#
+# With the variable SIGN_KEYSTORE, tools/sign-windows.sh signs the result.
 set -euo pipefail
 artifacts=$(cd "${1:?usage: tools/make-setup.sh ARTIFACTS OUT}" && pwd)
 out=$(realpath "${2:?usage: tools/make-setup.sh ARTIFACTS OUT}")
@@ -43,5 +45,7 @@ cp "$x64"/programming/*.lib "$lists/programming/x64"
   delete_tree programming "$lists/programming"
 } > "$lists/delete.nsh"
 
+sign=()
+if [ -n "${SIGN_KEYSTORE:-}" ]; then sign=("-DSIGN=$root/tools/sign-windows.sh"); fi
 makensis -V2 -WX -INPUTCHARSET UTF8 "-DARTIFACTS=$artifacts" "-DLISTS=$lists" "-DVERSION=$version" "-DOUT=$out" \
-  "$root/setup/openpcomm.nsi"
+  ${sign[@]+"${sign[@]}"} "$root/setup/openpcomm.nsi"

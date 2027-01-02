@@ -51,9 +51,63 @@ jobs:
             --target "$GITHUB_SHA" --title "Web page ${TAG#web-v}" \
             --notes "The files of the web page. To use the page, refer to docs/web.md."
 
+  # Makes the files of the releases. If the repository has the variable
+  # SIGNING_ENDPOINT, the job signs the Windows programs. Refer to
+  # docs/release.md.
+  package:
+    needs: build
+    if: needs.build.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - if: vars.SIGNING_ENDPOINT != ''
+        uses: ./.github/actions/packages
+        with:
+          packages: nsis
+          name: package
+      - if: vars.SIGNING_ENDPOINT != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.SIGNING_CLIENT }}
+          tenant-id: ${{ vars.SIGNING_TENANT }}
+          subscription-id: ${{ vars.SIGNING_SUBSCRIPTION }}
+      - name: Sign the Windows programs and the setup program
+        if: vars.SIGNING_ENDPOINT != ''
+        env:
+          SIGN_KEYSTORE: ${{ vars.SIGNING_ENDPOINT }}
+          SIGN_ALIAS: ${{ vars.SIGNING_ACCOUNT }}/${{ vars.SIGNING_PROFILE }}
+        run: |
+          SIGN_PASSWORD=$(az account get-access-token --resource https://codesigning.azure.net --query accessToken -o tsv)
+          echo "::add-mask::$SIGN_PASSWORD"
+          export SIGN_PASSWORD
+          tools/sign-windows.sh artifacts/openpcomm-win*/build/*/app/openpcomm.exe artifacts/openpcomm-win*/*.dll
+          tools/make-setup.sh artifacts artifacts/openpcomm-setup/openpcomm-setup.exe
+      - run: |
+          tools/package-latest.sh artifacts packages
+          cd packages
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+      # Everyone can make sure that this workflow made the files.
+      - uses: actions/attest@v4
+        with:
+          subject-path: packages/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages
+          compression-level: 0
+
   # The pre-release "latest-build" has the programs of the newest commit.
   latest-build:
-    needs: build
+    needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -63,9 +117,29 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          path: artifacts
-      - run: tools/package-latest.sh artifacts packages
+          name: packages
+          path: packages
+      - run: cat .github/latest-build.md .github/release-files.md > notes.md
       - uses: ./.github/actions/latest-build
         with:
           files: packages
-          notes: .github/latest-build.md
+          notes: notes.md
+
+  # A new version in CMakeLists.txt gives a new release. Versions before 1.0
+  # have no release.
+  release:
+    needs: [package, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+      - run: tools/publish-release.sh packages
