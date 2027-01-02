@@ -5,7 +5,7 @@
 namespace openpcomm {
 
 /// The version of OpenPCOMM, as text. Keep it the same as in CMakeLists.txt.
-inline constexpr char kVersion[] = "1.0.0";
+inline constexpr char kVersion[] = "1.0.1";
 
 /// Return the version of the library that the program is linked with.
 const char* version();
