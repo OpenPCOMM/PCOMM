@@ -25,6 +25,9 @@ class ApiServer : public CWnd, private ServiceHost {
   /// @param quiet  True if a program started the emulator. Then the emulator
   ///               stops if it gets no session.
   void start(bool quiet);
+  /// Remove all that start() writes to the registry. The setup program uses
+  /// this before it removes the files.
+  static void unregister();
   SessionService& service() { return service_; }
   /// Stop the part for the automation objects.
   void stop() { automation_.stop(); }

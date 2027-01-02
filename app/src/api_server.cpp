@@ -32,6 +32,7 @@ ApiResult ApiServer::stop(ServiceSession& session, ApiSave save) {
 
 ApiServer::~ApiServer() = default;
 void ApiServer::start(bool) {}
+void ApiServer::unregister() {}
 bool ApiServer::is_used() { return false; }
 void ApiServer::notify(const ApiNotice&, int) {}
 
@@ -42,6 +43,8 @@ namespace {
 constexpr UINT_PTR kTimer = 1;
 constexpr UINT kSecond = 1000;
 constexpr int kQuietTime = 60;  ///< In seconds.
+/// The key with the path of the program. The DLLs read it.
+constexpr const TCHAR* kProgramKey = _T("Software\\OpenPCOMM\\Program");
 
 }  // namespace
 
@@ -51,6 +54,11 @@ ApiServer::~ApiServer() {
       CloseHandle(process);
     }
   }
+}
+
+void ApiServer::unregister() {
+  remove_registration();
+  RegDeleteKey(HKEY_CURRENT_USER, kProgramKey);
 }
 
 void ApiServer::start(bool quiet) {
@@ -71,7 +79,7 @@ void ApiServer::start(bool quiet) {
   // Tell the DLLs where the program is.
   TCHAR path[MAX_PATH] = _T("");
   GetModuleFileName(nullptr, path, MAX_PATH);
-  RegSetValue(HKEY_CURRENT_USER, _T("Software\\OpenPCOMM\\Program"), REG_SZ, path, static_cast<DWORD>(_tcslen(path)));
+  RegSetValue(HKEY_CURRENT_USER, kProgramKey, REG_SZ, path, static_cast<DWORD>(_tcslen(path)));
 }
 
 bool ApiServer::is_used() {

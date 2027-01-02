@@ -13,13 +13,12 @@ can also use OpenPCOMM, only on Windows.
 
 ## Prepare OpenPCOMM
 
-1. Get the [Windows package](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build).
-   Keep its DLLs in the folder of `openpcomm.exe`.
+1. [Install OpenPCOMM](install.md) with the component `DLLs for other programs`.
 2. Start OpenPCOMM one time. Then the other programs can find it.
 3. If your program needs a DLL in its own folder, copy the DLL to that folder.
 
 A 32-bit program needs the 32-bit DLLs, and a 64-bit program needs the 64-bit
-DLLs. They all operate with each version of OpenPCOMM for Windows. To use the
+DLLs. On 64-bit Windows, the 32-bit DLLs are in the folder `dll32`. They all operate with each version of OpenPCOMM for Windows. To use the
 automation objects from a 32-bit and from a 64-bit program, you do not need two
 versions of OpenPCOMM.
 

@@ -13,6 +13,9 @@ namespace openpcomm {
 /// Return a new number for ApiRequest::client of a part of this program.
 std::uint64_t next_client();
 
+/// Remove the classes of the objects from the registry.
+void remove_registration();
+
 /// The COM server. Its objects operate in their own threads, and they use the
 /// same requests as the other programming interfaces.
 class AutomationServer {

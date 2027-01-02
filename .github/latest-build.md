@@ -4,8 +4,9 @@ macOS show a warning the first time.
 
 | Computer | File |
 | --- | --- |
-| 64-bit Windows 7 and later | `openpcomm-windows-x64.zip` |
-| 32-bit Windows 95 and later | `openpcomm-windows-x86.zip` |
+| Windows 95 and later, with a [setup program](https://github.com/OpenPCOMM/PCOMM/blob/main/docs/install.md) | `openpcomm-setup.exe` |
+| 64-bit Windows 7 and later, without a setup program | `openpcomm-windows-x64.zip` |
+| 32-bit Windows 95 and later, without a setup program | `openpcomm-windows-x86.zip` |
 | macOS 11 and later, Intel and Apple silicon | `openpcomm-macos.dmg` |
 | Mac OS X 10.4 and 10.5, PowerPC and Intel (no test on a Mac yet) | `openpcomm-macosx.dmg` |
 | Classic Mac OS, 68020 and later or PowerPC (no test on a Mac yet) | `openpcomm-macos-classic.bin` |
