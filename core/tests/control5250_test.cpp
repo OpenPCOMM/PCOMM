@@ -215,6 +215,19 @@ TEST(single_choice_field_5250) {
   CHECK_EQ(t.press(Key::Enter), bytes("06 05 F1 11 05 05 00 00"));
 }
 
+TEST(word_key_enters_control_5250) {
+  Tester5250 t;
+  t.host(kNewScreen + field("05 04", "50 00 08 00 11 07 00 00 00 00 05 03 01 00 00 00 00" + choice("One") + choice("Two")));
+  t.terminal.screen().set_cursor(0);
+  t.press(Key::Right);
+  CHECK(!t.cells()[4 * 80 + 4].reverse);
+  // The first word is the button. The second one is the text.
+  t.press(Key::NextWord);
+  t.press(Key::NextWord);
+  CHECK_EQ(t.cursor(), "5,5");
+  CHECK(t.cells()[4 * 80 + 4].reverse);
+}
+
 TEST(multiple_choice_field_5250) {
   Tester5250 t;
   const std::string screen = kNewScreen + field("05 04", "50 00 04 00 12 01 00 00 00 00 05 02 02 01 00 \"X\" 00" +
