@@ -20,8 +20,8 @@ const std::string kHostBind =
     "00 06 D5 C5 E3 4B D7 C3 " + kProcedure;
 
 /// A session that the host started.
-struct HostSession : PeerTest {
-  HostSession() {
+struct PeerSessionTest : PeerTest {
+  PeerSessionTest() {
     receive("2D 00 01 01 00 01 6B 80 00 " + kHostBind);
     link->output.clear();
   }
@@ -142,7 +142,7 @@ TEST(peer_session_refuses_the_name_of_an_other_unit) {
 }
 
 TEST(peer_session_gives_the_turn) {
-  HostSession test;
+  PeerSessionTest test;
   test.receive("2C 00 01 01 00 01  0B 90 20  0C 05 02 FF 00 03 D0 00 00 02 AA BB  00 05 12 A0 01");
   CHECK_EQ(test.log.next(), "attach aa bb");
   CHECK_EQ(test.log.next(), "record 4768 01");
@@ -154,7 +154,7 @@ TEST(peer_session_gives_the_turn) {
 }
 
 TEST(peer_session_tells_an_unknown_program) {
-  HostSession test;
+  PeerSessionTest test;
   test.log.refuse = true;
   test.receive("2C 00 01 01 00 01  0B 90 20  0C 05 02 FF 00 03 D0 00 00 02 AA BB  00 05 12 A0 01");
   test.expect("2C 00 01 01 80 00  8F 90 00  08 46 00 00");
@@ -169,7 +169,7 @@ TEST(peer_session_tells_an_unknown_program) {
 }
 
 TEST(peer_session_joins_records_from_parts) {
-  HostSession test;
+  PeerSessionTest test;
   // The first record has two segments, and the chain has two elements.
   test.receive("2C 00 01 01 00 01  0A 90 00  0A 05 02 FF 00 03 D0 00 00 00  80 05 12 A0 01 00");
   test.receive("2C 00 01 01 00 02  01 80 01  04 02 03");
@@ -213,7 +213,7 @@ TEST(peer_session_has_adaptive_pacing) {
 }
 
 TEST(peer_session_unbind_ends_the_conversation) {
-  HostSession test;
+  PeerSessionTest test;
   test.receive("2C 00 01 01 00 01  0B 90 20  0C 05 02 FF 00 03 D0 00 00 02 AA BB  00 05 12 A0 01");
   test.log.news.clear();
   test.receive("2D 00 01 01 00 02  6B 80 00  32 FE 08 57 00 00");
