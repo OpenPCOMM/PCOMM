@@ -344,7 +344,7 @@ void Program::open_profile(const std::string& path) {
     return;
   }
   IniFile file(*content);
-  if (const std::string problem = Profile::problem(file, {.printer = false, .vt = false, .tls = false}); !problem.empty()) {
+  if (const std::string problem = Profile::problem(file, {.printer = false, .vt = false, .tls = false, .sna = false}); !problem.empty()) {
     message(file_title(path), problem);
     return;
   }

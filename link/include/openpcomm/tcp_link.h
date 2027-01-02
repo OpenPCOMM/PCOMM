@@ -11,6 +11,10 @@
 
 namespace openpcomm {
 
+namespace sockets {
+struct Lookup;
+}  // namespace sockets
+
 /// Asks for one window message when a socket has data. The link calls the
 /// function again after it reads the data.
 /// @param socket   The number of the socket.
@@ -32,6 +36,13 @@ class TcpLink : public Link {
   TcpLink(std::string host, int port);
   ~TcpLink() override;
 
+  class Socket;
+  /// Use a connection that the other computer started.
+  /// @param socket  The socket of the connection.
+  /// @param host    The name of the other computer.
+  /// @param port    The TCP port.
+  TcpLink(std::unique_ptr<Socket> socket, std::string host, int port);
+
   void open() override;
   void close() override;
   std::vector<std::uint8_t> poll() override;
@@ -50,8 +61,6 @@ class TcpLink : public Link {
   void set_connect_timeout(std::chrono::milliseconds timeout) { timeout_ = timeout; }
 
  private:
-  struct Lookup;
-  class Socket;
   using Clock = std::chrono::steady_clock;
 
   void connect_next(const std::string& error);
@@ -63,8 +72,8 @@ class TcpLink : public Link {
   std::string host_;
   int port_;
   std::chrono::milliseconds timeout_ = std::chrono::seconds(10);
-  std::shared_ptr<Lookup> known_;   ///< The address, if the link must not look for it.
-  std::shared_ptr<Lookup> lookup_;  ///< The thread also holds this object.
+  std::shared_ptr<sockets::Lookup> known_;   ///< The address, if the link must not look for it.
+  std::shared_ptr<sockets::Lookup> lookup_;  ///< The thread also holds this object.
   std::unique_ptr<Socket> socket_;
   std::size_t next_address_ = 0;
   Clock::time_point connect_start_;

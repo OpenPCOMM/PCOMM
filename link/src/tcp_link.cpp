@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "openpcomm/tcp_link.h"
 
-#include <atomic>
 #include <utility>
 
-#include "socket_api.h"
+#include "tcp_socket.h"
 
 #ifndef _WIN32
 #include <sys/select.h>
@@ -25,31 +24,11 @@ constexpr std::size_t kMaxReceive = 256 * 1024;
 
 }  // namespace
 
-/// The result of the thread that looks for the addresses.
-struct TcpLink::Lookup {
-  std::atomic<bool> done = false;
-  std::vector<sockets::Address> addresses;  ///< Read it only after done.
-};
-
-/// Owns one socket and closes it.
-class TcpLink::Socket {
- public:
-  /// @param family  AF_INET or AF_INET6.
-  explicit Socket(int family) : handle_(sockets::make_socket(family)) {}
-  ~Socket() {
-    if (handle_ != sockets::kNoSocket) {
-      sockets::close_socket(handle_);
-    }
-  }
-  Socket(const Socket&) = delete;
-  Socket& operator=(const Socket&) = delete;
-  sockets::Handle get() const { return handle_; }
-
- private:
-  sockets::Handle handle_;
-};
-
 TcpLink::TcpLink(std::string host, int port) : host_(std::move(host)), port_(port) {}
+TcpLink::TcpLink(std::unique_ptr<Socket> socket, std::string host, int port)
+    : host_(std::move(host)), port_(port), socket_(std::move(socket)) {
+  set_state(LinkState::Open);
+}
 TcpLink::~TcpLink() = default;
 
 void TcpLink::open() {
@@ -64,19 +43,15 @@ void TcpLink::open() {
     connect_next("");
     return;
   }
-  lookup_ = std::make_shared<Lookup>();
-  sockets::run_in_thread([lookup = lookup_, host = host_, port = port_] {
-    lookup->addresses = sockets::find_addresses(host, port);
-    lookup->done = true;
-  });
+  lookup_ = sockets::start_lookup(host_, port_);
 }
 
 std::unique_ptr<Link> TcpLink::other_port(int port) const {
-  if (state() != LinkState::Open) {
+  if (state() != LinkState::Open || lookup_ == nullptr) {
     return nullptr;
   }
   auto out = std::make_unique<TcpLink>(host_, port);
-  out->known_ = std::make_shared<Lookup>();
+  out->known_ = std::make_shared<sockets::Lookup>();
   out->known_->addresses.push_back(sockets::with_port(lookup_->addresses[next_address_ - 1], port));
   out->known_->done = true;
   return out;

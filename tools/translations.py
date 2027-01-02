@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "translations"
-LIBRARIES = ("core", "link", "tls", "ftp", "sql", "modem", "script")
+LIBRARIES = ("core", "link", "tls", "ftp", "sql", "modem", "script", "sna")
 LITERAL = r'"(?:[^"\\]|\\.)*"'
 LITERALS = rf"{LITERAL}(?:\s*{LITERAL})*"
 # Texts that are the same in all languages.
@@ -264,7 +264,7 @@ def mnemonics(texts, groups):
             return False
 
         # The texts with the most neighbors are first.
-        for text in sorted((text for text in keys if text not in used or "&" not in have[text]),
+        for text in sorted((text for text in keys if not re.search(r"&\w", have[text])),
                            key=lambda key: (-len(near.get(key, ())), key)):
             used.pop(text, None)
             if not letters(text, have[text]) or path.stem == "ja" or not place(text, {text}):

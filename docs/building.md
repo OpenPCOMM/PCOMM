@@ -1,7 +1,7 @@
 # Build and test
 
-The project has eleven parts. `core`, `link`, `tls`, `api`, `script`, `modem`, `sql` and `ftp`
-are libraries without MFC.
+The project has twelve parts. `core`, `link`, `tls`, `api`, `script`, `modem`, `sql`, `ftp`
+and `sna` are libraries without MFC.
 `app` is the program with windows, for Windows, macOS and Linux. `dos` is the DOS program, and `web` is the
 web page. You build all parts on Linux.
 

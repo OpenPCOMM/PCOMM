@@ -167,7 +167,7 @@ bool Profile::operator==(const Profile& other) const {
          sign_on_of(*this) == sign_on_of(other) && host == other.host && port == other.port && auto_connect == other.auto_connect &&
          auto_reconnect == other.auto_reconnect && keep_alive.method == other.keep_alive.method &&
          keep_alive.interval == other.keep_alive.interval && tls == other.tls &&
-         express_application == other.express_application && lu_names == other.lu_names &&
+         sna == other.sna && express_application == other.express_application && lu_names == other.lu_names &&
          screen_size == other.screen_size && code_page == other.code_page && tn3270e == other.tn3270e &&
          host_graphics == other.host_graphics &&
          vt == other.vt && appearance == other.appearance && keyboard == other.keyboard && edit == other.edit &&
@@ -184,9 +184,17 @@ std::string Profile::problem(const IniFile& file, const ProgramFeatures& feature
   if (session != names.session) {
     return "This version has only 3270, 5250 and VT sessions. The profile has a session of the type \"" + session + "\".";
   }
-  if (link != names.link) {
-    return "This version connects a " + session + " session only with Telnet. The profile uses the link \"" + link +
-           "\".";
+  const SnaSettings sna = SnaSettings::read(file, kOwn, link);
+  const bool has_sna = sna.active() && type_of(file) != SessionType::DisplayVt;
+  if (has_sna && !features.sna) {
+    return "The profile uses an SNA connection. This program does not have SNA. The Windows program has it.";
+  }
+  if (has_sna && sna.uses_peer() &&
+      !(SnaSettings::is_complete_name(sna.name) && SnaSettings::is_complete_name(sna.host_name))) {
+    return "The connection uses LU 6.2, and the SNA names of the two nodes are not complete.";
+  }
+  if (link != names.link && !has_sna) {
+    return "This version does not have the type of link \"" + link + "\" for a " + session + " session.";
   }
   if (!features.printer && is_printer(type_of(file))) {
     return "This program does not have printer sessions. The Windows program has them.";
@@ -206,6 +214,9 @@ Profile Profile::read(const IniFile& file) {
   const TypeNames& names = names_of(out.type);
   out.host = file.get(names.telnet, "HostName", "");
   out.port = number(file.get(names.telnet, "HostPortNumber", ""), 1, 65535, 23);
+  if (out.type != SessionType::DisplayVt) {
+    out.sna = SnaSettings::read(file, kOwn, file.get(kCommunication, "Link", ""));
+  }
   // The name of a 5250 device can also be in the section of the display.
   out.lu_names = file.get(names.telnet, names.device, file.get(names.session, names.device, ""));
   out.auto_reconnect = flag(file.get(names.telnet, "AutoReconnect", ""), out.auto_reconnect);
@@ -319,6 +330,10 @@ void Profile::write(IniFile& file) const {
     }
   }
   const Profile old = read(file);
+  if (sna.link != old.sna.link) {
+    file.set(kCommunication, "Link", sna.active() ? sna.link_name() : names.link);
+  }
+  sna.write(file, kOwn, old.sna);
   // A value that did not change keeps its text. Thus the file stays correct
   // for the program that made it.
   const auto set = [&file](const char* section, const std::string& key, bool changed, const std::string& value) {
@@ -453,6 +468,12 @@ Session3270::Options Profile::options3270() const {
   out.tn3270e = tn3270e;
   out.express_application = express_application;
   out.lu_names = split_names(lu_names);
+  if (sna.active()) {
+    // The address selects the unit, and TN3270E carries its sessions.
+    out.tn3270e = true;
+    out.express_application.clear();
+    out.lu_names.clear();
+  }
   return out;
 }
 
@@ -468,7 +489,7 @@ Session5250::Options Profile::options5250() const {
   out.terminal.model.enhanced = enhanced;
   out.connection.device_names = split_names(lu_names);
   out.connection.associated_printer = associated_printer;
-  if (sign_on.active()) {
+  if (sign_on.active() && !sna.active()) {
     out.connection.sign_on = sign_on;
   }
   return out;
@@ -492,7 +513,10 @@ PrinterSession3270::Options Profile::options_printer3270() const {
   }
   out.connection.tn3270e = tn3270e;
   out.connection.lu_names = split_names(lu_names);
-  if (out.connection.lu_names.empty()) {
+  if (sna.active()) {
+    out.connection.tn3270e = true;
+    out.connection.lu_names.clear();
+  } else if (out.connection.lu_names.empty()) {
     out.connection.display_lu = display_lu;
   }
   return out;

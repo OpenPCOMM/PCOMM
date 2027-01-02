@@ -14,6 +14,7 @@
 #include "language.h"
 #include "openpcomm/version.h"
 #include "security_dialogs.h"
+#include "sna_dialogs.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -207,6 +208,7 @@ BEGIN_MESSAGE_MAP(SessionDialog, CDialog)
   ON_BN_CLICKED(IDC_LINK_BUTTON, OnLink)
   ON_BN_CLICKED(IDC_PARAMETERS_BUTTON, OnParameters)
   ON_CBN_SELCHANGE(IDC_HOST_TYPE, OnHostType)
+  ON_CBN_SELCHANGE(IDC_LINK_TYPE, OnLinkType)
 END_MESSAGE_MAP()
 
 SessionDialog::SessionDialog(Profile& profile, CWnd* parent)
@@ -236,8 +238,17 @@ void SessionDialog::OnHostType() {
     }
   };
   static_cast<CComboBox*>(GetDlgItem(IDC_LINK_TYPE))->ResetContent();
-  add_item(IDC_LINK_TYPE, link());
-  select_data(IDC_LINK_TYPE, 0);
+  add_item(IDC_LINK_TYPE, link(), static_cast<int>(SnaLinkType::None));
+  if (profile_.type == SessionType::DisplayVt) {
+    profile_.sna.link = SnaLinkType::None;
+  } else {
+    add_item(IDC_LINK_TYPE, tr("SNA on Ethernet (IEEE 802.2)"), static_cast<int>(SnaLinkType::Ethernet));
+    add_item(IDC_LINK_TYPE, tr("SNA on the SDLC line of an emulated IBM 3705"), static_cast<int>(SnaLinkType::Sdlc));
+    add_item(IDC_LINK_TYPE, tr("SNA on an IP network (Enterprise Extender)"),
+             static_cast<int>(SnaLinkType::Enterprise));
+    add_item(IDC_LINK_TYPE, tr("SNA on TCP/IP (AnyNet)"), static_cast<int>(SnaLinkType::AnyNet));
+  }
+  select_data(IDC_LINK_TYPE, static_cast<int>(profile_.sna.link));
   const ScreenSize size = profile_.screen_size;
   if (size.rows * size.columns > Profile::max_positions(profile_.type) ||
       (profile_.type == SessionType::Display5250 && std::ranges::count(Profile::sizes5250(), size) == 0)) {
@@ -246,11 +257,18 @@ void SessionDialog::OnHostType() {
   show_summary();
 }
 
+void SessionDialog::OnLinkType() {
+  profile_.sna.link = static_cast<SnaLinkType>(selected_data(IDC_LINK_TYPE));
+  show_summary();
+}
+
 /// Show the most important parameters next to the buttons.
 void SessionDialog::show_summary() {
   CString text;
-  if (profile_.host.empty()) {
+  if (profile_.host_name().empty()) {
     text = tr("There is no host name.");
+  } else if (profile_.sna.active()) {
+    text = tr("%1, logical unit %2", to_window(profile_.host_name()), profile_.sna.unit);
   } else {
     text = tr("%1, port %2, %3", to_window(profile_.host), profile_.port,
               profile_.tls.secure() ? tr("secure") : tr("not secure"));
@@ -272,7 +290,11 @@ void SessionDialog::show_summary() {
 }
 
 void SessionDialog::OnLink() {
-  LinkDialog(profile_, this).DoModal();
+  if (profile_.sna.active()) {
+    SnaDialog(profile_, this).DoModal();
+  } else {
+    LinkDialog(profile_, this).DoModal();
+  }
   show_summary();
 }
 
@@ -288,10 +310,10 @@ void SessionDialog::OnParameters() {
 }
 
 void SessionDialog::OnOK() {
-  if (profile_.host.empty()) {
+  if (profile_.host_name().empty()) {
     // A session cannot start without a host.
     OnLink();
-    if (profile_.host.empty()) {
+    if (profile_.host_name().empty()) {
       return;
     }
   }

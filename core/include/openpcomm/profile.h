@@ -15,6 +15,7 @@
 #include "openpcomm/print_settings.h"
 #include "openpcomm/printer_device.h"
 #include "openpcomm/printer_link.h"
+#include "openpcomm/sna_settings.h"
 #include "openpcomm/printer_session.h"
 #include "openpcomm/screen.h"
 #include "openpcomm/session.h"
@@ -79,6 +80,7 @@ struct ProgramFeatures {
   bool printer = true;  ///< The program can print the jobs of a host.
   bool vt = true;   ///< The program has a window for a VT display.
   bool tls = true;  ///< The program can make a secure connection.
+  bool sna = true;  ///< The program has the SNA connections.
 };
 
 /// The settings of the edit functions.
@@ -114,6 +116,7 @@ struct Profile {
   bool auto_reconnect = true;
   KeepAlive keep_alive;
   TlsSettings tls;
+  SnaSettings sna;  ///< If it is active, the connection is not Telnet.
   /// The names of LUs or of 5250 devices to try, with spaces between them.
   std::string lu_names;
   ScreenSize screen_size;
@@ -160,6 +163,9 @@ struct Profile {
   static Profile read(const IniFile& file);
   /// Write the settings that are different from the ones in the file.
   void write(IniFile& file) const;
+  /// Return the name or the address of the host for the user. An empty text
+  /// tells that the session cannot connect.
+  const std::string& host_name() const { return sna.link == SnaLinkType::Ethernet ? sna.host_address : host; }
   /// Return the cause if this program cannot use a file, or an empty text.
   /// @param file      The file.
   /// @param features  The parts that the program has.

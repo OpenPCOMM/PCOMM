@@ -62,6 +62,7 @@ class SessionDialog : public ProfileDialog {
   afx_msg void OnLink();
   afx_msg void OnParameters();
   afx_msg void OnHostType();
+  afx_msg void OnLinkType();
   DECLARE_MESSAGE_MAP()
 
  private:

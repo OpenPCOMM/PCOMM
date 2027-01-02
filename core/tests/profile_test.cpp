@@ -100,6 +100,50 @@ TEST(profile_refuses_bad_values) {
   }
 }
 
+TEST(profile_keeps_the_settings_of_an_sna_connection) {
+  const std::string text = "[Communication]\nLink=sna-ethernet\nSession=5250\n[OpenPCOMM]\nSNAUnit=3\nSNANumber=12345\n"
+                           "SNAHostAddress=400000000001\nSNAHostSAP=8\nSNABlock=99999\n";
+  CHECK(Profile::problem(IniFile(text)).empty());
+  CHECK(!Profile::problem(IniFile(text), {.sna = false}).empty());
+  Profile profile = Profile::read(IniFile(text));
+  CHECK(profile.sna.link == SnaLinkType::Ethernet);
+  CHECK_EQ(profile.sna.unit, 3);
+  CHECK_EQ(profile.sna.number, 0x12345);
+  CHECK_EQ(profile.sna.host_service, 8);
+  CHECK_EQ(profile.sna.block, 0);  // The value in the file is too large.
+  CHECK_EQ(profile.host_name(), "400000000001");
+  profile.sna.link = SnaLinkType::Sdlc;
+  profile.sna.station = 0xc2;
+  profile.sna.maximum = 1024;
+  IniFile file(text);
+  profile.write(file);
+  CHECK_EQ(file.get("Communication", "Link", ""), "sna-sdlc");
+  CHECK_EQ(file.get("OpenPCOMM", "SNAStation", ""), "C2");
+  CHECK_EQ(file.get("OpenPCOMM", "SNAMaxData", ""), "1024");
+  CHECK(Profile::read(file) == profile);
+  // LU 6.2 is necessary for these types, and a choice for the others.
+  CHECK(!profile.sna.uses_peer());
+  profile.sna.link = SnaLinkType::Enterprise;
+  profile.sna.name = "NET.PC";
+  profile.sna.host_name = "NET.HOST";
+  profile.write(file);
+  CHECK_EQ(file.get("Communication", "Link", ""), "sna-ee");
+  CHECK_EQ(file.get("OpenPCOMM", "SNAHostName", ""), "NET.HOST");
+  CHECK(Profile::read(file) == profile && profile.sna.uses_peer());
+  CHECK(Profile::problem(file).empty());
+  file.set("OpenPCOMM", "SNAName", "PC");
+  CHECK(!Profile::problem(file).empty());
+  CHECK(SnaSettings::is_complete_name("NET1.A#345678"));
+  for (const char* wrong : {"NET", "NET.", ".PC", "NET.1PC", "NET.A23456789", "net.pc", "NET.PC.A"}) {
+    CHECK(!SnaSettings::is_complete_name(wrong));
+  }
+  // Telnet again. A VT display never has SNA.
+  profile.sna.link = SnaLinkType::None;
+  profile.write(file);
+  CHECK_EQ(file.get("Communication", "Link", ""), "telnet5250");
+  CHECK(!Profile::problem(IniFile("[Communication]\nLink=sna-sdlc\nSession=VT\n")).empty());
+}
+
 TEST(profile_security) {
   Profile profile;
   profile.tls = {TlsStart::Telnet, std::string(64, 'a'), "C:\\issuers.pem", "file:C:\\me.pem", true};

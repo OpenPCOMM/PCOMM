@@ -110,7 +110,7 @@ BOOL App::InitInstance() {
     return FALSE;
   }
   if (paths.size() == 2 && paths[0] == _T("/check-dialogs")) {
-    write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_LANGUAGE));
+    write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_SNA_STATUS));
     return FALSE;
   }
   // A program that needs the emulator starts it without a window.

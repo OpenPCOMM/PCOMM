@@ -92,9 +92,8 @@ inline std::uint8_t optional_byte(ByteView data, std::size_t number) {
 /// Read a 32-bit number of a structure.
 /// @param data    The structure.
 /// @param number  The number of its first byte, from 1.
-inline std::uint32_t read32(ByteView data, std::size_t number) {
-  return static_cast<std::uint32_t>(read16(data, number - 1)) << 16 |
-         static_cast<std::uint32_t>(read16(data, number + 1));
+inline std::uint32_t read_number32(ByteView data, std::size_t number) {
+  return read32(data, number - 1);
 }
 
 /// Select the attribute for the type of display from two bytes that are side

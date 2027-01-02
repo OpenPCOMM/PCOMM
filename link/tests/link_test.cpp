@@ -9,7 +9,9 @@
 #include <thread>
 
 #include "openpcomm/connection.h"
+#include "openpcomm/datagram_port.h"
 #include "openpcomm/session3270.h"
+#include "openpcomm/stream_port.h"
 #include "openpcomm/tcp_link.h"
 #include "test.h"
 
@@ -264,4 +266,67 @@ TEST(connection_finds_a_dead_host) {
   CHECK(f.connection.run(f.now + 20s));
   CHECK_EQ(f.connection.error(), "The host does not answer.");
   CHECK_EQ(f.link->opened, 2);
+}
+
+TEST(datagrams_go_between_two_ports) {
+  // The two objects use different ports of this computer.
+  UdpPort first("127.0.0.1", {42311}), second("127.0.0.1", {42312, 42313});
+  first.open();
+  second.open();
+  const auto wait = [](auto condition) {
+    for (int i = 0; i < 500 && !condition(); ++i) {
+      std::this_thread::sleep_for(2ms);
+    }
+  };
+  wait([&] { return first.poll().empty() && first.state() == LinkState::Open; });
+  wait([&] { return second.poll().empty() && second.state() == LinkState::Open; });
+  CHECK(first.state() == LinkState::Open && second.state() == LinkState::Open);
+  std::vector<DatagramPort::Datagram> got;
+  first.send(42313, Bytes{1, 2, 3});
+  wait([&] { return !(got = second.poll()).empty(); });
+  CHECK_EQ(got.size(), std::size_t{1});
+  CHECK_EQ(got[0].port, 42313);
+  CHECK(got[0].data == (Bytes{1, 2, 3}));
+  // A second program cannot use the same port.
+  UdpPort third("127.0.0.1", {42311});
+  third.open();
+  wait([&] { return third.poll().empty() && third.state() == LinkState::Failed; });
+  CHECK_EQ(third.error(), "A different program uses the port.");
+}
+
+TEST(stream_port_connects_in_two_directions) {
+  // The object accepts its own connection.
+  TcpPort port("127.0.0.1", 42314);
+  port.open();
+  const auto wait = [](auto condition) {
+    for (int i = 0; i < 500 && !condition(); ++i) {
+      std::this_thread::sleep_for(2ms);
+    }
+  };
+  wait([&] { return port.poll().empty() && port.state() == LinkState::Open; });
+  CHECK(port.state() == LinkState::Open);
+  CHECK(port.route().own == (Bytes{127, 0, 0, 1}));
+  CHECK(port.route().other == (Bytes{127, 0, 0, 1}));
+  const auto first = port.connect();
+  std::vector<std::unique_ptr<Link>> accepted;
+  wait([&] {
+    first->poll();
+    accepted = port.poll();
+    return !accepted.empty();
+  });
+  CHECK_EQ(accepted.size(), std::size_t{1});
+  Link& second = *accepted.at(0);
+  CHECK(second.state() == LinkState::Open);
+  first->send(Bytes{'a', 'b'});
+  CHECK_EQ(poll_until(second, [&](const std::string& text) {
+             first->poll();
+             return text.size() == 2;
+           }),
+           "ab");
+  second.send(Bytes{'c'});
+  CHECK_EQ(poll_until(*first, [](const std::string& text) { return !text.empty(); }), "c");
+  // The connection continues without the port.
+  port.close();
+  first->send(Bytes{'d'});
+  CHECK_EQ(poll_until(second, [](const std::string& text) { return !text.empty(); }), "d");
 }

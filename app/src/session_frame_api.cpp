@@ -13,7 +13,7 @@ bool SessionFrame::open_for_program(ApiShow show) {
   }
   constexpr int kShow[] = {SW_SHOWNORMAL, SW_HIDE, SW_SHOWMINNOACTIVE, SW_SHOWMAXIMIZED};
   ShowWindow(kShow[static_cast<int>(show)]);
-  if (profile_.auto_connect && !profile_.host.empty()) {
+  if (profile_.auto_connect && !profile_.host_name().empty()) {
     PostMessage(kProgramMessage, kConnect);
   }
   update_status();
@@ -51,7 +51,7 @@ LRESULT SessionFrame::OnProgramRequest(WPARAM work, LPARAM) {
 ApiSession SessionFrame::describe() const {
   ApiSession out;
   out.letter = static_cast<char>(letter_);
-  out.name = window_to_utf8(path_.IsEmpty() ? to_window(profile_.host) : file_title(path_));
+  out.name = window_to_utf8(path_.IsEmpty() ? to_window(profile_.host_name()) : file_title(path_));
   out.profile = window_to_utf8(path_);
   out.type = profile_.type;
   out.rows = profile_.screen_size.rows;
@@ -93,7 +93,7 @@ void SessionFrame::beep() { MessageBeep(MB_OK); }
 ApiResult SessionFrame::connect(bool connect) {
   if (!connect) {
     OnDisconnect();
-  } else if (profile_.host.empty()) {
+  } else if (profile_.host_name().empty()) {
     return ApiResult::BadParameter;
   } else {
     PostMessage(kProgramMessage, kConnect);

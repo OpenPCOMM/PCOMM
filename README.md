@@ -29,6 +29,8 @@ Communications.
   or save them as PDF files.
 - **Connect your programs.** On Windows, [other programs](docs/interfaces.md) can
   control a session.
+- **Connect without Telnet.** A session can use [SNA](docs/sna.md) directly.
+  This has had no test with a production host yet.
 - **See graphics and languages.** Show [charts and pictures](docs/graphics.md) from
   the host, and [Chinese, Japanese, Korean, Arabic and Hebrew](docs/languages.md)
   text. The menus are available in seven languages.
@@ -52,7 +54,7 @@ There is no finished version yet. The latest build changes after each
 change of the program, and it can have errors. It still needs tests on real
 Windows computers and with production hosts.
 
-Steps 1 to 12 of the 14 steps to version 1.0 are complete. The
+Steps 1 to 13 of the 14 steps to version 1.0 are complete. The
 [roadmap](docs/roadmap.md) shows all of them.
 
 ## Learn more

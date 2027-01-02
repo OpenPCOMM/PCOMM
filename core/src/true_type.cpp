@@ -11,17 +11,6 @@ namespace {
 
 constexpr std::size_t kHeader = 12, kEntry = 16;  // The sizes in the table directory.
 
-/// Read a 32-bit number, high byte first.
-std::uint32_t read32(ByteView data, std::size_t at) {
-  return static_cast<std::uint32_t>(read16(data, at)) << 16 | static_cast<std::uint32_t>(read16(data, at + 2));
-}
-
-/// Add a 32-bit number, high byte first.
-void append32(Bytes& out, std::uint32_t value) {
-  append16(out, static_cast<int>(value >> 16));
-  append16(out, static_cast<int>(value & 0xffff));
-}
-
 /// Return the checksum of a table.
 std::uint32_t checksum(ByteView data) {
   std::uint32_t sum = 0;

@@ -353,7 +353,7 @@ void SelectionField5250::build(ByteView field) {
     constexpr int kFewestRows = 3;
     const ByteView numbers = in.take(kScrollLength, sense::kBadFieldLength);
     require(!is_menu_bar() && !is_button() && rows_ >= kFewestRows, sense::kBadScrollBar);
-    shape = {false, 0, rows_, place().size.columns, read32(numbers, 1), read32(numbers, 5),
+    shape = {false, 0, rows_, place().size.columns, read_number32(numbers, 1), read_number32(numbers, 5),
              static_cast<std::uint32_t>(rows_)};
   }
   ByteView look;
@@ -825,7 +825,7 @@ void ScrollBar5250::build(ByteView field) {
   require(horizontal() ? column() + size_ <= columns : column() + 2 < columns && row() + size_ <= place().size.rows,
           sense::kScrollBarPastEnd);
   ScrollTrack::Shape shape{horizontal(), row() * columns + column() + 1, horizontal() ? size_ - 2 : size_, columns,
-                           read32(field, 7), read32(field, 11), static_cast<std::uint32_t>(size_)};
+                           read_number32(field, 7), read_number32(field, 11), static_cast<std::uint32_t>(size_)};
   track_ = ScrollTrack(shape);
   for (Reader5250 in(field.subspan(kMajorLength)); !in.at_end();) {
     if (const ByteView minor = in.minor_structure(); minor[1] == kScrollStructure) {

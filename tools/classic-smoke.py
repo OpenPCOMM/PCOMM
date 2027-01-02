@@ -59,10 +59,12 @@ def picture_screen(base):
 def make_space(simulator):
     """Give the PowerPC simulator 64 MB. The program is too large for 32 MB.
 
+    The code starts at 4 MB, thus it can have a maximum of 20 MB.
+
     simulator: The module simppc.
     """
     simulator.MEM_SIZE = 64 << 20
-    simulator.DATA_AT = 0x00C00000
+    simulator.DATA_AT = 0x01800000
     simulator.STACK_TOP = 0x03D00000
     simulator.STUBS = 0x03E00000
     simulator.TVECS = 0x03F00000
@@ -74,7 +76,7 @@ def make_space(simulator):
     def start_with_space(self, uc):
         """Put the heap after the data of the program."""
         start(self, uc)
-        self.top, self.heap_end = 0x01000000, 0x03800000
+        self.top, self.heap_end = 0x01C00000, 0x03800000
 
     simulator.PpcOS.__init__ = start_with_space
 

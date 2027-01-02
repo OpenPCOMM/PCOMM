@@ -65,6 +65,55 @@ void set_options(Handle socket) {
   set(IPPROTO_TCP, TCP_NODELAY);
 }
 
+/// Set a socket to return an error when it must wait.
+void do_not_wait(Handle socket) {
+#ifdef _WIN32
+  u_long on = 1;
+  ioctlsocket(socket, FIONBIO, &on);
+#else
+  fcntl(socket, F_SETFL, fcntl(socket, F_GETFL) | O_NONBLOCK);
+#endif
+}
+
+/// Set the code that last_error() returns.
+void set_error(int error) {
+#ifdef _WIN32
+  WSASetLastError(error);
+#else
+  errno = error;
+#endif
+}
+
+/// Close a socket, but keep the code of its error.
+/// @return kNoSocket.
+Handle close_with_error(Handle socket) {
+  const int error = last_error();
+  close_socket(socket);
+  set_error(error);
+  return kNoSocket;
+}
+
+/// Give a port of this computer to a new socket.
+/// @param made    The socket, or kNoSocket.
+/// @param family  AF_INET or AF_INET6.
+/// @param port    The port.
+/// @return The socket, or kNoSocket if there is an error.
+Handle with_own_port(Handle made, int family, int port) {
+  if (made == kNoSocket) {
+    return made;
+  }
+  // The address with only zeros is the one for each adapter.
+  Address own;
+  own.data.ss_family = static_cast<decltype(own.data.ss_family)>(family);
+  own.size = family == AF_INET ? sizeof(sockaddr_in) : sizeof(sockaddr_in6);
+  own = with_port(own, port);
+  if (::bind(made, reinterpret_cast<const sockaddr*>(&own.data), own.size) != 0) {
+    return close_with_error(made);
+  }
+  do_not_wait(made);
+  return made;
+}
+
 #ifdef _WIN32
 /// The first function of each thread.
 /// @param argument  The std::function to run. This function deletes it.
@@ -82,6 +131,73 @@ Address with_port(Address address, int port) {
   // The port has the same place in the addresses of IPv4 and IPv6.
   reinterpret_cast<sockaddr_in&>(address.data).sin_port = htons(static_cast<unsigned short>(port));
   return address;
+}
+
+std::shared_ptr<Lookup> start_lookup(const std::string& host, int port) {
+  auto out = std::make_shared<Lookup>();
+  run_in_thread([out, host, port] {
+    out->addresses = find_addresses(host, port);
+    out->done = true;
+  });
+  return out;
+}
+
+Handle make_datagram_socket(int family, int port) {
+  return with_own_port(::socket(family, SOCK_DGRAM, IPPROTO_UDP), family, port);
+}
+
+Handle make_listener(int family, int port) {
+  const Handle socket = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
+#ifndef _WIN32
+  // The port can have old connections. This option has a different meaning
+  // in Windows, and Windows does not need it.
+  const int on = 1;
+  setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
+#endif
+  const Handle made = with_own_port(socket, family, port);
+  constexpr int kWaiting = 5;  // Windows 95 permits no more.
+  if (made != kNoSocket && ::listen(made, kWaiting) != 0) {
+    return close_with_error(made);
+  }
+  return made;
+}
+
+Handle accept_socket(Handle listener, Address& source) {
+  socklen_t size = sizeof source.data;
+  const Handle out = ::accept(listener, reinterpret_cast<sockaddr*>(&source.data), &size);
+  if (out != kNoSocket) {
+    source.size = static_cast<int>(size);
+    do_not_wait(out);
+    set_options(out);
+  }
+  return out;
+}
+
+bool is_same_computer(const Address& left, const Address& right) {
+  return left.data.ss_family == right.data.ss_family && address_bytes(left) == address_bytes(right);
+}
+
+Bytes address_bytes(const Address& address) {
+  const auto copy = [](const auto& field) {
+    const auto* bytes = reinterpret_cast<const std::uint8_t*>(&field);
+    return Bytes(bytes, bytes + sizeof field);
+  };
+  return address.data.ss_family == AF_INET ? copy(reinterpret_cast<const sockaddr_in&>(address.data).sin_addr)
+                                           : copy(reinterpret_cast<const sockaddr_in6&>(address.data).sin6_addr);
+}
+
+Address own_address(const Address& other) {
+  // A connection of a UDP socket sends nothing, but it selects the adapter.
+  const Owner socket(::socket(other.data.ss_family, SOCK_DGRAM, IPPROTO_UDP));
+  Address out;
+  out.data.ss_family = other.data.ss_family;
+  socklen_t size = sizeof out.data;
+  if (socket.get() != kNoSocket &&
+      ::connect(socket.get(), reinterpret_cast<const sockaddr*>(&other.data), other.size) == 0) {
+    ::getsockname(socket.get(), reinterpret_cast<sockaddr*>(&out.data), &size);
+  }
+  out.size = static_cast<int>(size);
+  return out;
 }
 
 #ifdef _WIN32
@@ -144,8 +260,7 @@ void run_in_thread(std::function<void()> function) {
 Handle make_socket(int family) {
   const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
   if (made != kNoSocket) {
-    u_long on = 1;
-    ioctlsocket(made, FIONBIO, &on);
+    do_not_wait(made);
     set_options(made);
   }
   return made;
@@ -153,7 +268,7 @@ Handle make_socket(int family) {
 
 void send_messages(Handle socket, void* window, unsigned message) {
   if (window != nullptr) {
-    WSAAsyncSelect(socket, static_cast<HWND>(window), message, FD_CONNECT | FD_READ | FD_WRITE | FD_CLOSE);
+    WSAAsyncSelect(socket, static_cast<HWND>(window), message, FD_CONNECT | FD_ACCEPT | FD_READ | FD_WRITE | FD_CLOSE);
   }
 }
 
@@ -169,6 +284,7 @@ std::string error_text(int error) {
     case WSAETIMEDOUT: return "The host did not answer.";
     case WSAENETUNREACH:
     case WSAEHOSTUNREACH: return "There is no route to the host.";
+    case WSAEADDRINUSE: return "A different program uses the port.";
     case WSAECONNRESET:
     case WSAECONNABORTED: return "The connection was lost.";
     default: return "Network error " + std::to_string(error) + ".";
@@ -203,7 +319,7 @@ void run_in_thread(std::function<void()> function) { std::thread(std::move(funct
 Handle make_socket(int family) {
   const Handle made = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
   if (made != kNoSocket) {
-    fcntl(made, F_SETFL, fcntl(made, F_GETFL) | O_NONBLOCK);
+    do_not_wait(made);
     set_options(made);
   }
   return made;
@@ -224,7 +340,9 @@ void close_socket(Handle socket) {
 int last_error() { return errno; }
 bool is_waiting(int error) { return error == EAGAIN || error == EWOULDBLOCK || error == EINPROGRESS; }
 std::string error_text(int error) {
-  return error == ECONNREFUSED ? "The host refused the connection." : std::string(std::strerror(error)) + ".";
+  return error == ECONNREFUSED ? "The host refused the connection."
+         : error == EADDRINUSE ? "A different program uses the port."
+                               : std::string(std::strerror(error)) + ".";
 }
 
 #endif

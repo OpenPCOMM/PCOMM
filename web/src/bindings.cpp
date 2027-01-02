@@ -62,7 +62,7 @@ std::string write_profile(const std::string& text, const val& settings) {
 
 /// Return the cause if the program cannot use a file, or an empty text.
 /// @param text  The text of a `.ws` file.
-std::string profile_problem(const std::string& text) { return Profile::problem(IniFile(text), {.vt = false, .tls = false}); }
+std::string profile_problem(const std::string& text) { return Profile::problem(IniFile(text), {.vt = false, .tls = false, .sna = false}); }
 
 /// Return the numbers of the host code pages.
 val code_pages() {
