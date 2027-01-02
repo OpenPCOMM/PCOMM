@@ -95,6 +95,7 @@ class Macro {
     std::size_t step = 0;
   };
   const Label* find(const std::string& name) const;
+  bool read_brackets(std::string_view name, int number);
   void read_line(std::string_view line, int number, bool controls);
 
   std::string description_;

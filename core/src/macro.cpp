@@ -282,56 +282,69 @@ const Macro::Label* Macro::find(const std::string& name) const {
 
 std::size_t Macro::after_label(const std::string& name) const { return find(name)->step; }
 
+/// Read a step in brackets, and add it.
+/// @param name    The text between the brackets.
+/// @param number  The number of the line.
+/// @return False if the step is not known.
+bool Macro::read_brackets(std::string_view name, int number) {
+  MacroStep step{number, {}};
+  if (const auto condition = after_word(name, "wait")) {
+    const auto wait = read_wait(*condition);
+    if (!wait) {
+      return false;
+    }
+    step.what = *wait;
+  } else if (ascii::same(name, "pause")) {
+    step.what = WaitStep{.time = milliseconds(1000)};
+  } else if (ascii::same(name, "input") || ascii::same(name, "input nd")) {
+    step.what = AskStep{name.size() > 5};
+  } else if (const auto function = function_from_name(name)) {
+    step.what = std::visit([](auto value) { return Action(value); }, *function);
+  } else {
+    return false;
+  }
+  steps_.push_back(std::move(step));
+  return true;
+}
+
 /// Read one line, and add its steps.
 /// @param line      The line without its end.
 /// @param number    Its number, from 1.
 /// @param controls  Refer to read().
 void Macro::read_line(std::string_view line, int number, bool controls) {
-  while (line.starts_with(' ') || line.starts_with('\t')) {
-    line.remove_prefix(1);
-  }
   const auto add = [&](auto what) { steps_.push_back({number, std::move(what)}); };
+  std::string_view plain = ascii::trim(line);
   const auto fail = [&] {
-    error_ = "Line " + std::to_string(number) + ": this version does not know the step " +
-             std::string(ascii::trim(line)) + ".";
+    error_ = "Line " + std::to_string(number) + ": this version does not know the step " + std::string(plain) + ".";
   };
-  // The closing quote of a text is not necessary, and spaces before the end
-  // of the line are a part of the text.
-  if (line.starts_with('"')) {
-    std::string text(line);
-    if (text.size() == 1 || !text.ends_with('"')) {
-      text += '"';
+  // A line can have more than one step in brackets.
+  while (true) {
+    while (line.starts_with(' ') || line.starts_with('\t')) {
+      line.remove_prefix(1);
     }
-    add(parse_action(text, controls));
-    return;
-  }
-  const std::string_view plain = ascii::trim(line);
-  if (plain.empty() || plain.starts_with(';')) {
-    return;
-  }
-  if (plain.starts_with('[')) {
-    const std::size_t end = plain.find(']');
-    const std::string_view name = ascii::trim(plain.substr(1, end == std::string_view::npos ? end : end - 1));
-    if (const auto condition = after_word(name, "wait")) {
-      if (const auto wait = read_wait(*condition)) {
-        add(*wait);
-      } else {
-        fail();
+    // The closing quote of a text is not necessary, and spaces before the end
+    // of the line are a part of the text.
+    if (line.starts_with('"')) {
+      std::string text(line);
+      if (text.size() == 1 || !text.ends_with('"')) {
+        text += '"';
       }
-    } else if (ascii::same(name, "pause")) {
-      add(WaitStep{.time = milliseconds(1000)});
-    } else if (ascii::same(name, "input") || ascii::same(name, "input nd")) {
-      add(AskStep{name.size() > 5});
-    } else if (const auto function = function_from_name(name); function && end != std::string_view::npos) {
-      add(std::visit([](auto value) { return Action(value); }, *function));
-    } else {
+      add(parse_action(text, controls));
+      return;
+    }
+    plain = ascii::trim(line);
+    if (plain.empty() || plain.starts_with(';')) {
+      return;
+    }
+    if (!plain.starts_with('[')) {
+      break;
+    }
+    const std::size_t end = plain.find(']');
+    if (end == std::string_view::npos || !read_brackets(ascii::trim(plain.substr(1, end - 1)), number)) {
       fail();
+      return;
     }
-    // A line can have more steps.
-    if (error_.empty()) {
-      read_line(plain.substr(end + 1), number, controls);
-    }
-    return;
+    line = plain.substr(end + 1);
   }
   const std::size_t equals = plain.find('=');
   const std::string_view key = ascii::trim(plain.substr(0, equals));
