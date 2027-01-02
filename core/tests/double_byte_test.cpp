@@ -259,6 +259,17 @@ TEST(double_byte_keeps_characters_complete) {
   }
 }
 
+TEST(double_byte_character_in_two_rows) {
+  // There are no fields, and the halves of X'4381' are in two rows.
+  test::Tester t(Terminal3270::Options{.codepage = CodePage::find(939), .graphics = false});
+  t.host("f5 c3 " + test::at(78) + "0e 43 81 43 82 0f");
+  t.terminal.point(79);
+  t.type("A");
+  const Bytes codes = t.terminal.active_screen().codes();
+  CHECK_EQ(test::words(ByteView(codes).subspan(78, 6)), "0e c1 81 43 82 0f");
+  CHECK_EQ(t.terminal.cursor(), 80);
+}
+
 // ---------------------------------------------------------------------------
 // 5250
 

@@ -551,6 +551,27 @@ TEST(random_data_is_safe) {
   }
 }
 
+TEST(control_point_text_moves_fields_off_the_screen) {
+  Tester t;
+  t.host("f5 c3 1d 40 \"FIELD\" " + at(1919) + "13");
+  // The text at the end of the screen moves the only field attribute off the
+  // screen. Then the screen has no fields.
+  t.terminal.set_text_mode(true);  // The SysReq key.
+  t.terminal.receive_text(bytes("\"AB\""));
+  CHECK_EQ(t.text(1839, 2), "AB");
+  CHECK_EQ(t.press(Key::Enter), Bytes{});
+  CHECK(!t.terminal.active_screen().field_at(0));
+}
+
+TEST(control_point_text_replaces_fields) {
+  Tester t;
+  t.host("f5 c3 1d 40 \"FIELD\" " + at(0) + "13");
+  t.terminal.set_text_mode(true);  // The SysReq key.
+  t.terminal.receive_text(bytes("\"AB\""));
+  CHECK_EQ(t.text(0, 6), "ABIELD");
+  CHECK(!t.terminal.active_screen().field_at(0));
+}
+
 TEST(word_and_field_keys_3270) {
   Tester t;
   // A protected text, then an input field from 11 to 29.

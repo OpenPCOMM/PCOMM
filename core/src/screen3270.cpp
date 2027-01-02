@@ -107,6 +107,8 @@ std::optional<Field> Screen3270::field_at(int position) const {
 }
 
 void Screen3270::put_code(int position, std::uint8_t code) {
+  // Text from the control point can replace a field attribute.
+  attribute_count_ -= static_cast<int>(cells_[position].is_attribute);
   cells_[position] = Cell{};
   cells_[position].code = code;
 }
@@ -637,6 +639,8 @@ void Screen3270::move_text_cursor() {
   }
   std::shift_left(cells_.begin(), cells_.end(), columns());
   std::fill(cells_.end() - columns(), cells_.end(), Cell{});
+  // The first row can have had field attributes.
+  attribute_count_ = static_cast<int>(std::ranges::count_if(cells_, &Cell::is_attribute));
   set_cursor(size() - columns());
 }
 
