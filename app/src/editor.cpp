@@ -5,6 +5,7 @@
 
 #include "language.h"
 #include "link_server.h"
+#include "policies.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -18,7 +19,7 @@ void Editor::set_session(Session* session) {
 }
 
 bool Editor::can(Command command) const {
-  if (session_ == nullptr) {
+  if (session_ == nullptr || policies().locks(lock_of(command))) {
     return false;
   }
   const bool open = session_->info().inhibit == Inhibit::None;

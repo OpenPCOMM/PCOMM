@@ -9,6 +9,7 @@
 #include "app.h"
 #include "language.h"
 #include "macro_dialogs.h"
+#include "policies.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -121,7 +122,7 @@ void MacroController::save_record() {
 }
 
 void MacroController::play(const std::string& name) {
-  if (session_ == nullptr || script_.running()) {
+  if (session_ == nullptr || script_.running() || policies().locks(Lock::PlayMacros)) {
     return;
   }
   quiet_ = false;
@@ -137,7 +138,7 @@ void MacroController::play(const std::string& name) {
 }
 
 bool MacroController::play_text(const std::string& text) {
-  if (session_ == nullptr || playing()) {
+  if (session_ == nullptr || playing() || policies().locks(Lock::PlayMacros)) {
     return false;
   }
   quiet_ = true;

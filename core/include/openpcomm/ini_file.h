@@ -29,6 +29,8 @@ class IniFile {
 
   /// Return all keys of a section with their values, in the order of the file.
   std::vector<std::pair<std::string, std::string>> entries(const std::string& section) const;
+  /// Return the names of the sections, in the order of the file.
+  std::vector<std::string> sections() const;
   /// Remove a key. The other lines stay.
   void remove(const std::string& section, const std::string& key);
 

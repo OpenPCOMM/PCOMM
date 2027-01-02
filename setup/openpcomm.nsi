@@ -221,6 +221,12 @@ Section /o "$(NAME_PROGRAMMING)" section_programming
   SetOutPath "$INSTDIR"
 SectionEnd
 
+Section /o "$(NAME_POLICIES)" section_policies
+  SetOutPath "$INSTDIR\policies"
+  File /r "${ARTIFACTS}/openpcomm-win32-picolibc/policies/*"
+  SetOutPath "$INSTDIR"
+SectionEnd
+
 ; Use a macro for each component that the user can select. The names are for
 ; the command line and the registry, thus do not change them.
 !macro each_component MACRO
@@ -230,6 +236,7 @@ SectionEnd
   !insertmacro ${MACRO} ${section_startmenu} "startmenu"
   !insertmacro ${MACRO} ${section_desktop} "desktop"
   !insertmacro ${MACRO} ${section_programming} "programming"
+  !insertmacro ${MACRO} ${section_policies} "policies"
 !macroend
 
 ; Add a component to the list if it is selected.

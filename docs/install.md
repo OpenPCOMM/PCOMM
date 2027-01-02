@@ -30,5 +30,7 @@ An administrator can install the program without questions:
 
     openpcomm-setup.exe /S /AllUsers /COMPONENTS=dlls,startmenu
 
+[Policies](policies.md) can lock functions and settings for the users.
+
 [Details of the setup program](install-details.md) has all options, components
 and exit codes.

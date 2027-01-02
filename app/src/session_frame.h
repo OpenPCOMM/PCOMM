@@ -20,6 +20,7 @@
 #include "openpcomm/session_service.h"
 #include "openpcomm/tls_link.h"
 #include "pointer.h"
+#include "policies.h"
 #include "printing.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
@@ -29,7 +30,7 @@ namespace openpcomm {
 
 /// The frame of a session: the menu, the toolbar, the view and the status
 /// bar. It owns the connection.
-class SessionFrame : public CFrameWnd, public ServiceSession {
+class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
  public:
   /// @param letter   The short name of the session.
   /// @param path     The profile, or an empty text for a new session.

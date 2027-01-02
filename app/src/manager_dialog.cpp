@@ -81,7 +81,10 @@ void ManagerDialog::OnSelection() {
   GetDlgItem(IDC_START)->EnableWindow(!selection(IDC_PROFILES).empty());
   GetDlgItem(IDC_SHOW)->EnableWindow(session);
   GetDlgItem(IDC_STOP)->EnableWindow(session);
-  GetDlgItem(IDC_SAVE_GROUP)->EnableWindow(list(IDC_SESSIONS).GetCount() > 0);
+  const BOOL free = !policies().locks(Lock::Profiles);
+  GetDlgItem(IDC_SAVE_GROUP)->EnableWindow(free && list(IDC_SESSIONS).GetCount() > 0);
+  GetDlgItem(IDC_NEW)->EnableWindow(free);
+  GetDlgItem(IDC_CHANGE_FOLDER)->EnableWindow(free && policies().folder().empty());
 }
 
 void ManagerDialog::OnNew() { app().new_session(this); }

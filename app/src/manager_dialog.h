@@ -7,12 +7,13 @@
 #include <vector>
 
 #include "dialog.h"
+#include "policies.h"
 
 namespace openpcomm {
 
 /// Shows the profiles in a folder and the active sessions. It starts one
 /// session or a group of sessions. It is the main window of the program.
-class ManagerDialog : public Dialog {
+class ManagerDialog : public WithPolicies<Dialog> {
  public:
   /// Make the window. It does not show yet.
   BOOL create();

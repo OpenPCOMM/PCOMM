@@ -37,6 +37,7 @@ To wait for the end of the setup program in a command file, use `start /wait`.
 | `startmenu` | The shortcut in the Start menu | Yes |
 | `desktop` | The shortcut on the desktop | No |
 | `programming` | The header files, libraries and examples for programmers | No |
+| `policies` | The Group Policy templates for [administrators](policies.md) | No |
 
 `/COMPONENTS=` without a name installs only the program. Without the option, an
 upgrade uses the components of the last installation.

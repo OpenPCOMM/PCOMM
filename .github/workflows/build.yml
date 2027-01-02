@@ -197,6 +197,7 @@ jobs:
             INTERFACE-EXCEPTION.md
             window.png
             printers
+            policies
             LICENSE
             THIRD-PARTY.md
             licenses

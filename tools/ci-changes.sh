@@ -34,7 +34,7 @@ else
     cmake/*) tls=true ftp=true script=true app=true dos=true ;;
     app/* | mac/* | setup/*) app=true ;;
     # The tests read these files, and the program for Windows comes with them.
-    printers/* | translations/*) core=true app=true ;;
+    printers/* | policies/* | translations/*) core=true app=true ;;
     dos/*) dos=true ;;
     # The page has this file.
     web/* | THIRD-PARTY.md) web=true ;;

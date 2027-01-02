@@ -12,6 +12,7 @@
 #include "dialogs.h"
 #include "language.h"
 #include "openpcomm/profile.h"
+#include "policies.h"
 #include "session_frame.h"
 #include "socket_watcher.h"
 #include "text.h"
@@ -102,7 +103,8 @@ BOOL App::InitInstance() {
   watch_sockets();
   SetRegistryKey(_T("OpenPCOMM"));
   use_language(from_window(GetProfileString(_T("Settings"), _T("Language"))));
-  folder_ = GetProfileString(_T("Settings"), _T("Folder"), documents_folder());
+  folder_ = policies().folder().empty() ? CString(GetProfileString(_T("Settings"), _T("Folder"), documents_folder()))
+                                        : without_separator(to_window(policies().folder()));
 
   std::vector<CString> paths = split_arguments(m_lpCmdLine);
   if (paths.size() == 3 && paths[0] == _T("/measure-paint")) {
