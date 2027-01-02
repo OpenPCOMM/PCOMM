@@ -6,12 +6,12 @@
 #include <string>
 
 #include "openpcomm/screen_text.h"
-#include "openpcomm/session.h"
+#include "openpcomm/host_session.h"
 
 namespace openpcomm {
 
 /// A session that shows a text screen or the screen of a terminal.
-class TextSession : public Session {
+class TextSession : public HostSession {
  public:
   const Screen& screen() const final;
   OperatorInfo info() const override;

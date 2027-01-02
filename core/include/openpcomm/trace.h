@@ -39,6 +39,11 @@ class Trace {
   /// @param kind  Sent or Received.
   /// @param data  The bytes.
   void add(TraceEntry::Kind kind, ByteView data);
+  /// Add data that this side sent. Nothing happens if the trace is off.
+  /// @param data    The bytes.
+  /// @param secret  True for each byte that the trace must not show. It has
+  ///                the size of the data.
+  void add_sent(ByteView data, std::vector<bool> secret);
   /// Hide a text in the next data that this side sends.
   /// @param secret  The bytes, for example a password. Each place with
   ///                these bytes shows as asterisks.

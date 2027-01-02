@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "openpcomm/session.h"
+#include "openpcomm/host_session.h"
 
 #include <algorithm>
 #include <utility>
@@ -9,7 +9,7 @@
 
 namespace openpcomm {
 
-void Session::connected(Clock::time_point now) {
+void HostSession::connected(Clock::time_point now) {
   undo_.reset();
   last_traffic_ = last_probe_ = now;
   waiting_.clear();
@@ -17,7 +17,7 @@ void Session::connected(Clock::time_point now) {
   on_connected();
 }
 
-void Session::disconnected() {
+void HostSession::disconnected() {
   undo_.reset();
   waiting_.clear();
   trace_.add("The connection ended.");
@@ -27,7 +27,7 @@ void Session::disconnected() {
   on_disconnected();
 }
 
-void Session::receive(ByteView data, Clock::time_point now) {
+void HostSession::receive(ByteView data, Clock::time_point now) {
   undo_.reset();
   bidi_keyboard_.forget();
   last_traffic_ = now;
@@ -37,7 +37,7 @@ void Session::receive(ByteView data, Clock::time_point now) {
   check_command();
 }
 
-Bytes Session::take_output() {
+Bytes HostSession::take_output() {
   Bytes data = telnet().take_output();
   for (const Bytes& secret : telnet().take_secrets()) {
     trace_.hide(secret);
@@ -46,7 +46,7 @@ Bytes Session::take_output() {
   return data;
 }
 
-void Session::hide_passwords(const FieldScreen& screen) {
+void HostSession::hide_passwords(const FieldScreen& screen) {
   if (trace_.enabled()) {
     for (const Bytes& word : screen.hidden_text()) {
       trace_.hide(word);
@@ -54,7 +54,7 @@ void Session::hide_passwords(const FieldScreen& screen) {
   }
 }
 
-bool Session::tick(Clock::time_point now) {
+bool HostSession::tick(Clock::time_point now) {
   if (is_transferring()) {
     transfer_->tick(now);
   }
@@ -74,7 +74,7 @@ bool Session::tick(Clock::time_point now) {
   return true;
 }
 
-void Session::key(Key key) {
+void HostSession::key(Key key) {
   if (is_transferring()) {
     return;
   }
@@ -91,7 +91,7 @@ void Session::key(Key key) {
   }
 }
 
-void Session::type(char32_t character) {
+void HostSession::type(char32_t character) {
   if (is_transferring()) {
     return;
   }
@@ -103,13 +103,13 @@ void Session::type(char32_t character) {
 }
 
 /// Return the screen if the user types Arabic or Hebrew on it, or nullptr.
-FieldScreen* Session::bidi_screen() {
+FieldScreen* HostSession::bidi_screen() {
   FieldScreen* const screen = is_transferring() ? nullptr : editable_screen();
   return screen != nullptr && screen->codepage().right_to_left() ? screen : nullptr;
 }
 
 /// Do a key and tell the listener.
-void Session::use_key(Key key) {
+void HostSession::use_key(Key key) {
   // The command of a transfer is not the input of the user.
   SessionListener* const listener = is_transferring() ? nullptr : listener_;
   if (listener != nullptr) {
@@ -126,7 +126,7 @@ void Session::use_key(Key key) {
 }
 
 /// Type a character and tell the listener.
-void Session::use_character(char32_t character) {
+void HostSession::use_character(char32_t character) {
   SessionListener* const listener = is_transferring() ? nullptr : listener_;
   if (listener != nullptr) {
     listener->before_type(*this, character);
@@ -142,7 +142,7 @@ void Session::use_character(char32_t character) {
 }
 
 /// Keep a key or a character until the host unlocks the keyboard.
-void Session::keep(std::variant<Key, char32_t> item) {
+void HostSession::keep(std::variant<Key, char32_t> item) {
   if (keeps_keys() && waiting_.size() < kMaxWaitingKeys) {
     waiting_.push_back(item);
   }
@@ -151,7 +151,7 @@ void Session::keep(std::variant<Key, char32_t> item) {
 // ---------------------------------------------------------------------------
 // File transfer
 
-bool Session::start_transfer(std::unique_ptr<FileTransfer> transfer) {
+bool HostSession::start_transfer(std::unique_ptr<FileTransfer> transfer) {
   if (is_transferring()) {
     return false;
   }
@@ -166,7 +166,7 @@ bool Session::start_transfer(std::unique_ptr<FileTransfer> transfer) {
   return true;
 }
 
-std::unique_ptr<FileTransfer> Session::take_transfer() {
+std::unique_ptr<FileTransfer> HostSession::take_transfer() {
   if (transfer_ == nullptr || is_transferring()) {
     return nullptr;
   }
@@ -174,7 +174,7 @@ std::unique_ptr<FileTransfer> Session::take_transfer() {
   return std::move(transfer_);
 }
 
-void Session::type_command(std::string_view command, bool clear) {
+void HostSession::type_command(std::string_view command, bool clear) {
   // Text that is after the cursor must not become a part of the command.
   waiting_.push_back(clear ? Key::Clear : Key::EraseEndOfField);
   for (const char character : command) {
@@ -186,7 +186,7 @@ void Session::type_command(std::string_view command, bool clear) {
 }
 
 /// End the transfer if the screen did not accept its command.
-void Session::check_command() {
+void HostSession::check_command() {
   if (!is_transferring() || transfer_->state() != FileTransfer::State::Waiting) {
     return;
   }
@@ -266,7 +266,7 @@ struct ColumnText {
 
 }  // namespace
 
-std::size_t Session::paste(std::string_view text, const PasteRules& rules, const std::optional<Block>& area) {
+std::size_t HostSession::paste(std::string_view text, const PasteRules& rules, const std::optional<Block>& area) {
   if (is_transferring()) {
     return 0;
   }
@@ -305,7 +305,7 @@ std::size_t Session::paste(std::string_view text, const PasteRules& rules, const
   return used == source.size() ? size : used;
 }
 
-std::size_t Session::type_text(std::string_view text) {
+std::size_t HostSession::type_text(std::string_view text) {
   const std::size_t size = text.size();
   while (!text.empty() && info().inhibit == Inhibit::None) {
     switch (const char32_t character = take_pasted(text)) {
@@ -320,7 +320,7 @@ std::size_t Session::type_text(std::string_view text) {
 
 /// Type a character at a position.
 /// @return False if the session did not accept it.
-bool Session::type_at(int position, char32_t character) {
+bool HostSession::type_at(int position, char32_t character) {
   if (screen().cursor() != position) {
     move_to(position);
   }
@@ -336,7 +336,7 @@ bool Session::type_at(int position, char32_t character) {
 
 /// Return the position after a pasted character.
 /// @param position  The position where the user typed it.
-int Session::after_pasted(const FieldScreen& screen, int position) {
+int HostSession::after_pasted(const FieldScreen& screen, int position) {
   if (!screen.has_double_byte()) {
     return position + 1;
   }
@@ -354,7 +354,7 @@ int Session::after_pasted(const FieldScreen& screen, int position) {
 /// @param area          The positions that can get text.
 /// @param first_column  The column of the first line, and of each new line.
 /// @return The number of bytes that the screen has.
-std::size_t Session::paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules,
+std::size_t HostSession::paste_rows(FieldScreen& screen, std::string_view text, const PasteRules& rules,
                                 const Block& area, int first_column) {
   const std::size_t size = text.size();
   const int start = screen.cursor();
@@ -405,7 +405,7 @@ std::size_t Session::paste_rows(FieldScreen& screen, std::string_view text, cons
 
 /// Paste text from field to field.
 /// @return The number of bytes that the screen has.
-std::size_t Session::paste_fields(FieldScreen& screen, std::string_view text) {
+std::size_t HostSession::paste_fields(FieldScreen& screen, std::string_view text) {
   const std::size_t size = text.size();
   // The position for the next character. No value is the end of the screen.
   std::optional<int> position = screen.cursor();
@@ -435,7 +435,7 @@ std::size_t Session::paste_fields(FieldScreen& screen, std::string_view text) {
   return size - text.size();
 }
 
-bool Session::erase(const Block& block) {
+bool HostSession::erase(const Block& block) {
   FieldScreen* const screen = editable_screen();
   if (screen == nullptr || is_transferring()) {
     return false;
@@ -448,7 +448,7 @@ bool Session::erase(const Block& block) {
   return true;
 }
 
-void Session::undo() {
+void HostSession::undo() {
   FieldScreen* const screen = editable_screen();
   if (undo_ && screen != nullptr && !is_transferring()) {
     screen->restore(undo_->codes);
@@ -457,7 +457,7 @@ void Session::undo() {
   }
 }
 
-void Session::mouse(const MouseEvent& event) {
+void HostSession::mouse(const MouseEvent& event) {
   if (is_transferring()) {
     return;
   }
@@ -469,14 +469,14 @@ void Session::mouse(const MouseEvent& event) {
   }
 }
 
-void Session::do_mouse(const MouseEvent& event) {
+void HostSession::do_mouse(const MouseEvent& event) {
   if (event.button == MouseEvent::Button::Left && event.action != MouseEvent::Action::Release) {
     point(event.position);
   }
 }
 
 /// Do the keys that the user typed while the host worked.
-void Session::do_waiting_keys() {
+void HostSession::do_waiting_keys() {
   while (!waiting_.empty() && !must_wait()) {
     const auto item = waiting_.front();
     waiting_.pop_front();

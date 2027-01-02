@@ -88,6 +88,17 @@ These functions are only in the Windows program:
 - Scripts in VBScript
 - Sign-on with the Windows account (Kerberos), and the Windows certificates.
 
+## Use the windows with a different session library
+
+The windows use a session only through the interface `Session`. A different library can give the sessions, for
+example the one of [OpenPCOMM in Rust](https://github.com/OpenPCOMM/PCOMM-rs):
+
+    cmake --preset linux-x64 -DOPENPCOMM_SESSION_LIBRARY=~/PCOMM-rs/crates/bridge
+
+The directory has a CMake project with the library `openpcomm_sessions`. This library has the function
+`make_session()` of `openpcomm/session_factory.h`. Without the variable, `core` gives the sessions. Their base
+class is `HostSession`.
+
 ## Make the disk image for macOS
 
     pip install -r tools/mac-requirements.txt

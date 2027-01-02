@@ -14,7 +14,7 @@ namespace openpcomm {
 
 class CodePage;
 class FieldScreen;
-class Session;
+class HostSession;
 
 /// Changes text to the codes of a screen with Arabic or Hebrew. The first code
 /// is the one for the column where the line starts.
@@ -30,7 +30,7 @@ std::u32string screen_text(std::u32string_view text, const CodePage& page, bool 
 class BidiKeyboard {
  public:
   /// @param session  The session that gets the characters. It must live longer.
-  explicit BidiKeyboard(Session& session) : session_(session) {}
+  explicit BidiKeyboard(HostSession& session) : session_(session) {}
 
   /// Type a character at the cursor.
   /// @param screen  The screen. Its code page has Arabic or Hebrew letters.
@@ -59,7 +59,7 @@ class BidiKeyboard {
   void write(FieldScreen& screen, std::size_t count) const;
   bool is_at_text(const FieldScreen& screen) const;
 
-  Session& session_;
+  HostSession& session_;
   std::optional<Text> text_;
   /// The first position of the field that goes in the other direction.
   std::optional<int> reversed_field_;

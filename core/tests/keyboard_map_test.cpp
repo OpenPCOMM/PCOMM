@@ -17,6 +17,13 @@ std::string at(const KeyboardMap& map, std::string_view chord) {
 
 }  // namespace
 
+TEST(names_of_keys) {
+  for (int i = 0; i <= static_cast<int>(kLastKey); ++i) {
+    const auto key = static_cast<Key>(i);
+    CHECK(key_from_name(name_from_key(key)) == key);
+  }
+}
+
 TEST(action_names_are_unique_and_go_both_ways) {
   std::set<std::string_view> names;
   for (const NamedAction& item : named_actions()) {

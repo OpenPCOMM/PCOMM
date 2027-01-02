@@ -333,7 +333,7 @@ std::size_t SessionVt::type_text(std::string_view text) {
   if (marked) {
     send_text("\x1b[200~");
   }
-  const std::size_t used = Session::type_text(text);
+  const std::size_t used = HostSession::type_text(text);
   if (marked) {
     send_text("\x1b[201~");
   }

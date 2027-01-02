@@ -8,7 +8,7 @@ page is [Copy and paste](edit.md).
 | Part | Function |
 | --- | --- |
 | `core`: `Block`, `Screen::text()` | A rectangle of the screen and its text |
-| `core`: `Session::paste()`, `erase()`, `undo()` | The edit functions, without the clipboard |
+| `core`: `HostSession::paste()`, `erase()`, `undo()` | The edit functions, without the clipboard |
 | `core`: `FieldScreen` | The input positions, their codes, and the next field |
 | `core`: `table.h` | Find the cells of a table, and write SYLK and BIFF3 |
 | `app`: `Editor` | The commands of the menu Edit for one window |
@@ -20,7 +20,7 @@ page is [Copy and paste](edit.md).
 - A paste types each character as the keyboard does. Thus, the rules of a
   field apply, for example a field that accepts only numbers.
 - The paste stops at an operator error, at the end of the screen, and when a
-  field sends the screen to the host. `Session::paste()` returns the number of
+  field sends the screen to the host. `HostSession::paste()` returns the number of
   bytes that it used. Paste Next starts there.
 - With `PasteRules::Flow::Rows`, a tab is one space. With
   `PasteRules::Flow::Fields`, a tab and a new line go to the next input field.

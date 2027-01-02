@@ -6,13 +6,13 @@
 #include <vector>
 
 #include "openpcomm/screen_vt.h"
-#include "openpcomm/session.h"
+#include "openpcomm/host_session.h"
 #include "openpcomm/telnet_vt.h"
 
 namespace openpcomm {
 
 /// A VT display session.
-class SessionVt : public Session {
+class SessionVt : public HostSession {
  public:
   /// The settings of the session.
   struct Options {

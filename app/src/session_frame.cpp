@@ -15,6 +15,7 @@
 #include "language.h"
 #include "macro_dialogs.h"
 #include "openpcomm/kerberos.h"
+#include "openpcomm/session_factory.h"
 #include "openpcomm/tcp_link.h"
 #include "security_dialogs.h"
 #include "sna_dialogs.h"
@@ -310,7 +311,7 @@ void SessionFrame::make_connection() {
     profile.use_printer(Profile::read(IniFile(*printer)));
   }
   profile.vt.find_transfers = profile_.transfer.modem.ask && !policies().locks(Lock::Transfer);
-  auto session = profile.make_session();
+  auto session = make_session(profile);
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
   view_.set_appearance(profile_.appearance);

@@ -6,7 +6,7 @@
 #include "openpcomm/bidi.h"
 #include "openpcomm/codepage.h"
 #include "openpcomm/field_screen.h"
-#include "openpcomm/session.h"
+#include "openpcomm/host_session.h"
 
 namespace openpcomm {
 

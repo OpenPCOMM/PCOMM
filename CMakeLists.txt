@@ -8,6 +8,8 @@ project(OpenPCOMM VERSION 1.0.0 LANGUAGES C CXX)
 option(OPENPCOMM_WERROR "Stop the build when the compiler gives a warning" OFF)
 set(OPENPCOMM_MFC_DIR "" CACHE PATH
   "Directory that tools/setup-toolchain.sh made for this target (include and lib)")
+set(OPENPCOMM_SESSION_LIBRARY "" CACHE PATH
+  "Directory with a CMake project that has the library openpcomm_sessions. Empty for the sessions of core")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +41,9 @@ string(COMPARE EQUAL "${CLANG_RETRO_TARGET}" dos32 OPENPCOMM_DOS)
 enable_testing()
 add_subdirectory(third_party/dmodem-vt)
 add_subdirectory(core)
+if(OPENPCOMM_SESSION_LIBRARY)
+  add_subdirectory("${OPENPCOMM_SESSION_LIBRARY}" "${PROJECT_BINARY_DIR}/sessions")
+endif()
 add_subdirectory(link)
 # The DOS program and the web page do not have TLS of their own, and they do
 # not have scripts and threads.

@@ -7,14 +7,14 @@
 
 #include "openpcomm/printer3270.h"
 #include "openpcomm/screen_text.h"
-#include "openpcomm/session.h"
+#include "openpcomm/host_session.h"
 #include "openpcomm/tn3270e.h"
 #include "openpcomm/tn5250e.h"
 
 namespace openpcomm {
 
 /// The part that is the same for the printer sessions of all hosts.
-class PrinterSession : public Session {
+class PrinterSession : public HostSession {
  public:
   void point(int) override {}
   const Screen& screen() const override { return status_; }
