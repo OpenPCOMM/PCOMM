@@ -1017,7 +1017,7 @@ void Screen5250::archive(Archive& archive, std::span<const ScreenSize> sizes) {
   }
   const int last = this->size() - 1;
   archive.list(fields_, [&](InputField5250& field) {
-    field.archive(archive);
+    field.archive(archive, size);
     if (field.start < 0 || field.length < 1 || field.end() > this->size()) {
       archive.fail();
     }
