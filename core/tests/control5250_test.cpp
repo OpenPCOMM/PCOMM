@@ -2,6 +2,8 @@
 // Tests for the enhanced 5250 interface: windows, selection fields, scroll
 // bars and the buttons of the mouse. The bytes are from the IBM 5494 Remote
 // Control Unit Functions Reference (SC30-3533), chapter 12.
+#include <algorithm>
+
 #include "terminal5250_tester.h"
 
 using namespace openpcomm;
@@ -213,6 +215,19 @@ TEST(single_choice_field_5250) {
   CHECK_EQ(t.press(Key::Enter), bytes("06 05 F1 11 05 05 00 00"));
 }
 
+TEST(word_key_enters_control_5250) {
+  Tester5250 t;
+  t.host(kNewScreen + field("05 04", "50 00 08 00 11 07 00 00 00 00 05 03 01 00 00 00 00" + choice("One") + choice("Two")));
+  t.terminal.screen().set_cursor(0);
+  t.press(Key::Right);
+  CHECK(!t.cells()[4 * 80 + 4].reverse);
+  // The first word is the button. The second one is the text.
+  t.press(Key::NextWord);
+  t.press(Key::NextWord);
+  CHECK_EQ(t.cursor(), "5,5");
+  CHECK(t.cells()[4 * 80 + 4].reverse);
+}
+
 TEST(multiple_choice_field_5250) {
   Tester5250 t;
   const std::string screen = kNewScreen + field("05 04", "50 00 04 00 12 01 00 00 00 00 05 02 02 01 00 \"X\" 00" +
@@ -308,6 +323,11 @@ TEST(wrong_selection_fields_5250) {
   CHECK_EQ(code("05 04", "00 00 00 11 F7 00 00 00 00 05 02 01 00 00 00 00" + on + on), 0x3d);
   CHECK_EQ(code("05 04", "00 80 00 11 F7 00 00 00 00 05 02 01 00 00 00 00 00 00 00 05 00 00 00 00" + one), 0x39);
   CHECK_EQ(code("05 04", type("11 F7") + " 03 10 00"), 0x13);
+  // The scroll bar of a list must be on the screen.
+  const std::string list = "00 80 00 21 F7 00 00 00 00 05 05 01 00 00 00 00 00 00 00 14 00 00 00 05";
+  CHECK_EQ(code("14 04", list + one), 0);
+  CHECK_EQ(code("15 04", list + one), 0x38);
+  CHECK_EQ(code("05 4A", list + one), 0x38);
   // This field is for a display without a mouse.
   CHECK_EQ(code("05 04", "40 00 00 13 F7 00 00 00 00 05 01 01 00 00 00 00" + one), 0);
 }
@@ -397,6 +417,25 @@ TEST(save_controls_5250) {
     Tester5250 other;
     CHECK_EQ(other.receive(Bytes(saved.begin(), saved.begin() + static_cast<std::ptrdiff_t>(length))).size(), 4u);
   }
+}
+
+TEST(saved_control_for_other_screen_5250) {
+  // A saved control with a larger screen could write after the end of this
+  // screen.
+  Tester5250 t;
+  t.host(kNewScreen + field("02 46", "53 40 00 00 00 00 64 00 00 00 32 0A") + kReadModified);
+  Bytes saved = t.host("04 02");
+  // The first size after the header is the one of the screen. The last one is
+  // the one of the control.
+  constexpr std::ptrdiff_t kSizeAt = 5, kSizeLength = 8;
+  const Bytes size(saved.begin() + kSizeAt, saved.begin() + kSizeAt + kSizeLength);
+  const auto place = std::ranges::find_end(saved, size).begin();
+  CHECK(place != saved.begin() + kSizeAt);
+  // Change the 24 rows to 124 rows.
+  *std::ranges::find(place, saved.end(), 24) = 124;
+  CHECK_EQ(t.receive(saved), bytes("10 05 01 27"));
+  t.mouse(2, 71);
+  CHECK(!t.cells().empty());
 }
 
 // ---------------------------------------------------------------------------

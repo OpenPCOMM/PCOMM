@@ -9,6 +9,7 @@
 
 #include "openpcomm/bytes.h"
 #include "openpcomm/keyboard.h"
+#include "openpcomm/screen.h"
 
 namespace openpcomm {
 
@@ -89,7 +90,9 @@ class Control5250 {
   /// the control.
   virtual int snap(int position) const { return position; }
   /// Save or restore the values.
-  virtual void archive(Archive& archive) = 0;
+  /// @param archive  The archive.
+  /// @param size     The size of the screen.
+  virtual void archive(Archive& archive, const ScreenSize& size) = 0;
 
   /// Do a key.
   /// @param key     The key.
@@ -157,7 +160,9 @@ struct InputField5250 {
   bool input_output() const { return shift() == Shift5250::InputOutput; }
 
   /// Save or restore the values.
-  void archive(Archive& archive);
+  /// @param archive  The archive.
+  /// @param size     The size of the screen.
+  void archive(Archive& archive, const ScreenSize& size);
 };
 
 }  // namespace openpcomm

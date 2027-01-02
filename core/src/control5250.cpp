@@ -63,10 +63,10 @@ void DefinedControl::define(const Place& place, ByteView field) {
   build(definition_);
 }
 
-void DefinedControl::archive(Archive& archive) {
-  constexpr int kMaxSide = 255;
-  archive.range(place_.size.rows, 1, kMaxSide);
-  archive.range(place_.size.columns, 1, kMaxSide);
+void DefinedControl::archive(Archive& archive, const ScreenSize& size) {
+  // A control of a larger screen would write after the end of this screen.
+  archive.range(place_.size.rows, size.rows, size.rows);
+  archive.range(place_.size.columns, size.columns, size.columns);
   archive.range(place_.address, 0, place_.size.rows * place_.size.columns - 1);
   archive.value(place_.color);
   archive.list(definition_);
@@ -372,7 +372,7 @@ void SelectionField5250::build(ByteView field) {
   if (has_track_) {
     const int last = column() + columns_ * text_size_ + (columns_ - 1) * pitch();
     shape.start = row() * place().size.columns + last + 2;
-    require(last + 3 < place().size.columns, sense::kScrollBarPastEnd);
+    require(last + 3 < place().size.columns && row() + rows_ <= place().size.rows, sense::kScrollBarPastEnd);
     track_ = ScrollTrack(shape);
     track_.read_look(look, color);
   }

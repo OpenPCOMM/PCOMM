@@ -34,7 +34,7 @@ bool InputField5250::pen() const {
   return type && (*type == 2 || *type == 3 || *type == 6);
 }
 
-void InputField5250::archive(Archive& archive) {
+void InputField5250::archive(Archive& archive, const ScreenSize& size) {
   archive.value(start);
   archive.value(length);
   archive.value(format);
@@ -46,7 +46,7 @@ void InputField5250::archive(Archive& archive) {
     control = Control5250::make(type);
   }
   if (control) {
-    control->archive(archive);
+    control->archive(archive, size);
   }
 }
 

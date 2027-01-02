@@ -610,6 +610,7 @@ void Terminal5250::key(Key key) {
     for (int i = 0; i < steps->count; ++i) {
       this->key(steps->key);
     }
+    update_controls();
     return;
   }
   const auto control = index >= 0 ? screen_.fields()[index].control : nullptr;

@@ -92,7 +92,7 @@ class DefinedControl : public Control5250 {
   virtual void draw_once(Screen5250& screen) const { static_cast<void>(screen); }
 
   int address() const override { return place_.address; }
-  void archive(Archive& archive) override;
+  void archive(Archive& archive, const ScreenSize& size) override;
 
  protected:
   /// Make the values from the structured field. It throws DataStreamError.

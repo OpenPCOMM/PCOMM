@@ -28,9 +28,21 @@ int FieldScreen::last_position() const {
   return last_in_field(*field);
 }
 
-void FieldScreen::shift_right(int empty) {
-  for (int to = empty; to != cursor(); to = previous_in_field(to)) {
-    copy_cell(to, previous_in_field(to));
+std::vector<int> FieldScreen::path_in_field(int from, int to) const {
+  std::vector<int> path{from};
+  for (int position = from; position != to;) {
+    if (static_cast<int>(path.size()) == size()) {
+      return {from};
+    }
+    position = next_in_field(position);
+    path.push_back(position);
+  }
+  return path;
+}
+
+void FieldScreen::shift_right(const std::vector<int>& path, std::size_t count) {
+  for (std::size_t to = count - 1; to > 0; --to) {
+    copy_cell(path[to], path[to - 1]);
   }
 }
 
@@ -207,15 +219,12 @@ EditResult FieldScreen::type(std::uint8_t code, bool numeric) {
   }
   if (insert_mode_ && code_at(cursor()) != 0) {
     // Move the characters right, into the first empty position.
-    const int last = last_position();
-    int empty = cursor();
-    while (code_at(empty) != 0) {
-      if (empty == last) {
-        return EditResult::FieldFull;
-      }
-      empty = next_in_field(empty);
+    const auto path = path_in_field(cursor(), last_position());
+    const auto empty = std::ranges::find_if(path, [this](int position) { return code_at(position) == 0; });
+    if (empty == path.end()) {
+      return EditResult::FieldFull;
     }
-    shift_right(empty);
+    shift_right(path, static_cast<std::size_t>(empty - path.begin()) + 1);
   }
   put_code(cursor(), code);
   finish_edit(next(cursor()));
@@ -255,11 +264,11 @@ EditResult FieldScreen::delete_character() {
     DoubleByteEditor(*this, *field).erase();
     return EditResult::Done;
   }
-  const int last = last_position();
-  for (int to = cursor(); to != last; to = next_in_field(to)) {
-    copy_cell(to, next_in_field(to));
+  const auto path = path_in_field(cursor(), last_position());
+  for (std::size_t to = 0; to + 1 < path.size(); ++to) {
+    copy_cell(path[to], path[to + 1]);
   }
-  put_code(last, 0);
+  put_code(path.back(), 0);
   set_modified(cursor(), true);
   return EditResult::Done;
 }
@@ -289,11 +298,9 @@ EditResult FieldScreen::erase_to_end_of_field() {
     DoubleByteEditor(*this, *field).erase_to_end();
     return EditResult::Done;
   }
-  const int last = last_in_field(*field);
-  for (int position = cursor(); position != last; position = next_in_field(position)) {
+  for (const int position : path_in_field(cursor(), last_in_field(*field))) {
     put_code(position, 0);
   }
-  put_code(last, 0);
   set_modified(cursor(), true);
   return EditResult::Done;
 }
@@ -399,14 +406,12 @@ int FieldScreen::word_start(int direction) const {
 /// Return the position after the last character in a field. A full field
 /// gives its last position.
 int FieldScreen::end_of_text(const Field& field) const {
-  int position = last_in_field(field);
-  if (!is_blank(position)) {
-    return position;
+  const auto path = path_in_field(field.start, last_in_field(field));
+  std::size_t end = path.size();
+  while (end > 0 && is_blank(path[end - 1])) {
+    --end;
   }
-  while (position != field.start && is_blank(previous_in_field(position))) {
-    position = previous_in_field(position);
-  }
-  return position;
+  return path[std::min(end, path.size() - 1)];
 }
 
 /// Return the number of characters from the cursor to the next word of the
@@ -415,20 +420,17 @@ int FieldScreen::word_length() const {
   if (has_double_byte()) {
     return DoubleByteEditor(const_cast<FieldScreen&>(*this), *input_field()).word_length();
   }
-  const int last = last_position();
   int length = 0;
   bool in_space = false;
-  for (int position = cursor();; position = next_in_field(position)) {
+  for (const int position : path_in_field(cursor(), last_position())) {
     if (in_space && !is_blank(position)) {
       return length;
     }
     in_space = in_space || is_blank(position);
     ++length;
-    if (position == last) {
-      // Blanks at the end have no function for the user.
-      return in_space && is_blank(cursor()) ? 0 : length;
-    }
   }
+  // Blanks at the end have no function for the user.
+  return is_blank(cursor()) ? 0 : length;
 }
 
 std::optional<KeySteps> FieldScreen::steps_of(Key key) const {

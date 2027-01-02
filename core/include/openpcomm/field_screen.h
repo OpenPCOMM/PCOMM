@@ -2,6 +2,7 @@
 // A screen with fields. 3270 and 5250 screens inherit from it.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -245,9 +246,17 @@ class FieldScreen : public Screen {
   /// Return the last position that insert and delete can change. This is the
   /// end of the field, or the end of the row on a screen without fields.
   int last_position() const;
-  /// Move characters one position right to make a space at the cursor.
-  /// @param empty  The last position that changes. Its character is lost.
-  void shift_right(int empty);
+  /// Return the positions of a field from one position to a later one, with
+  /// the two ends. The parts of a 5250 field can overlap other fields. Then
+  /// there can be no path, and the result has only the first position.
+  /// @param from  The first position.
+  /// @param to    The last position.
+  std::vector<int> path_in_field(int from, int to) const;
+  /// Move characters one position right to make a space at the first position.
+  /// @param path   The positions.
+  /// @param count  The number of positions that change. The character at the
+  ///               last one is lost.
+  void shift_right(const std::vector<int>& path, std::size_t count);
 
   /// Find the next input position after an attribute.
   /// @param position  The position to start from.

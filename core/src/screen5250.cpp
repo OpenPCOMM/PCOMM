@@ -749,7 +749,8 @@ PutResult5250 Screen5250::put_character(std::uint8_t code) {
     if (code_at(last) != 0) {
       return PutResult5250::NoSpace;
     }
-    shift_right(last);
+    const auto path = path_in_field(cursor(), last);
+    shift_right(path, path.size());
   }
   put_code(cursor(), code);
   if (words && word_crosses_line(index)) {
@@ -1017,7 +1018,7 @@ void Screen5250::archive(Archive& archive, std::span<const ScreenSize> sizes) {
   }
   const int last = this->size() - 1;
   archive.list(fields_, [&](InputField5250& field) {
-    field.archive(archive);
+    field.archive(archive, size);
     if (field.start < 0 || field.length < 1 || field.end() > this->size()) {
       archive.fail();
     }
