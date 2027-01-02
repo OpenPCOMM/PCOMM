@@ -113,6 +113,10 @@ BOOL App::InitInstance() {
     write_file(paths[1], check_dialogs(IDD_MANAGER, IDD_SNA_STATUS));
     return FALSE;
   }
+  if (paths.size() == 1 && paths[0] == _T("/unregister")) {
+    ApiServer::unregister();
+    return FALSE;
+  }
   // A program that needs the emulator starts it without a window.
   // Windows adds a second option for an automation object.
   const bool quiet = !paths.empty() && paths[0] == _T("/api");

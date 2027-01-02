@@ -96,6 +96,20 @@ class ClassKey {
     }
   }
 
+  /// Delete a key that has no keys below it.
+  /// @param name  The path of the key below the classes.
+  void remove(const CString& name) const {
+    // Only Windows with two lists has this function.
+    using Delete = LSTATUS WINAPI(HKEY, LPCTSTR, REGSAM, DWORD);
+    static const auto function = reinterpret_cast<Delete*>(reinterpret_cast<void*>(
+        GetProcAddress(GetModuleHandleA("advapi32.dll"), sizeof(TCHAR) == 1 ? "RegDeleteKeyExA" : "RegDeleteKeyExW")));
+    if (view_ != 0 && function != nullptr) {
+      function(root_, folder_ + name, view_, 0);
+    } else if (view_ == 0) {
+      RegDeleteKey(root_, folder_ + name);
+    }
+  }
+
  private:
   REGSAM view_;
   HKEY root_;
@@ -123,6 +137,33 @@ void register_types() {
   }
 }
 
+/// Remove the type library of this user.
+void remove_types() {
+  TLIBATTR* attributes = nullptr;
+  ITypeLib* const library = type_library();
+  if (library == nullptr || FAILED(library->GetLibAttr(&attributes))) {
+    return;
+  }
+  using Remove = HRESULT WINAPI(REFGUID, WORD, WORD, LCID, SYSKIND);
+  const auto function = reinterpret_cast<Remove*>(
+      reinterpret_cast<void*>(GetProcAddress(GetModuleHandleA("oleaut32.dll"), "UnRegisterTypeLibForUser")));
+  (function != nullptr ? function : UnRegisterTypeLib)(attributes->guid, attributes->wMajorVerNum,
+                                                       attributes->wMinorVerNum, attributes->lcid, attributes->syskind);
+  library->ReleaseTLibAttr(attributes);
+}
+
+/// Return the number of a class.
+/// @param id  The number as a text.
+GUID guid_of(const CString& id) {
+  GUID out{};
+  CLSIDFromString(to_wide(window_to_utf8(id)).c_str(), &out);
+  return out;
+}
+
+/// The lists of classes. Windows without the two lists does not accept the
+/// flags.
+constexpr REGSAM kViews[] = {0, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
+
 /// Write all classes to the registry.
 void register_classes() {
   TCHAR path[MAX_PATH] = _T("");
@@ -131,14 +172,11 @@ void register_classes() {
   for (const std::string_view class_name : script_class_names()) {
     const CString id = utf8_to_window(script_id(class_name, ScriptId::Class));
     const CString name = _T("PCOMM.") + utf8_to_window(std::string(class_name));
-    GUID number;
-    CLSIDFromString(to_wide(window_to_utf8(id)).c_str(), &number);
-    if (!is_name_of_other(name, number)) {
+    if (!is_name_of_other(name, guid_of(id))) {
       ClassKey().write(name + _T("\\CLSID"), id);
     }
-    // A 32-bit and a 64-bit program can use the same server. Windows without
-    // the two lists does not accept the flags.
-    for (const REGSAM view : {REGSAM{0}, REGSAM{KEY_WOW64_32KEY}, REGSAM{KEY_WOW64_64KEY}}) {
+    // A 32-bit and a 64-bit program can use the same server.
+    for (const REGSAM view : kViews) {
       const ClassKey key(view);
       const CString folder = _T("CLSID\\") + id;
       key.write(folder, _T("OpenPCOMM ") + utf8_to_window(std::string(class_name)));
@@ -158,6 +196,27 @@ void register_classes() {
 std::uint64_t next_client() {
   static std::atomic<std::uint32_t> last{0};
   return static_cast<std::uint64_t>(GetCurrentProcessId()) << 32 | ++last;
+}
+
+void remove_registration() {
+  const bool has_com = SUCCEEDED(CoInitialize(nullptr));
+  for (const std::string_view class_name : script_class_names()) {
+    const CString id = utf8_to_window(script_id(class_name, ScriptId::Class));
+    const CString name = _T("PCOMM.") + utf8_to_window(std::string(class_name));
+    if (!is_name_of_other(name, guid_of(id))) {
+      ClassKey().remove(name + _T("\\CLSID"));
+      ClassKey().remove(name);
+    }
+    for (const REGSAM view : kViews) {
+      for (const TCHAR* part : {_T("\\LocalServer32"), _T("\\ProgID"), _T("\\TypeLib"), _T("")}) {
+        ClassKey(view).remove(_T("CLSID\\") + id + part);
+      }
+    }
+  }
+  remove_types();
+  if (has_com) {
+    CoUninitialize();
+  }
 }
 
 bool AutomationServer::is_used() const { return dispatch_count() > 0 || server_locks > 0; }
@@ -224,6 +283,8 @@ void AutomationServer::stop() {
 #else
 
 namespace openpcomm {
+
+void remove_registration() {}
 
 std::uint64_t next_client() {
   static std::atomic<std::uint64_t> last{0};

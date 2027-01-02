@@ -159,6 +159,18 @@ The script starts its own display, waits for the window and saves a
 picture. A Windows program starts in Wine. Install the package `fonts-wine` also. Without it, Wine shows
 digits on the buttons of the title bar. Windows draws its own buttons.
 
+## Make the setup program
+
+Put the CI artifacts of both Windows programs into one directory. Install the
+package `nsis`. Then make the setup program and test it in Wine:
+
+    tools/make-setup.sh artifacts openpcomm-setup.exe
+    tools/setup-smoke.sh openpcomm-setup.exe
+
+The test installs, upgrades and removes the program on a new 64-bit and a new
+32-bit Windows folder. It takes approximately one minute. `setup/openpcomm.nsi` is the script, and
+`setup/languages.nsh` has its texts in all languages.
+
 ## CI
 
 | Workflow | When | Work |

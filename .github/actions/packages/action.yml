@@ -5,7 +5,7 @@ inputs:
     description: The packages, with spaces between them
     required: true
   name:
-    description: The name of the object file cache
+    description: The name of the object file cache. Only a job with the package ccache uses it
     required: true
 runs:
   using: composite
@@ -19,12 +19,14 @@ runs:
         key: packages-${{ runner.os }}-${{ steps.key.outputs.packages }}
     - shell: bash
       run: tools/ci-packages.sh ~/packages ${{ inputs.packages }}
-    - uses: actions/cache@v6
+    - if: contains(inputs.packages, 'ccache')
+      uses: actions/cache@v6
       with:
         path: ~/.cache/ccache
         key: ccache-${{ inputs.name }}-${{ github.sha }}
         restore-keys: ccache-${{ inputs.name }}-
-    - shell: bash
+    - if: contains(inputs.packages, 'ccache')
+      shell: bash
       run: |
         ccache --set-config=max_size=200M
         echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"

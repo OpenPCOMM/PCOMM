@@ -27,14 +27,15 @@ package_program() {
 }
 
 # package_windows TARGET NAME: make NAME.zip with the program, the DLLs of the
-# programming interfaces and the files for programmers.
+# programming interfaces, the printer files and the files for programmers.
 package_windows() {
   from=$artifacts/openpcomm-$1
   mkdir "$work/$2"
-  cp -r "$from"/*.dll "$from/programming" "$from/INTERFACE-EXCEPTION.md" "$work/$2"
+  cp -r "$from"/*.dll "$from/programming" "$from/printers" "$from/INTERFACE-EXCEPTION.md" "$work/$2"
   package_program "openpcomm-$1" "build/$1/app/openpcomm.exe" "$2"
 }
 
+cp "$artifacts/openpcomm-setup/openpcomm-setup.exe" "$out"
 package_windows win7-x64 openpcomm-windows-x64
 package_windows win32-picolibc openpcomm-windows-x86
 # CI artifacts do not keep the mode of a file.

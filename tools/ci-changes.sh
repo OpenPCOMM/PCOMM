@@ -32,7 +32,7 @@ else
     # A change of the workflows or tools needs a test of each job.
     .github/* | tools/*) core=true link=true tls=true api=true script=true modem=true sql=true ftp=true sna=true app=true dos=true web=true ;;
     cmake/*) tls=true ftp=true script=true app=true dos=true ;;
-    app/* | mac/*) app=true ;;
+    app/* | mac/* | setup/*) app=true ;;
     # The tests read these files, and the program for Windows comes with them.
     printers/* | translations/*) core=true app=true ;;
     dos/*) dos=true ;;

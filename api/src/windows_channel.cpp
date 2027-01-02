@@ -183,11 +183,14 @@ bool start_emulator(HMODULE module) {
   };
   char path[MAX_PATH] = "";
   GetModuleFileNameA(module, path, MAX_PATH);
-  if (!start(path)) {
+  // The program writes its path for the user, and the setup program can write
+  // it for all users.
+  const auto start_from = [&](HKEY root) {
     LONG size = sizeof path;
-    if (RegQueryValueA(HKEY_CURRENT_USER, "Software\\OpenPCOMM\\Program", path, &size) != ERROR_SUCCESS || !start(path)) {
-      return false;
-    }
+    return RegQueryValueA(root, "Software\\OpenPCOMM\\Program", path, &size) == ERROR_SUCCESS && start(path);
+  };
+  if (!start(path) && !start_from(HKEY_CURRENT_USER) && !start_from(HKEY_LOCAL_MACHINE)) {
+    return false;
   }
   constexpr int kTries = 300;
   constexpr DWORD kPause = 50;

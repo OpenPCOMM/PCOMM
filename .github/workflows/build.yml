@@ -202,6 +202,32 @@ jobs:
             licenses
             BRANCHES.txt
 
+  setup:
+    name: Setup program for Windows
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/packages
+        with:
+          packages: nsis wine wine32:i386 wine64 fonts-wine xvfb xauth xdotool imagemagick
+          name: setup
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: openpcomm-win*
+          path: artifacts
+      - run: tools/make-setup.sh artifacts openpcomm-setup.exe
+      - name: Install, upgrade and remove the program in Wine
+        run: tools/setup-smoke.sh openpcomm-setup.exe setup.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: openpcomm-setup
+          path: |
+            openpcomm-setup.exe
+            setup.png
+
   linux-program:
     name: Program for Linux
     needs: changes
