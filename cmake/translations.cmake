@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Puts the translations of the program in a source file.
+# Puts the translations and the help of the program in source files.
 
 # Add the files translations/*.po to a program.
 # target: the name of the program.
@@ -26,5 +26,17 @@ const std::vector<ProgramLanguage>& program_languages() {
 
 }  // namespace openpcomm
 ")
+  target_sources(${target} PRIVATE "${source}")
+endfunction()
+
+# Add the pages of the directory help to a program.
+# target: the name of the program.
+function(openpcomm_add_help target)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  file(GLOB files CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/help/*.md" "${PROJECT_SOURCE_DIR}/help/index.txt")
+  set(source "${CMAKE_CURRENT_BINARY_DIR}/help_pages.cpp")
+  set(tool "${PROJECT_SOURCE_DIR}/tools/help.py")
+  add_custom_command(OUTPUT "${source}" COMMAND Python3::Interpreter "${tool}" build "${source}"
+    DEPENDS ${files} "${tool}" VERBATIM)
   target_sources(${target} PRIVATE "${source}")
 endfunction()

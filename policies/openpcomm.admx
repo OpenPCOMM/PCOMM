@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- The policies of OpenPCOMM for the Group Policy editor of Windows. docs/policies-details.md tells each of them. -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions" revision="1.0" schemaVersion="1.0">
+  <policyNamespaces>
+    <target prefix="openpcomm" namespace="OpenPCOMM.Policies" />
+    <using prefix="windows" namespace="Microsoft.Policies.Windows" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="AllVersions" displayName="$(string.AllVersions)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="OpenPCOMM" displayName="$(string.OpenPCOMM)" />
+    <category name="Locked" displayName="$(string.Locked)">
+      <parentCategory ref="OpenPCOMM" />
+    </category>
+  </categories>
+  <policies>
+    <policy name="LockProfiles" class="Both" displayName="$(string.LockProfiles)" explainText="$(string.LockProfiles_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Profiles">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockConnection" class="Both" displayName="$(string.LockConnection)" explainText="$(string.LockConnection_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Connection">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockCertificates" class="Both" displayName="$(string.LockCertificates)" explainText="$(string.LockCertificates_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Certificates">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockAppearance" class="Both" displayName="$(string.LockAppearance)" explainText="$(string.LockAppearance_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Appearance">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockKeyboard" class="Both" displayName="$(string.LockKeyboard)" explainText="$(string.LockKeyboard_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Keyboard">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockMouse" class="Both" displayName="$(string.LockMouse)" explainText="$(string.LockMouse_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Mouse">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockToolbar" class="Both" displayName="$(string.LockToolbar)" explainText="$(string.LockToolbar_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Toolbar">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockCopy" class="Both" displayName="$(string.LockCopy)" explainText="$(string.LockCopy_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Copy">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockPaste" class="Both" displayName="$(string.LockPaste)" explainText="$(string.LockPaste_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Paste">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockEditSettings" class="Both" displayName="$(string.LockEditSettings)" explainText="$(string.LockEditSettings_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="EditSettings">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockTransfer" class="Both" displayName="$(string.LockTransfer)" explainText="$(string.LockTransfer_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Transfer">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockTransferSettings" class="Both" displayName="$(string.LockTransferSettings)" explainText="$(string.LockTransferSettings_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="TransferSettings">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockRecordMacros" class="Both" displayName="$(string.LockRecordMacros)" explainText="$(string.LockRecordMacros_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="RecordMacros">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockPlayMacros" class="Both" displayName="$(string.LockPlayMacros)" explainText="$(string.LockPlayMacros_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="PlayMacros">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockPrint" class="Both" displayName="$(string.LockPrint)" explainText="$(string.LockPrint_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Print">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockPrinterSettings" class="Both" displayName="$(string.LockPrinterSettings)" explainText="$(string.LockPrinterSettings_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="PrinterSettings">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockPrograms" class="Both" displayName="$(string.LockPrograms)" explainText="$(string.LockPrograms_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Programs">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="LockTrace" class="Both" displayName="$(string.LockTrace)" explainText="$(string.LockTrace_Help)" key="Software\Policies\OpenPCOMM\Locked" valueName="Trace">
+      <parentCategory ref="Locked" />
+      <supportedOn ref="AllVersions" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="Folder" class="Both" displayName="$(string.Folder)" explainText="$(string.Folder_Help)" presentation="$(presentation.Folder)" key="Software\Policies\OpenPCOMM\Program">
+      <parentCategory ref="OpenPCOMM" />
+      <supportedOn ref="AllVersions" />
+      <elements>
+        <text id="Folder" valueName="Folder" required="true" />
+      </elements>
+    </policy>
+    <policy name="RequireTls" class="Both" displayName="$(string.RequireTls)" explainText="$(string.RequireTls_Help)" key="Software\Policies\OpenPCOMM\Profile">
+      <parentCategory ref="OpenPCOMM" />
+      <supportedOn ref="AllVersions" />
+      <enabledList>
+        <item key="Software\Policies\OpenPCOMM\Profile\Telnet3270" valueName="Security">
+          <value>
+            <string>Y</string>
+          </value>
+        </item>
+        <item key="Software\Policies\OpenPCOMM\Profile\Telnet5250" valueName="Security">
+          <value>
+            <string>Y</string>
+          </value>
+        </item>
+        <item key="Software\Policies\OpenPCOMM\Profile\TelnetVT" valueName="Security">
+          <value>
+            <string>Y</string>
+          </value>
+        </item>
+        <item key="Software\Policies\OpenPCOMM\Profile\OpenPCOMM" valueName="TLSOldVersions">
+          <value>
+            <string>N</string>
+          </value>
+        </item>
+      </enabledList>
+    </policy>
+    <policy name="RefusePrograms" class="Both" displayName="$(string.RefusePrograms)" explainText="$(string.RefusePrograms_Help)" key="Software\Policies\OpenPCOMM\Profile">
+      <parentCategory ref="OpenPCOMM" />
+      <supportedOn ref="AllVersions" />
+      <enabledList>
+        <item key="Software\Policies\OpenPCOMM\Profile\OpenPCOMM" valueName="PermitPrograms">
+          <value>
+            <string>N</string>
+          </value>
+        </item>
+      </enabledList>
+    </policy>
+    <policy name="ProfileSettings" class="Both" displayName="$(string.ProfileSettings)" explainText="$(string.ProfileSettings_Help)" presentation="$(presentation.ProfileSettings)" key="Software\Policies\OpenPCOMM\Profile">
+      <parentCategory ref="OpenPCOMM" />
+      <supportedOn ref="AllVersions" />
+      <elements>
+        <list id="SectionTelnet3270" key="Software\Policies\OpenPCOMM\Profile\Telnet3270" explicitValue="true" />
+        <list id="SectionTelnet5250" key="Software\Policies\OpenPCOMM\Profile\Telnet5250" explicitValue="true" />
+        <list id="SectionTelnetVT" key="Software\Policies\OpenPCOMM\Profile\TelnetVT" explicitValue="true" />
+        <list id="Section3270" key="Software\Policies\OpenPCOMM\Profile\3270" explicitValue="true" />
+        <list id="Section5250" key="Software\Policies\OpenPCOMM\Profile\5250" explicitValue="true" />
+        <list id="SectionVT" key="Software\Policies\OpenPCOMM\Profile\VT" explicitValue="true" />
+        <list id="SectionOpenPCOMM" key="Software\Policies\OpenPCOMM\Profile\OpenPCOMM" explicitValue="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

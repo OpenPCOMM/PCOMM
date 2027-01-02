@@ -60,6 +60,8 @@ Steps 1 to 13 of the 14 steps to version 1.0 are complete. The
 ## Learn more
 
 - [Install on Windows](docs/install.md)
+- [Use the keyboard, a screen reader or a high contrast](docs/accessibility.md)
+- [Lock functions and settings](docs/policies.md), for administrators
 - [Use the session window](docs/session-window.md)
 - [Build and test the program](docs/building.md)
 - [Contribute](CONTRIBUTING.md)

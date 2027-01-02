@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "dialog.h"
 
+#include <utility>
+
+#include "help.h"
 #include "language.h"
 #include "text.h"
 
@@ -43,6 +46,9 @@ TextControl type_of(HWND window) {
   }
 }
 
+/// Return true if the program does not change the text of a label.
+bool is_fixed(HWND label) { return static_cast<short>(::GetDlgCtrlID(label)) == -1; }
+
 /// The largest change of the width of a dialog, in percent.
 constexpr int kWidest = 170;
 
@@ -65,7 +71,9 @@ std::string Dialog::misfit(int percent) {
   for_each_control(*this, [&](HWND window, const CRect& place) {
     const TextControl type = type_of(window);
     const CString text = type == TextControl::None ? CString() : text_of(window);
-    if (text.IsEmpty() || !out.empty()) {
+    // Only a screen reader uses a label that does not show.
+    const bool hidden = (::GetWindowLong(window, GWL_STYLE) & WS_VISIBLE) == 0 && is_fixed(window);
+    if (text.IsEmpty() || hidden || !out.empty()) {
       return;
     }
     ::SelectObject(dc.m_hDC, reinterpret_cast<HGDIOBJ>(::SendMessage(window, WM_GETFONT, 0, 0)));
@@ -81,6 +89,34 @@ std::string Dialog::misfit(int percent) {
     }
   });
   dc.SelectObject(old);
+  return out;
+}
+
+/// Return the numbers of the controls that a person cannot use without a
+/// mouse or without a display. Windows gives the text of the label before a
+/// control to the screen reader, also if the label is hidden.
+std::string Dialog::without_name() {
+  std::string out;
+  HWND before = nullptr;
+  for_each_control(*this, [&](HWND window, const CRect&) {
+    const HWND label = std::exchange(before, window);
+    TCHAR name[32]{};
+    ::GetClassName(window, name, 32);
+    if (_tcsicmp(name, _T("Static")) == 0) {
+      return;
+    }
+    const auto style = static_cast<DWORD>(::GetWindowLong(window, GWL_STYLE));
+    const TextControl type = type_of(window);
+    const bool radio = type == TextControl::Check &&
+                       ((style & 0xfU) == BS_RADIOBUTTON || (style & 0xfU) == BS_AUTORADIOBUTTON);
+    const bool named = type != TextControl::None || (label != nullptr && type_of(label) == TextControl::Label &&
+                                                     (!is_fixed(label) || ::GetWindowTextLength(label) > 0));
+    // The arrow keys select the radio buttons of a group.
+    const bool selectable = type == TextControl::Group || radio || (style & WS_TABSTOP) != 0;
+    if (!named || !selectable) {
+      out += (out.empty() ? "" : ", ") + std::to_string(::GetDlgCtrlID(window)) + (named ? " (no Tab)" : " (no name)");
+    }
+  });
   return out;
 }
 
@@ -109,8 +145,75 @@ void Dialog::widen(int percent) {
                place.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/// Show the page of the help for this dialog.
+void Dialog::show_help() {
+  if (const HelpPage* page = help_page(LOWORD(reinterpret_cast<ULONG_PTR>(m_lpszTemplateName)))) {
+    HelpWindow::show(*page);
+  }
+}
+
+/// Add the button for the help near the button that closes the dialog, if
+/// there is sufficient space. The resources do not have this button.
+void Dialog::add_help_button() {
+  CWnd* const near_button = GetDlgItem(IDOK) != nullptr ? GetDlgItem(IDOK) : GetDlgItem(IDCANCEL);
+  if (near_button == nullptr || help_page(LOWORD(reinterpret_cast<ULONG_PTR>(m_lpszTemplateName))) == nullptr) {
+    return;
+  }
+  CRect space(4, 4, 7, 7);  // Between two buttons, and at the edge of the dialog.
+  MapDialogRect(&space);
+  CRect first;
+  near_button->GetWindowRect(&first);
+  ScreenToClient(&first);
+  const auto is_free = [&](CRect place) {
+    bool out = place.left >= space.right && place.top >= space.bottom;
+    place.InflateRect(space.left - 1, 0);
+    for_each_control(*this, [&](HWND, const CRect& other) {
+      CRect both;
+      out = out && !both.IntersectRect(&place, &other);
+    });
+    return out;
+  };
+  // Look at the places on the left, and then at the one above the button.
+  CRect place = first;
+  const int step = space.left;
+  do {
+    place.OffsetRect(-step, 0);
+  } while (place.left >= space.right && !is_free(place));
+  if (!is_free(place)) {
+    place = first;
+    place.OffsetRect(0, -first.Height() - step);
+    if (!is_free(place)) {
+      return;
+    }
+  }
+  const HWND button =
+      ::CreateWindow(_T("BUTTON"), _T("Help"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, place.left,
+                     place.top, place.Width(), place.Height(), m_hWnd,
+                     reinterpret_cast<HMENU>(static_cast<ULONG_PTR>(IDHELP)), AfxGetInstanceHandle(), nullptr);
+  ::SendMessage(button, WM_SETFONT, ::SendMessage(near_button->m_hWnd, WM_GETFONT, 0, 0), FALSE);
+  // The button is the last one for the key Tab.
+  ::SetWindowPos(button, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+BOOL Dialog::OnCommand(WPARAM wparam, LPARAM lparam) {
+  if (wparam == IDHELP) {
+    show_help();
+    return TRUE;
+  }
+  return CDialog::OnCommand(wparam, lparam);
+}
+
+BOOL Dialog::PreTranslateMessage(MSG* message) {
+  if (message->message == WM_KEYDOWN && message->wParam == VK_F1) {
+    show_help();
+    return TRUE;
+  }
+  return CDialog::PreTranslateMessage(message);
+}
+
 BOOL Dialog::OnInitDialog() {
   const BOOL out = CDialog::OnInitDialog();
+  add_help_button();
   if (translation().empty()) {
     return out;
   }
@@ -141,6 +244,15 @@ BOOL Dialog::OnInitDialog() {
 
 std::string check_dialogs(UINT first, UINT last) {
   std::string out;
+  for (UINT id = first; id <= last; ++id) {
+    Dialog dialog;
+    if (dialog.Create(id)) {
+      if (const std::string text = dialog.without_name(); !text.empty()) {
+        out += std::to_string(id) + ": controls for the keyboard or a screen reader: " + text + "\n";
+      }
+      dialog.DestroyWindow();
+    }
+  }
   for (const ProgramLanguage& language : program_languages()) {
     if (!can_show(language)) {
       continue;

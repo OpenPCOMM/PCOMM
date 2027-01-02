@@ -7,13 +7,14 @@
 #include <functional>
 #include <vector>
 
+#include "item_window.h"
 #include "openpcomm/keyboard_map.h"
 
 namespace openpcomm {
 
 /// Shows the 104 keys. It sends BN_CLICKED to its parent when the user
 /// selects a different key.
-class KeyboardPicture : public CWnd {
+class KeyboardPicture : public ItemWindow {
  public:
   /// Put the picture in the place of a control of a dialog.
   /// @param dialog   The dialog.
@@ -26,9 +27,13 @@ class KeyboardPicture : public CWnd {
   /// Return the number of the selected key. It includes position::kNumLock.
   std::uint8_t selected() const { return selected_; }
 
+  int accessible_count() const override { return static_cast<int>(caps().size()); }
+  AccessibleItem accessible_item(int index) const override;
+
  protected:
+  int selected_item() const override;
+  void select_item(int index) override;
   afx_msg void OnPaint();
-  afx_msg BOOL OnEraseBkgnd(CDC*) { return TRUE; }
   afx_msg void OnLButtonDown(UINT flags, CPoint point);
   DECLARE_MESSAGE_MAP()
 

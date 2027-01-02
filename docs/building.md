@@ -171,6 +171,12 @@ The test installs, upgrades and removes the program on a new 64-bit and a new
 32-bit Windows folder. It takes approximately one minute. `setup/openpcomm.nsi` is the script, and
 `setup/languages.nsh` has its texts in all languages.
 
+## The help
+
+The pages of the help window are in the directory [help](../help/README.md).
+`tools/help.py` puts them into the program, and compares the names of menus and
+fields with the resources.
+
 ## CI
 
 | Workflow | When | Work |

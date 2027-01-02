@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions" revision="1.0" schemaVersion="1.0">
+  <displayName>OpenPCOMM</displayName>
+  <description>The policies of OpenPCOMM</description>
+  <resources>
+    <stringTable>
+      <string id="AllVersions">OpenPCOMM 1.0 and later</string>
+      <string id="OpenPCOMM">OpenPCOMM</string>
+      <string id="Locked">Locked functions</string>
+      <string id="LockProfiles">Lock the profiles</string>
+      <string id="LockProfiles_Help">The user cannot make, open or save a profile, and cannot select the folder of the profiles. The session manager can still start the profiles in the folder.</string>
+      <string id="LockConnection">Lock the connection settings</string>
+      <string id="LockConnection_Help">The user cannot change the parameters and the security of the connection.</string>
+      <string id="LockCertificates">Refuse certificates with a problem</string>
+      <string id="LockCertificates_Help">The program does not ask the user to permit a certificate that has a problem. The connection ends.</string>
+      <string id="LockAppearance">Lock the appearance</string>
+      <string id="LockAppearance_Help">The user cannot change the font, the colors, the language, the cursor, the toolbar and the status bar.</string>
+      <string id="LockKeyboard">Lock the keyboard setup</string>
+      <string id="LockKeyboard_Help">The user cannot change the functions of the keys and the popup keypad.</string>
+      <string id="LockMouse">Lock the mouse setup</string>
+      <string id="LockMouse_Help">The user cannot change the functions of the mouse and the hotspots.</string>
+      <string id="LockToolbar">Lock the toolbar setup</string>
+      <string id="LockToolbar_Help">The user cannot change the buttons of the toolbar.</string>
+      <string id="LockCopy">Lock the copy function</string>
+      <string id="LockCopy_Help">The user cannot copy or cut text of the screen.</string>
+      <string id="LockPaste">Lock the paste function</string>
+      <string id="LockPaste_Help">The user cannot paste text into the screen.</string>
+      <string id="LockEditSettings">Lock the edit options</string>
+      <string id="LockEditSettings_Help">The user cannot change the options for copy and paste.</string>
+      <string id="LockTransfer">Lock the file transfer</string>
+      <string id="LockTransfer_Help">The user, a macro, the host and other programs cannot transfer files.</string>
+      <string id="LockTransferSettings">Lock the setup of the file transfer</string>
+      <string id="LockTransferSettings_Help">The user cannot change the transfer types and the settings of the file transfer.</string>
+      <string id="LockRecordMacros">Lock the recording of macros</string>
+      <string id="LockRecordMacros_Help">The user cannot record or change a macro.</string>
+      <string id="LockPlayMacros">Lock the playing of macros</string>
+      <string id="LockPlayMacros_Help">The user cannot play a macro or a script.</string>
+      <string id="LockPrint">Lock the printing of the screen</string>
+      <string id="LockPrint_Help">The user cannot print the screen. Jobs of the host still print.</string>
+      <string id="LockPrinterSettings">Lock the printer setup</string>
+      <string id="LockPrinterSettings_Help">The user cannot change the printer and the page.</string>
+      <string id="LockPrograms">Lock the selection for other programs</string>
+      <string id="LockPrograms_Help">The user cannot change the selection that permits other programs to use the session.</string>
+      <string id="LockTrace">Lock the trace</string>
+      <string id="LockTrace_Help">The user cannot write the data of the connection to a file.</string>
+      <string id="Folder">Folder of the profiles</string>
+      <string id="Folder_Help">The session manager shows the profiles of this folder, and the user cannot select a different one.</string>
+      <string id="RequireTls">Use only secure connections</string>
+      <string id="RequireTls_Help">Each session uses TLS 1.2 or later for its Telnet connection, and the user cannot change this.</string>
+      <string id="RefusePrograms">Refuse other programs</string>
+      <string id="RefusePrograms_Help">Other programs cannot read or control a session.</string>
+      <string id="ProfileSettings">Settings for all profiles</string>
+      <string id="ProfileSettings_Help">These settings have priority over the settings of each profile. Each list is for one section of the profile. Type the name of the setting and its value, as in a .ws file.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Folder">
+        <textBox refId="Folder">
+          <label>Folder:</label>
+        </textBox>
+      </presentation>
+      <presentation id="ProfileSettings">
+        <listBox refId="SectionTelnet3270">[Telnet3270]</listBox>
+        <listBox refId="SectionTelnet5250">[Telnet5250]</listBox>
+        <listBox refId="SectionTelnetVT">[TelnetVT]</listBox>
+        <listBox refId="Section3270">[3270]</listBox>
+        <listBox refId="Section5250">[5250]</listBox>
+        <listBox refId="SectionVT">[VT]</listBox>
+        <listBox refId="SectionOpenPCOMM">[OpenPCOMM]</listBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

@@ -12,6 +12,7 @@
 #include "app.h"
 #include "clipboard.h"
 #include "language.h"
+#include "openpcomm/contrast.h"
 #include "openpcomm/version.h"
 #include "security_dialogs.h"
 #include "sna_dialogs.h"
@@ -731,6 +732,7 @@ BEGIN_MESSAGE_MAP(ColorsDialog, CDialog)
   ON_BN_CLICKED(IDC_CHANGE_COLOR, OnChangeColor)
   ON_LBN_DBLCLK(IDC_COLOR_LIST, OnChangeColor)
   ON_BN_CLICKED(IDC_DEFAULT_COLORS, OnDefaults)
+  ON_BN_CLICKED(IDC_HIGH_CONTRAST, OnHighContrast)
   ON_WM_DRAWITEM()
 END_MESSAGE_MAP()
 
@@ -779,6 +781,11 @@ void ColorsDialog::OnChangeColor() {
 
 void ColorsDialog::OnDefaults() {
   colors_ = Appearance::default_colors();
+  list().Invalidate();
+}
+
+void ColorsDialog::OnHighContrast() {
+  colors_ = high_contrast_colors(Appearance::default_colors(), 0x000000, 0xffffff);
   list().Invalidate();
 }
 

@@ -486,6 +486,9 @@ msgstr "エラーの後に再接続する(&A)"
 msgid "&Keep-alive signal:"
 msgstr "キープアライブ信号(&K):"
 
+msgid "Seconds"
+msgstr "秒"
+
 msgid "seconds"
 msgstr "秒"
 
@@ -548,6 +551,9 @@ msgstr "エラーの後に再接続する(&G)"
 
 msgid "SNA Node Status"
 msgstr "SNA ノードの状態"
+
+msgid "Status"
+msgstr "状態"
 
 msgid "Session Parameters - 3270 Display"
 msgstr "セッション パラメーター - 3270 ディスプレイ"
@@ -678,6 +684,9 @@ msgstr "セッション パラメーター - 5250 プリンター"
 msgid "&Message queue and library:"
 msgstr "メッセージ待ち行列とライブラリー(&M):"
 
+msgid "Library of the message queue"
+msgstr "メッセージ待ち行列のライブラリー"
+
 msgid "&Font number on the host:"
 msgstr "ホストのフォント番号(&F):"
 
@@ -693,6 +702,9 @@ msgstr "機種(&O):"
 msgid "&Paper sources 1 and 2:"
 msgstr "給紙元 1 と 2(&P):"
 
+msgid "Paper of the second drawer"
+msgstr "2 番目の引き出しの用紙"
+
 msgid "En&velope:"
 msgstr "封筒(&V):"
 
@@ -701,6 +713,9 @@ msgstr "コード ページ 899(&8)"
 
 msgid "C&ustomizing object, library:"
 msgstr "カスタマイズ オブジェクト、ライブラリー(&U):"
+
+msgid "Library of the customizing object"
+msgstr "カスタマイズ・オブジェクトのライブラリー"
 
 msgid "Print &wide jobs on landscape paper"
 msgstr "幅の広いジョブを横向きの用紙に印刷する(&W)"
@@ -774,17 +789,23 @@ msgstr "自動: フォントをウィンドウに合わせる(&A)"
 msgid "Fi&xed height in pixels:"
 msgstr "固定の高さ (ピクセル)(&X):"
 
+msgid "Height in pixels"
+msgstr "高さ (ピクセル)"
+
 msgid "Colors"
 msgstr "色"
 
-msgid "Color from the &host:"
-msgstr "ホストからの色(&H):"
+msgid "C&olor from the host:"
+msgstr "ホストからの色(&O):"
 
 msgid "&Change..."
 msgstr "変更(&C)..."
 
 msgid "&Defaults"
 msgstr "既定値(&D)"
+
+msgid "&High Contrast"
+msgstr "ハイコントラスト(&H)"
 
 msgid "Cursor"
 msgstr "カーソル"
@@ -864,6 +885,9 @@ msgstr "保存(&S)..."
 msgid "Clipboard"
 msgstr "クリップボード"
 
+msgid "Content of the clipboard"
+msgstr "クリップボードの内容"
+
 msgid "Keyboard Setup"
 msgstr "キーボードの設定"
 
@@ -882,17 +906,20 @@ msgstr "複合: 3270 と 5250 のセッションで同じ配列(&O)"
 msgid "From a &file:"
 msgstr "ファイルから(&F):"
 
+msgid "Keyboard file"
+msgstr "キーボード・ファイル"
+
 msgid "C&ustomize..."
 msgstr "カスタマイズ(&U)..."
 
 msgid "Customize Keyboard"
 msgstr "キーボードのカスタマイズ"
 
-msgid "Select a key with the mouse. A key that is different from the layout has a blue name."
-msgstr "マウスでキーを選択してください。配列と異なるキーの名前は青色です。"
-
 msgid "&Num Lock"
 msgstr "Num Lock(&N)"
+
+msgid "Select a key with the mouse or the arrow keys. A &key that is different from the layout has a blue name."
+msgstr "マウスまたは矢印キーでキーを選択します。配列と異なるキーの名前は青色です(&K)。"
 
 msgid "&Default for This Key"
 msgstr "このキーを既定値に戻す(&D)"
@@ -902,6 +929,12 @@ msgstr "すべてのキーを既定値に戻す(&K)"
 
 msgid "New &function:"
 msgstr "新しい機能(&F):"
+
+msgid "Functions"
+msgstr "機能"
+
+msgid "Text"
+msgstr "テキスト"
 
 msgid "&Assign"
 msgstr "割り当て(&A)"
@@ -932,6 +965,9 @@ msgstr "記録"
 
 msgid "Start Playing Macro"
 msgstr "マクロの実行を開始"
+
+msgid "Macros"
+msgstr "マクロ"
 
 msgid "Play"
 msgstr "実行"
@@ -1008,11 +1044,17 @@ msgstr "テキスト(&T)"
 msgid "Popup Keypad Setup"
 msgstr "ポップアップ キーパッドの設定"
 
+msgid "Pad"
+msgstr "パッド"
+
 msgid "&Rows:"
 msgstr "行(&R):"
 
 msgid "&Columns:"
 msgstr "桁(&C):"
+
+msgid "Buttons"
+msgstr "ボタン"
 
 msgid "Co&lor..."
 msgstr "色(&L)..."
@@ -1080,6 +1122,9 @@ msgstr "保存"
 msgid "Keyboard and Macro Function"
 msgstr "キーボードとマクロの機能"
 
+msgid "Type of function"
+msgstr "機能の種類"
+
 msgid "Send File To Host"
 msgstr "ホストへファイルを送信"
 
@@ -1134,6 +1179,9 @@ msgstr "進行状況:"
 msgid "Message:"
 msgstr "メッセージ:"
 
+msgid "Results"
+msgstr "結果"
+
 msgid "You can close this window. The transfer continues."
 msgstr "このウィンドウは閉じてもかまいません。転送は続きます。"
 
@@ -1146,6 +1194,9 @@ msgstr "FTP クライアント"
 msgid "&Host:"
 msgstr "ホスト(&H):"
 
+msgid "Security"
+msgstr "セキュリティー"
+
 msgid "&User:"
 msgstr "ユーザー(&U):"
 
@@ -1155,8 +1206,14 @@ msgstr "PC フォルダー(&O):"
 msgid "Up"
 msgstr "上へ"
 
+msgid "Files on this PC"
+msgstr "この PC のファイル"
+
 msgid "Hos&t folder:"
 msgstr "ホスト フォルダー(&T):"
+
+msgid "Files on the host"
+msgstr "ホストのファイル"
 
 msgid "&Send >"
 msgstr "送信 >(&S)"
@@ -1187,6 +1244,9 @@ msgstr "削除(&D)..."
 
 msgid "Command..."
 msgstr "コマンド..."
+
+msgid "Messages"
+msgstr "メッセージ"
 
 msgid "Stop"
 msgstr "停止"
@@ -1269,6 +1329,9 @@ msgstr "0 はすべて"
 msgid "Use this S&QL statement:"
 msgstr "この SQL ステートメントを使用(&Q):"
 
+msgid "SQL statement"
+msgstr "SQL ステートメント"
+
 msgid "CCS&ID of columns with the CCSID 65535:"
 msgstr "CCSID 65535 の列の CCSID(&I):"
 
@@ -1286,6 +1349,9 @@ msgstr "ファイルに合う最初のテンプレートが、2 番目の名前�
 
 msgid "Transfer Types"
 msgstr "転送タイプ"
+
+msgid "Types"
+msgstr "タイプ"
 
 msgid "&Keep"
 msgstr "保持(&K)"
@@ -1367,6 +1433,9 @@ msgstr "ファイルの追加(&A)..."
 
 msgid "&Type this command on the host first:"
 msgstr "最初にこのコマンドをホストで入力する(&T):"
+
+msgid "Command on the host"
+msgstr "ホストのコマンド"
 
 msgid "C&ontinue a file that is there in part (ZMODEM)"
 msgstr "途中まであるファイルを続ける (ZMODEM)(&O)"
@@ -1488,6 +1557,15 @@ msgstr "OpenPCOMM について"
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr "Copyright (c) 2026-2027 OpenPCOMM の貢献者。\n\nこのプログラムは、GNU Affero General Public License バージョン 3 によるフリー ソフトウェアです。保証はありません。x3270、D-Modem、mbedTLS、Lua、clang-retro のコードを使用しています。それらのライセンスはファイル THIRD-PARTY.md にあります。\n\nOpenPCOMM は IBM の製品ではありません。"
 
+msgid "OpenPCOMM Help"
+msgstr "OpenPCOMM ヘルプ"
+
+msgid "&Find:"
+msgstr "検索(&F):"
+
+msgid "&Pages:"
+msgstr "ページ(&P):"
+
 msgid "Configure a new session\nNew session"
 msgstr "新しいセッションを構成します\n新しいセッション"
 
@@ -1569,11 +1647,11 @@ msgstr "コピーと貼り付けの動作を変更します\n編集オプショ�
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr "クリップボードのテキストを表示します\nクリップボードの表示"
 
-msgid "Open the documentation in the web browser\nHelp"
-msgstr "Web ブラウザーでドキュメントを開きます\nヘルプ"
+msgid "Show the help of the program\nHelp"
+msgstr "プログラムのヘルプを表示します\nヘルプ"
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
-msgstr "Web ブラウザーでキーの一覧を開きます\nキーボード ヘルプ"
+msgid "Show the help for the keys\nKeyboard help"
+msgstr "キーのヘルプを表示します\nキーボードのヘルプ"
 
 msgid "Send files to the host\nSend a file"
 msgstr "ホストへファイルを送信します\nファイルの送信"
@@ -1649,6 +1727,9 @@ msgstr "ホストの証明書を表示します\nセキュリティ"
 
 msgid "Show the SNA nodes and their logical units\nSNA Node Status"
 msgstr "SNA ノードとその論理装置を表示します\nSNA ノードの状態"
+
+msgid "Press"
+msgstr "押す"
 
 msgid "A different program made the file %1."
 msgstr "ファイル %1 は別のプログラムが作成しました。"
@@ -1991,9 +2072,6 @@ msgstr "時刻"
 
 msgid "Automatic"
 msgstr "自動"
-
-msgid "Text"
-msgstr "テキスト"
 
 msgid "Binary"
 msgstr "バイナリー"
@@ -2403,12 +2481,6 @@ msgstr "セッション プロファイル (*.ws)|*.ws||"
 msgid "Do you want to save the changes of this session?"
 msgstr "このセッションの変更を保存しますか?"
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr "Web ブラウザーを開始できません。ヘルプは次のアドレスにあります:\n\n%1"
-
-msgid "Help"
-msgstr "ヘルプ"
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr "新しいパラメーターによりホストとの接続が終了します。続行しますか?"
 
@@ -2546,6 +2618,9 @@ msgstr "論理装置 %1: %2"
 
 msgid "No session uses SNA."
 msgstr "SNA を使用しているセッションはありません。"
+
+msgid "Empty row"
+msgstr "空の行"
 
 msgid "Select a function for the button."
 msgstr "ボタンの機能を選択してください。"
@@ -2924,6 +2999,9 @@ msgstr "次"
 
 msgid "Hold"
 msgstr "保留"
+
+msgid "Help"
+msgstr "ヘルプ"
 
 msgid "Do"
 msgstr "Do"

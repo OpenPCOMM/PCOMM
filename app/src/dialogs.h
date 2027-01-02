@@ -206,6 +206,7 @@ class ColorsDialog : public ProfileDialog {
   void OnOK() override;
   afx_msg void OnChangeColor();
   afx_msg void OnDefaults();
+  afx_msg void OnHighContrast();
   afx_msg void OnDrawItem(int id, LPDRAWITEMSTRUCT item);
   DECLARE_MESSAGE_MAP()
 

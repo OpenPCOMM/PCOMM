@@ -33,7 +33,7 @@ The toolbar and the menus have the order of IBM Personal Communications.
 | Record, Stop | Record a macro. Refer to [Macros](macros.md) |
 | Play, Quit | Play a macro |
 | Clipbrd | Show the text of the clipboard |
-| Index | Open the documentation in the web browser |
+| Index | Open the help |
 
 A grey button or a grey menu item has no function in this version.
 
@@ -53,6 +53,12 @@ text or both.
 The program keeps the buttons in a file, thus more than one session can use the
 same toolbar. Save the profile to keep the changes for the next start.
 [Toolbar details](toolbar-details.md) has the format of the file.
+
+## Help
+
+Press F1 or select `Help` in a window to see the page for this window. In a
+session, F1 is a key of the host, thus use the menu `Help`. The help is in the
+program and needs no network. It is in English only.
 
 ## Keys
 

@@ -7,6 +7,7 @@
 
 #include "../res/resource.h"
 #include "action_file.h"
+#include "high_contrast.h"
 #include "language.h"
 #include "toolbar_dialogs.h"
 
@@ -160,7 +161,8 @@ bool ToolbarController::use_settings() {
   const bool visible = bar_ == nullptr || bar_->IsWindowVisible();
   // A new window is easier than a change of the pictures and the sizes.
   bar_ = std::make_unique<SessionToolbar>();
-  if (!bar_->create(&frame_, layout_, profile_.appearance.toolbar_style)) {
+  // The pictures do not have the colors of a high contrast.
+  if (!bar_->create(&frame_, layout_, high_contrast() ? ToolbarStyle::Text : profile_.appearance.toolbar_style)) {
     return false;
   }
   frame_.ShowControlBar(bar_.get(), visible, FALSE);

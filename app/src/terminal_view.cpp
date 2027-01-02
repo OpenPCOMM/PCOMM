@@ -9,8 +9,10 @@
 #include <cstdlib>
 #include <utility>
 
+#include "high_contrast.h"
 #include "language.h"
 #include "language_font.h"
+#include "openpcomm/contrast.h"
 #include "openpcomm/oia.h"
 #include "openpcomm/utf8.h"
 #include "openpcomm/vt_keyboard.h"
@@ -46,6 +48,13 @@ void paint_picture(CDC& dc, LineSize line, const CRect& cell, Paint paint) {
   dc.IntersectClipRect(&cell);
   paint(whole);
   dc.RestoreDC(saved);
+}
+
+/// Change a color from 0xRRGGBB to the order of Windows.
+COLORREF to_colorref(std::uint32_t rgb) { return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff); }
+/// Change a color from the order of Windows to 0xRRGGBB.
+std::uint32_t from_colorref(COLORREF c) {
+  return std::uint32_t{GetRValue(c)} << 16 | std::uint32_t{GetGValue(c)} << 8 | GetBValue(c);
 }
 
 /// Return the number of a key and the state of Shift, Ctrl and Alt.
@@ -137,6 +146,10 @@ void TerminalView::set_session(Session* session, int code_page) {
 
 void TerminalView::set_appearance(const Appearance& appearance) {
   appearance_ = appearance;
+  high_contrast_ = high_contrast();
+  colors_ = high_contrast_
+                ? high_contrast_colors(appearance.colors, system_color(COLOR_WINDOW), system_color(COLOR_WINDOWTEXT))
+                : appearance.colors;
   cursor_hidden_ = false;
   select_font();
   Invalidate();
@@ -255,9 +268,12 @@ CRect TerminalView::cell_rect(int row, int column, int length) const {
 
 int TerminalView::oia_top() const { return origin_.y + image_.rows() * cell_.cy; }
 
-COLORREF TerminalView::color(Color value) const {
-  const std::uint32_t rgb = to_rgb(value, appearance_.colors);
-  return RGB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff);
+COLORREF TerminalView::color(Color value) const { return to_colorref(to_rgb(value, colors_)); }
+
+/// Return the color for a text on a background. In a high contrast, it is
+/// always easy to read.
+COLORREF TerminalView::text_color(COLORREF text, COLORREF background) const {
+  return high_contrast_ ? to_colorref(readable_color(from_colorref(text), from_colorref(background))) : text;
 }
 
 // ---------------------------------------------------------------------------
@@ -309,6 +325,7 @@ void TerminalView::refresh() {
   }
   cursor_hidden_ = false;
   show_overlay(dc);
+  tell_screen_reader(runs, info_changed);
 }
 
 void TerminalView::OnPaint() {
@@ -355,7 +372,8 @@ void TerminalView::paint_hotspots(CDC& dc) {
   for (const CellRun& spot : hotspots_) {
     if (spot.row < image_.rows() && spot.column + spot.length <= image_.columns()) {
       CRect rect = cell_rect(spot.row, spot.column, spot.length);
-      dc.Draw3dRect(&rect, RGB(255, 255, 255), RGB(128, 128, 128));
+      dc.Draw3dRect(&rect, high_contrast_ ? color(Color::White) : RGB(255, 255, 255),
+                    high_contrast_ ? color(Color::White) : RGB(128, 128, 128));
     }
   }
 }
@@ -417,10 +435,9 @@ void TerminalView::paint_text(CDC& dc, const DisplayCell& look, const CRect& rec
 /// @param background  The color of the background.
 void TerminalView::paint_pictures(CDC& dc, const CRect& cells, int position, int count, COLORREF foreground,
                                   COLORREF background) {
-  const auto value = [](COLORREF c) { return std::uint32_t{GetRValue(c)} << 16 | GetGValue(c) << 8 | GetBValue(c); };
   const CellPicture picture = session_->screen().pictures(position, count);
   const std::vector<std::uint32_t> pixels =
-      picture.to_rgb(value(foreground), value(background), appearance_.colors);
+      picture.to_rgb(from_colorref(foreground), from_colorref(background), colors_);
   BITMAPINFO info{};
   info.bmiHeader.biSize = sizeof info.bmiHeader;
   info.bmiHeader.biWidth = picture.columns;
@@ -508,6 +525,10 @@ void TerminalView::paint_cells(CDC& dc, int row, int column, int length) {
     if (look.reverse) {
       std::swap(foreground, background);
     }
+    // A text with the color of its background is hidden, and stays hidden.
+    if (look.foreground != look.background) {
+      foreground = text_color(foreground, background);
+    }
     if (look.blink && blink_hidden_) {
       foreground = background;
     }
@@ -555,9 +576,9 @@ void TerminalView::paint_oia(CDC& dc) {
   const CRect row(origin_.x, oia_top() + 1, origin_.x + image_.columns() * cell_.cx, oia_top() + 1 + cell_.cy);
   CFont* old_font = dc.SelectObject(&oia_font_);
   dc.FillSolidRect(origin_.x, oia_top(), row.Width(), 1, color(Color::Blue));
-  dc.SetTextColor(color(Color::Turquoise));
+  dc.SetTextColor(text_color(color(Color::Turquoise), color(Color::Neutral)));
   dc.SetBkColor(color(Color::Neutral));
-  CString text = utf8_to_window(oia_text(info_, keyboard(), translation()));
+  CString text = utf8_to_window(oia_line());
   dc.ExtTextOut(row.left, row.top, ETO_OPAQUE | ETO_CLIPPED, &row, text, nullptr);
   text.Format(_T("%02d/%03d"), info_.row, info_.column);
   dc.SetTextAlign(TA_RIGHT | TA_TOP);
@@ -617,6 +638,7 @@ void TerminalView::show_overlay(CDC& dc) {
     overlay_is_wide_ = overlay_.y < image_.rows() && overlay_.x < image_.columns() && image_.at(overlay_.y, overlay_.x).wide;
     invert_overlay(dc);
     overlay_shown_ = true;
+    place_caret();
   }
 }
 
@@ -624,6 +646,89 @@ void TerminalView::hide_overlay(CDC& dc) {
   if (overlay_shown_) {
     invert_overlay(dc);
     overlay_shown_ = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The screen reader
+
+/// Put the hidden cursor of Windows at the cursor of the session.
+void TerminalView::place_caret() {
+#ifdef _WIN32
+  if (GetFocus() == this) {
+    const CRect cell = cell_rect(overlay_.y, overlay_.x);
+    ::SetCaretPos(cell.left, cell.top);
+  }
+#endif
+}
+
+/// Return the text of the information area, without the place of the cursor.
+std::string TerminalView::oia_line() const { return oia_text(info_, keyboard(), translation()); }
+
+/// Return the characters of a row in UTF-8, without the spaces at the end.
+std::string TerminalView::row_text(int row) const {
+  std::wstring out;
+  std::size_t end = 0;
+  for (int column = 0; column < image_.columns(); ++column) {
+    const DisplayCell& cell = image_.at(row, column);
+    append_utf16(out, cell.character);
+    if (cell.character != U' ') {
+      end = out.size();
+    }
+    column += cell.wide ? 1 : 0;
+  }
+  out.resize(end);
+  return to_utf8(out);
+}
+
+std::string TerminalView::accessible_name() const {
+  CString title;
+  GetParentFrame()->GetWindowText(title);
+  return window_to_utf8(title);
+}
+
+std::string TerminalView::accessible_value() const {
+  std::string out;
+  for (int row = 0; row < image_.rows(); ++row) {
+    out += row_text(row) + "\n";
+  }
+  return out;
+}
+
+AccessibleItem TerminalView::accessible_item(int index) const {
+  AccessibleItem out;
+  if (index < image_.rows()) {
+    out.name = row_text(index);
+    if (out.name.empty()) {
+      out.name = window_to_utf8(tr("Empty row"));
+    }
+    out.place = cell_rect(index, 0, image_.columns());
+  } else {
+    out.name = oia_line();
+    out.place = CRect(CPoint(origin_.x, oia_top() + 1), CSize(image_.columns() * cell_.cx, cell_.cy));
+  }
+  return out;
+}
+
+/// Tell a screen reader about changes.
+/// @param runs          The cells that changed.
+/// @param info_changed  True if the information area changed.
+void TerminalView::tell_screen_reader(const std::vector<CellRun>& runs, bool info_changed) {
+  if (GetFocus() != this || image_.rows() == 0) {
+    return;
+  }
+  int last = -1;
+  for (const CellRun& run : runs) {
+    // The runs of one row follow each other.
+    if (std::exchange(last, run.row) != run.row) {
+      tell_changed(*this, run.row);
+    }
+  }
+  if (info_changed) {
+    tell_changed(*this, image_.rows());
+  }
+  if (std::exchange(told_row_, accessible_focus()) != accessible_focus()) {
+    tell_focus(*this, accessible_focus());
   }
 }
 
@@ -774,11 +879,22 @@ void TerminalView::OnSize(UINT type, int width, int height) {
 void TerminalView::OnSetFocus(CWnd* old) {
   CWnd::OnSetFocus(old);
   control_key_.reset();
+#ifdef _WIN32
+  // This cursor of Windows stays hidden. It shows the place to a screen
+  // reader and to a magnifier.
+  ::CreateCaret(m_hWnd, nullptr, cell_.cx, cell_.cy);
+  place_caret();
+#endif
+  told_row_ = -1;
+  tell_screen_reader({}, false);
 }
 
 void TerminalView::OnKillFocus(CWnd* next) {
   CWnd::OnKillFocus(next);
   control_key_.reset();
+#ifdef _WIN32
+  ::DestroyCaret();
+#endif
 }
 
 void TerminalView::press(Key key) {

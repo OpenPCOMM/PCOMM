@@ -78,6 +78,17 @@ std::vector<std::pair<std::string, std::string>> IniFile::entries(const std::str
   return out;
 }
 
+std::vector<std::string> IniFile::sections() const {
+  std::vector<std::string> out;
+  for (const Line& line : lines_) {
+    const auto is_name = [&](const std::string& name) { return ascii::same(name, line.section); };
+    if (!line.section.empty() && std::ranges::none_of(out, is_name)) {
+      out.push_back(line.section);
+    }
+  }
+  return out;
+}
+
 void IniFile::remove(const std::string& section, const std::string& key) {
   std::erase_if(lines_, [&](const Line& line) {
     return !line.key.empty() && ascii::same(line.section, section) && ascii::same(line.key, key);

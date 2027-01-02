@@ -39,6 +39,7 @@ cp "$x64"/programming/*.lib "$lists/programming/x64"
 {
   delete_tree licenses "$x64/licenses" "$x86/licenses"
   delete_tree printers "$x86/printers"
+  delete_tree policies "$x86/policies"
   delete_tree programming "$lists/programming"
 } > "$lists/delete.nsh"
 

@@ -10,6 +10,7 @@
 #include "../res/resource.h"
 #include "app.h"
 #include "dialogs.h"
+#include "help.h"
 #include "keyboard_dialogs.h"
 #include "language.h"
 #include "macro_dialogs.h"
@@ -137,6 +138,9 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
   ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
+  ON_WM_SYSCOLORCHANGE()
+  ON_WM_SETTINGCHANGE()
+  ON_COMMAND_RANGE(ID_HELP_PAGE_COMMANDS, ID_HELP_PAGE_USING, OnHelpTopic)
   ON_COMMAND(ID_KEYBOARD_SETUP, OnKeyboardSetup)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
   ON_COMMAND(ID_LINK_SNA_STATUS, OnSnaStatus)
@@ -152,8 +156,8 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
 END_MESSAGE_MAP()
 
 SessionFrame::SessionFrame(TCHAR letter, CString path, IniFile file, Profile profile)
-    : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(Profile::read(file_)),
-      profile_(std::move(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
+    : letter_(letter), path_(std::move(path)), file_(std::move(file)), saved_(policies().enforce(Profile::read(file_))),
+      profile_(policies().enforce(profile)), editor_(*this, view_, std::string("Session") + static_cast<char>(letter)),
       macros_(*this, view_, profile_, static_cast<char>(letter)),
       pointer_(*this, view_, profile_), printing_(*this, view_, profile_), transfers_(*this, profile_, kNetworkMessage), ftp_(profile_), toolbar_(*this, profile_) {}
 
@@ -257,6 +261,8 @@ void SessionFrame::make_connection() {
   pointer_.set_session(nullptr);
   transfers_.set_session(nullptr);
   view_.set_session(nullptr);
+  // The user can change the settings in a dialog.
+  profile_ = policies().enforce(profile_);
   std::unique_ptr<Link> link;
   if (profile_.sna.active()) {
     link = app().nodes().make_link(profile_);
@@ -279,7 +285,7 @@ void SessionFrame::make_connection() {
       printer && !profile_.printer_link.file.empty()) {
     profile.use_printer(Profile::read(IniFile(*printer)));
   }
-  profile.vt.find_transfers = profile_.transfer.modem.ask;
+  profile.vt.find_transfers = profile_.transfer.modem.ask && !policies().locks(Lock::Transfer);
   auto session = profile.make_session();
   session->set_keep_alive(profile_.keep_alive);
   connection_ = std::make_unique<Connection>(std::move(link), std::move(session), profile_.auto_reconnect);
@@ -323,11 +329,14 @@ void SessionFrame::OnKeyboardSetup() {
 
 /// Do a command of the keyboard.
 void SessionFrame::perform(const Action& action) {
+  const auto* command = std::get_if<Command>(&action);
+  if (command != nullptr && policies().locks(lock_of(*command))) {
+    return;
+  }
   if (const auto* macro = std::get_if<RunMacro>(&action)) {
     macros_.play(macro->name);
     return;
   }
-  const auto* command = std::get_if<Command>(&action);
   if (command == nullptr || editor_.perform(*command)) {
     return;
   }
@@ -485,7 +494,7 @@ void SessionFrame::print_for(const std::string& display_lu) {
 
 /// Ask the user if the program can use a certificate that has a problem.
 LRESULT SessionFrame::OnCertificate(WPARAM, LPARAM) {
-  if (tls_ == nullptr || !is_certificate_problem(tls_->problem())) {
+  if (tls_ == nullptr || !is_certificate_problem(tls_->problem()) || policies().locks(Lock::Certificates)) {
     return 0;
   }
   const TlsInfo info = tls_->info();
@@ -692,6 +701,9 @@ void SessionFrame::read_window_state() {
 }
 
 bool SessionFrame::save() {
+  if (policies().locks(Lock::Profiles)) {
+    return false;
+  }
   if (path_.IsEmpty()) {
     return save_as();
   }
@@ -732,6 +744,10 @@ void SessionFrame::OnClose() {
   }
   if ((transfers_.active() || ftp_.active()) && MessageBox(tr("Files move now. Do you want to stop the transfer?"),
                                                            title_, MB_YESNO | MB_ICONQUESTION) != IDYES) {
+    return;
+  }
+  if (policies().locks(Lock::Profiles)) {
+    DestroyWindow();  // The user cannot save the changes.
     return;
   }
   // The place of the window is not a reason to ask.
@@ -906,19 +922,37 @@ void SessionFrame::OnJump(UINT id) {
   }
 }
 
-void SessionFrame::OnHelpIndex() { open_document(_T("README.md")); }
-void SessionFrame::OnHelpKeys() { open_document(_T("docs/keyboard.md")); }
+// The commands of the menu Help show one page each. F1 is a key of the host.
 
-/// Show a document of the project in the web browser.
-/// @param name  The path of the document in the project.
-void SessionFrame::open_document(const CString& name) {
-  const CString address = _T("https://github.com/OpenPCOMM/PCOMM/blob/main/") + name;
-  // A value of 32 or less is an error.
-  const HINSTANCE result = ::ShellExecute(m_hWnd, nullptr, address, nullptr, nullptr, SW_SHOWNORMAL);
-  if (reinterpret_cast<INT_PTR>(result) <= 32) {
-    MessageBox(tr("The program cannot start the web browser. The help is at this address:\n\n%1", address), tr("Help"),
-               MB_ICONINFORMATION);
+void SessionFrame::OnHelpIndex() { show_help("start"); }
+void SessionFrame::OnHelpKeys() { show_help("keys"); }
+
+void SessionFrame::OnHelpTopic(UINT id) {
+  show_help(id == ID_HELP_PAGE_COMMANDS ? "commands" : id == ID_HELP_PAGE_PROCEDURES ? "procedures" : "using-help");
+}
+
+/// Show a page of the help.
+/// @param name  The name of its file.
+void SessionFrame::show_help(std::string_view name) {
+  if (const HelpPage* page = help_page(name)) {
+    HelpWindow::show(*page);
   }
+}
+
+void SessionFrame::OnSysColorChange() {
+  CFrameWnd::OnSysColorChange();
+  toolbar_.use_settings();
+  RecalcLayout();
+  view_.set_appearance(profile_.appearance);
+}
+
+void SessionFrame::OnSettingChange(UINT what, LPCTSTR section) {
+  CFrameWnd::OnSettingChange(what, section);
+#ifdef _WIN32
+  if (what == SPI_SETHIGHCONTRAST) {
+    OnSysColorChange();
+  }
+#endif
 }
 
 /// Show a dialog that changes the look, and use the result.

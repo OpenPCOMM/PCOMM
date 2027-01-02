@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "high_contrast.h"
 #include "language.h"
 #include "text.h"
 
@@ -23,15 +24,6 @@ COLORREF text_color_on(std::uint32_t color) {
 
 }  // namespace
 
-bool replace_control(CWnd& window, CWnd& dialog, int id) {
-  CWnd& old = *dialog.GetDlgItem(id);
-  CRect place;
-  old.GetWindowRect(&place);
-  dialog.ScreenToClient(&place);
-  old.DestroyWindow();
-  return window.Create(plain_class(), _T(""), WS_CHILD | WS_VISIBLE, place, &dialog, static_cast<UINT>(id)) != 0;
-}
-
 // ---------------------------------------------------------------------------
 // ButtonGrid
 
@@ -41,9 +33,8 @@ CString button_text(const ActionButton& button) {
   return own ? utf8_to_window(button.text()) : translated(button.text());
 }
 
-BEGIN_MESSAGE_MAP(ButtonGrid, CWnd)
+BEGIN_MESSAGE_MAP(ButtonGrid, ItemWindow)
   ON_WM_PAINT()
-  ON_WM_ERASEBKGND()
   ON_WM_LBUTTONDOWN()
   ON_WM_LBUTTONDBLCLK()
   ON_WM_LBUTTONUP()
@@ -73,14 +64,19 @@ CRect ButtonGrid::rect_of(int index) const {
           area.Height() * (row + 1) / rows};
 }
 
-/// Return the button at a point, or -1.
-int ButtonGrid::index_at(CPoint point) const {
-  for (int i = 0; i < static_cast<int>(buttons_.size()); ++i) {
-    if (rect_of(i).PtInRect(point)) {
-      return i;
-    }
+AccessibleItem ButtonGrid::accessible_item(int index) const {
+  return {AccessibleItem::Role::Button, window_to_utf8(button_text(buttons_[static_cast<std::size_t>(index)])), {},
+          rect_of(index), index == selected_item(), true};
+}
+
+/// Do what a click does.
+void ButtonGrid::press_accessible(int index) {
+  if (selects_) {
+    select(index);
   }
-  return -1;
+  if (on_click_) {
+    on_click_(index);
+  }
 }
 
 void ButtonGrid::OnPaint() {
@@ -97,11 +93,13 @@ void ButtonGrid::OnPaint() {
     const bool down = i == pressed_ || (selects_ && i == selected_);
     dc.DrawFrameControl(&rect, DFC_BUTTON, DFCS_BUTTONPUSH | (down ? DFCS_PUSHED : 0));
     rect.DeflateRect(3, 2);
-    if (button.color) {
+    // The user selected the colors in Windows for a good reason.
+    const bool own_color = button.color.has_value() && !high_contrast();
+    if (own_color) {
       const std::uint32_t color = *button.color;
       dc.FillSolidRect(&rect, RGB(color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff));
     }
-    dc.SetTextColor(button.color ? text_color_on(*button.color) : GetSysColor(COLOR_BTNTEXT));
+    dc.SetTextColor(own_color ? text_color_on(*button.color) : GetSysColor(COLOR_BTNTEXT));
     const CString text = button_text(button);
     // Put the text in the middle. It can need two lines.
     CRect needs = rect;
@@ -113,18 +111,19 @@ void ButtonGrid::OnPaint() {
     dc.DrawText(text, &rect, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX);
   }
   dc.SelectObject(old_font);
+  paint_focus(dc);
 }
 
 void ButtonGrid::OnLButtonDown(UINT, CPoint point) {
-  const int index = index_at(point);
+  const int index = item_at(point);
   if (index < 0) {
     return;
   }
+  if (takes_keys()) {
+    SetFocus();
+  }
   if (selects_) {
-    select(index);
-    if (on_click_) {
-      on_click_(index);
-    }
+    press_accessible(index);
     return;
   }
   pressed_ = index;
@@ -141,13 +140,13 @@ void ButtonGrid::OnLButtonUp(UINT, CPoint point) {
     return;
   }
   InvalidateRect(rect_of(pressed));
-  if (index_at(point) == pressed && on_click_) {
+  if (item_at(point) == pressed && on_click_) {
     on_click_(pressed);
   }
 }
 
 void ButtonGrid::OnRButtonUp(UINT, CPoint point) {
-  if (const int index = index_at(point); index >= 0 && on_help_) {
+  if (const int index = item_at(point); index >= 0 && on_help_) {
     on_help_(index);
   }
 }

@@ -20,6 +20,7 @@
 #include "openpcomm/session_service.h"
 #include "openpcomm/tls_link.h"
 #include "pointer.h"
+#include "policies.h"
 #include "printing.h"
 #include "session_toolbar.h"
 #include "terminal_view.h"
@@ -29,7 +30,7 @@ namespace openpcomm {
 
 /// The frame of a session: the menu, the toolbar, the view and the status
 /// bar. It owns the connection.
-class SessionFrame : public CFrameWnd, public ServiceSession {
+class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
  public:
   /// @param letter   The short name of the session.
   /// @param path     The profile, or an empty text for a new session.
@@ -173,6 +174,7 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   afx_msg void OnJump(UINT id);
   afx_msg void OnHelpIndex();
   afx_msg void OnHelpKeys();
+  afx_msg void OnHelpTopic(UINT id);
   afx_msg void OnKeyboardSetup();
   afx_msg void OnSecurity();
   afx_msg void OnSnaStatus();
@@ -195,7 +197,10 @@ class SessionFrame : public CFrameWnd, public ServiceSession {
   CString folder() const;
   void perform(const Action& action);
   void record(const Action& action);
-  void open_document(const CString& name);
+  void show_help(std::string_view name);
+  /// Use the colors that the user selected in Windows.
+  afx_msg void OnSysColorChange();
+  afx_msg void OnSettingChange(UINT what, LPCTSTR section);
   void run();
   bool print_host_data(bool end);
   void update_title();

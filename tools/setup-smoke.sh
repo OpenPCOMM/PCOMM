@@ -104,10 +104,11 @@ test_setup() {
   has_key 'HKCU\Software\OpenPCOMM\Program'
 
   # An upgrade with a different selection, then one that keeps it.
-  for options in /COMPONENTS=dlls,programming ''; do
+  for options in /COMPONENTS=dlls,programming,policies ''; do
     # shellcheck disable=SC2086
     run 0 $options
-    has "$folder"/{openpcomm.exe,pcshll32.dll,mine.ws} "$folder"/programming/x86/ehlapi32.lib
+    has "$folder"/{openpcomm.exe,pcshll32.dll,mine.ws} "$folder"/programming/x86/ehlapi32.lib \
+      "$folder"/policies/en-US/openpcomm.adml
     has_not "$folder"/printers "$menu"
     registry query "$type" /ve | grep -q Other.Program || fail "the first type of the .ws files is not there"
   done

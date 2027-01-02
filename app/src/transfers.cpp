@@ -11,6 +11,7 @@
 #include "language.h"
 #include "modem_dialogs.h"
 #include "openpcomm/transfer_command.h"
+#include "policies.h"
 #include "security_dialogs.h"
 #include "text.h"
 #include "transfer_dialogs.h"
@@ -222,7 +223,7 @@ std::unique_ptr<FileTransfer> TransferController::open(const IndFileTransfer::Op
 }
 
 ApiResult TransferController::start_command(bool send, const std::string& text, int timeout) {
-  if (!has_types()) {
+  if (!has_types() || policies().locks(Lock::Transfer)) {
     return ApiResult::NotSupported;
   }
   const auto command = TransferCommand::parse(text);

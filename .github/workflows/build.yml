@@ -139,8 +139,10 @@ jobs:
       - uses: ./.github/actions/toolchain
         with:
           target: ${{ matrix.target }}
-      - name: Check the translations
-        run: python3 tools/translations.py check
+      - name: Check the translations and the help
+        run: |
+          python3 tools/translations.py check
+          python3 tools/help.py check
       - name: Build
         run: |
           cmake --preset ${{ matrix.target }} -DOPENPCOMM_WERROR=ON
@@ -197,6 +199,7 @@ jobs:
             INTERFACE-EXCEPTION.md
             window.png
             printers
+            policies
             LICENSE
             THIRD-PARTY.md
             licenses

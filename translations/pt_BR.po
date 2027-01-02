@@ -484,6 +484,9 @@ msgstr "Conectar de novo &após um erro"
 msgid "&Keep-alive signal:"
 msgstr "Sinal de &keep-alive:"
 
+msgid "Seconds"
+msgstr "Segundos"
+
 msgid "seconds"
 msgstr "segundos"
 
@@ -546,6 +549,9 @@ msgstr "C&onectar novamente após um erro"
 
 msgid "SNA Node Status"
 msgstr "Estado dos nós SNA"
+
+msgid "Status"
+msgstr "Status"
 
 msgid "Session Parameters - 3270 Display"
 msgstr "Parâmetros da sessão - Tela 3270"
@@ -676,6 +682,9 @@ msgstr "Parâmetros da sessão - Impressora 5250"
 msgid "&Message queue and library:"
 msgstr "Fila de &mensagens e biblioteca:"
 
+msgid "Library of the message queue"
+msgstr "Biblioteca da fila de mensagens"
+
 msgid "&Font number on the host:"
 msgstr "Número da &fonte no host:"
 
@@ -691,6 +700,9 @@ msgstr "Mode&lo:"
 msgid "&Paper sources 1 and 2:"
 msgstr "Origens de &papel 1 e 2:"
 
+msgid "Paper of the second drawer"
+msgstr "Papel da segunda gaveta"
+
 msgid "En&velope:"
 msgstr "E&nvelope:"
 
@@ -699,6 +711,9 @@ msgstr "Pá&gina de códigos 899"
 
 msgid "C&ustomizing object, library:"
 msgstr "&Objeto de personalização, biblioteca:"
+
+msgid "Library of the customizing object"
+msgstr "Biblioteca do objeto de personalização"
 
 msgid "Print &wide jobs on landscape paper"
 msgstr "Imprimir &trabalhos largos em papel paisagem"
@@ -772,17 +787,23 @@ msgstr "&Automática: a fonte preenche a janela"
 msgid "Fi&xed height in pixels:"
 msgstr "Altura fixa &em pixels:"
 
+msgid "Height in pixels"
+msgstr "Altura em pixels"
+
 msgid "Colors"
 msgstr "Cores"
 
-msgid "Color from the &host:"
-msgstr "Cor do &host:"
+msgid "C&olor from the host:"
+msgstr "C&or do host:"
 
 msgid "&Change..."
 msgstr "&Alterar..."
 
 msgid "&Defaults"
 msgstr "&Padrões"
+
+msgid "&High Contrast"
+msgstr "Alto &contraste"
 
 msgid "Cursor"
 msgstr "Cursor"
@@ -862,6 +883,9 @@ msgstr "&Salvar..."
 msgid "Clipboard"
 msgstr "Área de transferência"
 
+msgid "Content of the clipboard"
+msgstr "Conteúdo da área de transferência"
+
 msgid "Keyboard Setup"
 msgstr "Configurar o teclado"
 
@@ -880,17 +904,20 @@ msgstr "Combinado: &um só layout para sessões 3270 e 5250"
 msgid "From a &file:"
 msgstr "&De um arquivo:"
 
+msgid "Keyboard file"
+msgstr "Arquivo de teclado"
+
 msgid "C&ustomize..."
 msgstr "Pe&rsonalizar..."
 
 msgid "Customize Keyboard"
 msgstr "Personalizar o teclado"
 
-msgid "Select a key with the mouse. A key that is different from the layout has a blue name."
-msgstr "Selecione uma tecla com o mouse. Uma tecla diferente do layout tem o nome em azul."
-
 msgid "&Num Lock"
 msgstr "&Num Lock"
+
+msgid "Select a key with the mouse or the arrow keys. A &key that is different from the layout has a blue name."
+msgstr "Selecione uma tecla com o mouse ou as setas. Uma tecla &diferente do layout tem o nome azul."
 
 msgid "&Default for This Key"
 msgstr "&Padrão para esta tecla"
@@ -900,6 +927,12 @@ msgstr "Padrão para &todas as teclas"
 
 msgid "New &function:"
 msgstr "Nova &função:"
+
+msgid "Functions"
+msgstr "Funções"
+
+msgid "Text"
+msgstr "Texto"
 
 msgid "&Assign"
 msgstr "At&ribuir"
@@ -930,6 +963,9 @@ msgstr "Gravar"
 
 msgid "Start Playing Macro"
 msgstr "Iniciar execução de macro"
+
+msgid "Macros"
+msgstr "Macros"
 
 msgid "Play"
 msgstr "Executar"
@@ -1006,11 +1042,17 @@ msgstr "&Texto"
 msgid "Popup Keypad Setup"
 msgstr "Configurar o teclado auxiliar"
 
+msgid "Pad"
+msgstr "Painel"
+
 msgid "&Rows:"
 msgstr "&Linhas:"
 
 msgid "&Columns:"
 msgstr "&Colunas:"
+
+msgid "Buttons"
+msgstr "Botões"
 
 msgid "Co&lor..."
 msgstr "C&or..."
@@ -1078,6 +1120,9 @@ msgstr "Salvar"
 msgid "Keyboard and Macro Function"
 msgstr "Função de teclado e macro"
 
+msgid "Type of function"
+msgstr "Tipo de função"
+
 msgid "Send File To Host"
 msgstr "Enviar arquivo ao host"
 
@@ -1132,6 +1177,9 @@ msgstr "Progresso:"
 msgid "Message:"
 msgstr "Mensagem:"
 
+msgid "Results"
+msgstr "Resultados"
+
 msgid "You can close this window. The transfer continues."
 msgstr "Você pode fechar esta janela. A transferência continua."
 
@@ -1144,6 +1192,9 @@ msgstr "Cliente FTP"
 msgid "&Host:"
 msgstr "&Host:"
 
+msgid "Security"
+msgstr "Segurança"
+
 msgid "&User:"
 msgstr "&Usuário:"
 
@@ -1153,8 +1204,14 @@ msgstr "Pa&sta do PC:"
 msgid "Up"
 msgstr "Acima"
 
+msgid "Files on this PC"
+msgstr "Arquivos neste PC"
+
 msgid "Hos&t folder:"
 msgstr "P&asta do host:"
+
+msgid "Files on the host"
+msgstr "Arquivos no host"
 
 msgid "&Send >"
 msgstr "E&nviar >"
@@ -1185,6 +1242,9 @@ msgstr "&Excluir..."
 
 msgid "Command..."
 msgstr "Comando..."
+
+msgid "Messages"
+msgstr "Mensagens"
 
 msgid "Stop"
 msgstr "Parar"
@@ -1267,6 +1327,9 @@ msgstr "0 é todas"
 msgid "Use this S&QL statement:"
 msgstr "Usar este SQL especí&fico:"
 
+msgid "SQL statement"
+msgstr "Instrução SQL"
+
 msgid "CCS&ID of columns with the CCSID 65535:"
 msgstr "CCSID das colunas com o CCSID &65535:"
 
@@ -1284,6 +1347,9 @@ msgstr "O primeiro modelo que serve para um arquivo forma o segundo nome e selec
 
 msgid "Transfer Types"
 msgstr "Tipos de transferência"
+
+msgid "Types"
+msgstr "Tipos"
 
 msgid "&Keep"
 msgstr "&Manter"
@@ -1365,6 +1431,9 @@ msgstr "&Adicionar arquivos..."
 
 msgid "&Type this command on the host first:"
 msgstr "&Digitar primeiro este comando no host:"
+
+msgid "Command on the host"
+msgstr "Comando no host"
 
 msgid "C&ontinue a file that is there in part (ZMODEM)"
 msgstr "&Continuar um arquivo que já está lá em parte (ZMODEM)"
@@ -1486,6 +1555,15 @@ msgstr "Sobre o OpenPCOMM"
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr "Copyright (c) 2026-2027 os colaboradores do OpenPCOMM.\n\nEste programa é software livre sob a GNU Affero General Public License, versão 3. Ele não tem nenhuma garantia. Ele usa código de x3270, D-Modem, mbedTLS, Lua e clang-retro. O arquivo THIRD-PARTY.md apresenta as licenças deles.\n\nO OpenPCOMM não é um produto da IBM."
 
+msgid "OpenPCOMM Help"
+msgstr "Ajuda do OpenPCOMM"
+
+msgid "&Find:"
+msgstr "&Localizar:"
+
+msgid "&Pages:"
+msgstr "&Páginas:"
+
 msgid "Configure a new session\nNew session"
 msgstr "Configurar uma nova sessão\nNova sessão"
 
@@ -1567,11 +1645,11 @@ msgstr "Alterar como copiar e colar funcionam\nOpções de edição"
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr "Mostrar o texto da área de transferência\nMostrar a área de transferência"
 
-msgid "Open the documentation in the web browser\nHelp"
-msgstr "Abrir a documentação no navegador da Web\nAjuda"
+msgid "Show the help of the program\nHelp"
+msgstr "Mostra a ajuda do programa\nAjuda"
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
-msgstr "Abrir a lista das teclas no navegador da Web\nAjuda do teclado"
+msgid "Show the help for the keys\nKeyboard help"
+msgstr "Mostra a ajuda das teclas\nAjuda do teclado"
 
 msgid "Send files to the host\nSend a file"
 msgstr "Enviar arquivos ao host\nEnviar um arquivo"
@@ -1647,6 +1725,9 @@ msgstr "Mostrar o certificado do host\nSegurança"
 
 msgid "Show the SNA nodes and their logical units\nSNA Node Status"
 msgstr "Mostra os nós SNA e suas unidades lógicas\nEstado dos nós SNA"
+
+msgid "Press"
+msgstr "Pressionar"
 
 msgid "A different program made the file %1."
 msgstr "Outro programa criou o arquivo %1."
@@ -1989,9 +2070,6 @@ msgstr "Hora"
 
 msgid "Automatic"
 msgstr "Automático"
-
-msgid "Text"
-msgstr "Texto"
 
 msgid "Binary"
 msgstr "Binário"
@@ -2401,12 +2479,6 @@ msgstr "Perfis de sessão (*.ws)|*.ws||"
 msgid "Do you want to save the changes of this session?"
 msgstr "Deseja salvar as alterações desta sessão?"
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr "O programa não consegue iniciar o navegador da Web. A ajuda está neste endereço:\n\n%1"
-
-msgid "Help"
-msgstr "Ajuda"
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr "Os novos parâmetros encerram a conexão com o host. Deseja continuar?"
 
@@ -2544,6 +2616,9 @@ msgstr "Unidade lógica %1: %2"
 
 msgid "No session uses SNA."
 msgstr "Nenhuma sessão usa SNA."
+
+msgid "Empty row"
+msgstr "Linha vazia"
 
 msgid "Select a function for the button."
 msgstr "Selecione uma função para o botão."
@@ -2922,6 +2997,9 @@ msgstr "Próx."
 
 msgid "Hold"
 msgstr "Reter"
+
+msgid "Help"
+msgstr "Ajuda"
 
 msgid "Do"
 msgstr "Executar"

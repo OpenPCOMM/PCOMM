@@ -102,6 +102,9 @@ ApiResult SessionFrame::connect(bool connect) {
 }
 
 ApiResult SessionFrame::play(const std::string& name) {
+  if (policies().locks(Lock::PlayMacros)) {
+    return ApiResult::NotSupported;
+  }
   if (!macros_.has(name)) {
     return ApiResult::NotFound;
   }

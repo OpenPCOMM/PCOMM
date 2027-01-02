@@ -35,6 +35,7 @@ timeout 120 xvfb-run -a wine dde_test.exe test.ws
 # of the computer.
 wine reg copy 'HKCU\Software\Classes' 'HKLM\Software\Classes' /s /f > registry.log
 timeout 120 xvfb-run -a wine automation_test.exe test.ws
+timeout 120 xvfb-run -a wine accessibility_test.exe test.ws
 wineserver --kill || true
 cmp sent.txt back.txt
 cmp sent.txt back2.txt

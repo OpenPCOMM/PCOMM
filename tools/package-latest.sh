@@ -27,11 +27,11 @@ package_program() {
 }
 
 # package_windows TARGET NAME: make NAME.zip with the program, the DLLs of the
-# programming interfaces, the printer files and the files for programmers.
+# programming interfaces, the printer files, the policies and the files for programmers.
 package_windows() {
   from=$artifacts/openpcomm-$1
   mkdir "$work/$2"
-  cp -r "$from"/*.dll "$from/programming" "$from/printers" "$from/INTERFACE-EXCEPTION.md" "$work/$2"
+  cp -r "$from"/*.dll "$from/programming" "$from/printers" "$from/policies" "$from/INTERFACE-EXCEPTION.md" "$work/$2"
   package_program "openpcomm-$1" "build/$1/app/openpcomm.exe" "$2"
 }
 
