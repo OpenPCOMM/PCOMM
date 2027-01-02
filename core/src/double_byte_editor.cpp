@@ -136,6 +136,14 @@ void FieldScreen::DoubleByteEditor::refresh() {
   const std::vector<CellPart> parts = screen_.cell_parts();
   parts_.resize(positions_.size());
   std::ranges::transform(positions_, parts_.begin(), [&](int position) { return parts[position]; });
+  // On a screen without fields, one half of a character can be in a different
+  // row. Use the half in this row as a one-byte character.
+  if (parts_.front() == CellPart::Right) {
+    parts_.front() = CellPart::Single;
+  }
+  if (parts_.back() == CellPart::Left) {
+    parts_.back() = CellPart::Single;
+  }
 }
 
 /// Return true if the field cannot have one-byte characters now.
