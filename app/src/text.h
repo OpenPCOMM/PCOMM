@@ -77,6 +77,12 @@ CString folder_of(const CString& path);
 /// @param folder  The folder for a name without a path.
 CString with_folder(const CString& file, const CString& folder);
 
+/// Return the path of a file that a profile names. The name can contain
+/// environment variables, for example %MAPS%.
+/// @param file    The name or the path in the profile.
+/// @param folder  The folder for a name without a path.
+CString profile_file(const std::string& file, const CString& folder);
+
 /// Return the names of the files in a folder.
 /// @param pattern  The pattern for the names, for example *.ws.
 std::vector<CString> files_in(const CString& folder, const CString& pattern);

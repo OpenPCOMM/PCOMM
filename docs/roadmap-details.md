@@ -347,6 +347,11 @@ the tests and the limits.
 Done when: a person who uses IBM Personal Communications can import the
 profiles and do the same work. This is version 1.0.
 
+The tasks are complete, but the files have no signature, because the project has
+no signing account. [Make and sign a release](release.md) tells how to add one.
+[The comparison](comparison.md) has the functions that are different. No test used
+a real installation of IBM Personal Communications.
+
 ## Test systems
 
 | Host type | Test system | Limit |

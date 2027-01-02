@@ -82,3 +82,14 @@ TEST(window_views_ignore_bad_lines) {
   CHECK_EQ(views.all()[0].windows.size(), 1u);
   CHECK_EQ(views.all()[0].windows[0].font, "A B");
 }
+
+TEST(launch_expands_variables_in_a_path) {
+  const auto find = [](const std::string& name) -> std::optional<std::string> {
+    return name == "MAPS" ? std::optional<std::string>("C:\\maps") : std::nullopt;
+  };
+  CHECK_EQ(expand_variables("%MAPS%\\a.kmp", find), std::string("C:\\maps\\a.kmp"));
+  CHECK_EQ(expand_variables("x%NONE%MAPS%y", find), std::string("x%NONEC:\\mapsy"));
+  CHECK_EQ(expand_variables("100%.kmp", find), std::string("100%.kmp"));
+  CHECK_EQ(expand_variables("", find), std::string());
+}
+

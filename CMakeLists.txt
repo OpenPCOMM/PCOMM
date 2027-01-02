@@ -3,7 +3,7 @@
 # OpenPCOMM: the top-level build file. Refer to docs/building.md.
 
 cmake_minimum_required(VERSION 3.24)
-project(OpenPCOMM VERSION 0.1.0 LANGUAGES C CXX)
+project(OpenPCOMM VERSION 1.0.0 LANGUAGES C CXX)
 
 option(OPENPCOMM_WERROR "Stop the build when the compiler gives a warning" OFF)
 set(OPENPCOMM_MFC_DIR "" CACHE PATH

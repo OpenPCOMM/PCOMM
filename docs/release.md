@@ -6,7 +6,8 @@ A new version also makes a release that does not change.
 
 ## Make a release
 
-1. Change the version in `CMakeLists.txt`.
+1. Change the version in `CMakeLists.txt` and in
+   `core/include/openpcomm/version.h`. If the web page changed, change `web/VERSION`.
 2. Change the text in `.github/release.md` if it is necessary.
 3. Merge the pull request.
 

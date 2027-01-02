@@ -2,8 +2,10 @@
 #include "text.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "openpcomm/bidi.h"
+#include "openpcomm/launch.h"
 #include "openpcomm/utf8.h"
 
 namespace openpcomm {
@@ -142,6 +144,20 @@ std::vector<CString> files_in(const CString& folder, const CString& pattern) {
 CString with_folder(const CString& file, const CString& folder) {
   const bool has_path = file.Find(_T(':')) >= 0 || file.Left(1) == _T("\\") || file.Left(1) == _T("/");
   return has_path ? file : folder + kPathSeparator + file;
+}
+
+CString profile_file(const std::string& file, const CString& folder) {
+  const auto variable = [](const std::string& name) -> std::optional<std::string> {
+#ifdef _WIN32
+    TCHAR value[MAX_PATH] = {};
+    const DWORD length = ::GetEnvironmentVariable(to_window(name), value, MAX_PATH);
+    return length > 0 && length < MAX_PATH ? std::optional(from_window(value)) : std::nullopt;
+#else
+    const char* const value = std::getenv(name.c_str());
+    return value != nullptr ? std::optional<std::string>(value) : std::nullopt;
+#endif
+  };
+  return with_folder(to_window(expand_variables(file, variable)), folder);
 }
 
 }  // namespace openpcomm

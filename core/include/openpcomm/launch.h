@@ -3,6 +3,8 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -35,6 +37,13 @@ struct LaunchCommand {
 
 /// Divide a command line into words. Quotes keep the spaces of a path.
 std::vector<std::string> split_command_line(std::string_view line);
+
+/// Replace each %NAME% in the path of a file. A profile of IBM Personal
+/// Communications can have these names in the paths of its other files.
+/// @param path  The path. A name without a value stays as it is.
+/// @param find  Returns the value of a name, or no value.
+std::string expand_variables(std::string_view path,
+                             const std::function<std::optional<std::string>(const std::string&)>& find);
 
 /// A file that starts sessions and other programs, one in each line.
 struct BatchFile {

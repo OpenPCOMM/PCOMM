@@ -73,7 +73,7 @@ nothing.
 | Section | Key | Value |
 | --- | --- | --- |
 | `Keyboard` | `IBMDefaultKeyboard` | `Y` selects the classic layout |
-| `Keyboard` | `DefaultKeyboard` | The path of a keyboard file. Without a folder, it is in the folder of the profile |
+| `Keyboard` | `DefaultKeyboard` | The path of a keyboard file. Without a folder, it is in the folder of the profile. The path can contain environment variables, for example `%MAPS%\host.kmp` |
 | `OpenPCOMM` | `CombinedKeyboard` | `Y` selects the combined layout |
 
 ## Sources

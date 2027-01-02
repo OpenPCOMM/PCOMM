@@ -41,7 +41,7 @@ File load_action_file(const std::string& name, File usual, const Profile& profil
   if (name.empty()) {
     return usual;
   }
-  const CString path = with_folder(to_window(name), folder);
+  const CString path = profile_file(name, folder);
   const auto text = read_file(path);
   if (const auto file = text ? File::read(IniFile(*text), keyboard_of(profile.type)) : std::nullopt) {
     return *file;

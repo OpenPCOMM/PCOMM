@@ -113,7 +113,7 @@ certificate from Apple.
 ## Make the file for the classic Mac OS
 
     pip install -r tools/classic-requirements.txt
-    tools/make-mac-classic.py $CLANG_RETRO/sysroots/macos-classic 0.1.0 \
+    tools/make-mac-classic.py $CLANG_RETRO/sysroots/macos-classic 1.0.0 \
       build/macos-classic-68k/app/openpcomm build/macos-classic-ppc/app/openpcomm \
       mac/openpcomm.icns OpenPCOMM.bin
 

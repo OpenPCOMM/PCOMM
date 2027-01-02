@@ -162,6 +162,28 @@ std::string LaunchCommand::text() const {
   return out;
 }
 
+std::string expand_variables(std::string_view path,
+                             const std::function<std::optional<std::string>(const std::string&)>& find) {
+  std::string out;
+  while (!path.empty()) {
+    const std::size_t first = path.find('%');
+    const std::size_t last = first == path.npos ? path.npos : path.find('%', first + 1);
+    if (last == path.npos) {
+      break;
+    }
+    out += path.substr(0, first);
+    if (const auto value = find(std::string(path.substr(first + 1, last - first - 1)))) {
+      out += *value;
+      path.remove_prefix(last + 1);
+    } else {
+      // The second % can be the start of the next name.
+      out += path.substr(first, last - first);
+      path.remove_prefix(last);
+    }
+  }
+  return out.append(path);
+}
+
 BatchFile BatchFile::parse(std::string_view text) {
   BatchFile out;
   while (!text.empty()) {
