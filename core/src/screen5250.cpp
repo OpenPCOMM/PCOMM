@@ -121,6 +121,46 @@ std::uint8_t Screen5250::attribute_before(int position) const {
   return ds5250::kNormal;
 }
 
+std::optional<std::uint8_t> Screen5250::shown_attribute(int position) const {
+  const std::uint8_t code = code_at(position);
+  return ds5250::is_attribute(code) ? std::optional(code) : std::nullopt;
+}
+
+/// The positions between two attributes or input fields are a protected field.
+std::vector<ShownField> Screen5250::shown_fields() const {
+  std::vector<ShownField> out;
+  if (fields_.empty()) {
+    return out;
+  }
+  int start = -1;  // The start of a protected field, or -1.
+  const auto end_field = [&](int position) {
+    if (start >= 0) {
+      // A protected field that shows has the attribute X'E0'.
+      const bool hidden = is_hidden(start);
+      out.push_back({.field = {start, position - start, true, false},
+                     .attribute = static_cast<std::uint8_t>(hidden ? 0xa0 : 0xe0),
+                     .is_hidden = hidden});
+      start = -1;
+    }
+  };
+  for (int position = 0; position < size();) {
+    if (const int index = find_field(position); index >= 0 && fields_[index].length > 0) {
+      end_field(position);
+      out.push_back(fields_[index].shown());
+      position = std::max(fields_[index].end(), position + 1);
+      continue;
+    }
+    if (shown_attribute(position)) {
+      end_field(position);
+    } else if (start < 0) {
+      start = position;
+    }
+    ++position;
+  }
+  end_field(size());
+  return out;
+}
+
 bool Screen5250::can_select(int position) const {
   const int index = find_field(position);
   return index >= 0 && !fields_[index].bypass() && fields_[index].pen();

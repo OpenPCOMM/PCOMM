@@ -119,6 +119,8 @@ class Screen5250 : public FieldScreen {
   /// Write a character that has a picture.
   void put_glyph(int position, std::uint8_t code, Glyph5250 glyph);
   std::uint8_t code_at(int position) const override { return cells_[position].code; }
+  std::optional<std::uint8_t> shown_attribute(int position) const override;
+  std::vector<ShownField> shown_fields() const override;
   /// Move rows up or down. The empty rows keep their text.
   /// @param top     The first row, from 0.
   /// @param bottom  The last row, from 0.

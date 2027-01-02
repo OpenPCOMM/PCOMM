@@ -39,11 +39,10 @@ class Session3270 : public TextSession, private Tn3270Receiver {
   /// @param application  The name of the application, or an empty text.
   void set_express_application(const std::string& application) override { telnet_.set_express_application(application); }
 
-  /// Return the terminal, for tests and for the programming interfaces.
+  /// Return the terminal, for tests.
   Terminal3270& terminal() { return terminal_; }
-  /// Send the structured fields of a device to the host.
-  /// @param id  The ID of the device. Refer to AuxiliaryDevices.
-  void send_fields(int id, ByteView fields) {
+  FieldPrograms* field_programs() override { return &terminal_.devices(); }
+  void send_fields(int id, ByteView fields) override {
     terminal_.send_fields(id, fields);
     send_records();
   }

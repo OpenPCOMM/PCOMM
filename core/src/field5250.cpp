@@ -34,6 +34,22 @@ bool InputField5250::pen() const {
   return type && (*type == 2 || *type == 3 || *type == 6);
 }
 
+ShownField InputField5250::shown() const {
+  constexpr int kFlag = 0x80, kDisplay = 0x40, kProtected = 0x20, kIntense = 0x10;
+  const int type = static_cast<int>(shift());
+  const bool hidden = (attribute & 0x07) == 0x07;
+  const bool bright = (attribute & 0x02) != 0 && !hidden;
+  const bool numeric = is_signed() || shift() == Shift5250::Numeric || shift() == Shift5250::NumericOnly ||
+                       shift() == Shift5250::DigitsOnly;
+  return {.field = {start, length, bypass(), numeric},
+          .attribute = static_cast<std::uint8_t>(kFlag | (hidden ? 0 : kDisplay) | (bypass() ? kProtected : 0) |
+                                                 (bright ? kIntense : 0) | type << 1 | (modified() ? 1 : 0)),
+          .is_hidden = hidden,
+          .is_intense = bright,
+          .is_modified = modified(),
+          .has_pen = pen()};
+}
+
 void InputField5250::archive(Archive& archive, const ScreenSize& size) {
   archive.value(start);
   archive.value(length);

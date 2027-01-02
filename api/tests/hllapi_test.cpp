@@ -590,7 +590,7 @@ TEST(hllapi_structured_fields) {
   // The host selects a device that does not exist.
   emulator.session.sent.clear();
   emulator.session.show("f3 00 08 0f 02 00 00 00 09 00 05 d0 43 44");
-  CHECK(!terminal.terminal().devices().next(1));
+  CHECK(!terminal.terminal().devices().next_size(1));
 
   // The end: a read stays open.
   CHECK_EQ(program.code(126, later), 0);
