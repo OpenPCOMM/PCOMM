@@ -55,18 +55,19 @@ and Wine. It still needs tests on real Windows computers and with production
 hosts, so try your own work before you depend on it. The files have no signature
 yet, so Windows and macOS show a warning the first time.
 
-The [latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build) has the newest changes, and it can have errors.
+The [latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)
+has the newest changes, and it can have errors.
 
 ## Learn more
 
-- [Move from IBM Personal Communications](docs/comparison.md)
-- [Install on Windows](docs/install.md)
-- [Use the keyboard, a screen reader or a high contrast](docs/accessibility.md)
-- [Lock functions and settings](docs/policies.md), for administrators
-- [Use the session window](docs/session-window.md)
-- [Build and test the program](docs/building.md)
-- [Make and sign a release](docs/release.md)
-- [See the roadmap](docs/roadmap.md)
+| You want to | Read |
+| --- | --- |
+| Start | [Install on Windows](docs/install.md), [Use the session window](docs/session-window.md) |
+| Change from the IBM program | [Move from IBM Personal Communications](docs/comparison.md) |
+| Use a keyboard only, a screen reader or a high contrast | [Accessibility](docs/accessibility.md) |
+| Manage many computers | [Lock functions and settings](docs/policies.md) |
+| Work on the program | [Build and test](docs/building.md), [Make a release](docs/release.md), [Roadmap](docs/roadmap.md) |
+
 - [Contribute](CONTRIBUTING.md)
 - [Report a problem](https://github.com/OpenPCOMM/PCOMM/issues). Issues are
   public, so remove private host data first.
