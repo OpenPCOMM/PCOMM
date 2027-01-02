@@ -103,8 +103,9 @@ void ScsReader::receive(ByteView data) {
     rest_.clear();
     data = joined;
   }
-  const bool has_double_byte = codepage_->double_byte() != nullptr;
   while (!data.empty()) {
+    // A control code can select a code page without two-byte characters.
+    const bool has_double_byte = codepage_->double_byte() != nullptr;
     if (has_double_byte && (data[0] == kShiftOut || data[0] == kShiftIn)) {
       // On the screen, these codes also have the width of one space.
       shifted_ = data[0] == kShiftOut;

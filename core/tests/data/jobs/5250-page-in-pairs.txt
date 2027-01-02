@@ -1,0 +1,9 @@
+# The code page changes between two-byte characters. Code page 273 has none.
+codepage 939
+scs5250 0e 44 81 2b d1 06 01 02 b9 01 11 44 82 2b d1 03 81 ff 44 82 0f 81
+job
+page 19008 15840
+run 144 0 288 240 |あ
+run 432 0 144 240 |àb
+run 720 0 288 240 |い
+run 1152 0 144 240 |a
