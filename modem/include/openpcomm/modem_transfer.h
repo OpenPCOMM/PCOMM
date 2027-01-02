@@ -32,7 +32,8 @@ class ModemTransfer final : public StreamTransfer {
     bool resume = false;
   };
 
-  /// Start the thread.
+  /// The thread starts with the first call of receive(), take_output() or
+  /// tick().
   /// @param options  The settings.
   /// @param notify   A function that the thread calls if it has data for the
   ///                 host, or if it ends. The owner then does the work of the
@@ -41,6 +42,7 @@ class ModemTransfer final : public StreamTransfer {
   /// Stop the thread and wait for its end.
   ~ModemTransfer() override;
 
+  const Options& options() const { return options_; }
   const std::string& command() const override { return options_.command; }
   void receive(ByteView data) override;
   Bytes take_output(std::size_t size) override;
@@ -60,6 +62,7 @@ class ModemTransfer final : public StreamTransfer {
   static std::string usual_command(ModemProtocol protocol, bool send, const std::string& files);
 
  private:
+  dmc_xfer* engine();
   struct Deleter {
     void operator()(dmc_xfer* transfer) const;
   };
@@ -69,6 +72,7 @@ class ModemTransfer final : public StreamTransfer {
   Options options_;
   std::function<void()> notify_;
   std::vector<File> files_;
+  bool started_ = false;
   bool stopped_ = false;
   std::unique_ptr<dmc_xfer, Deleter> transfer_;  ///< The last member, thus the thread ends first.
 };
