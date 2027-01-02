@@ -161,9 +161,15 @@ TEST(macro_errors) {
            "Line 2: this version does not know the step [unknown key].");
   CHECK_EQ(Macro::read("goto x", false).error(), "Line 1: there is no label x.");
   for (const char* line : {"wait", "wait 10", "wait 10 days", "wait until", "wait until cursor at (0,1)", "[wait x]",
-                           "wait until cursor at (1,2", "[enter", "wait until \"\""}) {
+                           "wait until cursor at (1,2", "[enter", "[pause", "[input", "[wait app", "wait until \"\""}) {
     CHECK(!Macro::read(line, false).error().empty());
   }
+  // A long line must not use all memory of the stack.
+  std::string line;
+  for (int i = 0; i < 100'000; ++i) {
+    line += "[tab field]";
+  }
+  CHECK_EQ(Macro::read(line, false).steps().size(), 100'000u);
   CHECK(is_script("[PCOMM SCRIPT HEADER]\r\nLANGUAGE=VBSCRIPT"));
   CHECK(!is_script("[wait app]"));
 }

@@ -203,6 +203,18 @@ TEST(reverse_the_screen) {
   CHECK_EQ(t.cursor(), 3);
 }
 
+TEST(cursor_stays_after_an_error) {
+  // The field is for numbers only.
+  BidiTest t(424, "f5 c3 11 40 40 1d 50 13 11 40 4b 1d 60");
+  t.session.key(Key::ScreenReverse);
+  t.type(U"1");
+  const int cursor = t.cursor();
+  t.type(U"\u05d8");
+  CHECK(t.session.info().inhibit == Inhibit::NumericOnly);
+  CHECK_EQ(t.cursor(), cursor);
+  CHECK_EQ(t.codes(1, 2), "f1 00");
+}
+
 TEST(reverse_a_field) {
   BidiTest t(424, kFields);
   t.session.key(Key::FieldReverse);
