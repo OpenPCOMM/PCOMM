@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Tests for the graphics of a VT340: sixel and ReGIS.
+#include <chrono>
 #include <string>
 
 #include "openpcomm/screen_vt.h"
@@ -9,6 +10,12 @@
 using namespace openpcomm;
 
 namespace {
+
+using Clock = std::chrono::steady_clock;
+
+/// The time for a drawing that needs much work. It is long enough for a slow
+/// computer with memory checks, and too short for a drawing without a limit.
+constexpr std::chrono::seconds kTimeLimit{20};
 
 /// A terminal that has text from the host.
 struct Vt : ScreenVt {
@@ -93,6 +100,59 @@ TEST(vt_regis) {
 TEST(vt_graphics_only_with_a_graphics_terminal) {
   const Vt screen("\x1bPq#1;2;100;0;0#1!10~\x1b\\", "VT220");
   CHECK(cells_of(screen)[0].picture == 0);
+}
+
+TEST(vt_regis_far_lines) {
+  // Each line has almost all of its length off the picture.
+  std::string text = "\x1bP0pS(E)W(I(W))P[-999999999,100]";
+  for (int line = 0; line < 200; ++line) text += "V[999999999,100][-999999999,100]";
+  const Clock::time_point start = Clock::now();
+  const Vt screen(text + "\x1b\\");
+  CHECK(Clock::now() - start < kTimeLimit);
+  // The part in the picture is there.
+  const int row = 100 / 20 * screen.columns();
+  CHECK(cells_of(screen)[row].picture != 0);
+  CHECK(cells_of(screen)[row + screen.columns() - 1].picture != 0);
+}
+
+TEST(vt_regis_macrographs_that_multiply) {
+  // @B runs @A 16 times, @C runs @B 16 times, and so on.
+  std::string text = "\x1bP0pS(E)@:AV[+1]@;";
+  for (char name = 'B'; name <= 'I'; ++name) {
+    text += std::string("@:") + name;
+    for (int call = 0; call < 16; ++call) text += std::string("@") + static_cast<char>(name - 1);
+    text += "@;";
+  }
+  const Clock::time_point start = Clock::now();
+  Vt screen(text + "@I\x1b\\");
+  CHECK(Clock::now() - start < kTimeLimit);
+  // The terminal still operates.
+  screen.send("\x1b[HOK");
+  CHECK(cells_of(screen)[0].character == U'O');
+}
+
+TEST(vt_pictures_have_a_memory_limit) {
+  // Without sixel scrolling, each picture starts at the top of the screen and
+  // replaces the last one. The line feed moves one row of it to the old rows,
+  // and this row keeps the full picture of 12 MB. The limit is 128 MB.
+  constexpr int kPictures = 30;
+  Vt screen("\x1b[?80h");
+  for (int picture = 0; picture < kPictures; ++picture) {
+    screen.send("\x1bPq\"1;1;2048;2048~\x1b\\\x1b[24;1H\n");
+  }
+  CHECK_EQ(screen.history(), kPictures);
+  // Only the newest pictures stay.
+  int kept = 0;
+  bool newest_first = true;
+  for (int row = 0; row < kPictures; ++row) {
+    screen.scroll_to_end();
+    screen.scroll(row + 1);
+    const bool has_picture = cells_of(screen)[0].picture != 0;
+    if (has_picture && kept != row) newest_first = false;
+    kept += has_picture;
+  }
+  CHECK(newest_first);
+  CHECK_EQ(kept, 10);
 }
 
 TEST(vt_picture_sixel) {

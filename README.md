@@ -9,7 +9,7 @@ OpenPCOMM is an open-source terminal emulator. It connects your computer to
 IBM mainframes (3270), IBM i systems (5250), and Linux, UNIX and OpenVMS
 hosts (VT). It does the daily work of IBM Personal Communications.
 
-**[Download version 1.0](https://github.com/OpenPCOMM/PCOMM/releases/latest)** ·
+**[Download version 1.0.1](https://github.com/OpenPCOMM/PCOMM/releases/latest)** ·
 **[Use it in your browser](docs/web.md)** ·
 **[Visit the website](https://openpcomm.github.io)**
 
@@ -50,10 +50,11 @@ the limits.
 
 ## Status
 
-Version 1.0 is the first release. Our tests used test hosts, emulated computers
-and Wine. It still needs tests on real Windows computers and with production
-hosts, so try your own work before you depend on it. The files have no signature
-yet, so Windows and macOS show a warning the first time.
+Version 1.0.1 corrects errors of version 1.0, the first release. Our tests used
+test hosts, emulated computers and Wine. It still needs tests on real Windows
+computers and with production hosts, so try your own work before you depend on
+it. The files have no signature yet, so Windows and macOS show a warning the
+first time.
 
 The [latest build](https://github.com/OpenPCOMM/PCOMM/releases/tag/latest-build)
 has the newest changes, and it can have errors.
