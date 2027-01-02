@@ -831,6 +831,22 @@ TEST(self_check_5250) {
   }
 }
 
+/// A part of a field in a different field takes the cursor out of that field.
+/// Then there is no path to its end, and the program must not wait forever.
+TEST(overlapping_fields_5250) {
+  Tester5250 t;
+  t.host(kNewScreen +
+         "11 02 05 1D 40 00 20 00 28 11 02 0F 1D 40 00 86 01 20 00 05 11 03 05 1D 40 00 86 02 20 00 05" + kReadModified);
+  for (const Key key : {Key::Insert, Key::Delete, Key::EraseEndOfField, Key::EndOfField, Key::DeleteWord}) {
+    t.terminal.screen().set_cursor(80 + 5);
+    t.type("A");
+    t.terminal.screen().set_cursor(80 + 5);
+    t.press(key);
+    t.type("B");
+    CHECK_EQ(t.terminal.error_code(), 0);
+  }
+}
+
 TEST(continued_field_5250) {
   Tester5250 t;
   t.host(kNewScreen +

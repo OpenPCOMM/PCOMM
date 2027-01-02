@@ -749,7 +749,8 @@ PutResult5250 Screen5250::put_character(std::uint8_t code) {
     if (code_at(last) != 0) {
       return PutResult5250::NoSpace;
     }
-    shift_right(last);
+    const auto path = path_in_field(cursor(), last);
+    shift_right(path, path.size());
   }
   put_code(cursor(), code);
   if (words && word_crosses_line(index)) {

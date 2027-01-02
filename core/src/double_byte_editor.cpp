@@ -108,7 +108,7 @@ FieldScreen::DoubleByteEditor::DoubleByteEditor(FieldScreen& screen, const Field
   const bool one_part = use_ != DoubleByteUse::Only && use_ != DoubleByteUse::Either;
   const int last = screen.last_position();
   bool found = false;
-  for (int at = has_fields ? field.start : last - screen.columns() + 1;; at = screen.next_in_field(at)) {
+  for (const int at : screen.path_in_field(has_fields ? field.start : last - screen.columns() + 1, last)) {
     // In a field with parts, text with one-byte characters stays in its part.
     if (one_part && !positions_.empty() && at != screen.next(positions_.back())) {
       if (found) {
@@ -121,9 +121,6 @@ FieldScreen::DoubleByteEditor::DoubleByteEditor(FieldScreen& screen, const Field
       found = true;
     }
     positions_.push_back(at);
-    if (at == last) {
-      break;
-    }
   }
   refresh();
   if (part(cursor_) == CellPart::Right) {
