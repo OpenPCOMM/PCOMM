@@ -100,13 +100,15 @@ void AuxiliaryDevices::end_message() {
   }
 }
 
-const Bytes* AuxiliaryDevices::next(int id) const {
+std::optional<std::size_t> AuxiliaryDevices::next_size(int id) const {
   const auto device = devices_.find(id);
-  return device == devices_.end() || device->second.messages.empty() ? nullptr : &device->second.messages.front();
+  return device == devices_.end() || device->second.messages.empty()
+             ? std::nullopt
+             : std::optional(device->second.messages.front().size());
 }
 
 std::optional<Bytes> AuxiliaryDevices::take(int id) {
-  if (next(id) == nullptr) {
+  if (!next_size(id)) {
     return std::nullopt;
   }
   auto& messages = devices_.at(id).messages;

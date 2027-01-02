@@ -51,6 +51,16 @@ struct Field {
   bool is_numeric = false;
 };
 
+/// A field with its attribute, as a program for the host sees it.
+struct ShownField {
+  Field field;
+  std::uint8_t attribute = 0;  ///< The attribute in the form of the data stream.
+  bool is_hidden = false;      ///< The characters do not show.
+  bool is_intense = false;     ///< The characters are bright.
+  bool is_modified = false;    ///< The user or the host changed the field.
+  bool has_pen = false;        ///< A light pen can select the field.
+};
+
 /// How to do a key with simpler keys: first move the cursor, then press a
 /// key some times.
 struct KeySteps {
@@ -77,6 +87,15 @@ class FieldScreen : public Screen {
   /// numeric X'10', hidden X'0C' and modified X'01'.
   /// @param position  The position of the attribute.
   virtual std::uint8_t field_attribute(int position) const;
+
+  /// Return the attribute that a position holds, in the form of the data
+  /// stream.
+  /// @return No value if the position holds a character.
+  virtual std::optional<std::uint8_t> shown_attribute(int position) const = 0;
+  /// Return all fields with their attributes, in the order of the screen.
+  virtual std::vector<ShownField> shown_fields() const = 0;
+  /// Return the host code at a position. 0 is an empty position.
+  virtual std::uint8_t code_at(int position) const = 0;
 
   /// Return the words in the input fields that do not show their characters,
   /// for example passwords. The codes are the ones for the host.
@@ -216,8 +235,6 @@ class FieldScreen : public Screen {
   /// Return true if the characters of an input field do not show.
   /// @param position  A position in the field.
   virtual bool is_hidden(int position) const = 0;
-  /// Return the host code at a position. 0 is an empty position.
-  virtual std::uint8_t code_at(int position) const = 0;
   /// Write a host code and remove the special attributes of the cell.
   virtual void put_code(int position, std::uint8_t code) = 0;
   /// Move one cell with its attributes.

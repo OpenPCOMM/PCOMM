@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "openpcomm/api_types.h"
-#include "openpcomm/session3270.h"
+#include "openpcomm/session.h"
 
 namespace openpcomm {
 
@@ -175,7 +175,7 @@ class SessionService {
   ApiResult open(const ApiRequest& request, State& state);
   void close(Client client, State& state, bool all);
   ApiReply use_fields(const ApiRequest& request, ServiceSession& session, State& state);
-  ApiReply open_fields(const ApiRequest& request, Session3270& terminal, State& state);
+  ApiReply open_fields(const ApiRequest& request, FieldPrograms& programs, State& state);
   void deliver_fields(ServiceSession& session, State& state);
   ApiReply press(const ApiRequest& request, ServiceSession& session);
   ApiReply write(const ApiRequest& request, ServiceSession& session);

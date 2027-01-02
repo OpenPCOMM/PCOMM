@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <array>
 
-#include "openpcomm/screen3270.h"
-#include "openpcomm/screen5250.h"
 #include "openpcomm/session_service.h"
 
 namespace openpcomm {
@@ -38,91 +36,6 @@ std::uint8_t color_number(Color color) {
   };
   const auto best = std::ranges::min_element(kPalette.begin() + 1, kPalette.end(), {}, distance);
   return static_cast<std::uint8_t>(best - kPalette.begin());
-}
-
-/// Return true if the code of a 5250 cell is an attribute.
-bool is_attribute5250(std::uint8_t code) { return (code & 0xe0) == 0x20; }
-
-/// Add the attributes and the fields of a 3270 screen.
-void add_fields(ApiView& view, const Screen3270& screen) {
-  for (int position = 0; position < screen.size(); ++position) {
-    if (!screen.is_attribute(position)) {
-      continue;
-    }
-    const FieldAttribute bits{screen.field_attribute(position)};
-    ApiCell& cell = view.cells[position];
-    cell.look |= ApiCell::kIsAttribute;
-    // The two high bits make a character of the code.
-    cell.attribute = bits.bits | 0xc0;
-    const int start = screen.next(position);
-    // The field of the next position is a different one if this has no
-    // characters.
-    const auto field = screen.is_attribute(start) ? Field{start, 0} : screen.field_at(start).value_or(Field{start, 0});
-    view.fields.push_back({start, field.length, cell.attribute, bits.is_protected(), bits.is_numeric(),
-                           bits.is_hidden(), bits.is_intense(), bits.is_modified(), bits.is_detectable()});
-  }
-}
-
-/// Return an input field of a 5250 screen.
-ApiField input_field(const InputField5250& field) {
-  constexpr int kDisplay = 0x40, kProtected = 0x20, kIntense = 0x10, kFlag = 0x80;
-  const int shift = static_cast<int>(field.shift());
-  const bool hidden = (field.attribute & 0x07) == 0x07;
-  const bool bright = (field.attribute & 0x02) != 0 && !hidden;
-  const auto attribute = static_cast<std::uint8_t>(kFlag | (hidden ? 0 : kDisplay) | (field.bypass() ? kProtected : 0) |
-                                                   (bright ? kIntense : 0) | shift << 1 | (field.modified() ? 1 : 0));
-  const bool numeric = field.shift() == Shift5250::SignedNumeric || shift == 2 || shift == 3 || shift == 5;
-  return {field.start, field.length, attribute, field.bypass(), numeric, hidden, bright, field.modified(), field.pen()};
-}
-
-/// Add the attributes and the fields of a 5250 screen. The positions between
-/// two attributes or input fields are a protected field.
-void add_fields(ApiView& view, const Screen5250& screen) {
-  const auto& inputs = screen.fields();
-  for (int position = 0; position < screen.size(); ++position) {
-    if (const std::uint8_t code = screen.cell(position).code; is_attribute5250(code)) {
-      view.cells[position].look |= ApiCell::kIsAttribute;
-      view.cells[position].attribute = code;
-    }
-  }
-  if (inputs.empty()) {
-    return;
-  }
-  constexpr std::uint8_t kProtectedField = 0xe0;  // It shows and has no type.
-  int start = -1;  // The start of a protected field, or -1.
-  const auto end_field = [&](int position) {
-    if (start >= 0) {
-      const std::uint8_t look = screen.attribute_before(start);
-      const bool hidden = (look & 0x07) == 0x07;
-      view.fields.push_back({start, position - start,
-                             static_cast<std::uint8_t>(hidden ? kProtectedField & ~0x40 : kProtectedField), true, false, hidden});
-      start = -1;
-    }
-  };
-  for (int position = 0; position < screen.size();) {
-    if (const int index = screen.find_field(position); index >= 0 && inputs[index].length > 0) {
-      end_field(position);
-      view.fields.push_back(input_field(inputs[index]));
-      position = std::max(inputs[index].end(), position + 1);
-      continue;
-    }
-    if (view.cells[position].is(ApiCell::kIsAttribute)) {
-      end_field(position);
-    } else if (start < 0) {
-      start = position;
-    }
-    ++position;
-  }
-  end_field(screen.size());
-}
-
-/// Return the host code at a position, or 0.
-std::uint8_t code_at(const FieldScreen* fields, int position) {
-  if (const auto* display = dynamic_cast<const Screen3270*>(fields)) {
-    return display->code(position);
-  }
-  const auto* other = dynamic_cast<const Screen5250*>(fields);
-  return other == nullptr ? 0 : other->cell(position).code;
 }
 
 }  // namespace
@@ -160,16 +73,23 @@ ApiView make_view(ServiceSession& owner) {
   });
 
   const FieldScreen* const fields = session.fields();
-  if (const auto* display = dynamic_cast<const Screen3270*>(fields)) {
-    add_fields(view, *display);
-  } else if (const auto* other = dynamic_cast<const Screen5250*>(fields)) {
-    add_fields(view, *other);
+  if (fields == nullptr) {
+    return view;
   }
-  // An empty position is not a blank for a program.
-  for (int position = 0; fields != nullptr && position < view.size(); ++position) {
-    if (code_at(fields, position) == 0) {
-      view.cells[position].character = 0;
+  for (int position = 0; position < view.size(); ++position) {
+    ApiCell& cell = view.cells[position];
+    // An empty position is not a blank for a program.
+    if (fields->code_at(position) == 0) {
+      cell.character = 0;
     }
+    if (const auto attribute = fields->shown_attribute(position)) {
+      cell.look |= ApiCell::kIsAttribute;
+      cell.attribute = *attribute;
+    }
+  }
+  for (const ShownField& item : fields->shown_fields()) {
+    view.fields.push_back({item.field.start, item.field.length, item.attribute, item.field.is_protected,
+                           item.field.is_numeric, item.is_hidden, item.is_intense, item.is_modified, item.has_pen});
   }
   // A program can read the characters of a protected field that do not show,
   // because some hosts keep data in them. It cannot read what the user typed
@@ -180,7 +100,7 @@ ApiView make_view(ServiceSession& owner) {
       const int position = (field.start + i) % view.size();
       ApiCell& cell = view.cells[position];
       cell.look |= ApiCell::kHidden;
-      cell.character = field.is_protected && page != nullptr ? page->to_unicode(code_at(fields, position)) : 0;
+      cell.character = field.is_protected && page != nullptr ? page->to_unicode(fields->code_at(position)) : 0;
     }
   }
   return view;

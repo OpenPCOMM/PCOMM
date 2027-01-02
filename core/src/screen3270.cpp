@@ -82,6 +82,34 @@ std::optional<FieldAttribute> Screen3270::attribute_at(int position) const {
   return found ? std::optional(cells_[*found].field) : std::nullopt;
 }
 
+std::optional<std::uint8_t> Screen3270::shown_attribute(int position) const {
+  constexpr std::uint8_t kCharacter = 0xc0;  // These bits make a character of the code.
+  if (!is_attribute(position)) {
+    return std::nullopt;
+  }
+  return static_cast<std::uint8_t>(field_attribute(position) | kCharacter);
+}
+
+std::vector<ShownField> Screen3270::shown_fields() const {
+  std::vector<ShownField> out;
+  for (int position = 0; position < size(); ++position) {
+    if (!is_attribute(position)) {
+      continue;
+    }
+    const FieldAttribute bits{field_attribute(position)};
+    const int start = next(position);
+    // If the next position is also an attribute, its field is a different one.
+    const auto found = is_attribute(start) ? std::nullopt : field_at(start);
+    out.push_back({.field = {start, found ? found->length : 0, bits.is_protected(), bits.is_numeric()},
+                   .attribute = *shown_attribute(position),
+                   .is_hidden = bits.is_hidden(),
+                   .is_intense = bits.is_intense(),
+                   .is_modified = bits.is_modified(),
+                   .has_pen = bits.is_detectable()});
+  }
+  return out;
+}
+
 bool Screen3270::is_hidden(int position) const {
   const auto attribute = attribute_at(position);
   return attribute && attribute->is_hidden();

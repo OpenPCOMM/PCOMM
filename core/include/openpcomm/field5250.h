@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "openpcomm/bytes.h"
+#include "openpcomm/field_screen.h"
 #include "openpcomm/keyboard.h"
 #include "openpcomm/screen.h"
 
@@ -156,6 +157,8 @@ struct InputField5250 {
   bool word_wrap() const;
   /// Return true if a light pen or the Cursor Select key can select the field.
   bool pen() const;
+  /// Return the field as a program sees it.
+  ShownField shown() const;
   /// Return true if only special devices can write to the field.
   bool input_output() const { return shift() == Shift5250::InputOutput; }
 

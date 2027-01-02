@@ -99,6 +99,9 @@ The directory has a CMake project with the library `openpcomm_sessions`. This li
 `make_session()` of `openpcomm/session_factory.h`. Without the variable, `core` gives the sessions. Their base
 class is `HostSession`.
 
+The interfaces for other programs also use only `Session`. They read the fields with `FieldScreen::shown_fields()`, and
+they exchange structured fields with the host through `Session::field_programs()`.
+
 ## Make the disk image for macOS
 
     pip install -r tools/mac-requirements.txt

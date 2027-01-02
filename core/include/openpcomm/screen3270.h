@@ -132,6 +132,9 @@ class Screen3270 : public FieldScreen {
   std::optional<FieldAttribute> attribute_at(int position) const;
   /// Return the host code at a position, for tests and traces.
   std::uint8_t code(int position) const { return cells_[position].code; }
+  std::uint8_t code_at(int position) const override { return cells_[position].code; }
+  std::optional<std::uint8_t> shown_attribute(int position) const override;
+  std::vector<ShownField> shown_fields() const override;
 
   std::optional<Field> field_at(int position) const override;
   std::uint8_t field_attribute(int position) const override { return cells_[position].field.bits & 0x3f; }
@@ -149,7 +152,6 @@ class Screen3270 : public FieldScreen {
 
  protected:
   bool is_hidden(int position) const override;
-  std::uint8_t code_at(int position) const override { return cells_[position].code; }
   void put_code(int position, std::uint8_t code) override;
   void copy_cell(int to, int from) override { cells_[to] = cells_[from]; }
   void swap_cells(int first, int second) override { std::swap(cells_[first], cells_[second]); }

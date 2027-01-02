@@ -439,10 +439,10 @@ void SessionService::leave(const std::function<bool(Client)>& ended) {
     for (const Client client : clients) {
       close(client, state, true);
       ServiceSession* const session = session_of(letter);
+      FieldPrograms* const programs = session == nullptr ? nullptr : session->session().field_programs();
       std::erase_if(state.devices, [&](const Device& device) {
-        if (auto* const terminal = session == nullptr ? nullptr : dynamic_cast<Session3270*>(&session->session());
-            device.client == client && terminal != nullptr) {
-          terminal->terminal().devices().remove(device.id);
+        if (device.client == client && programs != nullptr) {
+          programs->remove(device.id);
         }
         return device.client == client;
       });
@@ -519,22 +519,22 @@ void SessionService::changed(ServiceSession& session, bool by_host) {
 
 void SessionService::attach(ServiceSession& session) {
   const auto state = states_.find(session.describe().letter);
-  auto* const terminal = dynamic_cast<Session3270*>(&session.session());
-  if (state == states_.end() || terminal == nullptr) {
+  FieldPrograms* const programs = session.session().field_programs();
+  if (state == states_.end() || programs == nullptr) {
     return;
   }
   for (Device& device : state->second.devices) {
-    terminal->terminal().devices().add(device.reply);
+    programs->add(device.reply);
   }
 }
 
 ApiReply SessionService::use_fields(const ApiRequest& request, ServiceSession& session, State& state) {
-  auto* const terminal = dynamic_cast<Session3270*>(&session.session());
-  if (terminal == nullptr) {
+  FieldPrograms* const programs = session.session().field_programs();
+  if (programs == nullptr) {
     return {ApiResult::NotSupported};
   }
   if (request.operation == ApiOperation::OpenFields) {
-    return open_fields(request, *terminal, state);
+    return open_fields(request, *programs, state);
   }
   const int id = request.numbers[0], number = request.numbers[1];
   const auto device = std::ranges::find_if(state.devices, [&](const Device& item) {
@@ -543,12 +543,11 @@ ApiReply SessionService::use_fields(const ApiRequest& request, ServiceSession& s
   if (device == state.devices.end()) {
     return {ApiResult::NotOpen};
   }
-  AuxiliaryDevices& devices = terminal->terminal().devices();
   const bool connected = session.describe().connected;
   switch (request.operation) {
     case ApiOperation::CloseFields: {
       const int pending = static_cast<int>(device->reads.size());
-      devices.remove(id);
+      programs->remove(id);
       state.devices.erase(device);
       return {ApiResult::Ok, pending};
     }
@@ -556,7 +555,7 @@ ApiReply SessionService::use_fields(const ApiRequest& request, ServiceSession& s
       if (!connected) {
         return {ApiResult::Closed};
       }
-      terminal->send_fields(id, request.data);
+      session.session().send_fields(id, request.data);
       session.flush();
       return {};
     case ApiOperation::ReadFields: {
@@ -571,14 +570,14 @@ ApiReply SessionService::use_fields(const ApiRequest& request, ServiceSession& s
     default: break;
   }
   if (number == 0) {
-    const Bytes* const next = devices.next(id);
-    if (next == nullptr) {
+    const auto next = programs->next_size(id);
+    if (!next) {
       return {connected ? ApiResult::Empty : ApiResult::Closed};
     }
-    if (next->size() > static_cast<std::size_t>(std::max(request.numbers[2], 0))) {
+    if (*next > static_cast<std::size_t>(std::max(request.numbers[2], 0))) {
       return {ApiResult::BadParameter};
     }
-    return {.data = *devices.take(id)};
+    return {.data = *programs->take(id)};
   }
   const auto read = std::ranges::find(device->reads, number, &FieldRead::number);
   if (read == device->reads.end()) {
@@ -592,11 +591,10 @@ ApiReply SessionService::use_fields(const ApiRequest& request, ServiceSession& s
   return reply;
 }
 
-ApiReply SessionService::open_fields(const ApiRequest& request, Session3270& terminal, State& state) {
+ApiReply SessionService::open_fields(const ApiRequest& request, FieldPrograms& programs, State& state) {
   Bytes reply = request.data;
-  AuxiliaryDevices& devices = terminal.terminal().devices();
-  const bool has_basic = devices.has(AuxiliaryDevices::kNoId);
-  const auto id = devices.add(reply);
+  const bool has_basic = programs.has(FieldPrograms::kNoId);
+  const auto id = programs.add(reply);
   if (!id) {
     return {has_basic && !find_device_id(reply) ? ApiResult::InUse : ApiResult::BadParameter};
   }
@@ -609,14 +607,14 @@ void SessionService::deliver_fields(ServiceSession& session, State& state) {
   if (state.devices.empty()) {
     return;
   }
-  auto* const terminal = dynamic_cast<Session3270*>(&session.session());
+  FieldPrograms* const programs = session.session().field_programs();
   const bool connected = session.describe().connected;
   for (Device& device : state.devices) {
     for (FieldRead& read : device.reads) {
       if (read.data || read.lost) {
         continue;
       }
-      read.data = terminal == nullptr ? std::nullopt : terminal->terminal().devices().take(device.id);
+      read.data = programs == nullptr ? std::nullopt : programs->take(device.id);
       read.lost = !read.data && !connected;
       if (!read.data && !read.lost) {
         break;

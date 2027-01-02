@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 
+#include "openpcomm/auxiliary_devices.h"
 #include "openpcomm/bytes.h"
 #include "openpcomm/field_screen.h"
 #include "openpcomm/host_pages.h"
@@ -125,6 +126,13 @@ class Session {
   virtual KeyboardType keyboard() const { return KeyboardType::Keyboard3270; }
   /// Return the screen with fields that shows now, or nullptr.
   virtual const FieldScreen* fields() const { return nullptr; }
+  /// Return the programs that exchange structured fields with the host.
+  /// @return A null pointer if the session cannot have them.
+  virtual FieldPrograms* field_programs() { return nullptr; }
+  /// Send the structured fields of a program to the host. Only a session with
+  /// field_programs() does it.
+  /// @param id  The ID of the program.
+  virtual void send_fields(int id, ByteView fields) { static_cast<void>(id), static_cast<void>(fields); }
   /// Set the object that learns about the input, or nullptr. The session
   /// does not own it.
   virtual void set_listener(SessionListener* listener) = 0;
