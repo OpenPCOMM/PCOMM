@@ -366,6 +366,10 @@ TEST(graphics_image) {
   CHECK(cell[1] == "4.......4");
   CHECK(cell[3] == "444444444");
   CHECK(cell[4] == ".........");
+  // An image without a width is empty.
+  const int before = t.count();
+  CHECK(t.draw("91 06 0000 0000 0004 92 02 ff80 93 02 0000") == CommandResult::Done);
+  CHECK_EQ(t.count(), before);
 }
 
 TEST(graphics_text) {
