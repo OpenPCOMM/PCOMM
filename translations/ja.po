@@ -3294,6 +3294,12 @@ msgstr "オープン システム"
 msgid "Ukraine"
 msgstr "ウクライナ"
 
+msgid "The connection ended."
+msgstr "接続が終了しました。"
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr "転送のコマンドがカーソルの位置に入りません。ホストのコマンド行へ移動してください。"
+
 msgid "You stopped the transfer."
 msgstr "転送を停止しました。"
 
@@ -3338,12 +3344,6 @@ msgstr "この接続は LU 6.2 を使用しますが、2 つのノードの SNA 
 
 msgid "This version does not have the type of link \"%1\" for a %2 session."
 msgstr "このバージョンには、%2 セッション用のリンク・タイプ \"%1\" がありません。"
-
-msgid "The connection ended."
-msgstr "接続が終了しました。"
-
-msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
-msgstr "転送のコマンドがカーソルの位置に入りません。ホストのコマンド行へ移動してください。"
 
 msgid "The printer is for a different display session."
 msgstr "このプリンターは別のディスプレイ セッション用です。"

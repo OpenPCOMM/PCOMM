@@ -3292,6 +3292,12 @@ msgstr "Offene Systeme"
 msgid "Ukraine"
 msgstr "Ukraine"
 
+msgid "The connection ended."
+msgstr "Die Verbindung wurde beendet."
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr "Der Befehl für die Übertragung passt nicht an den Cursor. Gehen Sie zur Befehlszeile des Hosts."
+
 msgid "You stopped the transfer."
 msgstr "Sie haben die Übertragung beendet."
 
@@ -3336,12 +3342,6 @@ msgstr "Die Verbindung verwendet LU 6.2, und die SNA-Namen der beiden Knoten sin
 
 msgid "This version does not have the type of link \"%1\" for a %2 session."
 msgstr "Diese Version hat den Verbindungstyp \"%1\" für eine %2-Sitzung nicht."
-
-msgid "The connection ended."
-msgstr "Die Verbindung wurde beendet."
-
-msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
-msgstr "Der Befehl für die Übertragung passt nicht an den Cursor. Gehen Sie zur Befehlszeile des Hosts."
 
 msgid "The printer is for a different display session."
 msgstr "Der Drucker gehört zu einer anderen Bildschirmsitzung."

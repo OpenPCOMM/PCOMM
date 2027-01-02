@@ -3292,6 +3292,12 @@ msgstr "Sistemi aperti"
 msgid "Ukraine"
 msgstr "Ucraina"
 
+msgid "The connection ended."
+msgstr "La connessione è terminata."
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr "Il comando per il trasferimento non entra al cursore. Andare alla riga comandi dell'host."
+
 msgid "You stopped the transfer."
 msgstr "L'utente ha arrestato il trasferimento."
 
@@ -3336,12 +3342,6 @@ msgstr "La connessione usa LU 6.2, e i nomi SNA dei due nodi non sono completi."
 
 msgid "This version does not have the type of link \"%1\" for a %2 session."
 msgstr "Questa versione non ha il tipo di collegamento \"%1\" per una sessione %2."
-
-msgid "The connection ended."
-msgstr "La connessione è terminata."
-
-msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
-msgstr "Il comando per il trasferimento non entra al cursore. Andare alla riga comandi dell'host."
 
 msgid "The printer is for a different display session."
 msgstr "La stampante è di un'altra sessione di schermo."

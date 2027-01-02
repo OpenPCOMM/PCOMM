@@ -3288,6 +3288,12 @@ msgstr ""
 msgid "Ukraine"
 msgstr ""
 
+msgid "The connection ended."
+msgstr ""
+
+msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
+msgstr ""
+
 msgid "You stopped the transfer."
 msgstr ""
 
@@ -3331,12 +3337,6 @@ msgid "The connection uses LU 6.2, and the SNA names of the two nodes are not co
 msgstr ""
 
 msgid "This version does not have the type of link \"%1\" for a %2 session."
-msgstr ""
-
-msgid "The connection ended."
-msgstr ""
-
-msgid "The command for the transfer does not fit at the cursor. Go to the command line of the host."
 msgstr ""
 
 msgid "The printer is for a different display session."
