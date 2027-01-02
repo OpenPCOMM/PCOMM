@@ -107,6 +107,7 @@ class IndFileTransfer final : public ScreenTransfer {
   /// @param file     The file on this computer.
   IndFileTransfer(const Options& options, std::unique_ptr<TransferFile> file);
 
+  const Options& options() const { return options_; }
   const std::string& command() const override { return command_; }
   bool clears_screen() const override { return options_.clear; }
   int packet_size() const override { return options_.packet_size; }

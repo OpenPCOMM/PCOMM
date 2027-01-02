@@ -265,6 +265,22 @@ TEST(transfer_stops) {
   CHECK(screen.transfer->state() == State::Failed);
 }
 
+TEST(transfer_keeps_closed_file) {
+  // The host sends data after the end. The file must not change.
+  for (const bool screen : {false, true}) {
+    Tester t(screen, binary_options(false));
+    t.host->finish(kGood);
+    CHECK(t.transfer->state() == State::Complete);
+    if (screen) {
+      t.terminal.receive(test::bytes("f5 c3 c1 81 81 81 82 5e c1 11 5d 7a 1d c1 11 5d 7f 1d f0"));
+    } else {
+      t.terminal.receive(test::bytes("11 00 05 d0 00 12 00 0d d0 47 04 c0 80 61 00 08 01 02 03"));
+    }
+    CHECK(t.file.data.empty());
+    CHECK_EQ(t.transfer->bytes(), 0u);
+  }
+}
+
 TEST(local_error_stops_transfer) {
   Tester t(false, binary_options(true));
   t.file.broken = true;

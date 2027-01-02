@@ -42,12 +42,16 @@ void FileTransfer::start() {
 void FileTransfer::complete(const std::string& message) { end(State::Complete, message); }
 
 std::optional<Bytes> FileTransfer::read(std::size_t size) {
-  auto out = file_->read(size);
+  // The host can send more requests after the end. The file is closed then.
+  auto out = finished() ? std::nullopt : file_->read(size);
   bytes_ += out ? out->size() : 0;
   return out;
 }
 
 bool FileTransfer::write(ByteView data) {
+  if (finished()) {
+    return false;
+  }
   bytes_ += data.size();
   return data.empty() || file_->write(data);
 }
