@@ -154,6 +154,7 @@ void BidiKeyboard::type_letter(FieldScreen& screen, char32_t letter, bool right_
       text_->codes = old_codes;
       write(screen, old_size);
       screen.set_cursor(old_cursor);
+      session_.show_cursor(old_cursor);
       text_.reset();
       return;
     }
