@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "openpcomm/session_vt.h"
+#include "openpcomm/session_factory.h"
 #include "openpcomm/transfer_queue.h"
 #include "test.h"
 
@@ -80,20 +80,30 @@ struct Bell {
   }
 };
 
+/// Make a VT session.
+/// @param find  True to find the start of a ZMODEM transfer.
+std::unique_ptr<Session> make_vt(bool find) {
+  Profile profile;
+  profile.type = SessionType::DisplayVt;
+  profile.vt.find_transfers = find;
+#ifdef OPENPCOMM_SESSION_LIBRARY
+  return make_session(profile);
+#else
+  return profile.make_session();
+#endif
+}
+
 /// The line between a session and the host.
 struct Line {
   Bell bell;
-  SessionVt session;
+  std::unique_ptr<Session> owner;
+  Session& session;
   std::unique_ptr<ModemTransfer> host;
   Bytes typed;              ///< The bytes of the session before the host program started.
   bool after_return = false;
   bool command_next = false;
 
-  explicit Line(bool find = false) : session([find] {
-    SessionVt::Options options;
-    options.find_transfers = find;
-    return options;
-  }()) {
+  explicit Line(bool find = false) : owner(make_vt(find)), session(*owner) {
     session.connected({});
     session.receive(Bytes{0xff, 0xfb, 0x01, 0xff, 0xfb, 0x03}, {});
     session.take_output();
@@ -120,7 +130,8 @@ struct Line {
 
   /// Move the data that is ready in the two directions. The host removes and
   /// adds the codes of Telnet.
-  void move() {
+  /// @return True if there was data.
+  bool move() {
     session.tick(Session::Clock::now());
     session.send_transfer_data(4096);
     Bytes data;
@@ -137,7 +148,7 @@ struct Line {
     }
     if (host == nullptr) {
       append(typed, data);
-      return;
+      return !data.empty();
     }
     host->receive(data);
     host->tick(Session::Clock::now());
@@ -151,6 +162,7 @@ struct Line {
     if (!line.empty()) {
       session.receive(line, Session::Clock::now());
     }
+    return !data.empty() || !line.empty();
   }
   /// Do the transfer until its end.
   /// @return False if it takes too much time.
@@ -160,9 +172,11 @@ struct Line {
       if (std::chrono::steady_clock::now() > end) {
         return false;
       }
-      move();
+      const bool moved = move();
       job.tick(Session::Clock::now());
-      bell.wait();
+      if (!moved) {
+        bell.wait();
+      }
     }
     return true;
   }
@@ -297,5 +311,7 @@ TEST(modem_connection_ends) {
   TransferBatch missing(line.session, {{}}, line.transfer(line.options(ModemProtocol::Zmodem, true, folders.pc(), {"none"})));
   line.session.tick(Session::Clock::now());
   CHECK(missing.tick(Session::Clock::now()));
-  CHECK_EQ(missing.entries()[0].message, "Can't read none.");
+  // A different library has a different message.
+  CHECK(missing.entries()[0].state == State::Failed);
+  CHECK(missing.entries()[0].message.ends_with(" none."));
 }

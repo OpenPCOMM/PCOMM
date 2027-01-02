@@ -60,18 +60,30 @@ void ModemTransfer::Deleter::operator()(dmc_xfer* transfer) const { dmc_xfer_fre
 
 ModemTransfer::ModemTransfer(Options options, std::function<void()> notify)
     : options_(std::move(options)), notify_(std::move(notify)) {
-  dmc_xfer_options engine{};
-  engine.resume = options_.resume;
+  if (options_.send) {
+    for (const std::string& path : options_.files) {
+      files_.push_back({path, file_name(path), 0, size_of(path)});
+    }
+  }
+}
+
+/// Return the engine, and start its thread at the first call.
+/// @return nullptr if it did not start.
+dmc_xfer* ModemTransfer::engine() {
+  if (std::exchange(started_, true)) {
+    return transfer_.get();
+  }
+  dmc_xfer_options settings{};
+  settings.resume = options_.resume;
   const int protocol = engine_id(options_.protocol);
   if (options_.send) {
     std::vector<const char*> paths;
     for (const std::string& path : options_.files) {
       paths.push_back(path.c_str());
-      files_.push_back({path, file_name(path), 0, size_of(path)});
     }
-    transfer_.reset(dmc_xfer_send_opt(protocol, paths.data(), static_cast<int>(paths.size()), &engine));
+    transfer_.reset(dmc_xfer_send_opt(protocol, paths.data(), static_cast<int>(paths.size()), &settings));
   } else {
-    transfer_.reset(dmc_xfer_receive_opt(protocol, options_.folder.c_str(), options_.name.c_str(), &engine));
+    transfer_.reset(dmc_xfer_receive_opt(protocol, options_.folder.c_str(), options_.name.c_str(), &settings));
   }
   dmc_xfer_set_notify(
       transfer_.get(),
@@ -81,18 +93,19 @@ ModemTransfer::ModemTransfer(Options options, std::function<void()> notify)
         }
       },
       this);
+  return transfer_.get();
 }
 
 ModemTransfer::~ModemTransfer() = default;
 
 void ModemTransfer::receive(ByteView data) {
-  dmc_xfer_feed(transfer_.get(), reinterpret_cast<const char*>(data.data()), static_cast<int>(data.size()));
+  dmc_xfer_feed(engine(), reinterpret_cast<const char*>(data.data()), static_cast<int>(data.size()));
 }
 
 Bytes ModemTransfer::take_output(std::size_t size) {
   Bytes out(size);
   out.resize(static_cast<std::size_t>(
-      dmc_xfer_output(transfer_.get(), reinterpret_cast<char*>(out.data()), static_cast<int>(size))));
+      dmc_xfer_output(engine(), reinterpret_cast<char*>(out.data()), static_cast<int>(size))));
   return out;
 }
 
@@ -152,10 +165,10 @@ void ModemTransfer::tick(Clock::time_point now) {
     return;
   }
   if (state() == State::Stopping && !std::exchange(stopped_, true)) {
-    dmc_xfer_cancel(transfer_.get());
+    dmc_xfer_cancel(engine());
   }
   dmc_xfer_status status{};
-  dmc_xfer_get_status(transfer_.get(), &status);
+  dmc_xfer_get_status(engine(), &status);
   const bool running = status.running != 0;
   const std::string error = transfer_ == nullptr ? "the protocol did not start" : status.result;
   if (options_.send) {
