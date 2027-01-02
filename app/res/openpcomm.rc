@@ -159,9 +159,9 @@ BEGIN
   BEGIN
     MENUITEM "&Index", ID_HELP_INDEX
     MENUITEM "&Keyboard", ID_HELP_KEYS
-    MENUITEM "&Commands", ID_LATER_HELP_COMMANDS
-    MENUITEM "&Procedures", ID_LATER_HELP_PROCEDURES
-    MENUITEM "&Using Help", ID_LATER_HELP_USING
+    MENUITEM "&Commands", ID_HELP_PAGE_COMMANDS
+    MENUITEM "&Procedures", ID_HELP_PAGE_PROCEDURES
+    MENUITEM "&Using Help", ID_HELP_PAGE_USING
     MENUITEM SEPARATOR
     MENUITEM "&About OpenPCOMM...", ID_APP_ABOUT
   END
@@ -1342,6 +1342,20 @@ BEGIN
   DEFPUSHBUTTON "OK", IDOK, 173, 89, 50, 14
 END
 
+IDD_HELP DIALOG 0, 0, 400, 250
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "OpenPCOMM Help"
+FONT 8, "MS Sans Serif"
+BEGIN
+  LTEXT "&Find:", -1, 7, 9, 34, 8
+  EDITTEXT IDC_HELP_FIND, 43, 7, 122, 13, ES_AUTOHSCROLL
+  LTEXT "&Pages:", -1, 7, 25, 130, 8
+  LISTBOX IDC_HELP_PAGES, 7, 35, 158, 208, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+  LTEXT "", IDC_HELP_TITLE, 173, 9, 220, 8, SS_NOPREFIX
+  EDITTEXT IDC_HELP_TEXT, 173, 20, 220, 202, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
+  DEFPUSHBUTTON "Close", IDCANCEL, 343, 229, 50, 14
+END
+
 STRINGTABLE
 BEGIN
   IDR_MAINFRAME "OpenPCOMM"
@@ -1373,8 +1387,8 @@ BEGIN
   ID_BLOCK_SELECT_ALL "Mark the full screen\nSelect all"
   ID_EDIT_OPTIONS "Change how copy and paste operate\nEdit options"
   ID_CLIPBOARD_VIEW "Show the text of the clipboard\nShow the clipboard"
-  ID_HELP_INDEX "Open the documentation in the web browser\nHelp"
-  ID_HELP_KEYS "Open the list of the keys in the web browser\nKeyboard help"
+  ID_HELP_INDEX "Show the help of the program\nHelp"
+  ID_HELP_KEYS "Show the help for the keys\nKeyboard help"
   ID_TRANSFER_SEND "Send files to the host\nSend a file"
   ID_TRANSFER_RECEIVE "Receive files from the host\nReceive a file"
   ID_TRANSFER_STATUS "Show the progress and the results of the last transfer\nTransfer status"

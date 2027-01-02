@@ -10,8 +10,9 @@ openpcomm_add_resources(openpcomm res/openpcomm.rc
   ${CMAKE_CURRENT_SOURCE_DIR}/res/resource.h ${CMAKE_CURRENT_SOURCE_DIR}/res/openpcomm.ico
   ${CMAKE_CURRENT_SOURCE_DIR}/res/toolbar.bmp)
 openpcomm_add_translations(openpcomm)
+openpcomm_add_help(openpcomm)
 target_link_libraries(openpcomm PRIVATE core api link tls sna script modem sql ftp mfc openpcomm_options)
-target_include_directories(openpcomm PRIVATE src)
+target_include_directories(openpcomm PRIVATE src res)
 if(WIN32)
   # The resource compiler does not read the configuration file of the target,
   # so it needs the directory of windows.h. That directory also has a small

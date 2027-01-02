@@ -10,15 +10,20 @@ namespace openpcomm {
 
 /// A dialog in the language of the program. The resources have the English
 /// text. OnInitDialog() translates it, and makes the dialog wider if the
-/// text needs more space.
+/// text needs more space. If the help has a page for the dialog, the dialog
+/// gets a button for it, and the key F1 also shows the page.
 class Dialog : public CDialog {
  public:
   using CDialog::CDialog;
 
  protected:
   BOOL OnInitDialog() override;
+  BOOL OnCommand(WPARAM wparam, LPARAM lparam) override;
+  BOOL PreTranslateMessage(MSG* message) override;
 
  private:
+  void show_help();
+  void add_help_button();
   std::string misfit(int percent);
   void widen(int percent);
 

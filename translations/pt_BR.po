@@ -1486,6 +1486,15 @@ msgstr "Sobre o OpenPCOMM"
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr "Copyright (c) 2026-2027 os colaboradores do OpenPCOMM.\n\nEste programa é software livre sob a GNU Affero General Public License, versão 3. Ele não tem nenhuma garantia. Ele usa código de x3270, D-Modem, mbedTLS, Lua e clang-retro. O arquivo THIRD-PARTY.md apresenta as licenças deles.\n\nO OpenPCOMM não é um produto da IBM."
 
+msgid "OpenPCOMM Help"
+msgstr "Ajuda do OpenPCOMM"
+
+msgid "&Find:"
+msgstr "&Localizar:"
+
+msgid "&Pages:"
+msgstr "&Páginas:"
+
 msgid "Configure a new session\nNew session"
 msgstr "Configurar uma nova sessão\nNova sessão"
 
@@ -1567,11 +1576,11 @@ msgstr "Alterar como copiar e colar funcionam\nOpções de edição"
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr "Mostrar o texto da área de transferência\nMostrar a área de transferência"
 
-msgid "Open the documentation in the web browser\nHelp"
-msgstr "Abrir a documentação no navegador da Web\nAjuda"
+msgid "Show the help of the program\nHelp"
+msgstr "Mostra a ajuda do programa\nAjuda"
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
-msgstr "Abrir a lista das teclas no navegador da Web\nAjuda do teclado"
+msgid "Show the help for the keys\nKeyboard help"
+msgstr "Mostra a ajuda das teclas\nAjuda do teclado"
 
 msgid "Send files to the host\nSend a file"
 msgstr "Enviar arquivos ao host\nEnviar um arquivo"
@@ -2401,12 +2410,6 @@ msgstr "Perfis de sessão (*.ws)|*.ws||"
 msgid "Do you want to save the changes of this session?"
 msgstr "Deseja salvar as alterações desta sessão?"
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr "O programa não consegue iniciar o navegador da Web. A ajuda está neste endereço:\n\n%1"
-
-msgid "Help"
-msgstr "Ajuda"
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr "Os novos parâmetros encerram a conexão com o host. Deseja continuar?"
 
@@ -2922,6 +2925,9 @@ msgstr "Próx."
 
 msgid "Hold"
 msgstr "Reter"
+
+msgid "Help"
+msgstr "Ajuda"
 
 msgid "Do"
 msgstr "Executar"

@@ -1488,6 +1488,15 @@ msgstr "OpenPCOMM について"
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr "Copyright (c) 2026-2027 OpenPCOMM の貢献者。\n\nこのプログラムは、GNU Affero General Public License バージョン 3 によるフリー ソフトウェアです。保証はありません。x3270、D-Modem、mbedTLS、Lua、clang-retro のコードを使用しています。それらのライセンスはファイル THIRD-PARTY.md にあります。\n\nOpenPCOMM は IBM の製品ではありません。"
 
+msgid "OpenPCOMM Help"
+msgstr "OpenPCOMM ヘルプ"
+
+msgid "&Find:"
+msgstr "検索(&F):"
+
+msgid "&Pages:"
+msgstr "ページ(&P):"
+
 msgid "Configure a new session\nNew session"
 msgstr "新しいセッションを構成します\n新しいセッション"
 
@@ -1569,11 +1578,11 @@ msgstr "コピーと貼り付けの動作を変更します\n編集オプショ�
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr "クリップボードのテキストを表示します\nクリップボードの表示"
 
-msgid "Open the documentation in the web browser\nHelp"
-msgstr "Web ブラウザーでドキュメントを開きます\nヘルプ"
+msgid "Show the help of the program\nHelp"
+msgstr "プログラムのヘルプを表示します\nヘルプ"
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
-msgstr "Web ブラウザーでキーの一覧を開きます\nキーボード ヘルプ"
+msgid "Show the help for the keys\nKeyboard help"
+msgstr "キーのヘルプを表示します\nキーボードのヘルプ"
 
 msgid "Send files to the host\nSend a file"
 msgstr "ホストへファイルを送信します\nファイルの送信"
@@ -2403,12 +2412,6 @@ msgstr "セッション プロファイル (*.ws)|*.ws||"
 msgid "Do you want to save the changes of this session?"
 msgstr "このセッションの変更を保存しますか?"
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr "Web ブラウザーを開始できません。ヘルプは次のアドレスにあります:\n\n%1"
-
-msgid "Help"
-msgstr "ヘルプ"
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr "新しいパラメーターによりホストとの接続が終了します。続行しますか?"
 
@@ -2924,6 +2927,9 @@ msgstr "次"
 
 msgid "Hold"
 msgstr "保留"
+
+msgid "Help"
+msgstr "ヘルプ"
 
 msgid "Do"
 msgstr "Do"

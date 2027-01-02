@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "dialog.h"
 
+#include "help.h"
 #include "language.h"
 #include "text.h"
 
@@ -109,8 +110,75 @@ void Dialog::widen(int percent) {
                place.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/// Show the page of the help for this dialog.
+void Dialog::show_help() {
+  if (const HelpPage* page = help_page(LOWORD(reinterpret_cast<ULONG_PTR>(m_lpszTemplateName)))) {
+    HelpWindow::show(*page);
+  }
+}
+
+/// Add the button for the help near the button that closes the dialog, if
+/// there is sufficient space. The resources do not have this button.
+void Dialog::add_help_button() {
+  CWnd* const near_button = GetDlgItem(IDOK) != nullptr ? GetDlgItem(IDOK) : GetDlgItem(IDCANCEL);
+  if (near_button == nullptr || help_page(LOWORD(reinterpret_cast<ULONG_PTR>(m_lpszTemplateName))) == nullptr) {
+    return;
+  }
+  CRect space(4, 4, 7, 7);  // Between two buttons, and at the edge of the dialog.
+  MapDialogRect(&space);
+  CRect first;
+  near_button->GetWindowRect(&first);
+  ScreenToClient(&first);
+  const auto is_free = [&](CRect place) {
+    bool out = place.left >= space.right && place.top >= space.bottom;
+    place.InflateRect(space.left - 1, 0);
+    for_each_control(*this, [&](HWND, const CRect& other) {
+      CRect both;
+      out = out && !both.IntersectRect(&place, &other);
+    });
+    return out;
+  };
+  // Look at the places on the left, and then at the one above the button.
+  CRect place = first;
+  const int step = space.left;
+  do {
+    place.OffsetRect(-step, 0);
+  } while (place.left >= space.right && !is_free(place));
+  if (!is_free(place)) {
+    place = first;
+    place.OffsetRect(0, -first.Height() - step);
+    if (!is_free(place)) {
+      return;
+    }
+  }
+  const HWND button =
+      ::CreateWindow(_T("BUTTON"), _T("Help"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, place.left,
+                     place.top, place.Width(), place.Height(), m_hWnd,
+                     reinterpret_cast<HMENU>(static_cast<ULONG_PTR>(IDHELP)), AfxGetInstanceHandle(), nullptr);
+  ::SendMessage(button, WM_SETFONT, ::SendMessage(near_button->m_hWnd, WM_GETFONT, 0, 0), FALSE);
+  // The button is the last one for the key Tab.
+  ::SetWindowPos(button, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+BOOL Dialog::OnCommand(WPARAM wparam, LPARAM lparam) {
+  if (wparam == IDHELP) {
+    show_help();
+    return TRUE;
+  }
+  return CDialog::OnCommand(wparam, lparam);
+}
+
+BOOL Dialog::PreTranslateMessage(MSG* message) {
+  if (message->message == WM_KEYDOWN && message->wParam == VK_F1) {
+    show_help();
+    return TRUE;
+  }
+  return CDialog::PreTranslateMessage(message);
+}
+
 BOOL Dialog::OnInitDialog() {
   const BOOL out = CDialog::OnInitDialog();
+  add_help_button();
   if (translation().empty()) {
     return out;
   }

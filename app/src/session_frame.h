@@ -174,6 +174,7 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   afx_msg void OnJump(UINT id);
   afx_msg void OnHelpIndex();
   afx_msg void OnHelpKeys();
+  afx_msg void OnHelpTopic(UINT id);
   afx_msg void OnKeyboardSetup();
   afx_msg void OnSecurity();
   afx_msg void OnSnaStatus();
@@ -196,7 +197,7 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   CString folder() const;
   void perform(const Action& action);
   void record(const Action& action);
-  void open_document(const CString& name);
+  void show_help(std::string_view name);
   void run();
   bool print_host_data(bool end);
   void update_title();

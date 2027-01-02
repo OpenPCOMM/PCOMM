@@ -1482,6 +1482,15 @@ msgstr ""
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr ""
 
+msgid "OpenPCOMM Help"
+msgstr ""
+
+msgid "&Find:"
+msgstr ""
+
+msgid "&Pages:"
+msgstr ""
+
 msgid "Configure a new session\nNew session"
 msgstr ""
 
@@ -1563,10 +1572,10 @@ msgstr ""
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr ""
 
-msgid "Open the documentation in the web browser\nHelp"
+msgid "Show the help of the program\nHelp"
 msgstr ""
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
+msgid "Show the help for the keys\nKeyboard help"
 msgstr ""
 
 msgid "Send files to the host\nSend a file"
@@ -2397,12 +2406,6 @@ msgstr ""
 msgid "Do you want to save the changes of this session?"
 msgstr ""
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr ""
-
-msgid "Help"
-msgstr ""
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr ""
 
@@ -2917,6 +2920,9 @@ msgid "Next"
 msgstr ""
 
 msgid "Hold"
+msgstr ""
+
+msgid "Help"
 msgstr ""
 
 msgid "Do"

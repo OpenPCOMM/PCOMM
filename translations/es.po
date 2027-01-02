@@ -1486,6 +1486,15 @@ msgstr "Acerca de OpenPCOMM"
 msgid "Copyright (c) 2026-2027 the OpenPCOMM contributors.\n\nThis program is free software under the GNU Affero General Public License, version 3. It has no warranty. It uses code from x3270, D-Modem, mbedTLS, Lua and clang-retro. The file THIRD-PARTY.md gives their licenses.\n\nOpenPCOMM is not an IBM product."
 msgstr "Copyright (c) 2026-2027 los colaboradores de OpenPCOMM.\n\nEste programa es software libre con la licencia GNU Affero General Public License, versión 3. No tiene ninguna garantía. Usa código de x3270, D-Modem, mbedTLS, Lua y clang-retro. El archivo THIRD-PARTY.md contiene sus licencias.\n\nOpenPCOMM no es un producto de IBM."
 
+msgid "OpenPCOMM Help"
+msgstr "Ayuda de OpenPCOMM"
+
+msgid "&Find:"
+msgstr "&Buscar:"
+
+msgid "&Pages:"
+msgstr "&Páginas:"
+
 msgid "Configure a new session\nNew session"
 msgstr "Configurar una sesión nueva\nNueva sesión"
 
@@ -1567,11 +1576,11 @@ msgstr "Cambiar cómo funcionan copiar y pegar\nOpciones de edición"
 msgid "Show the text of the clipboard\nShow the clipboard"
 msgstr "Mostrar el texto del portapapeles\nMostrar el portapapeles"
 
-msgid "Open the documentation in the web browser\nHelp"
-msgstr "Abrir la documentación en el navegador web\nAyuda"
+msgid "Show the help of the program\nHelp"
+msgstr "Mostrar la ayuda del programa\nAyuda"
 
-msgid "Open the list of the keys in the web browser\nKeyboard help"
-msgstr "Abrir la lista de las teclas en el navegador web\nAyuda del teclado"
+msgid "Show the help for the keys\nKeyboard help"
+msgstr "Mostrar la ayuda de las teclas\nAyuda del teclado"
 
 msgid "Send files to the host\nSend a file"
 msgstr "Enviar archivos al host\nEnviar un archivo"
@@ -2401,12 +2410,6 @@ msgstr "Perfiles de sesión (*.ws)|*.ws||"
 msgid "Do you want to save the changes of this session?"
 msgstr "¿Quiere guardar los cambios de esta sesión?"
 
-msgid "The program cannot start the web browser. The help is at this address:\n\n%1"
-msgstr "El programa no puede iniciar el navegador web. La ayuda está en esta dirección:\n\n%1"
-
-msgid "Help"
-msgstr "Ayuda"
-
 msgid "The new parameters end the connection to the host. Do you want to continue?"
 msgstr "Los nuevos parámetros terminan la conexión con el host. ¿Quiere continuar?"
 
@@ -2922,6 +2925,9 @@ msgstr "Sig."
 
 msgid "Hold"
 msgstr "Retener"
+
+msgid "Help"
+msgstr "Ayuda"
 
 msgid "Do"
 msgstr "Ejecutar"

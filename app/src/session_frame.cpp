@@ -10,6 +10,7 @@
 #include "../res/resource.h"
 #include "app.h"
 #include "dialogs.h"
+#include "help.h"
 #include "keyboard_dialogs.h"
 #include "language.h"
 #include "macro_dialogs.h"
@@ -137,6 +138,7 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
   ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
+  ON_COMMAND_RANGE(ID_HELP_PAGE_COMMANDS, ID_HELP_PAGE_USING, OnHelpTopic)
   ON_COMMAND(ID_KEYBOARD_SETUP, OnKeyboardSetup)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
   ON_COMMAND(ID_LINK_SNA_STATUS, OnSnaStatus)
@@ -918,18 +920,20 @@ void SessionFrame::OnJump(UINT id) {
   }
 }
 
-void SessionFrame::OnHelpIndex() { open_document(_T("README.md")); }
-void SessionFrame::OnHelpKeys() { open_document(_T("docs/keyboard.md")); }
+// The commands of the menu Help show one page each. F1 is a key of the host.
 
-/// Show a document of the project in the web browser.
-/// @param name  The path of the document in the project.
-void SessionFrame::open_document(const CString& name) {
-  const CString address = _T("https://github.com/OpenPCOMM/PCOMM/blob/main/") + name;
-  // A value of 32 or less is an error.
-  const HINSTANCE result = ::ShellExecute(m_hWnd, nullptr, address, nullptr, nullptr, SW_SHOWNORMAL);
-  if (reinterpret_cast<INT_PTR>(result) <= 32) {
-    MessageBox(tr("The program cannot start the web browser. The help is at this address:\n\n%1", address), tr("Help"),
-               MB_ICONINFORMATION);
+void SessionFrame::OnHelpIndex() { show_help("start"); }
+void SessionFrame::OnHelpKeys() { show_help("keys"); }
+
+void SessionFrame::OnHelpTopic(UINT id) {
+  show_help(id == ID_HELP_PAGE_COMMANDS ? "commands" : id == ID_HELP_PAGE_PROCEDURES ? "procedures" : "using-help");
+}
+
+/// Show a page of the help.
+/// @param name  The name of its file.
+void SessionFrame::show_help(std::string_view name) {
+  if (const HelpPage* page = help_page(name)) {
+    HelpWindow::show(*page);
   }
 }
 
