@@ -45,6 +45,8 @@ inline constexpr Key kLastKey = Key::FieldReverse;
 /// @param name  The name in the type Key, for example Pf3 or FieldExit.
 /// @return No value if there is no key with this name.
 std::optional<Key> key_from_name(std::string_view name);
+/// Return the name of a key that key_from_name() knows.
+std::string name_from_key(Key key);
 
 /// The types of keyboards. Some keys have different functions on them.
 enum class KeyboardType : std::uint8_t { Keyboard3270, Keyboard5250, KeyboardVt };

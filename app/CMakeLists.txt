@@ -13,6 +13,10 @@ openpcomm_add_translations(openpcomm)
 openpcomm_add_help(openpcomm)
 target_link_libraries(openpcomm PRIVATE core api link tls sna script modem sql ftp mfc openpcomm_options)
 target_include_directories(openpcomm PRIVATE src res)
+if(OPENPCOMM_SESSION_LIBRARY)
+  target_link_libraries(openpcomm PRIVATE openpcomm_sessions)
+  target_compile_definitions(openpcomm PRIVATE OPENPCOMM_SESSION_LIBRARY)
+endif()
 if(WIN32)
   # The resource compiler does not read the configuration file of the target,
   # so it needs the directory of windows.h. That directory also has a small

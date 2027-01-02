@@ -175,6 +175,15 @@ TEST(host_wants_tls) {
   CHECK(!session.host_wants_tls());
 }
 
+TEST(trace_keeps_known_secrets) {
+  Trace trace;
+  trace.add_sent(Bytes{1}, {true});
+  trace.enable(true);
+  trace.add_sent(Bytes{1, 2, 3}, {false, true, false});
+  CHECK_EQ(trace.entries().size(), 1u);
+  CHECK(trace.entries()[0].data == (Bytes{1, 0, 3}));
+}
+
 TEST(trace_has_a_limit) {
   Trace trace;
   trace.enable(true);

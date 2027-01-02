@@ -51,6 +51,17 @@ void Trace::add(TraceEntry::Kind kind, ByteView data) {
   push(std::move(entry));
 }
 
+void Trace::add_sent(ByteView data, std::vector<bool> secret) {
+  if (!enabled_ || data.empty()) {
+    return;
+  }
+  TraceEntry entry{.kind = TraceEntry::Kind::Sent, .data = Bytes(data.begin(), data.end()), .secret = std::move(secret)};
+  for (std::size_t i = 0; i < entry.data.size(); ++i) {
+    entry.data[i] = entry.secret[i] ? std::uint8_t{0} : entry.data[i];
+  }
+  push(std::move(entry));
+}
+
 void Trace::hide(ByteView secret) {
   if (enabled_ && !secret.empty()) {
     secrets_.emplace_back(secret.begin(), secret.end());
