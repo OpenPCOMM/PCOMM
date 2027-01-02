@@ -45,7 +45,7 @@ void ManagerDialog::refresh() {
   SetDlgItemText(IDC_FOLDER, folder);
   CListBox& profiles = list(IDC_PROFILES);
   profiles.ResetContent();
-  for (const TCHAR* pattern : {_T("*.ws"), _T("*.opg")}) {
+  for (const TCHAR* pattern : {_T("*.ws"), _T("*.opg"), _T("*.bch")}) {
     for (const CString& name : files_in(folder, pattern)) {
       profiles.AddString(name);
     }
@@ -118,10 +118,7 @@ void ManagerDialog::OnChangeFolder() {
 
 void ManagerDialog::OnShow() {
   for (SessionFrame* session : selected_sessions()) {
-    if (session->IsIconic()) {
-      session->ShowWindow(SW_RESTORE);
-    }
-    session->SetForegroundWindow();
+    session->show();
   }
 }
 
@@ -159,13 +156,13 @@ void ManagerDialog::OnSaveGroup() {
 }
 
 BOOL ManagerDialog::OnCopyData(CWnd*, COPYDATASTRUCT* data) {
-  // A second start of the program sends its profile here. An empty path asks
-  // only for this window.
-  const CString path(static_cast<LPCTSTR>(data->lpData), static_cast<int>(data->cbData / sizeof(TCHAR)));
-  if (path.IsEmpty()) {
+  // A second start of the program sends its command line here. An empty text
+  // asks only for this window.
+  const CString text(static_cast<LPCTSTR>(data->lpData), static_cast<int>(data->cbData / sizeof(TCHAR)));
+  if (text.IsEmpty()) {
     app().show_manager();
   } else {
-    app().start(path, this);
+    app().launch(LaunchCommand::parse(split_command_line(from_window(text))), this);
   }
   return TRUE;
 }

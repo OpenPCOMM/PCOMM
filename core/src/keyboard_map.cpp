@@ -377,15 +377,20 @@ std::string chord_text(const KeyChord& chord) {
          std::to_string(chord.position & ~position::kNumLock);
 }
 
-KeyboardMap::KeyboardMap(KeyboardType type, KeyboardLayout layout)
-    : type_(type), layout_(layout), defaults_(layout_keys(type, layout)) {}
+KeyboardMap::KeyboardMap(KeyboardType type, KeyboardLayout layout, bool bidi)
+    : type_(type), layout_(layout), defaults_(layout_keys(type, layout)) {
+  if (!bidi) {
+    defaults_[{43, false, false, true}] = Command::FullScreen;
+  }
+}
 
-KeyboardMap KeyboardMap::read(const IniFile& file, KeyboardType type) {
+KeyboardMap KeyboardMap::read(const IniFile& file, KeyboardType type, bool bidi) {
   const std::string name = file.get(kOwn, "Layout", "Classic");
   const auto found = std::ranges::find(kLayoutNames, name);
   KeyboardMap out(type, found == std::end(kLayoutNames)
                             ? KeyboardLayout::Classic
-                            : static_cast<KeyboardLayout>(found - std::begin(kLayoutNames)));
+                            : static_cast<KeyboardLayout>(found - std::begin(kLayoutNames)),
+                  bidi);
   for (const auto& [key, value] : file.entries(kSection)) {
     if (const KeyChord chord = parse_chord(key); chord.position != 0) {
       out.set(chord, parse_action(value, out.has_controls()));

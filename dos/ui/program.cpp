@@ -249,7 +249,9 @@ bool Program::perform(Slot& slot, const Action* action) {
 void Program::load_keyboard(Slot& slot) {
   const KeyboardSettings& settings = slot.profile.keyboard;
   const KeyboardType type = slot.connection->session().keyboard();
-  slot.keyboard = KeyboardMap(type, settings.layout);
+  const CodePage* const page = type == KeyboardType::KeyboardVt ? nullptr : CodePage::find(slot.profile.code_page);
+  const bool bidi = page != nullptr && page->right_to_left();
+  slot.keyboard = KeyboardMap(type, settings.layout, bidi);
   if (!settings.file.empty()) {
     // A file from a Windows computer has a directory that is not here. Then
     // look in the directory of the sessions.
@@ -258,7 +260,7 @@ void Program::load_keyboard(Slot& slot) {
       text = read_file(full_path(settings.file.substr(settings.file.find_last_of("\\/:") + 1)));
     }
     if (text) {
-      slot.keyboard = KeyboardMap::read(IniFile(*text), type);
+      slot.keyboard = KeyboardMap::read(IniFile(*text), type, bidi);
     } else {
       message("Keyboard", "The program cannot read the keyboard file " + settings.file +
                               ". The session uses the standard layout.");

@@ -71,8 +71,12 @@ TEST(profile_writes_all_settings) {
   profile.screen_size = {62, 160};
   profile.code_page = 1140;
   Appearance& look = profile.appearance;
-  look = {"Terminal", false, 20, look.colors, CursorShape::Block, false, RuleLines::Cross, false, true, false,
-          {-5, 10, 700, 500}, "c.bar", ToolbarStyle::Text};
+  look = {.font = "Terminal", .automatic_font = false, .font_height = 20, .colors = look.colors,
+          .cursor = CursorShape::Block, .cursor_blink = false, .rule_lines = RuleLines::Cross, .toolbar = false,
+          .response_time = true, .status_bar = false, .window = {-5, 10, 700, 500}, .menu_bar = false,
+          .sound = false, .title = "My host", .title_letter = false, .title_size = false,
+          .title_host = false, .icon_file = "a.ico", .full_screen = true, .full_screen_bars = true,
+          .toolbar_file = "c.bar", .toolbar_style = ToolbarStyle::Text};
   look.colors[3] = 0x123456;
   IniFile file;
   profile.write(file);

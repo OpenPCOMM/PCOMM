@@ -24,6 +24,14 @@ Select `Assist > Start Recording Macro`, sign on, and select `Assist > Stop Reco
 
 Start the sessions, then select `Save as Group` in the session manager. The group starts all of them.
 
+## Keep the places of your windows
+
+Move the session windows to their places. Select `Window > Setup View`, type a name and select `Save`. Later, start the sessions and select the name in `Window > View`.
+
+## Use the full display
+
+Press Alt+Enter. Press it again to go back to the window. In a session with Arabic or Hebrew, use `Appearance > Full Screen`.
+
 ## Find the cause of a connection problem
 
 The status bar shows the cause. `Communication > Security of the Connection` shows the certificate of the host, and `Communication > Trace` shows the data of the connection.

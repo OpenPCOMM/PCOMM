@@ -88,7 +88,11 @@ void SessionFrame::flush() {
   view_.refresh();
 }
 
-void SessionFrame::beep() { MessageBeep(MB_OK); }
+void SessionFrame::beep() {
+  if (profile_.appearance.sound) {
+    MessageBeep(MB_OK);
+  }
+}
 
 ApiResult SessionFrame::connect(bool connect) {
   if (!connect) {

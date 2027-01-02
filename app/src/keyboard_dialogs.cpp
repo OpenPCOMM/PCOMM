@@ -35,15 +35,17 @@ KeyboardType keyboard_of(SessionType type) {
 
 KeyboardMap load_keyboard(const Profile& profile, const CString& folder, CString& error) {
   const KeyboardType type = keyboard_of(profile.type);
+  const CodePage* const page = type == KeyboardType::KeyboardVt ? nullptr : CodePage::find(profile.code_page);
+  const bool bidi = page != nullptr && page->right_to_left();
   if (profile.keyboard.file.empty()) {
-    return {type, profile.keyboard.layout};
+    return {type, profile.keyboard.layout, bidi};
   }
   const CString path = with_folder(to_window(profile.keyboard.file), folder);
   if (const auto text = read_file(path)) {
-    return KeyboardMap::read(IniFile(*text), type);
+    return KeyboardMap::read(IniFile(*text), type, bidi);
   }
   error = tr("The program cannot read the keyboard file %1. The session uses the standard layout.", path);
-  return {type, KeyboardLayout::Standard};
+  return {type, KeyboardLayout::Standard, bidi};
 }
 
 // ---------------------------------------------------------------------------

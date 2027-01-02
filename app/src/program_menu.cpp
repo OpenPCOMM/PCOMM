@@ -17,7 +17,7 @@ std::uint32_t number_of(HMENU menu) { return static_cast<std::uint32_t>(reinterp
 
 }  // namespace
 
-ProgramMenu::ProgramMenu(SessionFrame& frame) : frame_(frame), bar_(frame.GetMenu()->m_hMenu) {
+ProgramMenu::ProgramMenu(SessionFrame& frame) : frame_(frame), bar_(frame.menu().m_hMenu) {
   frame_.set_program_menu_handler([this](UINT id) { selected(id); });
 }
 

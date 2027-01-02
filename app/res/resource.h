@@ -8,6 +8,7 @@
 #define IDR_KEYS_VT 131
 #define IDR_KEYS_3270 132
 #define IDR_TOOLBAR_MENU 133
+#define IDR_SESSION_POPUP 134
 
 #define IDD_MANAGER 200
 #define IDD_SESSION 201
@@ -60,6 +61,9 @@
 #define IDD_SNA 248
 #define IDD_SNA_STATUS 249
 #define IDD_HELP 250
+#define IDD_WINDOW_SETUP 251
+#define IDD_VIEW_SETUP 252
+#define IDD_QUICK_CONNECT 253
 
 #define IDC_PROFILES 1001
 #define IDC_SESSIONS 1002
@@ -416,6 +420,25 @@
 #define IDC_HELP_TEXT 1382
 #define IDC_HELP_TITLE 1383
 #define IDC_HIGH_CONTRAST 1384
+#define IDC_WINDOW_TITLE 1385
+#define IDC_TITLE_LETTER 1386
+#define IDC_TITLE_SIZE 1387
+#define IDC_TITLE_HOST 1388
+#define IDC_ICON_FILE 1389
+#define IDC_BROWSE_ICON 1390
+#define IDC_SHOW_MENU_BAR 1391
+#define IDC_SHOW_TOOLBAR 1392
+#define IDC_SHOW_STATUS_BAR 1393
+#define IDC_FULL_SCREEN 1394
+#define IDC_FULL_SCREEN_BARS 1395
+#define IDC_VIEW_NAME 1396
+#define IDC_VIEW_SAVE 1397
+#define IDC_VIEW_SHOW 1398
+#define IDC_VIEW_DELETE 1399
+#define IDC_QUICK_HOST 1400
+#define IDC_QUICK_PORT 1401
+#define IDC_QUICK_LU 1402
+#define IDC_SOUND 1403
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.
@@ -534,17 +557,24 @@
 #define ID_PROGRAM_MENU_FIRST 33100
 #define ID_PROGRAM_MENU_LAST 33355
 
-// The commands that have no function yet. The window shows them in grey.
-// When a command gets its function, give it a name of its own.
-#define ID_LATER_FIRST 32910
-#define ID_LATER_IMPORT 32931
-#define ID_LATER_IDP_FILE 32935
-#define ID_LATER_WINDOW_SETUP 32939
-#define ID_LATER_WINDOW_SHOW 32950
-#define ID_LATER_WINDOW_HIDE 32951
-#define ID_LATER_WINDOW_VIEW 32952
-#define ID_LATER_VIEW_SETUP 32953
-#define ID_LATER_LAST 32953
+// The commands for the windows of the sessions.
+#define ID_VIEW_MENU_BAR 33081
+#define ID_VIEW_FULL_SCREEN 33082
+#define ID_VIEW_WINDOW_SETUP 33083
+#define ID_WINDOW_HIDE 33084
+#define ID_VIEWS_SETUP 33085
+#define ID_LINK_QUICK 33086
+// One command for each session, as for ID_WINDOW_FIRST.
+#define ID_WINDOW_SHOW_FIRST 33360
+#define ID_WINDOW_SHOW_LAST 33411
+// One command for each view.
+#define ID_VIEWS_FIRST 33420
+#define ID_VIEWS_LAST 33428
+// One command for each of the last profiles.
+#define ID_RECENT_FIRST 33430
+#define ID_RECENT_LAST 33439
+
+// The commands of the menu Help that show a page.
 #define ID_HELP_PAGE_COMMANDS 32954
 #define ID_HELP_PAGE_PROCEDURES 32955
 #define ID_HELP_PAGE_USING 32956

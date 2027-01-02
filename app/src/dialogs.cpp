@@ -804,6 +804,7 @@ BOOL CursorDialog::OnInitDialog() {
   const Appearance& look = profile_.appearance;
   CheckRadioButton(IDC_UNDERLINE, IDC_BLOCK, IDC_UNDERLINE + static_cast<int>(look.cursor));
   CheckDlgButton(IDC_BLINK, look.cursor_blink);
+  CheckDlgButton(IDC_SOUND, look.sound);
   const TCHAR* names[] = {N_("None"), N_("Horizontal"), N_("Vertical"), N_("Horizontal and vertical")};
   for (int i = 0; i < 4; ++i) {
     add_item(IDC_RULE_LINES, tr(names[i]), i);
@@ -816,6 +817,7 @@ void CursorDialog::OnOK() {
   Appearance& look = profile_.appearance;
   look.cursor = static_cast<CursorShape>(GetCheckedRadioButton(IDC_UNDERLINE, IDC_BLOCK) - IDC_UNDERLINE);
   look.cursor_blink = IsDlgButtonChecked(IDC_BLINK) != 0;
+  look.sound = IsDlgButtonChecked(IDC_SOUND) != 0;
   look.rule_lines = static_cast<RuleLines>(selected_data(IDC_RULE_LINES));
   CDialog::OnOK();
 }

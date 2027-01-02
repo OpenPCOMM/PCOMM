@@ -10,13 +10,16 @@
 
 #include "api_server.h"
 #include "manager_dialog.h"
+#include "openpcomm/launch.h"
 #include "openpcomm/sna_nodes.h"
+#include "openpcomm/window_views.h"
 
 namespace openpcomm {
 
 struct Profile;
 class IniFile;
 class SessionFrame;
+struct StartOptions;
 
 /// The program. All sessions are in one process.
 class App : public CWinApp {
@@ -30,11 +33,15 @@ class App : public CWinApp {
   int ExitInstance() override;
   BOOL OnIdle(LONG count) override;
 
-  /// Start the sessions of a profile or of a group.
-  /// @param path    The path of a .ws or .opg file.
+  /// Start the sessions of a profile, of a group or of a batch file.
+  /// @param path    The path of a .ws, .opg or .bch file.
   /// @param parent  The owner of the message boxes.
   /// @return The last session that started, or nullptr.
   SessionFrame* start(const CString& path, CWnd* parent);
+  /// Do a command line.
+  /// @param command  The sessions to start or to stop. Each path is a full path.
+  /// @param parent   The owner of the message boxes.
+  void launch(const LaunchCommand& command, CWnd* parent);
   /// Start the printer session of a display session, or use the one that is
   /// active already.
   /// @param path        The profile of the printer session.
@@ -70,11 +77,26 @@ class App : public CWinApp {
 
   /// Return the active sessions, in the order of their start.
   const std::vector<SessionFrame*>& sessions() const { return sessions_; }
+  /// Return the number of sessions with a window that shows.
+  std::size_t visible_sessions() const;
   /// Remove a session that closes.
   void remove_session(SessionFrame* session);
   /// Show a change of the sessions in the session manager. Stop the program
   /// if it has no more windows.
   void sessions_changed();
+
+  /// Return the saved arrangements of the windows.
+  WindowViews views() const;
+  /// Write the views to their file.
+  /// @return False if there is an error.
+  bool save_views(const WindowViews& views) const;
+  /// Return the places of the windows of all sessions.
+  std::vector<WindowState> window_states() const;
+  /// Move the windows to the places of a view.
+  /// @param name  The name of the view. Without such a view, nothing changes.
+  void use_view(const std::string& name) const;
+  /// Return the last profiles that the user started, the newest one first.
+  std::vector<CString> recent() const;
 
   /// Return the folder that has the profiles.
   CString folder() const { return folder_; }
@@ -82,9 +104,16 @@ class App : public CWinApp {
   void set_folder(const CString& folder);
 
  private:
-  SessionFrame* add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent, bool active = true);
+  /// The largest number of last profiles.
+  static constexpr int kMaxRecent = 10;
+
+  SessionFrame* start(const CString& path, CWnd* parent, const StartOptions& options);
+  void start_batch(const CString& path, const std::string& content, CWnd* parent);
+  void add_recent(const CString& path);
+  SessionFrame* add_session(const CString& path, const IniFile& file, const Profile& profile, CWnd* parent,
+                            const StartOptions& options);
   TCHAR free_letter(TCHAR wanted = 0) const;
-  bool send_to_running_program(const std::vector<CString>& paths);
+  bool send_to_running_program(const LaunchCommand& command);
   int measure_paint(const CString& path, const CString& result);
 
   ManagerDialog manager_;

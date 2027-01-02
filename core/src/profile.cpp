@@ -24,6 +24,15 @@ constexpr std::pair<const char*, bool HotspotSettings::*> kHotspotKeys[] = {
     {"HotspotKeys", &HotspotSettings::keys},     {"HotspotMacros", &HotspotSettings::macros},
     {"HotspotWords", &HotspotSettings::words},   {"HotspotEnter", &HotspotSettings::enter}};
 
+/// The keys of the window settings that are on or off.
+constexpr std::pair<const char*, bool Appearance::*> kWindowKeys[] = {
+    {"AutomaticFont", &Appearance::automatic_font}, {"CursorBlink", &Appearance::cursor_blink},
+    {"Toolbar", &Appearance::toolbar},              {"ResponseTime", &Appearance::response_time},
+    {"StatusBar", &Appearance::status_bar},         {"MenuBar", &Appearance::menu_bar},
+    {"Sound", &Appearance::sound},                  {"TitleLetter", &Appearance::title_letter},
+    {"TitleSize", &Appearance::title_size},         {"TitleHost", &Appearance::title_host},
+    {"FullScreen", &Appearance::full_screen},       {"FullScreenBars", &Appearance::full_screen_bars}};
+
 /// The names in the file that are different for each type of session.
 struct TypeNames {
   const char* link;     ///< The value of Link.
@@ -269,16 +278,16 @@ Profile Profile::read(const IniFile& file) {
 
   Appearance& look = out.appearance;
   look.font = file.get(kOwn, "Font", look.font);
-  look.automatic_font = flag(own("AutomaticFont"), look.automatic_font);
+  for (const auto& [key, value] : kWindowKeys) {
+    look.*value = flag(own(key), look.*value);
+  }
   look.font_height = number(own("FontHeight"), 4, 200, look.font_height);
   look.cursor = static_cast<CursorShape>(number(own("Cursor"), 0, 2, 0));
-  look.cursor_blink = flag(own("CursorBlink"), look.cursor_blink);
   look.rule_lines = static_cast<RuleLines>(number(own("RuleLines"), 0, 3, 0));
-  look.toolbar = flag(own("Toolbar"), look.toolbar);
+  look.title = own("Title");
+  look.icon_file = own("IconFile");
   look.toolbar_file = own("ToolbarFile");
   look.toolbar_style = static_cast<ToolbarStyle>(number(own("ToolbarStyle"), 0, 2, 0));
-  look.response_time = flag(own("ResponseTime"), look.response_time);
-  look.status_bar = flag(own("StatusBar"), look.status_bar);
   for (int i = 0; i < kColorCount; ++i) {
     look.colors[i] = read_color(own(color_key(i)), look.colors[i]);
   }
@@ -399,17 +408,17 @@ void Profile::write(IniFile& file) const {
   const Appearance& look = appearance;
   const Appearance& before = old.appearance;
   set(kOwn, "Font", look.font != before.font, look.font);
-  set(kOwn, "AutomaticFont", look.automatic_font != before.automatic_font, flag_text(look.automatic_font));
+  for (const auto& [key, value] : kWindowKeys) {
+    set(kOwn, key, look.*value != before.*value, flag_text(look.*value));
+  }
+  set(kOwn, "Title", look.title != before.title, look.title);
+  set(kOwn, "IconFile", look.icon_file != before.icon_file, look.icon_file);
   set(kOwn, "FontHeight", look.font_height != before.font_height, std::to_string(look.font_height));
   set(kOwn, "Cursor", look.cursor != before.cursor, std::to_string(static_cast<int>(look.cursor)));
-  set(kOwn, "CursorBlink", look.cursor_blink != before.cursor_blink, flag_text(look.cursor_blink));
   set(kOwn, "RuleLines", look.rule_lines != before.rule_lines, std::to_string(static_cast<int>(look.rule_lines)));
-  set(kOwn, "Toolbar", look.toolbar != before.toolbar, flag_text(look.toolbar));
   set(kOwn, "ToolbarFile", look.toolbar_file != before.toolbar_file, look.toolbar_file);
   set(kOwn, "ToolbarStyle", look.toolbar_style != before.toolbar_style,
       std::to_string(static_cast<int>(look.toolbar_style)));
-  set(kOwn, "ResponseTime", look.response_time != before.response_time, flag_text(look.response_time));
-  set(kOwn, "StatusBar", look.status_bar != before.status_bar, flag_text(look.status_bar));
   for (int i = 0; i < kColorCount; ++i) {
     char color[16];
     std::snprintf(color, sizeof color, "%06X", static_cast<unsigned>(look.colors[i]));

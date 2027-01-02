@@ -25,6 +25,7 @@ enum class Command : std::uint8_t {
   PrintScreen,
   RecordMacro, PlayMacro, PauseMacro, StopMacro,
   ShowKeypad, NextSession, ResponseTime,
+  FullScreen, MenuBar, PopupMenu,
   ScrollUp, ScrollDown,  ///< Show older or newer rows of a VT display.
 };
 

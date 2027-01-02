@@ -25,7 +25,8 @@ Lock lock_of(Command command) {
     case Command::PasteNext: return Lock::Paste;
     case Command::CursorShape:
     case Command::CursorBlink:
-    case Command::RuleLines: return Lock::Appearance;
+    case Command::RuleLines:
+    case Command::MenuBar: return Lock::Appearance;
     case Command::PrintScreen: return Lock::Print;
     case Command::RecordMacro: return Lock::RecordMacros;
     case Command::PlayMacro: return Lock::PlayMacros;
