@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "openpcomm/bytes.h"
 
@@ -68,6 +69,9 @@ class FileTransfer {
   /// Return true if the transfer ended because the host is lost or did not
   /// answer. Then a transfer of the next file is not possible.
   bool lost() const { return lost_; }
+  /// Give the file to a different library that does the transfer. Do not use
+  /// this object after that.
+  std::unique_ptr<TransferFile> take_file() { return std::move(file_); }
   /// Examine the time.
   /// @param now  The time.
   virtual void tick(Clock::time_point now);
@@ -87,8 +91,10 @@ class FileTransfer {
   /// @param message  The text of the host.
   void complete(const std::string& message);
   /// Read from the file, and count the bytes.
+  /// @return No value for an error, and after the end of the transfer.
   std::optional<Bytes> read(std::size_t size);
   /// Write to the file, and count the bytes.
+  /// @return False for an error, and after the end of the transfer.
   bool write(ByteView data);
   /// Set the number of bytes that moved, if the derived class counts them.
   void set_bytes(std::uint64_t bytes) { bytes_ = bytes; }
