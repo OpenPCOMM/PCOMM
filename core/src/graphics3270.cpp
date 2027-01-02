@@ -657,7 +657,8 @@ void Graphics3270::end_image() {
   // The place is the corner at the top left, and not the center of a pixel.
   const int left = static_cast<int>(image.place.x) + raster_.width() / 2;
   const int top = raster_.height() / 2 - static_cast<int>(image.place.y);
-  const std::size_t row_size = static_cast<std::size_t>(image.width + 7) / 8;
+  // An image without a width has no pixels.
+  const std::size_t row_size = std::max<std::size_t>(static_cast<std::size_t>(image.width + 7) / 8, 1);
   shape_.clear();
   for (std::size_t i = 0; i < image.data.size(); ++i) {
     const int y = static_cast<int>(i / row_size), x = static_cast<int>(i % row_size) * 8;
