@@ -415,6 +415,7 @@
 #define IDC_HELP_PAGES 1381
 #define IDC_HELP_TEXT 1382
 #define IDC_HELP_TITLE 1383
+#define IDC_HIGH_CONTRAST 1384
 
 // The keys in the Keys menu. The order is the one of kMenuKeys in
 // session_frame.cpp.

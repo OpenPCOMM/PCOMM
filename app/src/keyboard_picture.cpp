@@ -5,7 +5,8 @@
 #include <utility>
 #include <vector>
 
-#include "button_grid.h"
+#include "high_contrast.h"
+#include "language.h"
 #include "text.h"
 
 namespace openpcomm {
@@ -37,9 +38,8 @@ CString short_name(std::uint8_t position) {
 
 }  // namespace
 
-BEGIN_MESSAGE_MAP(KeyboardPicture, CWnd)
+BEGIN_MESSAGE_MAP(KeyboardPicture, ItemWindow)
   ON_WM_PAINT()
-  ON_WM_ERASEBKGND()
   ON_WM_LBUTTONDOWN()
 END_MESSAGE_MAP()
 
@@ -134,24 +134,49 @@ void KeyboardPicture::OnPaint() {
     const bool selected = position == selected_;
     dc.DrawFrameControl(&rect, DFC_BUTTON, DFCS_BUTTONPUSH | (selected ? DFCS_PUSHED | DFCS_CHECKED : 0));
     const COLORREF color = key_name(position).empty() ? ::GetSysColor(COLOR_GRAYTEXT)
-                           : changed_(position)       ? RGB(0, 0, 255)
+                           : changed_(position)       ? mark_color()
                                                       : ::GetSysColor(COLOR_BTNTEXT);
     dc.SetTextColor(color);
     dc.DrawText(short_name(position), &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
   }
+  paint_focus(dc);
   window.BitBlt(0, 0, client.Width(), client.Height(), &dc, 0, 0, SRCCOPY);
   dc.SelectObject(old_font);
   dc.SelectObject(old_bitmap);
 }
 
+AccessibleItem KeyboardPicture::accessible_item(int index) const {
+  const Cap& cap = caps()[static_cast<std::size_t>(index)];
+  const std::uint8_t position = with_num_lock(cap.position);
+  const std::string name = key_name(position);
+  const bool enabled = !name.empty();
+  return {AccessibleItem::Role::Button,
+          enabled ? window_to_utf8(to_window(name)) : window_to_utf8(short_name(position)),
+          enabled && changed_(position) ? window_to_utf8(tr("(changed)")) : std::string(),
+          rect_of(cap),
+          position == selected_,
+          enabled};
+}
+
+int KeyboardPicture::selected_item() const {
+  const auto found =
+      std::ranges::find_if(caps(), [this](const Cap& cap) { return with_num_lock(cap.position) == selected_; });
+  return found == caps().end() ? -1 : static_cast<int>(found - caps().begin());
+}
+
+void KeyboardPicture::select_item(int index) {
+  const std::uint8_t position = with_num_lock(caps()[static_cast<std::size_t>(index)].position);
+  if (!key_name(position).empty()) {
+    selected_ = position;
+    Invalidate();
+    GetParent()->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), BN_CLICKED), reinterpret_cast<LPARAM>(m_hWnd));
+  }
+}
+
 void KeyboardPicture::OnLButtonDown(UINT, CPoint point) {
-  for (const Cap& cap : caps()) {
-    const std::uint8_t position = with_num_lock(cap.position);
-    if (rect_of(cap).PtInRect(point) && !key_name(position).empty()) {
-      selected_ = position;
-      Invalidate();
-      GetParent()->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), BN_CLICKED), reinterpret_cast<LPARAM>(m_hWnd));
-    }
+  SetFocus();
+  if (const int index = item_at(point); index >= 0) {
+    select_item(index);
   }
 }
 

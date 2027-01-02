@@ -25,13 +25,15 @@ class Dialog : public CDialog {
   void show_help();
   void add_help_button();
   std::string misfit(int percent);
+  std::string without_name();
   void widen(int percent);
 
   friend std::string check_dialogs(UINT first, UINT last);
 };
 
 /// Make each dialog in each language, and look for texts without sufficient
-/// space. The tests use this function.
+/// space. Also look for controls that a screen reader cannot name, or that
+/// the keyboard cannot select. The tests use this function.
 /// @param first  The number of the first dialog in the resources.
 /// @param last   The number of the last dialog in the resources.
 /// @return One line for each such text, or an empty text.

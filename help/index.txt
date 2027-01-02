@@ -4,6 +4,7 @@ procedures
 commands
 keys
 status
+accessibility
 manager
 language
 session

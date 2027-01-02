@@ -480,6 +480,9 @@ msgstr ""
 msgid "&Keep-alive signal:"
 msgstr ""
 
+msgid "Seconds"
+msgstr ""
+
 msgid "seconds"
 msgstr ""
 
@@ -541,6 +544,9 @@ msgid "Connect a&gain after an error"
 msgstr ""
 
 msgid "SNA Node Status"
+msgstr ""
+
+msgid "Status"
 msgstr ""
 
 msgid "Session Parameters - 3270 Display"
@@ -672,6 +678,9 @@ msgstr ""
 msgid "&Message queue and library:"
 msgstr ""
 
+msgid "Library of the message queue"
+msgstr ""
+
 msgid "&Font number on the host:"
 msgstr ""
 
@@ -687,6 +696,9 @@ msgstr ""
 msgid "&Paper sources 1 and 2:"
 msgstr ""
 
+msgid "Paper of the second drawer"
+msgstr ""
+
 msgid "En&velope:"
 msgstr ""
 
@@ -694,6 +706,9 @@ msgid "Code page &899"
 msgstr ""
 
 msgid "C&ustomizing object, library:"
+msgstr ""
+
+msgid "Library of the customizing object"
 msgstr ""
 
 msgid "Print &wide jobs on landscape paper"
@@ -768,16 +783,22 @@ msgstr ""
 msgid "Fi&xed height in pixels:"
 msgstr ""
 
+msgid "Height in pixels"
+msgstr ""
+
 msgid "Colors"
 msgstr ""
 
-msgid "Color from the &host:"
+msgid "C&olor from the host:"
 msgstr ""
 
 msgid "&Change..."
 msgstr ""
 
 msgid "&Defaults"
+msgstr ""
+
+msgid "&High Contrast"
 msgstr ""
 
 msgid "Cursor"
@@ -858,6 +879,9 @@ msgstr ""
 msgid "Clipboard"
 msgstr ""
 
+msgid "Content of the clipboard"
+msgstr ""
+
 msgid "Keyboard Setup"
 msgstr ""
 
@@ -876,16 +900,19 @@ msgstr ""
 msgid "From a &file:"
 msgstr ""
 
+msgid "Keyboard file"
+msgstr ""
+
 msgid "C&ustomize..."
 msgstr ""
 
 msgid "Customize Keyboard"
 msgstr ""
 
-msgid "Select a key with the mouse. A key that is different from the layout has a blue name."
+msgid "&Num Lock"
 msgstr ""
 
-msgid "&Num Lock"
+msgid "Select a key with the mouse or the arrow keys. A &key that is different from the layout has a blue name."
 msgstr ""
 
 msgid "&Default for This Key"
@@ -895,6 +922,12 @@ msgid "Default for All &Keys"
 msgstr ""
 
 msgid "New &function:"
+msgstr ""
+
+msgid "Functions"
+msgstr ""
+
+msgid "Text"
 msgstr ""
 
 msgid "&Assign"
@@ -925,6 +958,9 @@ msgid "Record"
 msgstr ""
 
 msgid "Start Playing Macro"
+msgstr ""
+
+msgid "Macros"
 msgstr ""
 
 msgid "Play"
@@ -1002,10 +1038,16 @@ msgstr ""
 msgid "Popup Keypad Setup"
 msgstr ""
 
+msgid "Pad"
+msgstr ""
+
 msgid "&Rows:"
 msgstr ""
 
 msgid "&Columns:"
+msgstr ""
+
+msgid "Buttons"
 msgstr ""
 
 msgid "Co&lor..."
@@ -1074,6 +1116,9 @@ msgstr ""
 msgid "Keyboard and Macro Function"
 msgstr ""
 
+msgid "Type of function"
+msgstr ""
+
 msgid "Send File To Host"
 msgstr ""
 
@@ -1128,6 +1173,9 @@ msgstr ""
 msgid "Message:"
 msgstr ""
 
+msgid "Results"
+msgstr ""
+
 msgid "You can close this window. The transfer continues."
 msgstr ""
 
@@ -1140,6 +1188,9 @@ msgstr ""
 msgid "&Host:"
 msgstr ""
 
+msgid "Security"
+msgstr ""
+
 msgid "&User:"
 msgstr ""
 
@@ -1149,7 +1200,13 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
+msgid "Files on this PC"
+msgstr ""
+
 msgid "Hos&t folder:"
+msgstr ""
+
+msgid "Files on the host"
 msgstr ""
 
 msgid "&Send >"
@@ -1180,6 +1237,9 @@ msgid "&Delete..."
 msgstr ""
 
 msgid "Command..."
+msgstr ""
+
+msgid "Messages"
 msgstr ""
 
 msgid "Stop"
@@ -1263,6 +1323,9 @@ msgstr ""
 msgid "Use this S&QL statement:"
 msgstr ""
 
+msgid "SQL statement"
+msgstr ""
+
 msgid "CCS&ID of columns with the CCSID 65535:"
 msgstr ""
 
@@ -1279,6 +1342,9 @@ msgid "The first template that fits a file makes the second name and selects the
 msgstr ""
 
 msgid "Transfer Types"
+msgstr ""
+
+msgid "Types"
 msgstr ""
 
 msgid "&Keep"
@@ -1360,6 +1426,9 @@ msgid "&Add Files..."
 msgstr ""
 
 msgid "&Type this command on the host first:"
+msgstr ""
+
+msgid "Command on the host"
 msgstr ""
 
 msgid "C&ontinue a file that is there in part (ZMODEM)"
@@ -1651,6 +1720,9 @@ msgid "Show the certificate of the host\nSecurity"
 msgstr ""
 
 msgid "Show the SNA nodes and their logical units\nSNA Node Status"
+msgstr ""
+
+msgid "Press"
 msgstr ""
 
 msgid "A different program made the file %1."
@@ -1993,9 +2065,6 @@ msgid "Time"
 msgstr ""
 
 msgid "Automatic"
-msgstr ""
-
-msgid "Text"
 msgstr ""
 
 msgid "Binary"
@@ -2542,6 +2611,9 @@ msgid "Logical unit %1: %2"
 msgstr ""
 
 msgid "No session uses SNA."
+msgstr ""
+
+msgid "Empty row"
 msgstr ""
 
 msgid "Select a function for the button."

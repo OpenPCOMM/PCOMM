@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "accessibility.h"
 #include "input_method.h"
 #include "openpcomm/keyboard_map.h"
 #include "openpcomm/mouse_map.h"
@@ -22,7 +23,7 @@ namespace openpcomm {
 
 /// Paints a session and sends the keys to it. It paints only the cells
 /// that changed.
-class TerminalView : public CWnd {
+class TerminalView : public WithAccessibility<CWnd> {
  public:
   /// Make the window.
   /// @param parent  The frame.
@@ -87,6 +88,14 @@ class TerminalView : public CWnd {
   CSize ideal_size() const;
   /// Return a picture of the screen, without the cursor and the mark.
   PrintPicture picture();
+
+  // A screen reader gets the rows of the screen and the information area.
+  std::string accessible_name() const override;
+  std::string accessible_value() const override;
+  int accessible_count() const override { return image_.rows() == 0 ? 0 : image_.rows() + 1; }
+  AccessibleItem accessible_item(int index) const override;
+  int accessible_focus() const override { return image_.rows() == 0 ? -1 : overlay_.y; }
+
   /// Paint the full screen many times.
   /// @return The time for one full screen, in milliseconds.
   double measure_paint();
@@ -145,6 +154,11 @@ class TerminalView : public CWnd {
   CFont& font_for(const DisplayCell& cell, bool special);
   int oia_top() const;
   COLORREF color(Color value) const;
+  COLORREF text_color(COLORREF text, COLORREF background) const;
+  std::string row_text(int row) const;
+  std::string oia_line() const;
+  void place_caret();
+  void tell_screen_reader(const std::vector<CellRun>& runs, bool info_changed);
 
   void paint_all(CDC& dc, const CRect& area);
   void paint_cells(CDC& dc, int row, int column, int length);
@@ -173,6 +187,9 @@ class TerminalView : public CWnd {
 
   Session* session_ = nullptr;
   Appearance appearance_;
+  bool high_contrast_ = false;      ///< The colors are the ones of Windows.
+  Appearance::Colors colors_ = Appearance::default_colors();  ///< The colors that show now.
+  int told_row_ = -1;               ///< The row that the screen reader knows.
   std::function<void()> on_input_;
   std::function<void(const Action&)> on_action_;
   std::function<void(const Action&)> on_command_;

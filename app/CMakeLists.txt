@@ -35,6 +35,8 @@ if(WIN32)
 
   add_executable(automation_test tests/automation_test.cpp)
   target_link_libraries(automation_test PRIVATE openpcomm_options ole32 oleaut32 uuid)
+  add_executable(accessibility_test tests/accessibility_test.cpp)
+  target_link_libraries(accessibility_test PRIVATE openpcomm_options oleacc ole32 oleaut32 uuid)
 endif()
 target_compile_options(openpcomm PRIVATE
   $<$<COMPILE_LANGUAGE:CXX>:-Wno-unused-parameter>)

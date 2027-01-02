@@ -6,23 +6,17 @@
 
 #include <functional>
 
+#include "item_window.h"
 #include "openpcomm/keypad.h"
 
 namespace openpcomm {
-
-/// Put a window in the place of a control of a dialog.
-/// @param window  The new window, not made.
-/// @param dialog  The dialog.
-/// @param id      The number of the control. The window gets this number.
-/// @return False if there is an error.
-bool replace_control(CWnd& window, CWnd& dialog, int id);
 
 /// Return the text to show on a button, in the language of the program. The
 /// text that a button types and the name of a macro do not change.
 CString button_text(const ActionButton& button);
 
 /// Shows the buttons of one pad.
-class ButtonGrid : public CWnd {
+class ButtonGrid : public ItemWindow {
  public:
   /// @param selects  True if a click selects a button. Else a click presses
   ///                 it, and the button goes up again.
@@ -41,9 +35,14 @@ class ButtonGrid : public CWnd {
   /// Select a button.
   void select(int index);
 
+  int accessible_count() const override { return static_cast<int>(buttons_.size()); }
+  AccessibleItem accessible_item(int index) const override;
+  void press_accessible(int index) override;
+
  protected:
+  int selected_item() const override { return selects_ ? selected_ : -1; }
+  void select_item(int index) override { press_accessible(index); }
   afx_msg void OnPaint();
-  afx_msg BOOL OnEraseBkgnd(CDC*) { return TRUE; }
   afx_msg void OnLButtonDown(UINT flags, CPoint point);
   afx_msg void OnLButtonDblClk(UINT flags, CPoint point) { OnLButtonDown(flags, point); }
   afx_msg void OnLButtonUp(UINT flags, CPoint point);
@@ -54,7 +53,6 @@ class ButtonGrid : public CWnd {
 
  private:
   CRect rect_of(int index) const;
-  int index_at(CPoint point) const;
 
   bool selects_;
   Keypad::Pad buttons_;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "dialog.h"
 
+#include <utility>
+
 #include "help.h"
 #include "language.h"
 #include "text.h"
@@ -44,6 +46,9 @@ TextControl type_of(HWND window) {
   }
 }
 
+/// Return true if the program does not change the text of a label.
+bool is_fixed(HWND label) { return static_cast<short>(::GetDlgCtrlID(label)) == -1; }
+
 /// The largest change of the width of a dialog, in percent.
 constexpr int kWidest = 170;
 
@@ -66,7 +71,9 @@ std::string Dialog::misfit(int percent) {
   for_each_control(*this, [&](HWND window, const CRect& place) {
     const TextControl type = type_of(window);
     const CString text = type == TextControl::None ? CString() : text_of(window);
-    if (text.IsEmpty() || !out.empty()) {
+    // Only a screen reader uses a label that does not show.
+    const bool hidden = (::GetWindowLong(window, GWL_STYLE) & WS_VISIBLE) == 0 && is_fixed(window);
+    if (text.IsEmpty() || hidden || !out.empty()) {
       return;
     }
     ::SelectObject(dc.m_hDC, reinterpret_cast<HGDIOBJ>(::SendMessage(window, WM_GETFONT, 0, 0)));
@@ -82,6 +89,34 @@ std::string Dialog::misfit(int percent) {
     }
   });
   dc.SelectObject(old);
+  return out;
+}
+
+/// Return the numbers of the controls that a person cannot use without a
+/// mouse or without a display. Windows gives the text of the label before a
+/// control to the screen reader, also if the label is hidden.
+std::string Dialog::without_name() {
+  std::string out;
+  HWND before = nullptr;
+  for_each_control(*this, [&](HWND window, const CRect&) {
+    const HWND label = std::exchange(before, window);
+    TCHAR name[32]{};
+    ::GetClassName(window, name, 32);
+    if (_tcsicmp(name, _T("Static")) == 0) {
+      return;
+    }
+    const auto style = static_cast<DWORD>(::GetWindowLong(window, GWL_STYLE));
+    const TextControl type = type_of(window);
+    const bool radio = type == TextControl::Check &&
+                       ((style & 0xfU) == BS_RADIOBUTTON || (style & 0xfU) == BS_AUTORADIOBUTTON);
+    const bool named = type != TextControl::None || (label != nullptr && type_of(label) == TextControl::Label &&
+                                                     (!is_fixed(label) || ::GetWindowTextLength(label) > 0));
+    // The arrow keys select the radio buttons of a group.
+    const bool selectable = type == TextControl::Group || radio || (style & WS_TABSTOP) != 0;
+    if (!named || !selectable) {
+      out += (out.empty() ? "" : ", ") + std::to_string(::GetDlgCtrlID(window)) + (named ? " (no Tab)" : " (no name)");
+    }
+  });
   return out;
 }
 
@@ -209,6 +244,15 @@ BOOL Dialog::OnInitDialog() {
 
 std::string check_dialogs(UINT first, UINT last) {
   std::string out;
+  for (UINT id = first; id <= last; ++id) {
+    Dialog dialog;
+    if (dialog.Create(id)) {
+      if (const std::string text = dialog.without_name(); !text.empty()) {
+        out += std::to_string(id) + ": controls for the keyboard or a screen reader: " + text + "\n";
+      }
+      dialog.DestroyWindow();
+    }
+  }
   for (const ProgramLanguage& language : program_languages()) {
     if (!can_show(language)) {
       continue;

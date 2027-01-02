@@ -198,6 +198,9 @@ class SessionFrame : public WithPolicies<CFrameWnd>, public ServiceSession {
   void perform(const Action& action);
   void record(const Action& action);
   void show_help(std::string_view name);
+  /// Use the colors that the user selected in Windows.
+  afx_msg void OnSysColorChange();
+  afx_msg void OnSettingChange(UINT what, LPCTSTR section);
   void run();
   bool print_host_data(bool end);
   void update_title();

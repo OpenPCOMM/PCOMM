@@ -138,6 +138,8 @@ BEGIN_MESSAGE_MAP(SessionFrame, CFrameWnd)
   ON_COMMAND_RANGE(ID_WINDOW_FIRST, ID_WINDOW_LAST, OnJump)
   ON_COMMAND(ID_HELP_INDEX, OnHelpIndex)
   ON_COMMAND(ID_HELP_KEYS, OnHelpKeys)
+  ON_WM_SYSCOLORCHANGE()
+  ON_WM_SETTINGCHANGE()
   ON_COMMAND_RANGE(ID_HELP_PAGE_COMMANDS, ID_HELP_PAGE_USING, OnHelpTopic)
   ON_COMMAND(ID_KEYBOARD_SETUP, OnKeyboardSetup)
   ON_COMMAND(ID_LINK_SECURITY, OnSecurity)
@@ -935,6 +937,22 @@ void SessionFrame::show_help(std::string_view name) {
   if (const HelpPage* page = help_page(name)) {
     HelpWindow::show(*page);
   }
+}
+
+void SessionFrame::OnSysColorChange() {
+  CFrameWnd::OnSysColorChange();
+  toolbar_.use_settings();
+  RecalcLayout();
+  view_.set_appearance(profile_.appearance);
+}
+
+void SessionFrame::OnSettingChange(UINT what, LPCTSTR section) {
+  CFrameWnd::OnSettingChange(what, section);
+#ifdef _WIN32
+  if (what == SPI_SETHIGHCONTRAST) {
+    OnSysColorChange();
+  }
+#endif
 }
 
 /// Show a dialog that changes the look, and use the result.
