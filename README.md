@@ -64,6 +64,7 @@ Steps 1 to 13 of the 14 steps to version 1.0 are complete. The
 - [Lock functions and settings](docs/policies.md), for administrators
 - [Use the session window](docs/session-window.md)
 - [Build and test the program](docs/building.md)
+- [Make and sign a release](docs/release.md)
 - [Contribute](CONTRIBUTING.md)
 - [Report a problem](https://github.com/OpenPCOMM/PCOMM/issues). Issues are
   public, so remove private host data first.
